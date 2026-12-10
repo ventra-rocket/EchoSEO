@@ -1,14 +1,10 @@
-import { getAuth } from "@/lib/auth";
-import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
+import { getGscAccessToken } from "@/server/features/gsc/gscGrantToken";
 
 const GSC_API_BASE = "https://www.googleapis.com/webmasters/v3";
 // URL inspection takes ~6 s and slow searchAnalytics queries ~30 s; past this
 // Google is stuck, and the call would hold one of the Worker's 6 outbound
 // connections (and the user's request) open indefinitely.
 const GSC_TIMEOUT_MS = 60_000;
-// Minting may refresh against Google's token endpoint, which answers in well
-// under a second; past this it is down, not refusing the grant.
-const TOKEN_TIMEOUT_MS = 10_000;
 
 export const GSC_API_DISABLED_MESSAGE =
   "The Search Console API isn't enabled in the Google Cloud project that owns this deployment's OAuth client. Enable it, then retry.";
@@ -54,7 +50,7 @@ export type GscSearchAnalyticsRow = {
   clicks: number;
   impressions: number;
   ctr: number;
-  /** Omitted by Google for `discover` and `googleNews`, which have no rank. */
+  /** Omitted by Google for Discover, Google News, and generative AI scope. */
   position?: number;
 };
 
@@ -75,6 +71,7 @@ export type GscSearchAnalyticsRequest = {
   rowLimit?: number;
   startRow?: number;
   type?: string;
+  scope?: string;
   dataState?: string;
   aggregationType?: string;
 };
@@ -120,21 +117,6 @@ function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
 }
 
-/** Better Auth's refresh takes no abort signal, so a stuck token endpoint is
- *  cut off here instead; the abandoned refresh settles on its own. */
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new DOMException("Timed out", "TimeoutError")),
-        ms,
-      );
-    }),
-  ]).finally(() => clearTimeout(timer));
-}
-
 function outageError(): GscApiError {
   return new GscApiError(
     504,
@@ -144,38 +126,25 @@ function outageError(): GscApiError {
 
 /** Free Google Search Console client. Unlike the DataForSEO client it does NOT
  *  meter credits — GSC is first-party data with no per-call cost. Access tokens
- *  are minted (and auto-refreshed) by Better Auth from the connector's stored
- *  google-search-console grant. */
+ *  come from the connector's stored google-search-console grant, refreshed
+ *  against Google when expired (gscGrantToken.ts). */
 export function createGscClient(opts: { userId: string }) {
   async function mintToken(): Promise<string> {
-    let result: { accessToken?: string } | undefined;
-    try {
-      // Headerless call: getAccessToken trusts body.userId when no request
-      // session is present, and auto-refreshes via the genericOAuth provider.
-      // Works in every auth mode — self-hosted builds the same Better Auth
-      // instance once BETTER_AUTH_SECRET is set.
-      result = await withTimeout(
-        getAuth().api.getAccessToken({
-          body: { providerId: GSC_OAUTH_PROVIDER_ID, userId: opts.userId },
-        }),
-        TOKEN_TIMEOUT_MS,
-      );
-    } catch (error) {
-      // A slow token endpoint is an outage, not a revoked grant. Reporting it
-      // as GscTokenError would prompt a reconnect — and the site picker
-      // unlinks a grant on GscTokenError, so an outage would destroy it.
-      if (isTimeout(error)) throw outageError();
+    const result = await getGscAccessToken(opts.userId);
+    if (result.ok) return result.accessToken;
+    if (result.reason === "revoked") {
       throw new GscTokenError(
-        "Could not mint a Search Console access token (grant revoked or expired).",
-        error,
+        `Could not mint a Search Console access token (grant revoked or expired: ${result.detail}).`,
       );
     }
-    if (!result?.accessToken) {
-      throw new GscTokenError(
-        "Search Console returned no access token (grant revoked or expired).",
-      );
-    }
-    return result.accessToken;
+    // An outage, not a revoked grant. Reporting it as GscTokenError would
+    // prompt a reconnect — and the site picker unlinks a grant on
+    // GscTokenError, so an outage would destroy it.
+    if (result.timedOut) throw outageError();
+    throw new GscApiError(
+      502,
+      `Google couldn't refresh the Search Console access token (${result.detail}). Retry shortly.`,
+    );
   }
 
   // One mint per client: a client lives for one service call, and concurrent

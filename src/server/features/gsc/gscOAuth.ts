@@ -1,10 +1,8 @@
-import { symmetricEncrypt } from "better-auth/crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { decodeJwt } from "jose";
 import { z } from "zod";
 import { db } from "@/db";
 import { account } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
 import { AppError } from "@/server/lib/errors";
 import {
   GSC_DATA_SCOPE,
@@ -13,6 +11,11 @@ import {
   GSC_OAUTH_SCOPES,
   type GscLinkErrorCode,
 } from "@/shared/gsc";
+import {
+  encryptGrantToken,
+  GOOGLE_TOKEN_TIMEOUT_MS,
+  GOOGLE_TOKEN_URL,
+} from "./gscGrantToken";
 import {
   getGscOAuthClientConfig,
   hasSelfHostedGscConfig,
@@ -25,14 +28,11 @@ import {
  * to a second EchoSEO user (an agency and its client, or two members of one
  * workspace, connecting the same Google account), and it would let whoever
  * controls that Google account sign in as the user who linked it. Grants still
- * live in the Better Auth `account` table, encrypted with its secret, so
- * auth.api.getAccessToken can refresh them — one grant per EchoSEO user.
+ * live in the Better Auth `account` table, encrypted with its secret, and are
+ * refreshed by gscGrantToken.ts — one grant per EchoSEO user.
  */
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-// Google's token endpoint answers in well under a second; past this it is down.
-const TOKEN_TIMEOUT_MS = 10_000;
 const CALLBACK_PATH = "/api/gsc/oauth/callback";
 
 const oauthStateSchema = z.object({
@@ -188,7 +188,7 @@ async function exchangeCode(input: {
         redirect_uri: input.redirectUri,
         grant_type: "authorization_code",
       }),
-      signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
+      signal: AbortSignal.timeout(GOOGLE_TOKEN_TIMEOUT_MS),
     });
     if (!response.ok) return null;
     return googleTokenResponseSchema.parse(await response.json());
@@ -201,25 +201,15 @@ async function exchangeCode(input: {
 /**
  * Store the user's one Search Console grant. Reconnecting — with the same
  * Google account or a different one — replaces it rather than adding a second
- * row: getAccessToken serves the first grant it finds, so a second row would
- * leave a user who switched accounts silently reading the old account. Rows
- * the previous Better Auth link flow piled up are collapsed here too.
+ * row: tokens are read from the oldest grant, so a second row would leave a
+ * user who switched accounts silently reading the old account. Rows the
+ * previous Better Auth link flow piled up are collapsed here too.
  */
 async function upsertGrant(input: {
   userId: string;
   googleAccountId: string;
   tokens: GoogleTokenResponse;
 }) {
-  // Encrypt tokens at rest exactly the way Better Auth's setTokenUtil does
-  // (same key from BETTER_AUTH_SECRET, same crypto, same encryptOAuthTokens
-  // gate), so getAccessToken decrypts them on read — and so flipping the flag
-  // can never desync the write and read paths.
-  const ctx = await getAuth().$context;
-  const encrypt = (value: string) =>
-    ctx.options.account?.encryptOAuthTokens
-      ? symmetricEncrypt({ key: ctx.secretConfig, data: value })
-      : value;
-
   const [current, ...stale] = await db
     .select({
       id: account.id,
@@ -238,17 +228,17 @@ async function upsertGrant(input: {
     accountId: input.googleAccountId,
     providerId: GSC_OAUTH_PROVIDER_ID,
     userId: input.userId,
-    accessToken: await encrypt(input.tokens.access_token),
+    accessToken: await encryptGrantToken(input.tokens.access_token),
     // Google may omit the refresh token on a repeat consent for the same
     // account; the stored (already-encrypted) one still belongs to it. Never
     // carry it over to a different Google account.
     refreshToken: input.tokens.refresh_token
-      ? await encrypt(input.tokens.refresh_token)
+      ? await encryptGrantToken(input.tokens.refresh_token)
       : current?.accountId === input.googleAccountId
         ? current.refreshToken
         : null,
     idToken: input.tokens.id_token
-      ? await encrypt(input.tokens.id_token)
+      ? await encryptGrantToken(input.tokens.id_token)
       : null,
     accessTokenExpiresAt: new Date(
       Date.now() + (input.tokens.expires_in ?? 3600) * 1_000,

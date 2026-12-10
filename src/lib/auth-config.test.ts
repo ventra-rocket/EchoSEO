@@ -27,3 +27,12 @@ it("hides the routes that list invitations and the ids that accept them", async 
   // A route that stays on refuses an unauthenticated caller instead.
   expect((await get("/organization/list-members")).status).not.toBe(404);
 });
+it("does not expose Better Auth generic OAuth routes for Search Console grants", async () => {
+  for (const path of [
+    "/sign-in/oauth2",
+    "/oauth2/link",
+    "/oauth2/callback/google-search-console",
+  ]) {
+    expect((await get(path)).status, path).toBe(404);
+  }
+});

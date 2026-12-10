@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getAccessToken: vi.fn(),
+  getGscAccessToken: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
 }));
 
-vi.mock("@/lib/auth", () => ({
-  getAuth: () => ({ api: { getAccessToken: mocks.getAccessToken } }),
+vi.mock("@/server/features/gsc/gscGrantToken", () => ({
+  getGscAccessToken: mocks.getGscAccessToken,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -15,8 +15,11 @@ function jsonResponse(body: unknown, status = 200) {
 
 describe("gscClient", () => {
   beforeEach(() => {
-    mocks.getAccessToken.mockReset();
-    mocks.getAccessToken.mockResolvedValue({ accessToken: "tok_123" });
+    mocks.getGscAccessToken.mockReset();
+    mocks.getGscAccessToken.mockResolvedValue({
+      ok: true,
+      accessToken: "tok_123",
+    });
     mocks.fetch.mockReset();
     vi.stubGlobal("fetch", mocks.fetch);
   });
@@ -114,8 +117,12 @@ describe("gscClient", () => {
     ).rejects.toMatchObject({ status: 429 });
   });
 
-  it("throws GscTokenError when no access token can be minted", async () => {
-    mocks.getAccessToken.mockRejectedValue(new Error("revoked"));
+  it("throws GscTokenError when the grant is revoked", async () => {
+    mocks.getGscAccessToken.mockResolvedValue({
+      ok: false,
+      reason: "revoked",
+      detail: "invalid_grant",
+    });
     const { createGscClient, GscTokenError } = await import("./gscClient");
     await expect(
       createGscClient({ userId: "u1" }).listSites(),
@@ -124,21 +131,33 @@ describe("gscClient", () => {
 
   it("reports a stuck token endpoint as an outage, not a revoked grant", async () => {
     // A GscTokenError here would make the site picker unlink a healthy grant.
-    vi.useFakeTimers();
-    try {
-      mocks.getAccessToken.mockReturnValue(new Promise(() => {}));
-      const { createGscClient } = await import("./gscClient");
-      const listing = createGscClient({ userId: "u1" }).listSites();
-      const outcome = expect(listing).rejects.toMatchObject({
-        name: "GscApiError",
-        status: 504,
-      });
-      await vi.advanceTimersByTimeAsync(10_000);
-      await outcome;
-      expect(mocks.fetch).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+    mocks.getGscAccessToken.mockResolvedValue({
+      ok: false,
+      reason: "unavailable",
+      timedOut: true,
+      detail: "timed out",
+    });
+    const { createGscClient } = await import("./gscClient");
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ name: "GscApiError", status: 504 });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it("reports a failing token endpoint as retryable, not a revoked grant", async () => {
+    mocks.getGscAccessToken.mockResolvedValue({
+      ok: false,
+      reason: "unavailable",
+      timedOut: false,
+      detail: "token endpoint answered 503",
+    });
+    const { createGscClient, GscTokenError } = await import("./gscClient");
+    const listing = createGscClient({ userId: "u1" }).listSites();
+    await expect(listing).rejects.toMatchObject({
+      name: "GscApiError",
+      status: 502,
+    });
+    await expect(listing).rejects.not.toBeInstanceOf(GscTokenError);
   });
 
   it("reports a Search Console call that times out as a retryable outage", async () => {
@@ -172,6 +191,6 @@ describe("gscClient", () => {
       client.inspectUrl("sc-domain:x.com", "https://x.com/a"),
       client.inspectUrl("sc-domain:x.com", "https://x.com/b"),
     ]);
-    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+    expect(mocks.getGscAccessToken).toHaveBeenCalledTimes(1);
   });
 });
