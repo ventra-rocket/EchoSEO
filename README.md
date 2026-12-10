@@ -30,7 +30,7 @@ Legend: ✅ built by EchoSEO · ◐ inherited from the open-seo base (present; b
 | Rank tracking (global, scheduled)                                                |          ◐          |
 | Backlinks · Competitor / domain overview                                         |          ◐          |
 | GSC integration (search performance)                                             |          ◐          |
-| MCP server (23 tools) + agent skills — assisted                                  |          ◐          |
+| MCP server (28 tools) + agent skills — assisted                                  |          ◐          |
 | AI-search visibility (Brand Lookup + Prompt Explorer)                            |          ◐          |
 | Managed cloud (hosted, PAYG credits, team seats)                                 | built, not launched |
 | Keyword clustering                                                               |          ○          |

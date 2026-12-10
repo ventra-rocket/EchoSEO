@@ -1,10 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { instrumentMcpToolHandler } from "@/server/mcp/instrumentation";
+import { archiveProjectTool } from "@/server/mcp/tools/archive-project";
 import { getBacklinksOverviewTool } from "@/server/mcp/tools/get-backlinks-overview";
 import { getBacklinksProfileTool } from "@/server/mcp/tools/get-backlinks-profile";
 import { getDomainKeywordSuggestionsTool } from "@/server/mcp/tools/get-domain-keyword-suggestions";
 import { getDomainOverviewTool } from "@/server/mcp/tools/get-domain-overview";
 import { getRankTrackerTool } from "@/server/mcp/tools/get-rank-tracker";
+import { getRankHistoryTool } from "@/server/mcp/tools/get-rank-history";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
 import { listProjectsTool } from "@/server/mcp/tools/list-projects";
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
@@ -17,6 +19,7 @@ import {
   searchLocalBusinessesTool,
 } from "@/server/mcp/tools/dataforseo-research-tools";
 import { researchKeywordsTool } from "@/server/mcp/tools/research-keywords";
+import { removeSavedKeywordsTool } from "@/server/mcp/tools/remove-saved-keywords";
 import { saveKeywordsTool } from "@/server/mcp/tools/save-keywords";
 import {
   getSearchConsolePerformanceTool,
@@ -28,6 +31,10 @@ import {
   getAuditStatusTool,
   runSiteAuditTool,
 } from "@/server/mcp/tools/site-audit-tools";
+import {
+  deleteSiteAuditTool,
+  listSiteAuditsTool,
+} from "@/server/mcp/tools/site-audit-cleanup-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 
 // Each handler is wrapped with instrumentMcpToolHandler so failures reach
@@ -52,6 +59,17 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       listProjectsTool.name,
       listProjectsTool.config.outputSchema,
       listProjectsTool.handler,
+    ),
+  );
+  // Destructive (annotated destructiveHint) but reversible from the dashboard;
+  // same organization scoping and "only project" guard as the dashboard.
+  server.registerTool(
+    archiveProjectTool.name,
+    archiveProjectTool.config,
+    instrumentMcpToolHandler(
+      archiveProjectTool.name,
+      archiveProjectTool.config.outputSchema,
+      archiveProjectTool.handler,
     ),
   );
   server.registerTool(
@@ -79,6 +97,15 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       saveKeywordsTool.name,
       saveKeywordsTool.config.outputSchema,
       saveKeywordsTool.handler,
+    ),
+  );
+  server.registerTool(
+    removeSavedKeywordsTool.name,
+    removeSavedKeywordsTool.config,
+    instrumentMcpToolHandler(
+      removeSavedKeywordsTool.name,
+      removeSavedKeywordsTool.config.outputSchema,
+      removeSavedKeywordsTool.handler,
     ),
   );
   server.registerTool(
@@ -133,6 +160,15 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       getRankTrackerTool.name,
       getRankTrackerTool.config.outputSchema,
       getRankTrackerTool.handler,
+    ),
+  );
+  server.registerTool(
+    getRankHistoryTool.name,
+    getRankHistoryTool.config,
+    instrumentMcpToolHandler(
+      getRankHistoryTool.name,
+      getRankHistoryTool.config.outputSchema,
+      getRankHistoryTool.handler,
     ),
   );
   server.registerTool(
@@ -245,6 +281,27 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       getAuditPagesTool.name,
       getAuditPagesTool.config.outputSchema,
       getAuditPagesTool.handler,
+    ),
+  );
+  // Site audit cleanup. `delete_site_audit` is destructive and goes through
+  // AuditService.remove, the same role gate and project scoping as the
+  // dashboard's delete.
+  server.registerTool(
+    listSiteAuditsTool.name,
+    listSiteAuditsTool.config,
+    instrumentMcpToolHandler(
+      listSiteAuditsTool.name,
+      listSiteAuditsTool.config.outputSchema,
+      listSiteAuditsTool.handler,
+    ),
+  );
+  server.registerTool(
+    deleteSiteAuditTool.name,
+    deleteSiteAuditTool.config,
+    instrumentMcpToolHandler(
+      deleteSiteAuditTool.name,
+      deleteSiteAuditTool.config.outputSchema,
+      deleteSiteAuditTool.handler,
     ),
   );
 }

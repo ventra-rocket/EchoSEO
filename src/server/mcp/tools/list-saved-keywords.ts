@@ -2,12 +2,48 @@ import { z } from "zod";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
-import {
-  looseObjectOutputSchema,
-  optionalMetaOutputSchema,
-} from "@/server/mcp/output-schemas";
+import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
+import type { SavedKeywordRow, SavedKeywordTagSummary } from "@/types/keywords";
+
+// The dashboard reads the full SavedKeywordRow through its own server
+// functions. The MCP row keeps only what an agent acts on — the row id (for
+// remove_saved_keywords), market, metrics and tag names. Timestamps, tag ids and
+// colors, and the 12-month trend array were most of the bytes and never used.
+const savedKeywordOutputSchema = z.object({
+  id: z.string(),
+  keyword: z.string(),
+  locationCode: z.number(),
+  languageCode: z.string(),
+  searchVolume: z.number().nullable(),
+  keywordDifficulty: z.number().nullable(),
+  cpc: z.number().nullable(),
+  competition: z.number().nullable(),
+  intent: z.string().nullable(),
+  tags: z.array(z.string()),
+});
+
+function toMcpRow(
+  row: SavedKeywordRow,
+): z.infer<typeof savedKeywordOutputSchema> {
+  return {
+    id: row.id,
+    keyword: row.keyword,
+    locationCode: row.locationCode,
+    languageCode: row.languageCode,
+    searchVolume: row.searchVolume,
+    keywordDifficulty: row.keywordDifficulty,
+    cpc: row.cpc,
+    competition: row.competition,
+    intent: row.intent,
+    tags: row.tags.map((tag) => tag.name),
+  };
+}
+
+function toMcpTag(tag: SavedKeywordTagSummary) {
+  return { name: tag.name, keywordCount: tag.keywordCount };
+}
 
 const inputSchema = {
   projectId: projectIdSchema,
@@ -33,12 +69,12 @@ export const listSavedKeywordsTool = {
   config: {
     title: "List saved keywords",
     description:
-      "Lists keywords saved to a project (with cached metrics like search volume, difficulty, CPC, and tags if available). Uses no credits — reads from EchoSEO's database, no DataForSEO call. Use tag filters when the user asks for a saved segment; multiple tags match ANY tag.",
+      "Lists keywords saved to a project (with cached metrics like search volume, difficulty, CPC, and tags if available). Uses no credits — reads from EchoSEO's database, no DataForSEO call. Each row includes its saved-keyword `id` for remove_saved_keywords. Use tag filters when the user asks for a saved segment; multiple tags match ANY tag.",
     inputSchema,
     outputSchema: {
-      rows: z.array(looseObjectOutputSchema),
+      rows: z.array(savedKeywordOutputSchema),
       totalCount: z.number(),
-      tags: z.array(looseObjectOutputSchema),
+      tags: z.array(z.object({ name: z.string(), keywordCount: z.number() })),
       ...optionalMetaOutputSchema,
     },
     annotations: {
@@ -69,7 +105,7 @@ export const listSavedKeywordsTool = {
                   row.tags.length > 0
                     ? `  tags:${row.tags.map((tag) => tag.name).join(",")}`
                     : "";
-                return `- ${row.keyword}  vol:${row.searchVolume ?? "?"}  kd:${row.keywordDifficulty ?? "?"}  cpc:${row.cpc != null ? `$${row.cpc.toFixed(2)}` : "?"}${tagText}`;
+                return `- ${row.keyword}  id:${row.id}  vol:${row.searchVolume ?? "?"}  kd:${row.keywordDifficulty ?? "?"}  cpc:${row.cpc != null ? `$${row.cpc.toFixed(2)}` : "?"}${tagText}`;
               })
               .join("\n");
       return mcpResponse({
@@ -79,7 +115,11 @@ export const listSavedKeywordsTool = {
           args.projectId,
           `/p/${args.projectId}/saved`,
         ),
-        structuredContent: { rows, totalCount, tags },
+        structuredContent: {
+          rows: rows.map(toMcpRow),
+          totalCount,
+          tags: tags.map(toMcpTag),
+        },
       });
     },
   ),

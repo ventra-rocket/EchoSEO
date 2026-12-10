@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
+import type { EnrichedKeyword } from "@/server/features/keywords/services/research/helpers";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
 import {
@@ -8,6 +9,7 @@ import {
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { formatMcpTable, type McpTableColumn } from "@/server/mcp/table";
+import { toolErrorMessage } from "@/server/mcp/tool-error-message";
 import {
   DEFAULT_LANGUAGE_CODE,
   DEFAULT_LOCATION_CODE,
@@ -17,7 +19,12 @@ import {
 } from "@/server/mcp/schemas";
 
 const seedSchema = z.object({
-  seed: z.string().min(1).describe("Seed keyword to research."),
+  seed: z
+    .string()
+    .min(1)
+    .describe(
+      'Seed keyword to research. Use * as a wildcard for any word or words: "best * for dogs" returns only keywords matching that pattern (e.g. "best flea treatment for dogs"), in one request at about the same cost. A wildcard needs at least one other word and is unavailable for countries served from Google Ads data.',
+    ),
   locationCode: locationCodeSchema.optional(),
   languageCode: languageCodeSchema.optional(),
 });
@@ -54,9 +61,21 @@ type ResearchRow = {
   intent: string;
 };
 
-// The full rows (including trend data) still ship in structuredContent; this
-// table exists so MCP clients that surface only text content see every keyword
-// and its metrics, not just the count summary.
+// The 12-month trend array is most of the bytes per row and no MCP consumer
+// reads it; the dashboard keeps it. The rows also ship in structuredContent;
+// this table exists so MCP clients that surface only text content see every
+// keyword and its metrics, not just the count summary.
+function toResearchRow(row: EnrichedKeyword): ResearchRow {
+  return {
+    keyword: row.keyword,
+    searchVolume: row.searchVolume,
+    keywordDifficulty: row.keywordDifficulty,
+    cpc: row.cpc,
+    competition: row.competition,
+    intent: row.intent,
+  };
+}
+
 const RESEARCH_COLUMNS: McpTableColumn<ResearchRow>[] = [
   { header: "keyword", value: (row) => row.keyword },
   { header: "volume", value: (row) => row.searchVolume },
@@ -99,7 +118,7 @@ export const researchKeywordsTool = {
     },
     annotations: {
       readOnlyHint: false,
-      openWorldHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -125,13 +144,13 @@ export const researchKeywordsTool = {
             rowCount: data.rows.length,
             source: data.source,
             usedFallback: data.usedFallback,
-            rows: data.rows,
+            rows: data.rows.map(toResearchRow),
           };
         } catch (error) {
           return {
             seed: item.seed,
             ok: false as const,
-            error: error instanceof Error ? error.message : String(error),
+            error: toolErrorMessage(error),
           };
         }
       }),
