@@ -69,22 +69,47 @@ interface CrawlStep {
 }
 
 /**
+ * Cloudflare reserves `/cdn-cgi/` on every site it fronts, and none of it is a
+ * page. Its email obfuscation rewrites each mailto link to
+ * `/cdn-cgi/l/email-protection`, which answers crawlers with a 404, so a site
+ * with an address in its footer read as one broken link per page. Checked on
+ * the normalized absolute URL without parsing it, since this runs per link.
+ */
+function isCloudflareReservedPath(url: string): boolean {
+  const pathStart = url.indexOf("/", url.indexOf("//") + 2);
+  return pathStart !== -1 && url.startsWith("/cdn-cgi/", pathStart);
+}
+
+/**
  * Why a candidate link was not queued. `blocked` is the one worth counting: it
  * is a statement about the site ("this is closed to crawlers"), where the others
- * are statements about the crawl's own bookkeeping.
+ * are statements about the crawl's own bookkeeping — including a link outside
+ * the scope the audit was launched with, which the site never refused.
  */
 function classifyCrawlLink(
   link: string,
-  origin: string,
-  robots: RobotsResult,
+  frontier: CrawlFrontier,
   visited: Set<string>,
   queued: Set<string>,
 ): "queue" | "blocked" | "skip" {
-  if (!isSameOrigin(link, origin)) return "skip";
-  if (!robots.isAllowed(link)) return "blocked";
+  if (!isSameOrigin(link, frontier.origin)) return "skip";
+  if (isCloudflareReservedPath(link)) return "skip";
+  if (frontier.inScope && !frontier.inScope(link)) return "skip";
+  if (!frontier.robots.isAllowed(link)) return "blocked";
   if (visited.has(link) || queued.has(link)) return "skip";
   return "queue";
 }
+
+/** What decides whether a URL may join the crawl at all. */
+type CrawlFrontier = {
+  origin: string;
+  robots: RobotsResult;
+  /**
+   * The audit's subfolder and excluded paths as one predicate, or null for a
+   * whole-host crawl. See `buildCrawlScopeFilter`.
+   */
+  inScope: ((url: string) => boolean) | null;
+};
 
 type CrawlPhaseParams = {
   auditId: string;
@@ -94,6 +119,8 @@ type CrawlPhaseParams = {
   maxPages: number;
   robots: RobotsResult;
   sitemapUrls: string[];
+  /** The launch's crawl scope; absent or null crawls the whole host. */
+  inScope?: ((url: string) => boolean) | null;
   /**
    * What the last finished crawl of this target measured about the site's rate
    * limit, or null when it has never finished one. Read once, outside the loop,
@@ -144,6 +171,11 @@ export async function runCrawlPhase(
     seed,
     waitMs = realWaitMs,
   } = params;
+  const frontier: CrawlFrontier = {
+    origin,
+    robots,
+    inScope: params.inScope ?? null,
+  };
   const visited = new Set<string>();
   const queue: string[] = [];
   const queued = new Set<string>();
@@ -152,8 +184,7 @@ export async function runCrawlPhase(
 
   seedCrawlQueue({
     startUrl,
-    origin,
-    robots,
+    frontier,
     sitemapUrls,
     visited,
     queued,
@@ -186,6 +217,7 @@ export async function runCrawlPhase(
     crawlBatchIndex += 1;
     const crawledBatch = await runCrawlBatch({
       step,
+      auditId,
       crawlBatchIndex,
       urlsToCrawl,
       origin,
@@ -210,8 +242,7 @@ export async function runCrawlPhase(
       queue,
       queued,
       visited,
-      origin,
-      robots,
+      frontier,
       blocked,
     });
     // Fold this batch into the pacing counters before the write below, so the
@@ -313,8 +344,7 @@ export async function runCrawlPhase(
 
 function seedCrawlQueue({
   startUrl,
-  origin,
-  robots,
+  frontier,
   sitemapUrls,
   visited,
   queued,
@@ -322,17 +352,18 @@ function seedCrawlQueue({
   blocked,
 }: {
   startUrl: string;
-  origin: string;
-  robots: RobotsResult;
+  frontier: CrawlFrontier;
   sitemapUrls: string[];
   visited: Set<string>;
   queued: Set<string>;
   queue: string[];
   blocked: Set<string>;
 }) {
+  // The start URL is never out of scope: the launch refuses one its own
+  // excluded paths match, and a subfolder is the start URL's own path.
   const normalizedStart = normalizeUrl(startUrl) ?? startUrl;
-  if (isSameOrigin(normalizedStart, origin)) {
-    if (robots.isAllowed(normalizedStart)) {
+  if (isSameOrigin(normalizedStart, frontier.origin)) {
+    if (frontier.robots.isAllowed(normalizedStart)) {
       queue.push(normalizedStart);
       queued.add(normalizedStart);
     } else {
@@ -345,13 +376,7 @@ function seedCrawlQueue({
   for (const sitemapUrl of sitemapUrls) {
     const normalized = normalizeUrl(sitemapUrl);
     if (!normalized) continue;
-    const verdict = classifyCrawlLink(
-      normalized,
-      origin,
-      robots,
-      visited,
-      queued,
-    );
+    const verdict = classifyCrawlLink(normalized, frontier, visited, queued);
     if (verdict === "blocked") {
       // A URL the site itself advertises in its sitemap and then disallows in
       // robots.txt is a contradiction worth surfacing, not a silent skip.
@@ -409,6 +434,7 @@ function selectNextCrawlBatch(params: {
  */
 async function runCrawlBatch(params: {
   step: CrawlStep;
+  auditId: string;
   crawlBatchIndex: number;
   urlsToCrawl: string[];
   origin: string;
@@ -416,21 +442,37 @@ async function runCrawlBatch(params: {
   rate: number;
   waitMs: (ms: number) => Promise<void>;
 }): Promise<StepPageResult[]> {
-  const { step, crawlBatchIndex, urlsToCrawl, origin, rate, waitMs } = params;
+  const { step, auditId, crawlBatchIndex, urlsToCrawl, origin, rate, waitMs } =
+    params;
   const intervalMs = dispatchIntervalMs(rate);
   return step.do(`crawl-batch-${crawlBatchIndex}`, async () => {
+    const startedAt = Date.now();
     const settled = await Promise.allSettled(
       urlsToCrawl.map(async (url, index) => {
         if (index > 0) await waitMs(index * intervalMs);
         return crawlPage(url, origin);
       }),
     );
-    return settled.flatMap((result) => {
+    const pages = settled.flatMap((result) => {
       if (result.status === "fulfilled" && result.value) {
         return [result.value];
       }
       return [];
     });
+    // Logged from inside the step, so it marks a batch actually fetched rather
+    // than one replayed from cache: a crawl that stalls shows the last batch
+    // that finished and how long it took, in the log the pacing line uses.
+    console.info(
+      `crawl-batch ${JSON.stringify({
+        auditId,
+        batch: crawlBatchIndex,
+        requested: urlsToCrawl.length,
+        returned: pages.length,
+        rate: Number(rate.toFixed(2)),
+        durationMs: Date.now() - startedAt,
+      })}`,
+    );
+    return pages;
   });
 }
 
@@ -448,15 +490,13 @@ function enqueueDiscoveredLinks(params: {
   queue: string[];
   queued: Set<string>;
   visited: Set<string>;
-  origin: string;
-  robots: RobotsResult;
+  frontier: CrawlFrontier;
   blocked: Set<string>;
 }) {
-  const { crawledBatch, queue, queued, visited, origin, robots, blocked } =
-    params;
+  const { crawledBatch, queue, queued, visited, frontier, blocked } = params;
   for (const pageResult of crawledBatch) {
     for (const link of pageResult.internalLinks) {
-      const verdict = classifyCrawlLink(link, origin, robots, visited, queued);
+      const verdict = classifyCrawlLink(link, frontier, visited, queued);
       if (verdict === "blocked") {
         // A Set, so a page linked from forty others counts once. The old
         // `shouldQueueCrawlLink` collapsed this case into "not queued" and the

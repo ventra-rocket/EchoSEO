@@ -6,10 +6,12 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { LighthouseScoreBadge } from "@/client/features/audit/shared";
 import {
   isLighthouseFailure,
-  nullableNumberSort,
-  nullableStringSort,
   type PerformanceRowData,
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
+import {
+  numericNullsLast,
+  stringNullsLast,
+} from "@/client/components/table/nullSafeSort";
 
 const performanceColumnHelper = createColumnHelper<PerformanceRowData>();
 
@@ -41,7 +43,7 @@ export function buildPerformanceColumns({
       cell: ({ getValue }) => (
         <span className="text-xs">{getValue() ?? "-"}</span>
       ),
-      sortingFn: nullableStringSort,
+      sortingFn: stringNullsLast,
       meta: { cellClassName: "max-w-[180px] truncate" },
     }),
     performanceColumnHelper.accessor("strategy", {
@@ -100,7 +102,7 @@ export function buildPerformanceColumns({
         />
       ),
       cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("accessibilityScore", {
       header: ({ column }) => (
@@ -110,7 +112,7 @@ export function buildPerformanceColumns({
         />
       ),
       cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("seoScore", {
       header: ({ column }) => (
@@ -120,7 +122,7 @@ export function buildPerformanceColumns({
         />
       ),
       cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("lcpMs", {
       header: ({ column }) => (
@@ -137,7 +139,7 @@ export function buildPerformanceColumns({
           <span className="text-xs text-base-content/40">-</span>
         );
       },
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("cls", {
       header: ({ column }) => (
@@ -154,7 +156,7 @@ export function buildPerformanceColumns({
           <span className="text-xs text-base-content/40">-</span>
         );
       },
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("inpMs", {
       header: ({ column }) => (
@@ -171,7 +173,7 @@ export function buildPerformanceColumns({
           <span className="text-xs text-base-content/40">-</span>
         );
       },
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("ttfbMs", {
       header: ({ column }) => (
@@ -188,7 +190,7 @@ export function buildPerformanceColumns({
           <span className="text-xs text-base-content/40">-</span>
         );
       },
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.display({
       id: "issues",

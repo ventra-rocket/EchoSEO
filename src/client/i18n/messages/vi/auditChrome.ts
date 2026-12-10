@@ -51,6 +51,21 @@ export const auditChrome: Record<keyof typeof en, string> = {
     "Chưa có property Search Console nào được kết nối, nên {domain} chỉ có thể crawl tối đa {limit} trang. Hãy kết nối một property phù hợp trong phần Cài đặt để crawl nhiều hơn.",
   "audit.chrome.launch.crawlLimitButton": "Crawl {limit} trang",
   "audit.chrome.launch.urlRequired": "Vui lòng nhập URL.",
+  "audit.chrome.launch.scopeLabel": "Phạm vi crawl",
+  "audit.chrome.launch.scopeDomain": "Toàn bộ site",
+  "audit.chrome.launch.scopeSubfolder": "Chỉ {path}/",
+  "audit.chrome.launch.scopeSubfolderHint":
+    "Thêm đường dẫn vào URL (ví dụ example.com/blog) để chỉ kiểm tra riêng mục đó.",
+  "audit.chrome.launch.excludePathsLabel": "Loại trừ đường dẫn",
+  "audit.chrome.launch.excludePathsPlaceholder": "/tag/\n/*?sort=",
+  "audit.chrome.launch.excludePathsHint":
+    "Mỗi dòng một mẫu, so khớp từ đầu đường dẫn như quy tắc Disallow trong robots.txt: /tag/ bỏ qua mọi trang dưới /tag/, * khớp với bất kỳ ký tự nào, và $ ở cuối cố định phần kết thúc. Tối đa {max} mẫu.",
+  "audit.chrome.launch.excludePathsInvalid":
+    "“{path}” không phải đường dẫn hợp lệ để loại trừ. Hãy bắt đầu bằng / và không dùng khoảng trắng.",
+  "audit.chrome.launch.excludePathsTooMany":
+    "Chỉ có thể loại trừ tối đa {max} đường dẫn.",
+  "audit.chrome.launch.excludePathsStartExcluded":
+    "URL bắt đầu đang bị loại trừ bởi “{path}”. Hãy bỏ mẫu đó hoặc bắt đầu từ một URL khác.",
   "audit.chrome.launch.startedToast": "Đã bắt đầu kiểm tra!",
   "audit.chrome.launch.startError": "Không thể bắt đầu kiểm tra",
   "audit.chrome.launch.deletedToast": "Đã xóa lần kiểm tra",

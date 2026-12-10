@@ -21,6 +21,12 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.results.truncatedNotice.note":
     "Kiểm tra trang mồ côi và độ phủ sitemap bị tắt khi crawl không đầy đủ: một trang tưởng như không có liên kết trỏ tới có thể chỉ đơn giản là chưa được crawl tới.",
 
+  "audit.results.scopeNotice.subfolder":
+    "Lần kiểm tra này chỉ crawl các trang nằm dưới {path}/.",
+  "audit.results.scopeNotice.excluded": "Đã bỏ qua các URL khớp với: {paths}.",
+  "audit.results.scopeNotice.note":
+    "Kiểm tra trang mồ côi bị tắt khi crawl giới hạn phạm vi: liên kết từ các trang nằm ngoài phạm vi chưa bao giờ được đọc.",
+
   "audit.results.throttledNotice.title":
     "{count, plural, other {# trang}} không được đọc do trang web đã giới hạn tốc độ của lần crawl này.",
   "audit.results.throttledNotice.body":

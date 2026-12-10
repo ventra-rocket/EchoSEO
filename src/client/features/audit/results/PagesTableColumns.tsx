@@ -7,11 +7,11 @@ import {
   HttpStatusBadge,
 } from "@/client/features/audit/shared";
 import { safeHttpUrl } from "@/lib/safe-url";
+import { type PageRow } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
 import {
-  nullableNumberSort,
-  nullableStringSort,
-  type PageRow,
-} from "@/client/features/audit/results/AuditResultsTableFilterLogic";
+  numericNullsLast,
+  stringNullsLast,
+} from "@/client/components/table/nullSafeSort";
 
 const pageColumnHelper = createColumnHelper<PageRow>();
 
@@ -65,7 +65,7 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
         />
       ),
       cell: ({ getValue }) => <HttpStatusBadge code={getValue()} />,
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
     pageColumnHelper.accessor("title", {
       header: ({ column }) => (
@@ -86,7 +86,7 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
           </span>
         );
       },
-      sortingFn: nullableStringSort,
+      sortingFn: stringNullsLast,
       meta: { cellClassName: "max-w-[220px] truncate" },
     }),
     pageColumnHelper.accessor("h1Count", {
@@ -141,7 +141,7 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
           <span className="text-xs text-base-content/40">-</span>
         );
       },
-      sortingFn: nullableNumberSort,
+      sortingFn: numericNullsLast,
     }),
   ];
 }

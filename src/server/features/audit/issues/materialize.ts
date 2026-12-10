@@ -236,7 +236,7 @@ export function buildOccurrences(input: {
    */
   graph: LinkGraph;
   startUrl: string;
-  crawlWasTruncated: boolean;
+  linkGraphIsPartial: boolean;
 }): OccurrenceInput[] {
   const urlByPageId = new Map(input.pages.map((page) => [page.id, page.url]));
 
@@ -246,7 +246,7 @@ export function buildOccurrences(input: {
     pages: input.pages,
     graph: input.graph,
     startUrl: input.startUrl,
-    crawlWasTruncated: input.crawlWasTruncated,
+    linkGraphIsPartial: input.linkGraphIsPartial,
   }).flatMap(({ page, signals }) =>
     buildCrossPageOccurrences(signals, page.id),
   );

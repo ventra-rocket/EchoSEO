@@ -101,6 +101,8 @@ describe("site audit MCP tool output", () => {
       startedAt: "2026-08-24 10:00:00",
       completedAt: null,
       errorMessage: null,
+      pathPrefix: null,
+      excludePaths: [],
     };
 
     it("returns an immediate snapshot for waitSeconds 0", async () => {

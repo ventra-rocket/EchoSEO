@@ -67,17 +67,21 @@ async function materializeForAudit(input: {
 
   // A crawl that stopped at its page cap has an incomplete link graph: pages
   // that would have linked to the ones it did fetch were never fetched
-  // themselves. Rules that reason about the graph must know that.
-  const maxPages = parseAuditConfig(audit.config)?.maxPages;
-  const crawlWasTruncated =
-    maxPages !== undefined && audit.pagesCrawled >= maxPages;
+  // themselves. So does a crawl scoped to a subfolder or with excluded paths —
+  // a page linked only from outside the scope would read as an orphan. Rules
+  // that reason about the graph must know that.
+  const config = parseAuditConfig(audit.config);
+  const linkGraphIsPartial =
+    (config !== null && audit.pagesCrawled >= config.maxPages) ||
+    Boolean(config?.pathPrefix) ||
+    (config?.excludePaths?.length ?? 0) > 0;
 
   const occurrences = buildOccurrences({
     pages,
     lighthouse,
     graph,
     startUrl: audit.startUrl,
-    crawlWasTruncated,
+    linkGraphIsPartial,
   });
   const rollups = buildRollups(occurrences);
 

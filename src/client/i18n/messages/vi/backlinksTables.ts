@@ -26,6 +26,10 @@ export const backlinksTables: Record<keyof typeof en, string> = {
     "Hiển thị liên kết mạnh nhất của mỗi tên miền trỏ về; mở rộng dòng để xem phần còn lại",
   "backlinksTables.toolbar.allLinks": "Tất cả liên kết",
   "backlinksTables.toolbar.allLinksTitle": "Liệt kê từng backlink riêng lẻ",
+  "backlinksTables.toolbar.includeSpam":
+    "Hiện link có khả năng spam ({threshold}+)",
+  "backlinksTables.toolbar.includeSpamTitle":
+    "Link có điểm spam từ {threshold} trở lên được ẩn mặc định. Điểm này chỉ là ước lượng, không phải kết luận về link; link chưa có điểm luôn được hiển thị.",
 
   "backlinksTables.export.ariaLabel": "Xuất bảng backlink",
 

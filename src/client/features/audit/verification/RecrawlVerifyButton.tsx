@@ -40,6 +40,10 @@ export function RecrawlVerifyButton({
           startUrl,
           maxPages: config.maxPages,
           lighthouseStrategy: config.lighthouseStrategy,
+          // The same scope as the crawl being verified, or the comparison
+          // would read pages it never looked at as resolved or new.
+          scope: config.pathPrefix ? "subfolder" : "domain",
+          excludePaths: config.excludePaths,
           baselineAuditId,
         },
       });

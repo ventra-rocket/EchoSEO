@@ -9,6 +9,7 @@ import { auditIssueOccurrences, auditIssueRollups } from "@/db/schema";
 import type { OccurrenceInput } from "@/server/features/audit/issues/materialize";
 
 const DB_BATCH_SIZE = 100;
+const OCCURRENCE_ROWS_PER_INSERT = 9;
 type BatchStatement = Parameters<typeof db.batch>[0][number];
 
 async function executeInBatches<T>(
@@ -48,22 +49,37 @@ async function replaceIssuesForAudit(input: {
     .delete(auditIssueRollups)
     .where(eq(auditIssueRollups.auditId, input.auditId));
 
-  await executeInBatches(input.occurrences, (occurrence) =>
-    db.insert(auditIssueOccurrences).values({
-      id: crypto.randomUUID(),
-      auditId: input.auditId,
-      projectId: input.projectId,
-      pageId: occurrence.pageId,
-      ruleId: occurrence.ruleId,
-      ruleVersion: occurrence.ruleVersion,
-      issueGroup: occurrence.issueGroup,
-      severity: occurrence.severity,
-      status: occurrence.status,
-      url: occurrence.url,
-      evidenceJson: occurrence.evidence
-        ? JSON.stringify(occurrence.evidence)
-        : null,
-    }),
+  // Several rows per statement: a 5,000-page crawl materializes tens of
+  // thousands of occurrences, and one statement per row made the write a few
+  // hundred D1 batch round trips. Eleven bound columns per row (the two
+  // timestamps are SQL defaults) keeps nine rows under D1's 100-parameter
+  // statement limit.
+  const rowGroups: OccurrenceInput[][] = [];
+  for (
+    let i = 0;
+    i < input.occurrences.length;
+    i += OCCURRENCE_ROWS_PER_INSERT
+  ) {
+    rowGroups.push(input.occurrences.slice(i, i + OCCURRENCE_ROWS_PER_INSERT));
+  }
+  await executeInBatches(rowGroups, (group) =>
+    db.insert(auditIssueOccurrences).values(
+      group.map((occurrence) => ({
+        id: crypto.randomUUID(),
+        auditId: input.auditId,
+        projectId: input.projectId,
+        pageId: occurrence.pageId,
+        ruleId: occurrence.ruleId,
+        ruleVersion: occurrence.ruleVersion,
+        issueGroup: occurrence.issueGroup,
+        severity: occurrence.severity,
+        status: occurrence.status,
+        url: occurrence.url,
+        evidenceJson: occurrence.evidence
+          ? JSON.stringify(occurrence.evidence)
+          : null,
+      })),
+    ),
   );
 
   await executeInBatches(input.rollups, (rollup) =>

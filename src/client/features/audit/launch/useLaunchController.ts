@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { type IntlShape, useIntl } from "react-intl";
 import {
@@ -23,23 +23,71 @@ import {
   shouldValidateFieldOnChange,
 } from "@/client/lib/forms";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import {
+  extractAuditPathPrefix,
+  findExcludingPath,
+  isValidExcludePath,
+  MAX_EXCLUDE_PATHS,
+  splitExcludePathsInput,
+} from "@/shared/audit-scope";
+
+/**
+ * The same refusals `AuditService.startAudit` makes, caught in the form so the
+ * reader sees which line is wrong instead of a generic launch error.
+ */
+function getExcludePathsError(
+  value: LaunchFormValues,
+  intl: IntlShape,
+): string | null {
+  const patterns = splitExcludePathsInput(value.excludePathsInput);
+  if (patterns.length > MAX_EXCLUDE_PATHS) {
+    return intl.formatMessage(
+      { id: "audit.chrome.launch.excludePathsTooMany" },
+      { max: MAX_EXCLUDE_PATHS },
+    );
+  }
+  const invalid = patterns.find((pattern) => !isValidExcludePath(pattern));
+  if (invalid !== undefined) {
+    return intl.formatMessage(
+      { id: "audit.chrome.launch.excludePathsInvalid" },
+      { path: invalid },
+    );
+  }
+  const url = value.url.trim();
+  const excluding = url
+    ? findExcludingPath(
+        patterns,
+        /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`,
+      )
+    : undefined;
+  if (excluding !== undefined) {
+    return intl.formatMessage(
+      { id: "audit.chrome.launch.excludePathsStartExcluded" },
+      { path: excluding },
+    );
+  }
+  return null;
+}
 
 function getLaunchValidationErrors(
   value: LaunchFormValues,
   shouldValidateUntouchedField: boolean,
   intl: IntlShape,
 ) {
-  if (value.url.trim()) {
-    return null;
-  }
-
-  if (!shouldValidateUntouchedField) {
+  const excludePathsError = getExcludePathsError(value, intl);
+  const urlMissing = !value.url.trim() && shouldValidateUntouchedField;
+  if (!urlMissing && excludePathsError === null) {
     return null;
   }
 
   return createFormValidationErrors({
     fields: {
-      url: intl.formatMessage({ id: "audit.chrome.launch.urlRequired" }),
+      ...(urlMissing && {
+        url: intl.formatMessage({ id: "audit.chrome.launch.urlRequired" }),
+      }),
+      ...(excludePathsError !== null && {
+        excludePathsInput: excludePathsError,
+      }),
     },
   });
 }
@@ -73,10 +121,7 @@ export function useLaunchController({
     queryKey: ["audit-access", projectId],
     queryFn: () => getAuditAccess({ data: { projectId } }),
   });
-  const { startMutation, deleteMutation } = useLaunchMutations({
-    projectId,
-    historyRefetch: historyQuery.refetch,
-  });
+  const { startMutation, deleteMutation } = useLaunchMutations({ projectId });
 
   // Hoisted, so `onSubmit` below can call it and it can still read `launchForm`.
   async function runLaunch(request: LaunchRequest) {
@@ -119,6 +164,13 @@ export function useLaunchController({
         startUrl: value.url,
         maxPages: effectiveMaxPages,
         lighthouseStrategy: value.runLighthouse ? "auto" : "none",
+        // A subfolder needs a path; the option is hidden without one, but the
+        // stored choice can outlive the path it was made for.
+        scope:
+          value.scope === "subfolder" && extractAuditPathPrefix(value.url)
+            ? "subfolder"
+            : "domain",
+        excludePaths: splitExcludePathsInput(value.excludePathsInput),
       };
 
       if (effectiveMaxPages > LARGE_CRAWL_CONFIRM_PAGES) {
@@ -165,23 +217,27 @@ export function useLaunchController({
   };
 }
 
-function useLaunchMutations({
-  projectId,
-  historyRefetch,
-}: {
-  projectId: string;
-  historyRefetch: () => Promise<unknown>;
-}) {
+function useLaunchMutations({ projectId }: { projectId: string }) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
+  // Invalidate rather than refetch: starting an audit navigates away from the
+  // list, and the stale mark is what makes the new row appear when the reader
+  // comes back instead of a cached list without it.
+  const invalidateHistory = () =>
+    queryClient.invalidateQueries({ queryKey: ["audit-history", projectId] });
+
   const startMutation = useMutation({
     mutationFn: (data: LaunchRequest) => startAudit({ data }),
+    onSuccess: () => {
+      void invalidateHistory();
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (auditId: string) =>
       deleteAudit({ data: { projectId, auditId } }),
     onSuccess: () => {
-      void historyRefetch();
+      void invalidateHistory();
       toast.success(
         intl.formatMessage({ id: "audit.chrome.launch.deletedToast" }),
       );

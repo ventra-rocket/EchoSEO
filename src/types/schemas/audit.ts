@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { AUDIT_EXPORT_FORMATS } from "@/shared/audit-export-format";
 import { AUDIT_MAX_PAGES, AUDIT_MIN_PAGES } from "@/shared/audit-limits";
+import {
+  auditCrawlScopeSchema,
+  excludePathsSchema,
+} from "@/shared/audit-scope";
 
 // ─── Server function input schemas ──────────────────────────────────────────
 
@@ -18,6 +22,9 @@ export const startAuditSchema = z.object({
     .enum(["auto", "all", "manual", "none"])
     .optional()
     .default("auto"),
+  // Omitted crawls the whole host; see `AuditService.startAudit`.
+  scope: auditCrawlScopeSchema.optional(),
+  excludePaths: excludePathsSchema.optional(),
   // Set when this launch is a re-crawl to verify fixes against an earlier
   // completed crawl of the same target. The server validates it belongs to this
   // project + target before trusting it.

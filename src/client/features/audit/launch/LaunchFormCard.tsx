@@ -8,6 +8,11 @@ import {
 import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import type { LaunchVerificationGate } from "@/client/features/audit/launch/verification";
 import { getFieldError, getFormError } from "@/client/lib/forms";
+import {
+  AUDIT_CRAWL_SCOPES,
+  extractAuditPathPrefix,
+  MAX_EXCLUDE_PATHS,
+} from "@/shared/audit-scope";
 
 /** Referenced by the submit button, so a disabled launch states its own reason. */
 const VERIFICATION_NOTE_ID = "audit-launch-verification-note";
@@ -112,6 +117,7 @@ export function LaunchFormCard({
               commitMaxPagesInput={commitMaxPagesInput}
             />
             <LighthouseOptions launchForm={launchForm} />
+            <ScopeOptions launchForm={launchForm} />
           </div>
         </form>
 
@@ -217,6 +223,102 @@ function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
           <FormattedMessage id="audit.chrome.launch.lighthouseNeedsKey" />
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Which part of the site to crawl. The subfolder choice only appears once the
+ * URL has a path, because a root URL's "subfolder" is the whole site.
+ */
+function ScopeOptions({ launchForm }: Pick<Props, "launchForm">) {
+  const intl = useIntl();
+  return (
+    <div className="rounded-lg border border-base-300 bg-base-200/20 p-3 space-y-3 md:col-span-2">
+      <div className="space-y-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-base-content/60">
+          <FormattedMessage id="audit.chrome.launch.scopeLabel" />
+        </span>
+        <launchForm.Subscribe
+          selector={(state) => extractAuditPathPrefix(state.values.url)}
+        >
+          {(pathPrefix) =>
+            pathPrefix ? (
+              <launchForm.Field name="scope">
+                {(field) => (
+                  <div className="flex flex-wrap gap-4">
+                    {AUDIT_CRAWL_SCOPES.map((option) => (
+                      <label
+                        key={option}
+                        className="label cursor-pointer justify-start gap-2 p-0"
+                      >
+                        <input
+                          type="radio"
+                          className="radio radio-sm radio-primary"
+                          name="audit-crawl-scope"
+                          checked={field.state.value === option}
+                          onChange={() => field.handleChange(option)}
+                        />
+                        <span className="text-sm text-base-content/80">
+                          {option === "domain" ? (
+                            <FormattedMessage id="audit.chrome.launch.scopeDomain" />
+                          ) : (
+                            <FormattedMessage
+                              id="audit.chrome.launch.scopeSubfolder"
+                              values={{ path: pathPrefix }}
+                            />
+                          )}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </launchForm.Field>
+            ) : (
+              <p className="text-xs text-base-content/60">
+                <FormattedMessage id="audit.chrome.launch.scopeSubfolderHint" />
+              </p>
+            )
+          }
+        </launchForm.Subscribe>
+      </div>
+
+      <launchForm.Field name="excludePathsInput">
+        {(field) => {
+          const error = getFieldError(field.state.meta.errors);
+          return (
+            <label className="block space-y-1">
+              <span className="text-xs font-medium uppercase tracking-wide text-base-content/60">
+                <FormattedMessage id="audit.chrome.launch.excludePathsLabel" />
+              </span>
+              <textarea
+                className={`textarea textarea-bordered textarea-sm w-full font-mono ${error ? "textarea-error" : ""}`}
+                rows={3}
+                placeholder={intl.formatMessage({
+                  id: "audit.chrome.launch.excludePathsPlaceholder",
+                })}
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                  if (launchForm.state.errorMap.onSubmit) {
+                    launchForm.setErrorMap({ onSubmit: undefined });
+                  }
+                }}
+              />
+              {error ? (
+                <p className="text-xs text-error">{error}</p>
+              ) : (
+                <p className="text-xs text-base-content/50">
+                  <FormattedMessage
+                    id="audit.chrome.launch.excludePathsHint"
+                    values={{ max: MAX_EXCLUDE_PATHS }}
+                  />
+                </p>
+              )}
+            </label>
+          );
+        }}
+      </launchForm.Field>
     </div>
   );
 }

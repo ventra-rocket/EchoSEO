@@ -3,6 +3,7 @@ import type { StepPageResult } from "@/server/lib/audit/types";
 import { isSameOrigin, normalizeUrl } from "@/server/lib/audit/url-utils";
 import { classifyRefusal } from "@/server/lib/audit/crawl-retry";
 import { AUDIT_USER_AGENT } from "@/server/lib/audit/discovery";
+import { isBotChallenge } from "@/server/lib/audit/bot-challenge";
 
 /**
  * Fetch and parse one page.
@@ -53,12 +54,34 @@ export async function crawlPage(
       };
     }
 
+    // A bot check that names itself before we read a byte (Cloudflare's
+    // `cf-mitigated` header, or a 202) is not the page: keep a placeholder, as
+    // for a refusal, without reading the interstitial's body.
+    const cfMitigated = response.headers.get("cf-mitigated");
+    if (isBotChallenge({ statusCode, cfMitigated, html: null })) {
+      await response.body?.cancel();
+      return challengedPageResult(
+        finalUrl,
+        statusCode,
+        redirectUrl,
+        responseTimeMs,
+      );
+    }
+
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.includes("text/html")) {
       return emptyPageResult(finalUrl, statusCode, redirectUrl, responseTimeMs);
     }
 
     const html = await response.text();
+    if (isBotChallenge({ statusCode, cfMitigated, html })) {
+      return challengedPageResult(
+        finalUrl,
+        statusCode,
+        redirectUrl,
+        responseTimeMs,
+      );
+    }
     const analysis = analyzeHtml(
       html,
       finalUrl,
@@ -75,7 +98,10 @@ export async function crawlPage(
     const h5Count = analysis.headingOrder.filter((h) => h === 5).length;
     const h6Count = analysis.headingOrder.filter((h) => h === 6).length;
 
-    return {
+    // Parser strings can be V8 slices backed by the whole HTML body, so a few
+    // hundred bytes of title and meta can keep the page's full markup alive
+    // for as long as the crawl holds this row. Detach the finished result.
+    return structuredClone({
       ...(options.includeAnalysis ? { analysis } : {}),
       id: crypto.randomUUID(),
       url: finalUrl,
@@ -109,12 +135,30 @@ export async function crawlPage(
       isIndexable,
       isHtml: true,
       responseTimeMs,
-    };
+    });
   } catch (error) {
     const responseTimeMs = Date.now() - startTime;
     console.warn(`Failed to crawl ${url}:`, error);
     return emptyPageResult(url, 0, null, responseTimeMs);
   }
+}
+
+/**
+ * The placeholder kept for a URL a bot check stood in for. Logged because a
+ * site that challenges every request ends a crawl at its start page, and this
+ * line is what tells that apart from a site with one page.
+ */
+function challengedPageResult(
+  url: string,
+  statusCode: number,
+  redirectUrl: string | null,
+  responseTimeMs: number,
+): StepPageResult {
+  console.warn(`crawl-bot-challenge ${JSON.stringify({ url, statusCode })}`);
+  return {
+    ...emptyPageResult(url, statusCode, redirectUrl, responseTimeMs),
+    botChallenge: true,
+  };
 }
 
 /**

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   crawlParams as params,
@@ -7,6 +8,7 @@ import {
   sitemapUrls,
   throttledPage,
 } from "./__tests__/crawl-fixtures";
+import { identity, sortBy } from "remeda";
 
 const { crawlPageMock, updateAuditProgressMock, pushCrawledUrlsMock } =
   vi.hoisted(() => ({
@@ -108,7 +110,7 @@ describe("runCrawlPhase counts robots-blocked URLs", () => {
       }),
     );
 
-    expect(result.blockedUrls.toSorted()).toEqual([
+    expect(sortBy(result.blockedUrls, identity())).toEqual([
       "https://example.com/private/one",
       "https://example.com/private/two",
     ]);
@@ -548,5 +550,59 @@ describe("runCrawlPhase treats a 429 as our problem, not the page's", () => {
 
     const pushed = pushCrawledUrlsMock.mock.calls.flatMap((call) => call[1]);
     expect(pushed.filter((entry) => entry.statusCode === 429)).toHaveLength(1);
+  });
+});
+
+describe("runCrawlPhase keeps to the crawl scope", () => {
+  it("never fetches Cloudflare's /cdn-cgi/ paths", async () => {
+    // Email obfuscation rewrites every mailto to this path, which 404s for
+    // crawlers: fetched, it became one broken link per page with a footer email.
+    crawlPageMock.mockImplementation(async (url: string) =>
+      url === "https://example.com/"
+        ? page(url, [
+            "https://example.com/cdn-cgi/l/email-protection",
+            "https://example.com/contact",
+          ])
+        : page(url),
+    );
+
+    const result = await runCrawlPhase(step, params());
+
+    expect(result.pages.map((p) => p.url)).toEqual([
+      "https://example.com/",
+      "https://example.com/contact",
+    ]);
+    expect(result.blockedUrls).toEqual([]);
+  });
+
+  it("skips out-of-scope links and sitemap seeds without counting them blocked", async () => {
+    crawlPageMock.mockImplementation(async (url: string) =>
+      url === "https://example.com/blog"
+        ? page(url, [
+            "https://example.com/blog/post",
+            "https://example.com/shop",
+            "https://example.com/blog/tag/x",
+          ])
+        : page(url),
+    );
+
+    const result = await runCrawlPhase(
+      step,
+      params({
+        startUrl: "https://example.com/blog",
+        sitemapUrls: ["https://example.com/pricing"],
+        inScope: (url) =>
+          url === "https://example.com/blog" ||
+          (url.startsWith("https://example.com/blog/") &&
+            !url.includes("/tag/")),
+      }),
+    );
+
+    expect(result.pages.map((p) => p.url)).toEqual([
+      "https://example.com/blog",
+      "https://example.com/blog/post",
+    ]);
+    // The site refused none of these; the launch left them out.
+    expect(result.blockedUrls).toEqual([]);
   });
 });

@@ -3,12 +3,39 @@
  */
 
 /**
+ * Click and campaign tracking params. They never change the document, so
+ * keeping them makes the crawler fetch the same page again under another URL
+ * and spend its page budget on duplicates. Shopify's predictive search appends
+ * _pos/_sid/_ss/_kx to result links; srsltid is Google Merchant Center
+ * auto-tagging on product URLs. Every `utm_*` param is dropped too.
+ */
+const TRACKING_PARAMS = new Set([
+  "_pos",
+  "_sid",
+  "_ss",
+  "_kx",
+  "srsltid",
+  "fbclid",
+  "gclid",
+  "gbraid",
+  "wbraid",
+  "dclid",
+  "msclkid",
+  "mc_cid",
+  "mc_eid",
+]);
+
+/**
  * Normalize a URL for deduplication:
  * - Resolve relative URLs against a base
  * - Strip fragments (#...)
+ * - Drop click and campaign tracking params (see TRACKING_PARAMS)
  * - Sort query parameters
  * - Lowercase the hostname
  * - Remove trailing slash (except for root path "/")
+ *
+ * Canonical tags are stored as written, not through this, so a canonical that
+ * points at a tracked URL is still reported as pointing somewhere else.
  */
 export function normalizeUrl(url: string, base?: string): string | null {
   try {
@@ -21,6 +48,14 @@ export function normalizeUrl(url: string, base?: string): string | null {
 
     // Strip fragment
     parsed.hash = "";
+
+    if (parsed.search) {
+      for (const key of Array.from(parsed.searchParams.keys())) {
+        if (TRACKING_PARAMS.has(key) || key.startsWith("utm_")) {
+          parsed.searchParams.delete(key);
+        }
+      }
+    }
 
     // Sort query params for consistent dedup
     parsed.searchParams.sort();

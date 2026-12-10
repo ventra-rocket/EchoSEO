@@ -17,6 +17,13 @@ export const audit = {
   "audit.results.truncatedNotice.note":
     "Orphan-page and sitemap-coverage checks are switched off for a partial crawl: a page nothing seems to link to may simply not have been reached.",
 
+  "audit.results.scopeNotice.subfolder":
+    "This audit only crawled pages under {path}/.",
+  "audit.results.scopeNotice.excluded":
+    "This audit skipped URLs matching: {paths}.",
+  "audit.results.scopeNotice.note":
+    "Orphan-page detection is switched off for a scoped crawl: links from pages outside the scope were never read.",
+
   "audit.results.throttledNotice.title":
     "{count, plural, one {# page was} other {# pages were}} not read because the site rate-limited this crawl.",
   "audit.results.throttledNotice.body":

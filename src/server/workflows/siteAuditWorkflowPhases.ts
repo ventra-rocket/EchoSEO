@@ -19,6 +19,7 @@ import type {
   StepPageResult,
 } from "@/server/lib/audit/types";
 import { captureServerEvent } from "@/server/lib/posthog";
+import { buildCrawlScopeFilter } from "@/shared/audit-scope";
 import { classifyPageStatus } from "@/shared/http-status";
 import {
   type CrawlPhaseResult,
@@ -50,12 +51,18 @@ export async function runAuditPhases(
   } = params;
   const origin = getOrigin(startUrl);
   const maxPages = config.maxPages;
+  // Rebuilt from the immutable launch config on every replay, so discovery and
+  // every crawl batch agree on one scope. Discovery already keeps only in-scope
+  // sitemap URLs, so the seeds below need no second filter.
+  const inScope = buildCrawlScopeFilter(config);
 
   await runDiscoveryPhase(step, {
     auditId,
     workflowInstanceId,
     origin,
     maxPages,
+    pathPrefix: config.pathPrefix,
+    inScope,
   });
   // Read outside a step on purpose: the object is written once by the discovery
   // step and never mutated, so re-reading it on a resumed invocation is
@@ -92,6 +99,7 @@ export async function runAuditPhases(
     startUrl,
     maxPages,
     robots,
+    inScope,
     // Seeds only. The queue can never consume more than `maxPages`, and holding
     // 50,000 strings in it to throw away 45,000 is waste, not thoroughness.
     // Membership below still uses the whole set.

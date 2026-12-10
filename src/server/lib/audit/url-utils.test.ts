@@ -19,6 +19,17 @@ describe("normalizeUrl", () => {
   it("returns null for unsupported protocol", () => {
     expect(normalizeUrl("mailto:test@example.com")).toBeNull();
   });
+
+  it("drops click and campaign tracking params so one page is crawled once", () => {
+    expect(
+      normalizeUrl(
+        "https://example.com/products/shoe?variant=2&utm_source=nl&gclid=x&_pos=1&_sid=a&srsltid=z",
+      ),
+    ).toBe("https://example.com/products/shoe?variant=2");
+    expect(normalizeUrl("https://example.com/p?fbclid=abc")).toBe(
+      "https://example.com/p",
+    );
+  });
 });
 
 describe("isSameOrigin", () => {

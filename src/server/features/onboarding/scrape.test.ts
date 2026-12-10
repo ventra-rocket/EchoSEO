@@ -56,3 +56,46 @@ describe("readPages SSRF guard", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("readSite sitemap discovery", () => {
+  function stubSite(bodies: Record<string, string>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const body = bodies[input];
+        // Unlisted URLs, including the DNS-over-HTTPS lookups the SSRF guard
+        // makes, answer 404: the guard reads that as "no records", not blocked.
+        if (body === undefined) return new Response(null, { status: 404 });
+        return new Response(body, { status: 200 });
+      }),
+    );
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads pages listed in a sitemap index's same-site child sitemaps", async () => {
+    stubSite({
+      "https://example.com/": "<title>Home</title>Example homepage",
+      "https://example.com/sitemap.xml": `<sitemapindex>
+        <sitemap><loc>https://example.com.evil.test/sitemap.xml</loc></sitemap>
+        <sitemap><loc>https://example.com/page-sitemap.xml</loc></sitemap>
+      </sitemapindex>`,
+      "https://example.com/page-sitemap.xml":
+        "<urlset><url><loc>https://example.com/pricing</loc></url></urlset>",
+      "https://example.com/pricing": "Example pricing",
+    });
+
+    const result = await readSite("example.com");
+
+    expect(result.pages.map((page) => page.url)).toEqual([
+      "https://example.com/",
+      "https://example.com/pricing",
+    ]);
+    expect(fetch).not.toHaveBeenCalledWith(
+      "https://example.com.evil.test/sitemap.xml",
+      expect.anything(),
+    );
+  });
+});
