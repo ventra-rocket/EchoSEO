@@ -36,6 +36,11 @@ export const gsc = {
   "gsc.sitePicker.noAccessSuffix": "  (no access)",
   "gsc.sitePicker.saving": "Saving…",
   "gsc.sitePicker.saveProperty": "Save property",
+  // Re-runs the connect with Google's account chooser. The grant is one per
+  // EchoSEO user, so the hint must say the other projects move with it.
+  "gsc.sitePicker.switchAccount": "Use a different Google account",
+  "gsc.sitePicker.switchAccountHint":
+    "Projects you connected with your current Google account will switch to the new one too.",
   "gsc.failure.notConnected":
     "No Google account is connected yet. Connect one to pick a Search Console property.",
   "gsc.failure.consentBlocked":
@@ -43,6 +48,24 @@ export const gsc = {
   "gsc.failure.grantExpired": "Connection expired. Reconnect to continue.",
   "gsc.failure.providerError":
     "Search Console did not answer. This is usually a short rate limit — try again in a minute.",
+  // A deployment setup fault, never the user's: reconnecting cannot fix it,
+  // so the copy must not suggest it.
+  "gsc.failure.apiDisabled":
+    "The Search Console API isn't enabled in the Google Cloud project behind this deployment's Google sign-in. Whoever runs this EchoSEO deployment has to enable it; then try again.",
+
+  // gscLinkError.ts — toast shown when Google's consent round-trip comes back
+  // failed (the callback adds gsc_link_error=<code> to the page it returns to).
+  "gsc.linkError.title": "Search Console connection didn't finish",
+  "gsc.linkError.accessDenied":
+    "Google's permission screen was closed or declined. Connect again whenever you're ready.",
+  "gsc.linkError.scopeNotGranted":
+    "EchoSEO didn't get access to Search Console because its box on Google's permission screen wasn't checked. Connect again and check every box before you continue.",
+  "gsc.linkError.stateMismatch":
+    "The attempt expired or was interrupted. Connect again in a single browser tab and finish Google's steps within 10 minutes.",
+  "gsc.linkError.connectionSaveFailed":
+    "Google approved the connection, but EchoSEO couldn't save it. Please connect again.",
+  "gsc.linkError.oauthFailed":
+    "Something went wrong while talking to Google. Please connect again.",
 
   // GscImportModal.tsx — bulk import, one project per Search Console property.
   "gsc.import.title": "Import from Search Console",

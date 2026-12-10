@@ -8,6 +8,9 @@ export const GSC_DIMENSIONS = [
   "device",
   "date",
   "searchAppearance",
+  // Google's own branded / non-branded split of web queries. Rows key on
+  // GSC_BRANDED_CLASSIFICATIONS; Google can't combine it with a query filter.
+  "brandedClassification",
 ] as const;
 export const GSC_FILTER_OPERATORS = [
   "equals",
@@ -32,11 +35,15 @@ export const GSC_DATE_RANGES = [
   "last_16_months",
 ] as const;
 
-export const GSC_DEFAULT_ROW_LIMIT = 1000;
-// v1 caps rows-per-call at 1000 to protect the MCP context window. The GSC API
-// supports up to 25000, but we keep fetched == returned so counts stay honest;
-// the agent paginates with `startRow` for more.
+const GSC_DEFAULT_ROW_LIMIT = 1000;
+// The MCP tool caps rows-per-call at 1000 to protect the agent's context
+// window and keep fetched == returned so counts stay honest; the agent
+// paginates with `startRow` for more. Its input schema enforces this cap.
 export const GSC_MAX_ROW_LIMIT = 1000;
+// The most rows Google returns in one searchAnalytics.query. Rows come sorted
+// by clicks, so an app-side scan for low-click rows (striking distance) has to
+// read this many to reach them; buildSearchAnalyticsRequest clamps to it.
+export const GSC_API_MAX_ROW_LIMIT = 25000;
 // GSC data trails by ~2-3 days; default the end of convenience ranges before it.
 const GSC_DATA_LAG_DAYS = 3;
 
@@ -89,14 +96,16 @@ function subtractUtcMonths(date: Date, months: number): Date {
   return d;
 }
 
+// GSC treats both startDate and endDate as inclusive, so an N-day window starts
+// N-1 days before its end: subtracting N would ask Google for N+1 days.
 function subtractRange(end: Date, range: GscDateRange): Date {
   const d = new Date(end);
   switch (range) {
     case "last_7_days":
-      d.setUTCDate(d.getUTCDate() - 7);
+      d.setUTCDate(d.getUTCDate() - 6);
       break;
     case "last_28_days":
-      d.setUTCDate(d.getUTCDate() - 28);
+      d.setUTCDate(d.getUTCDate() - 27);
       break;
     case "last_3_months":
       return subtractUtcMonths(d, 3);
@@ -154,7 +163,7 @@ export function buildSearchAnalyticsRequest(
     rowLimit: clamp(
       input.rowLimit ?? GSC_DEFAULT_ROW_LIMIT,
       1,
-      GSC_MAX_ROW_LIMIT,
+      GSC_API_MAX_ROW_LIMIT,
     ),
     type: input.type ?? "web",
     dataState: input.dataState ?? "all",

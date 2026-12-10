@@ -46,6 +46,12 @@ export const GSC_FAILURE_COPY: Record<
     messageId: "gsc.failure.providerError",
     action: "retry",
   },
+  // Only the deployment's operator can enable the API; once they have, a
+  // retry works with the grant the user already has.
+  api_disabled: {
+    messageId: "gsc.failure.apiDisabled",
+    action: "retry",
+  },
 };
 
 /**
@@ -171,6 +177,21 @@ export function SitePicker({
             {secondaryAction.label}
           </button>
         ) : null}
+      </div>
+      {/* A property missing from this list may live on another Google
+          account: reconnecting with Google's account chooser replaces the
+          grant, so the hint says the user's other projects move with it. */}
+      <div className="space-y-1 border-t border-base-300 pt-3">
+        <button
+          type="button"
+          className="btn btn-link btn-sm h-auto min-h-0 px-0"
+          onClick={onConnect}
+        >
+          {intl.formatMessage({ id: "gsc.sitePicker.switchAccount" })}
+        </button>
+        <p className="text-xs text-base-content/55">
+          {intl.formatMessage({ id: "gsc.sitePicker.switchAccountHint" })}
+        </p>
       </div>
     </div>
   );

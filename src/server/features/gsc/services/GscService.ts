@@ -84,8 +84,11 @@ async function listSitesForUser(userId: string): Promise<GscSite[]> {
 
 /** Expected ways a stored grant fails to reach Search Console: no token could be
  *  minted (refresh token revoked or expired), or Google rejected the call
- *  (401/403). These surface a reconnect prompt instead of being routed through
- *  error tracking. Other statuses (429, 5xx) are genuine faults and propagate. */
+ *  (401/403). These are not routed through error tracking. Other statuses
+ *  (429, 5xx) are genuine faults and propagate. A 403 because the Search
+ *  Console API is disabled (`GscApiError.apiDisabled`) also lands here; callers
+ *  that tell the user what to do must check that first, because reconnecting
+ *  can't fix it. */
 export function isExpectedGrantFailure(error: unknown): boolean {
   if (error instanceof GscTokenError) return true;
   return (
@@ -177,6 +180,18 @@ async function listSitesForUserWithGrantStatus(
   try {
     return { sites: await listSitesForUser(userId), failure: null };
   } catch (error) {
+    // A disabled API is the operator's setup fault, not a dead or refused
+    // grant: say so instead of sending the user through consent again, and
+    // leave the grant alone — it will work once the API is enabled.
+    if (error instanceof GscApiError && error.apiDisabled) {
+      console.warn(
+        `[gsc-sites] Search Console API disabled for this deployment's OAuth client (user ${userId})`,
+      );
+      return {
+        sites: [],
+        failure: { reason: "api_disabled", providerStatus: error.status },
+      };
+    }
     if (!isExpectedGrantFailure(error)) {
       throw error;
     }
@@ -301,9 +316,15 @@ type GscInspectUrlsResult = {
   results: GscUrlInspection[];
 };
 
+/** A Worker opens at most 6 outbound connections at once and queues the rest,
+ *  so a wider fan-out only makes the extra inspections wait. */
+const INSPECT_CONCURRENCY = 5;
+
 /** Inspect 1–N URLs against a project's connected property. Resolves the
- *  connection once, then inspects each URL; per-URL failures are captured
- *  inline so one bad URL doesn't fail the batch. Token/grant failures
+ *  connection once, then inspects up to INSPECT_CONCURRENCY URLs at a time:
+ *  Google answers each inspection in ~6 s, so a serial batch of ten held the
+ *  request open for a minute. Results keep input order. Per-URL failures are
+ *  captured inline so one bad URL doesn't fail the batch. Token/grant failures
  *  propagate so the caller can prompt a reconnect. */
 async function inspectUrls(input: {
   projectId: string;
@@ -317,24 +338,36 @@ async function inspectUrls(input: {
     throw new GscNotConnectedError(input.projectId);
   }
   const client = createGscClient({ userId: connection.connectedByUserId });
+  // Filled by index as inspections finish, so the order matches input.urls.
   const results: GscUrlInspection[] = [];
-  for (const url of input.urls) {
-    try {
-      const result = await client.inspectUrl(
-        connection.siteUrl,
-        url,
-        input.languageCode,
-      );
-      results.push({ url, result });
-    } catch (error) {
-      if (error instanceof GscTokenError) throw error;
-      results.push({
-        url,
-        result: null,
-        error: error instanceof Error ? error.message : "Inspection failed",
-      });
+  let next = 0;
+  const worker = async () => {
+    while (next < input.urls.length) {
+      const index = next++;
+      const url = input.urls[index];
+      try {
+        const result = await client.inspectUrl(
+          connection.siteUrl,
+          url,
+          input.languageCode,
+        );
+        results[index] = { url, result };
+      } catch (error) {
+        if (error instanceof GscTokenError) throw error;
+        results[index] = {
+          url,
+          result: null,
+          error: error instanceof Error ? error.message : "Inspection failed",
+        };
+      }
     }
-  }
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(INSPECT_CONCURRENCY, input.urls.length) },
+      worker,
+    ),
+  );
   return {
     siteUrl: connection.siteUrl,
     connectedBy: connection.connectedAccountEmail,

@@ -3,17 +3,22 @@ import { createIntl } from "react-intl";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { readClientLocale } from "@/client/i18n/config";
 import { MESSAGES } from "@/client/i18n/messages";
-import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { startSelfHostedGscLink } from "@/serverFunctions/gsc";
-import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
+import { startGscOAuthLink } from "@/serverFunctions/gsc";
+
+// One link flow at a time: a double-click, or a second Connect click while the
+// redirect to Google is pending, would start a second consent screen for a
+// state the user then abandons.
+let linkRedirectPending = false;
 
 /**
- * Kick off the incremental Google Search Console OAuth grant. On success this
- * redirects the whole page to Google's consent screen; `callbackURL` is where
- * Google returns the user afterward. Shared by the connect card, the onboarding
- * step, and the re-engagement nudge so the link/error/redirect flow stays in
- * one place — callers keep their own analytics/dismissal at the call site.
+ * Kick off the Google Search Console OAuth grant — a first connect, a
+ * reconnect, or a switch to another Google account (the grant is replaced).
+ * On success this redirects the whole page to Google's consent screen;
+ * `callbackURL` is where Google returns the user afterward, and where a failed
+ * connect comes back with a reason (see gscLinkError.ts). Shared by the
+ * connect card, the onboarding step, the import modal, and the re-engagement
+ * nudge so the link/error/redirect flow stays in one place — callers keep
+ * their own analytics/dismissal at the call site.
  *
  * A plain async function, not a component or a hook, so it has no useIntl().
  * It reads its own fallback copy straight from the message catalog instead of
@@ -22,27 +27,19 @@ import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
  * forget to localize it.
  */
 export async function startGscLink(callbackURL: string): Promise<void> {
+  if (linkRedirectPending) return;
+  linkRedirectPending = true;
+  let redirecting = false;
   try {
-    if (!isHostedClientAuthMode()) {
-      const res = await startSelfHostedGscLink({ data: { callbackURL } });
-      window.location.href = res.url;
-      return;
-    }
-
-    const res = await authClient.oauth2.link({
-      providerId: GSC_OAUTH_PROVIDER_ID,
-      callbackURL,
-    });
-    if (res.error) {
-      toast.error(
-        res.error.message ??
-          MESSAGES[readClientLocale()]["gsc.startLink.error"],
-      );
-      return;
-    }
-    if (res.data?.url) {
-      window.location.href = res.data.url;
-    }
+    const res = await startGscOAuthLink({ data: { callbackURL } });
+    redirecting = true;
+    window.location.href = res.url;
+    // The page is about to unload, so the guard normally never releases — but
+    // the browser can cancel a pending navigation (Esc, a beforeunload
+    // prompt). Revive the buttons instead of leaving them dead until reload.
+    setTimeout(() => {
+      linkRedirectPending = false;
+    }, 15_000);
   } catch (error) {
     // Coded server failures used to resolve through the English-only standard
     // map, so this toast stayed English on a Vietnamese page. `createIntl` over
@@ -57,5 +54,7 @@ export async function startGscLink(callbackURL: string): Promise<void> {
         MESSAGES[locale]["gsc.startLink.error"],
       ),
     );
+  } finally {
+    if (!redirecting) linkRedirectPending = false;
   }
 }

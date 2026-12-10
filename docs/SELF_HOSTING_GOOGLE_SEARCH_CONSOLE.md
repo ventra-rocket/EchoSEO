@@ -28,8 +28,11 @@ Under **APIs & Services → OAuth consent screen**:
 - While the app is in **Testing**, add the Google accounts that will connect as
   **test users** — otherwise Google blocks the sign-in with `access_denied`.
 
-For personal or internal use you don't need to submit for verification; testing
-mode is enough.
+Then click **Publish app** to move it from **Testing** to **In production**:
+Google expires refresh tokens for External apps in Testing after 7 days, so a
+Testing app asks everyone to reconnect every week. For personal or internal use
+you don't need to submit for verification — Google shows an "unverified app"
+warning on the consent screen, which you can click through.
 
 ## 3) Create an OAuth client ID
 
@@ -113,6 +116,21 @@ docker compose up -d --force-recreate open-seo
 user on the OAuth consent screen (while the app is in Testing mode). Add it under
 **OAuth consent screen → Test users**.
 
+**"Search Console API isn't enabled"** — the API isn't enabled in the Google
+Cloud project that owns your OAuth client. Enable it (step 1), wait a minute,
+then click **Try again**. Reconnecting doesn't help with this one.
+
+**"Search Console … is missing a permission" after connecting** — on Google's
+consent screen the Search Console box was left unchecked, so EchoSEO refused to
+save the connection. Connect again and check every box.
+
+**Search Console disconnects every week** — your OAuth app is still in Testing,
+where Google expires refresh tokens after 7 days. Publish it (step 2), then
+reconnect once.
+
 **Connected, but no properties to pick** — the Google account you authorized
 doesn't have a verified property in Search Console. Verify the site in
-[Search Console](https://search.google.com/search-console) first, then reconnect.
+[Search Console](https://search.google.com/search-console) first, then reconnect,
+or use **Use a different Google account** in the property picker. Each EchoSEO
+user has one Google connection, so switching accounts moves every project that
+user connected to the new account.

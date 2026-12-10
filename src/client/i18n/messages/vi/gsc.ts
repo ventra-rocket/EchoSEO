@@ -37,6 +37,9 @@ export const gsc: Record<keyof typeof en, string> = {
   "gsc.sitePicker.noAccessSuffix": "  (không có quyền truy cập)",
   "gsc.sitePicker.saving": "Đang lưu…",
   "gsc.sitePicker.saveProperty": "Lưu property",
+  "gsc.sitePicker.switchAccount": "Dùng tài khoản Google khác",
+  "gsc.sitePicker.switchAccountHint":
+    "Các dự án bạn đã kết nối bằng tài khoản Google hiện tại cũng sẽ chuyển sang tài khoản mới.",
   "gsc.failure.notConnected":
     "Chưa có tài khoản Google nào được kết nối. Hãy kết nối một tài khoản để chọn property Search Console.",
   "gsc.failure.consentBlocked":
@@ -45,6 +48,20 @@ export const gsc: Record<keyof typeof en, string> = {
     "Kết nối đã hết hạn. Hãy kết nối lại để tiếp tục.",
   "gsc.failure.providerError":
     "Search Console không phản hồi. Đây thường là giới hạn tốc độ tạm thời — hãy thử lại sau một phút.",
+  "gsc.failure.apiDisabled":
+    "Search Console API chưa được bật trong dự án Google Cloud đứng sau đăng nhập Google của deployment này. Người vận hành deployment EchoSEO này cần bật nó, rồi bạn thử lại.",
+
+  "gsc.linkError.title": "Chưa kết nối xong Search Console",
+  "gsc.linkError.accessDenied":
+    "Màn hình cấp quyền của Google đã bị đóng hoặc bị từ chối. Bạn có thể kết nối lại bất cứ lúc nào.",
+  "gsc.linkError.scopeNotGranted":
+    "EchoSEO chưa được cấp quyền Search Console vì ô tương ứng trên màn hình cấp quyền của Google chưa được đánh dấu. Hãy kết nối lại và đánh dấu tất cả các ô trước khi tiếp tục.",
+  "gsc.linkError.stateMismatch":
+    "Lượt kết nối đã hết hạn hoặc bị gián đoạn. Hãy kết nối lại trong một tab trình duyệt duy nhất và hoàn tất các bước của Google trong vòng 10 phút.",
+  "gsc.linkError.connectionSaveFailed":
+    "Google đã chấp thuận kết nối nhưng EchoSEO không lưu được. Vui lòng kết nối lại.",
+  "gsc.linkError.oauthFailed":
+    "Đã xảy ra lỗi khi trao đổi với Google. Vui lòng kết nối lại.",
 
   "gsc.import.title": "Nhập từ Search Console",
   "gsc.import.description":

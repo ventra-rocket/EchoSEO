@@ -15,7 +15,7 @@ vi.mock("@/serverFunctions/gsc", () => ({
   getGscConnection: vi.fn(),
   listGscSites: vi.fn(),
   setGscSite: vi.fn(),
-  startSelfHostedGscLink: vi.fn(),
+  startGscOAuthLink: vi.fn(),
 }));
 vi.mock("@/serverFunctions/projects", () => ({
   getProjects: vi.fn(),

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as WorkspaceRole from "@/server/features/audit/authz/workspace-role";
 import { AppError } from "@/server/lib/errors";
@@ -16,6 +17,7 @@ const {
   getOrCreateTargetMock,
   startAuditMock,
   resolveWorkspaceRoleMock,
+  isLimitedToPickedProjectsMock,
 } = vi.hoisted(() => ({
   listSitesForUserWithGrantStatusMock: vi.fn(),
   listByOrganizationMock: vi.fn(),
@@ -25,6 +27,7 @@ const {
   getOrCreateTargetMock: vi.fn(),
   startAuditMock: vi.fn(),
   resolveWorkspaceRoleMock: vi.fn(),
+  isLimitedToPickedProjectsMock: vi.fn<() => Promise<boolean>>(),
 }));
 
 vi.mock("@/server/features/gsc/services/GscService", () => ({
@@ -61,6 +64,9 @@ vi.mock("@/server/features/audit/authz/workspace-role", async () => {
   );
   return { ...real, resolveWorkspaceRole: resolveWorkspaceRoleMock };
 });
+vi.mock("@/server/auth/team-access", () => ({
+  isLimitedToPickedProjects: isLimitedToPickedProjectsMock,
+}));
 
 // Imported after the mocks are registered: a static import would bind the real
 // repositories before `vi.mock` runs.
@@ -104,6 +110,7 @@ function grantHolds(...sites: { siteUrl: string; permissionLevel?: string }[]) {
 
 beforeEach(() => {
   resolveWorkspaceRoleMock.mockResolvedValue("owner");
+  isLimitedToPickedProjectsMock.mockResolvedValue(false);
   listByOrganizationMock.mockResolvedValue([]);
   createProjectMock.mockImplementation(
     async (organizationId: string, name: string, domain?: string) => ({
@@ -471,6 +478,20 @@ describe("GscSiteImportService.listCandidates", () => {
     await expect(GscSiteImportService.listCandidates(ACTOR)).resolves.toEqual({
       candidates: [],
       requiresReconnect: true,
+      apiDisabled: false,
+    });
+  });
+
+  it("does not offer a reconnect when the Search Console API is disabled", async () => {
+    listSitesForUserWithGrantStatusMock.mockResolvedValue({
+      sites: [],
+      failure: { reason: "api_disabled", providerStatus: 403 },
+    });
+
+    await expect(GscSiteImportService.listCandidates(ACTOR)).resolves.toEqual({
+      candidates: [],
+      requiresReconnect: false,
+      apiDisabled: true,
     });
   });
 
@@ -480,5 +501,18 @@ describe("GscSiteImportService.listCandidates", () => {
     await expect(
       GscSiteImportService.listCandidates(ACTOR),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("refuses a teammate limited to picked projects, even an editor", async () => {
+    resolveWorkspaceRoleMock.mockResolvedValue("editor");
+    isLimitedToPickedProjectsMock.mockResolvedValue(true);
+
+    await expect(
+      GscSiteImportService.listCandidates(ACTOR),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      GscSiteImportService.importSites(importInput(["sc-domain:example.com"])),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(createProjectMock).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => {
       super(message);
       this.name = "GscApiError";
     }
+
+    get apiDisabled(): boolean {
+      return this.status === 403 && !!this.body?.includes("SERVICE_DISABLED");
+    }
   }
 
   class GscTokenError extends Error {
@@ -21,6 +25,7 @@ const mocks = vi.hoisted(() => {
 
   return {
     listSites: vi.fn(),
+    inspectUrl: vi.fn<(url: string) => Promise<object>>(),
     upsert: vi.fn(),
     getByProjectId: vi.fn(),
     deleteByProjectId: vi.fn(),
@@ -43,7 +48,10 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/server/lib/gscClient", () => ({
-  createGscClient: () => ({ listSites: mocks.listSites }),
+  createGscClient: () => ({
+    listSites: mocks.listSites,
+    inspectUrl: (_siteUrl: string, url: string) => mocks.inspectUrl(url),
+  }),
   GscApiError: mocks.GscApiError,
   GscTokenError: mocks.GscTokenError,
 }));
@@ -243,6 +251,35 @@ describe("GscService.listSitesForUserWithGrantStatus", () => {
     expect(mocks.dbDelete).not.toHaveBeenCalled();
   });
 
+  it("reports a disabled Search Console API as a setup fault, not a consent refusal", async () => {
+    // Google's real SERVICE_DISABLED body also names accessNotConfigured and
+    // PERMISSION_DENIED, which on their own would read as consent_blocked and
+    // send the user through a consent screen that cannot help.
+    mocks.listSites.mockRejectedValue(
+      new mocks.GscApiError(
+        403,
+        "denied",
+        JSON.stringify({
+          error: {
+            code: 403,
+            status: "PERMISSION_DENIED",
+            errors: [{ reason: "accessNotConfigured" }],
+            details: [{ reason: "SERVICE_DISABLED" }],
+          },
+        }),
+      ),
+    );
+    const { GscService } = await import("./GscService");
+
+    await expect(
+      GscService.listSitesForUserWithGrantStatus("u1"),
+    ).resolves.toEqual({
+      sites: [],
+      failure: { reason: "api_disabled", providerStatus: 403 },
+    });
+    expect(mocks.dbDelete).not.toHaveBeenCalled();
+  });
+
   it("logs the reason and the provider status for a failure", async () => {
     mocks.listSites.mockRejectedValue(
       new mocks.GscApiError(401, "unauthenticated"),
@@ -265,6 +302,41 @@ describe("GscService.listSitesForUserWithGrantStatus", () => {
       rateLimit,
     );
     expect(mocks.dbDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe("GscService.inspectUrls", () => {
+  it("inspects at most five URLs at a time and keeps input order", async () => {
+    mocks.getByProjectId.mockResolvedValue({
+      siteUrl: "sc-domain:example.com",
+      connectedByUserId: "u1",
+      connectedAccountEmail: null,
+    });
+    let inFlight = 0;
+    let maxInFlight = 0;
+    mocks.inspectUrl.mockImplementation(async (url) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      // Later URLs finish first (fewer microtask turns), so results must be
+      // placed by index, not by completion order.
+      for (let turn = 0; turn < 10 - Number(url.at(-1)); turn += 1) {
+        await Promise.resolve();
+      }
+      inFlight -= 1;
+      if (url.endsWith("/3")) throw new Error("boom");
+      return { inspectionResultLink: url };
+    });
+    const urls = Array.from({ length: 8 }, (_, i) => `https://x.co/${i}`);
+    const { GscService } = await import("./GscService");
+
+    const { results } = await GscService.inspectUrls({ projectId: "p1", urls });
+
+    expect(maxInFlight).toBe(5);
+    expect(results.map((r) => r.url)).toEqual(urls);
+    expect(results[3]).toMatchObject({ result: null, error: "boom" });
+    expect(results[4]).toMatchObject({
+      result: { inspectionResultLink: "https://x.co/4" },
+    });
   });
 });
 

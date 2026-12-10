@@ -10,7 +10,7 @@ import {
   MAX_IMPORT_SITES,
 } from "@/server/features/gsc/services/GscSiteImportService";
 import { hasSelfHostedGscConfig } from "@/server/features/gsc/oauth-config";
-import { createSelfHostedGscAuthorizationUrl } from "@/server/features/gsc/selfHostedOAuth";
+import { createGscAuthorizationUrl } from "@/server/features/gsc/gscOAuth";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import {
@@ -22,7 +22,7 @@ const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 const setSiteSchema = projectScopedSchema.extend({
   siteUrl: z.string().min(1),
 });
-const startSelfHostedLinkSchema = z.object({
+const startGscOAuthLinkSchema = z.object({
   callbackURL: z.string().min(1),
 });
 const importGscSitesSchema = z.object({
@@ -121,20 +121,17 @@ export const disconnectGsc = createServerFn({ method: "POST" })
     return { connected: false as const };
   });
 
-export const startSelfHostedGscLink = createServerFn({ method: "POST" })
+/** Google's consent URL for linking (or switching) the caller's Search
+ *  Console grant, in every auth mode. */
+export const startGscOAuthLink = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .inputValidator((data: unknown) => startSelfHostedLinkSchema.parse(data))
+  .inputValidator((data: unknown) => startGscOAuthLinkSchema.parse(data))
   .handler(async ({ data, context }) => {
-    const publicOrigin = getPublicOrigin(getRequest());
-    const url = await createSelfHostedGscAuthorizationUrl({
-      user: {
-        userId: context.userId,
-        userEmail: context.userEmail,
-      },
+    const url = await createGscAuthorizationUrl({
+      userId: context.userId,
       callbackURL: data.callbackURL,
-      publicOrigin,
+      publicOrigin: getPublicOrigin(getRequest()),
     });
-
     return { url };
   });
 
