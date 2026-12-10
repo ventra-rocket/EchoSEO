@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-11
 **Component:** dependencies · security headers and CSRF · team access · MCP auth and tools · Search Console · site audit · DataForSEO · rank tracking
-**Status:** On branch `feat/adopt-upstream-2026-12`, PR open, not deployed. Decision record: `plans/reports/upstream-sync-261211-open-seo-v0.1.35.md`.
+**Status:** On branch `feat/adopt-upstream-2026-12`, PR open, not deployed. The per-PR decision record is in the PR description (local copy: `plans/reports/upstream-sync-261211-open-seo-v0.1.35.md`, gitignored like every plan). The next sync starts from upstream `e00d5d6a`.
 
 Upstream `every-app/open-seo` merged 759 PRs between our August port and
 v0.1.35. It also moved to shadcn and then "Optic", Postgres, Every App and
