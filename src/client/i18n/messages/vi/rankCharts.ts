@@ -15,6 +15,9 @@ export const rankCharts: Record<keyof typeof en, string> = {
   "rank.charts.band.top4to10": "4–10",
   "rank.charts.band.top11to20": "11–20",
   "rank.charts.band.notRanking": "Ngoài top 20",
+  "rank.charts.band.notChecked": "Chưa kiểm tra",
+  "rank.charts.band.notCheckedHint":
+    "Lượt kiểm tra không nhận được kết quả cho các từ khóa này nên không ghi nhận thứ hạng.",
 
   "rank.charts.trend.axisLabel": "Vị trí trên Google (1 = tốt nhất)",
   "rank.charts.trend.better": "Tốt hơn",
@@ -40,10 +43,19 @@ export const rankCharts: Record<keyof typeof en, string> = {
   "rank.charts.trendModal.empty.one":
     "Mới có 1 lượt kiểm tra — biểu đồ xu hướng sẽ hiển thị đầy đủ sau lượt kiểm tra tiếp theo.",
   "rank.charts.trendModal.colDate": "Ngày",
+  "rank.charts.trendModal.colDateUtc": "Ngày (UTC)",
   "rank.charts.trendModal.colDevice": "Thiết bị",
   "rank.charts.trendModal.colPosition": "Thứ hạng",
   "rank.charts.trendModal.colChangeShort": "Δ so với lần trước",
   "rank.charts.trendModal.colChangeFull": "Thay đổi so với lần trước",
+  "rank.charts.trendModal.openOnGoogle": "Mở trên Google",
+  "rank.charts.trendModal.openOnGoogleHint":
+    "Tìm từ khóa này trên Google với ngôn ngữ và quốc gia đang theo dõi. Kết quả bạn thấy vẫn có thể khác theo thiết bị, tài khoản và thời điểm.",
 
-  "rank.charts.notInTopN": "Ngoài top {depth}",
+  "rank.charts.notFound": "Không tìm thấy",
+  "rank.charts.notFoundHint":
+    "Không có trong kết quả mà lượt kiểm tra nhận về: không có thứ hạng, hoặc kết quả trả về chưa đầy đủ.",
+  "rank.charts.notChecked": "Chưa kiểm tra",
+  "rank.charts.notCheckedHint":
+    "Chưa kiểm tra: lượt này không nhận được kết quả cho từ khóa nên không ghi nhận thứ hạng.",
 };

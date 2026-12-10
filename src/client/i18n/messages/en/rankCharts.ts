@@ -14,6 +14,11 @@ export const rankCharts = {
   "rank.charts.band.top4to10": "4–10",
   "rank.charts.band.top11to20": "11–20",
   "rank.charts.band.notRanking": "Not in top 20",
+  // Missing data, not a ranking: the run set out to check these keywords and
+  // got no result for them on this device.
+  "rank.charts.band.notChecked": "Not checked",
+  "rank.charts.band.notCheckedHint":
+    "The check got no result for these keywords, so no position was recorded.",
 
   // Trend chart axis (RankTrackingTrendChart.tsx) — shared by the overview
   // distribution chart and the per-keyword modal chart.
@@ -47,13 +52,23 @@ export const rankCharts = {
   // export headers (handleCopy/handleExport) — only the change column's
   // wording differs between the compact table (Δ) and the standalone file.
   "rank.charts.trendModal.colDate": "Date",
+  // Exported files carry UTC timestamps, so their header says so.
+  "rank.charts.trendModal.colDateUtc": "Date (UTC)",
   "rank.charts.trendModal.colDevice": "Device",
   "rank.charts.trendModal.colPosition": "Position",
   "rank.charts.trendModal.colChangeShort": "Δ vs previous check",
   "rank.charts.trendModal.colChangeFull": "Change vs previous",
+  "rank.charts.trendModal.openOnGoogle": "Open on Google",
+  "rank.charts.trendModal.openOnGoogleHint":
+    "Search this keyword on Google with the tracked language and country. Your own results can still differ by device, account and time.",
 
-  // "Not in top {depth}" — shared by the history table's position cell and
-  // the chart tooltip. depth is the config's serpDepth, not the fixed 20 used
-  // by rank.charts.band.notRanking above.
-  "rank.charts.notInTopN": "Not in top {depth}",
+  // A null position: the domain wasn't in the results the check returned,
+  // which can be fewer than the tracker's depth — so not "Not in top N".
+  "rank.charts.notFound": "Not found",
+  "rank.charts.notFoundHint":
+    "Not in the results this check returned: not ranking, or the results came back incomplete.",
+  // No result at all for the keyword in that check — says nothing about rank.
+  "rank.charts.notChecked": "Not checked",
+  "rank.charts.notCheckedHint":
+    "Not checked: this check got no result for the keyword, so no position was recorded.",
 } as const;

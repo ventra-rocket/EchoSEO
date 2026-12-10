@@ -2,7 +2,10 @@ import type { InferSelectModel } from "drizzle-orm";
 import { z } from "zod";
 import { rankTrackingConfigs } from "@/db/app.schema";
 import { domainField } from "@/types/schemas/domain";
-import { isSupportedLanguageCode } from "@/shared/keyword-locations";
+import {
+  isSupportedLanguageCode,
+  isSupportedLocationCode,
+} from "@/shared/keyword-locations";
 
 // ---------------------------------------------------------------------------
 // DB-derived types
@@ -30,6 +33,8 @@ export interface RankTrackingDeviceResult {
   previousPosition: number | null;
   rankingUrl: string | null;
   serpFeatures: string[];
+  /** When the shown position was checked; null before the first result. */
+  checkedAt: string | null;
 }
 
 /** Search Console actuals for one tracked keyword. Kept in its own object so a
@@ -45,6 +50,8 @@ export interface RankTrackingRow {
   trackingKeywordId: string;
   keyword: string;
   searchVolume: number | null;
+  /** Tracked exactly as typed rather than lowercased. */
+  matchCase: boolean;
   keywordDifficulty: number | null;
   cpc: number | null;
   desktop: RankTrackingDeviceResult;
@@ -68,6 +75,15 @@ const languageCodeField = z
   .string()
   .max(10)
   .refine(isSupportedLanguageCode, "Unsupported language code");
+// Trackers only offer the country list, and a code outside it (a city code, a
+// typo through the API) makes every task of every check fail at DataForSEO
+// with an opaque, charged "Invalid Field: 'location_code'." — so refuse it at
+// save time instead.
+const locationCodeField = z
+  .number()
+  .int()
+  .positive()
+  .refine(isSupportedLocationCode, "Unsupported country");
 export const getConfigsSchema = z.object({
   projectId: z.string().uuid(),
 });
@@ -75,7 +91,7 @@ export const getConfigsSchema = z.object({
 export const createConfigSchema = z.object({
   projectId: z.string().uuid(),
   domain: domainField,
-  locationCode: z.number().int().positive().optional(),
+  locationCode: locationCodeField.optional(),
   languageCode: languageCodeField.optional(),
   devices: devicesEnum.optional(),
   serpDepth: z.number().int().min(10).max(100).multipleOf(10),
@@ -86,7 +102,7 @@ export const updateConfigSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
   domain: domainField.optional(),
-  locationCode: z.number().int().positive().optional(),
+  locationCode: locationCodeField.optional(),
   languageCode: languageCodeField.optional(),
   devices: devicesEnum.optional(),
   serpDepth: z.number().int().min(10).max(100).multipleOf(10).optional(),
@@ -130,6 +146,7 @@ export const addKeywordsSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
   keywords: z.array(z.string().min(1).max(200)).min(1).max(2000),
+  matchCase: z.boolean().optional(),
 });
 
 export const removeKeywordsSchema = z.object({

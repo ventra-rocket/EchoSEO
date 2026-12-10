@@ -20,11 +20,13 @@ import {
  * Sized against DataForSEO's 2,000 requests/min account cap, where task_get
  * polling — not task_post — is the binding constraint: a scheduled check posts
  * one task per 100 units but then polls one task_get per unit per round, and
- * rounds wake synchronized per tick. A ~15-minute poll window on a 15-minute
- * cron means roughly one tick's polls in flight at a time, so 1,000 units/tick
- * peaks well inside the cap and leaves headroom for the other DataForSEO
- * products sharing the account. Overshooting would age throttled polls into the
- * ~3x-cost live fallback, billed to the customer.
+ * rounds wake synchronized per tick. The dense first 15 minutes of polling on a
+ * 15-minute cron means roughly one tick's polls in flight at a time; tasks
+ * still pending after that are polled only every 15 minutes, up to an hour
+ * back, and only the stragglers among them. So 1,000 units/tick peaks well
+ * inside the cap and leaves headroom for the other DataForSEO products sharing
+ * the account. Overshooting would delay collection and, past the hour, age
+ * throttled polls into the ~3x-cost live fallback, billed to the customer.
  *
  * Before this budget existed the loop started every due config it fetched, so a
  * single tick could admit tens of thousands of units — unbounded against the

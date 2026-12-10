@@ -14,14 +14,21 @@ export function AddKeywordsPanel({
 }: {
   configId: string;
   projectId: string;
-  onSuccess: (result: { added: number; checkTriggered: boolean }) => void;
+  onSuccess: (result: {
+    added: number;
+    checkTriggered: boolean;
+    checkScheduledSoon: boolean;
+  }) => void;
   onCancel: () => void;
 }) {
   const intl = useIntl();
   const [keywordInput, setKeywordInput] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
   const mutation = useMutation({
     mutationFn: (kws: string[]) =>
-      addTrackingKeywords({ data: { projectId, configId, keywords: kws } }),
+      addTrackingKeywords({
+        data: { projectId, configId, keywords: kws, matchCase },
+      }),
     // `variables` is the keyword list this call was made with, so comparing
     // its length against `result.added` tells us how many the server dropped
     // (already-tracked duplicates or over the MAX_KEYWORDS_PER_CONFIG limit)
@@ -51,15 +58,31 @@ export function AddKeywordsPanel({
   const isPending = mutation.isPending;
   return (
     <div className="flex gap-2 items-end">
-      <textarea
-        className="textarea textarea-bordered textarea-sm flex-1"
-        rows={3}
-        placeholder={intl.formatMessage({
-          id: "rank.config.addKeywords.placeholder",
-        })}
-        value={keywordInput}
-        onChange={(e) => setKeywordInput(e.target.value)}
-      />
+      <div className="flex flex-col gap-1 flex-1">
+        <textarea
+          className="textarea textarea-bordered textarea-sm w-full"
+          rows={3}
+          placeholder={intl.formatMessage({
+            id: "rank.config.addKeywords.placeholder",
+          })}
+          value={keywordInput}
+          onChange={(e) => setKeywordInput(e.target.value)}
+        />
+        <label
+          className="flex items-center gap-2 text-xs cursor-pointer w-fit"
+          title={intl.formatMessage({
+            id: "rank.config.addKeywords.matchCaseHint",
+          })}
+        >
+          <input
+            type="checkbox"
+            className="checkbox checkbox-xs"
+            checked={matchCase}
+            onChange={(e) => setMatchCase(e.target.checked)}
+          />
+          <FormattedMessage id="rank.config.addKeywords.matchCase" />
+        </label>
+      </div>
       <div className="flex flex-col gap-1">
         <button
           className="btn btn-primary btn-sm"

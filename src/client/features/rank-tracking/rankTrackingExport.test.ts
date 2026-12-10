@@ -20,6 +20,7 @@ function row(
   return {
     trackingKeywordId: `kw-${keyword}`,
     keyword,
+    matchCase: false,
     searchVolume: 100,
     keywordDifficulty: 20,
     cpc: 1.5,
@@ -28,12 +29,14 @@ function row(
       previousPosition: 6,
       rankingUrl: "/a",
       serpFeatures: [],
+      checkedAt: "2026-08-18 06:03:00",
     },
     mobile: {
       position: null,
       previousPosition: null,
       rankingUrl: null,
       serpFeatures: [],
+      checkedAt: null,
     },
     gsc,
   };
@@ -103,5 +106,19 @@ describe("buildRankTrackingExport", () => {
       { window: WINDOW, complete: true },
     );
     expect(rows[0].slice(-3)).toEqual([12, 340, 8.4]);
+  });
+
+  // A file read days later has to say when each position was taken, in a zone
+  // that doesn't depend on whoever exported it.
+  it("carries each device's check time in UTC, blank before the first check", () => {
+    const { headers, rows } = buildRankTrackingExport(
+      [row("seo tools", null)],
+      true,
+      true,
+    );
+    const desktopAt = headers.indexOf("Desktop Checked At (UTC)");
+    const mobileAt = headers.indexOf("Mobile Checked At (UTC)");
+    expect(rows[0][desktopAt]).toBe("2026-08-18 06:03");
+    expect(rows[0][mobileAt]).toBe("");
   });
 });

@@ -53,3 +53,84 @@ export function firstRejectionMessage(
   }
   return null;
 }
+
+/** Keeps a partial run's message readable on a large tracker. */
+const UNCHECKED_KEYWORDS_SHOWN = 10;
+
+/**
+ * What a finished run stores: its status, how many keywords it checked, and
+ * the message that explains a failure or a partial result.
+ *
+ * A keyword counts as checked when any device got a result, but the run is
+ * partial when any device is missing one — otherwise a mobile check that failed
+ * for every keyword would hide behind a fully answered desktop. A partial
+ * message names the keyword/device pairs that got no result (bounded), so an
+ * agent reading get_rank_tracker can tell which positions are stale. The
+ * provider's own reason stays in the message for agents and logs; the app
+ * shows its own wording instead of it.
+ */
+export function describeRankRunOutcome(input: {
+  keywords: ReadonlyArray<{ id: string; keyword: string }>;
+  devices: ReadonlyArray<"desktop" | "mobile">;
+  snapshots: ReadonlyArray<{ trackingKeywordId: string; device: string }>;
+  failureReason: string | null;
+}): {
+  status: "completed" | "failed";
+  keywordsChecked: number;
+  keywordsTotal: number;
+  errorMessage: string | null;
+} {
+  const checkedPairs = new Set(
+    input.snapshots.map((s) => `${s.trackingKeywordId}:${s.device}`),
+  );
+  const keywordsChecked = new Set(
+    input.snapshots.map((s) => s.trackingKeywordId),
+  ).size;
+  const keywordsTotal = input.keywords.length;
+  const status = resolveRankCheckRunStatus({ keywordsChecked, keywordsTotal });
+  if (status === "failed") {
+    return {
+      status,
+      keywordsChecked,
+      keywordsTotal,
+      errorMessage: input.failureReason ?? "No keywords could be checked.",
+    };
+  }
+
+  const unchecked = input.keywords.flatMap((kw) => {
+    const missing = input.devices.filter(
+      (device) => !checkedPairs.has(`${kw.id}:${device}`),
+    );
+    if (missing.length === 0) return [];
+    // Name the device only when the other one got a result.
+    return missing.length < input.devices.length
+      ? [`"${kw.keyword}" (${missing[0]})`]
+      : [`"${kw.keyword}"`];
+  });
+  if (unchecked.length === 0) {
+    return { status, keywordsChecked, keywordsTotal, errorMessage: null };
+  }
+
+  const checkedSummary =
+    input.devices.length > 1
+      ? input.devices
+          .map((device) => {
+            const count = input.keywords.filter((kw) =>
+              checkedPairs.has(`${kw.id}:${device}`),
+            ).length;
+            return `${count} of ${keywordsTotal} ${device}`;
+          })
+          .join(" and ")
+      : `${keywordsChecked} of ${keywordsTotal}`;
+  const reason = input.failureReason
+    ? `: ${input.failureReason.replace(/\.$/, "")}`
+    : "";
+  const more = unchecked.length - UNCHECKED_KEYWORDS_SHOWN;
+  const named = unchecked.slice(0, UNCHECKED_KEYWORDS_SHOWN).join(", ");
+  return {
+    status,
+    keywordsChecked,
+    keywordsTotal,
+    errorMessage: `Checked ${checkedSummary} keyword(s)${reason}. Not checked: ${named}${more > 0 ? ` and ${more} more` : ""}.`,
+  };
+}

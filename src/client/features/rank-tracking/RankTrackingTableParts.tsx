@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
+import { formatExportTimestamp } from "./rankTimestamps";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type {
   RankTrackingDeviceResult,
@@ -308,6 +309,7 @@ export function buildRankTrackingExport(
           "Desktop Change",
           "Desktop URL",
           "Desktop SERP Features",
+          "Desktop Checked At (UTC)",
         ]
       : []),
     ...(showMobile
@@ -316,6 +318,7 @@ export function buildRankTrackingExport(
           "Mobile Change",
           "Mobile URL",
           "Mobile SERP Features",
+          "Mobile Checked At (UTC)",
         ]
       : []),
     ...(gsc
@@ -339,6 +342,9 @@ export function buildRankTrackingExport(
           csvChange(row.desktop.position, row.desktop.previousPosition),
           row.desktop.rankingUrl ?? "",
           row.desktop.serpFeatures.join(", "),
+          row.desktop.checkedAt
+            ? formatExportTimestamp(row.desktop.checkedAt)
+            : "",
         ]
       : []),
     ...(showMobile
@@ -347,6 +353,9 @@ export function buildRankTrackingExport(
           csvChange(row.mobile.position, row.mobile.previousPosition),
           row.mobile.rankingUrl ?? "",
           row.mobile.serpFeatures.join(", "),
+          row.mobile.checkedAt
+            ? formatExportTimestamp(row.mobile.checkedAt)
+            : "",
         ]
       : []),
     // A truncated read leaves the cell empty rather than zero: the difference

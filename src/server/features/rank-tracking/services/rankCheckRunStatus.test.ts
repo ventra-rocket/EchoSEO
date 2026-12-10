@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  describeRankRunOutcome,
   firstRejectionMessage,
   resolveRankCheckRunStatus,
 } from "@/server/features/rank-tracking/services/rankCheckRunStatus";
@@ -106,5 +107,81 @@ describe("firstRejectionMessage", () => {
     expect(firstRejectionMessage([rejected("plain string")])).toBe(
       "plain string",
     );
+  });
+});
+
+describe("describeRankRunOutcome", () => {
+  const keywords = [
+    { id: "kw_a", keyword: "a" },
+    { id: "kw_b", keyword: "b" },
+  ];
+
+  it("fails a run with no result and keeps the provider's reason", () => {
+    expect(
+      describeRankRunOutcome({
+        keywords,
+        devices: ["desktop"],
+        snapshots: [],
+        failureReason: "Invalid Field: 'location_code'.",
+      }),
+    ).toMatchObject({
+      status: "failed",
+      keywordsChecked: 0,
+      errorMessage: "Invalid Field: 'location_code'.",
+    });
+  });
+
+  // Every keyword got its desktop result, so a keyword count alone says
+  // "2 of 2" — but no mobile position was checked at all.
+  it("reports a run missing one device as partial, naming the pairs", () => {
+    const outcome = describeRankRunOutcome({
+      keywords,
+      devices: ["desktop", "mobile"],
+      snapshots: [
+        { trackingKeywordId: "kw_a", device: "desktop" },
+        { trackingKeywordId: "kw_b", device: "desktop" },
+        { trackingKeywordId: "kw_b", device: "mobile" },
+      ],
+      failureReason: null,
+    });
+
+    expect(outcome).toEqual({
+      status: "completed",
+      keywordsChecked: 2,
+      keywordsTotal: 2,
+      errorMessage:
+        'Checked 2 of 2 desktop and 1 of 2 mobile keyword(s). Not checked: "a" (mobile).',
+    });
+  });
+
+  it("bounds the named keywords on a large tracker", () => {
+    const many = Array.from({ length: 13 }, (_, i) => ({
+      id: `kw_${i}`,
+      keyword: `k${i}`,
+    }));
+    const outcome = describeRankRunOutcome({
+      keywords: many,
+      devices: ["desktop"],
+      snapshots: [{ trackingKeywordId: "kw_0", device: "desktop" }],
+      failureReason: "40101 Internal SE Server Error.",
+    });
+
+    expect(outcome.errorMessage).toMatch(
+      /^Checked 1 of 13 keyword\(s\): 40101 Internal SE Server Error\. Not checked: "k1", .*"k10" and 2 more\.$/,
+    );
+  });
+
+  it("stores no message for a complete run", () => {
+    expect(
+      describeRankRunOutcome({
+        keywords,
+        devices: ["desktop"],
+        snapshots: [
+          { trackingKeywordId: "kw_a", device: "desktop" },
+          { trackingKeywordId: "kw_b", device: "desktop" },
+        ],
+        failureReason: null,
+      }).errorMessage,
+    ).toBeNull();
   });
 });

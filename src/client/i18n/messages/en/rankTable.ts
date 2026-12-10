@@ -59,6 +59,9 @@ export const rankTable = {
 
   // Position cell
   "rank.table.rank.lost": "lost",
+  // Badge beside a keyword tracked with its own capitalization.
+  "rank.table.matchCaseBadge": "Aa",
+  "rank.table.matchCaseBadgeHint": "Tracked exactly as typed, not lowercased",
 
   // GSC absent-cell tooltips. `complete` only rules out truncation as the reason
   // a keyword is missing — Search Console still omits anonymized queries from a

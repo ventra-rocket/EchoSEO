@@ -7,6 +7,7 @@ import type {
   ComparePeriod,
   RankTrackingConfig,
 } from "@/types/schemas/rank-tracking";
+import { parseRankTimestamp } from "./rankTimestamps";
 
 const COMPARE_PERIODS: Record<string, true> = {
   "1d": true,
@@ -39,36 +40,6 @@ const SCHEDULE_SUMMARY_IDS: Record<
   manual: "rank.config.schedule.manual",
 };
 
-/**
- * `rank_snapshots.checked_at` — the source of `run.lastCheckedAt` below, via
- * rankTrackingResults.ts's `latestStartedAt` — is D1's own `current_timestamp`
- * default: `"YYYY-MM-DD HH:MM:SS"` in UTC with no zone marker. That is the
- * exact shape `parseAuditTimestamp` (src/client/features/audit/shared.tsx)
- * exists to fix, and the same bug: `new Date(...)` reads it as local time, so
- * a check that ran at 06:03 UTC printed as 06:03 in Hanoi, seven hours early.
- * `rank_check_runs.completed_at`, used by RankTrackingDomainList's "Last:",
- * gets the identical fix there — app code always writes it zoned via
- * `new Date().toISOString()`, but this project's own local seed data proves a
- * different write path (a seed script, here) can still land the same
- * zone-less shape in that column, so trusting the app's write path alone
- * isn't enough.
- *
- * Duplicated here rather than imported: rank-tracking has no dependency on
- * the audit feature today, and importing a helper out of `audit/shared.tsx` —
- * a file mid-conversion by other agents in this same batch, and not owned by
- * this slice — would couple this file's correctness to a sibling's in-flight
- * edits. The fix itself is three lines of generic string handling, not
- * audit-specific logic, so a local copy costs little and keeps the feature
- * boundary honest.
- */
-function parseRankCheckTimestamp(dateStr: string): Date {
-  const hasZoneDesignator = /(?:Z|[+-]\d{2}:\d{2})$/.test(dateStr);
-  if (hasZoneDesignator) {
-    return new Date(dateStr);
-  }
-  return new Date(dateStr.replace(" ", "T") + "Z");
-}
-
 export function RankTrackingDetailHeader({
   config,
   run,
@@ -99,7 +70,20 @@ export function RankTrackingDetailHeader({
         <h2 className="text-lg font-semibold">{config.domain}</h2>
         <p className="text-xs text-base-content/60">
           {LOCATIONS[config.locationCode] ?? "US"} &middot;{" "}
-          {intl.formatMessage({ id: DEVICE_SUMMARY_IDS[config.devices] })}{" "}
+          {config.devices === "desktop" ? (
+            intl.formatMessage({ id: DEVICE_SUMMARY_IDS[config.devices] })
+          ) : (
+            // Mobile results often differ from desktop, and Search Console
+            // averages both — say so where the device is named.
+            <span
+              className="cursor-help underline decoration-dotted underline-offset-2"
+              title={intl.formatMessage({
+                id: "rank.config.detail.mobileDeviceHint",
+              })}
+            >
+              {intl.formatMessage({ id: DEVICE_SUMMARY_IDS[config.devices] })}
+            </span>
+          )}{" "}
           &middot;{" "}
           {intl.formatMessage({
             id: SCHEDULE_SUMMARY_IDS[config.scheduleInterval],
@@ -113,10 +97,9 @@ export function RankTrackingDetailHeader({
             <FormattedMessage
               id="rank.config.summary.lastRunSuffix"
               values={{
-                date: intl.formatDate(
-                  parseRankCheckTimestamp(run.lastCheckedAt),
-                  { dateStyle: "medium" },
-                ),
+                date: intl.formatDate(parseRankTimestamp(run.lastCheckedAt), {
+                  dateStyle: "medium",
+                }),
               }}
             />
           )}

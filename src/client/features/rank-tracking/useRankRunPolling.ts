@@ -3,35 +3,55 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLatestRankRun } from "@/serverFunctions/rank-tracking";
 
 /**
- * Polls the latest rank check run for a config, auto-refreshing results
- * when a run transitions from "running" to "completed".
+ * Polls the latest rank check run for a config, and refreshes the results
+ * table, the distribution chart, the history matrix and keyword history once
+ * per finished run it observes. Keyed on the run rather than on a seen
+ * running→finished transition: a quick check can start and finish between two
+ * polls, and a scheduled check or one started from another tab is never seen
+ * running at all.
  */
 export function useRankRunPolling(projectId: string, configId: string) {
   const queryClient = useQueryClient();
-  const prevStatusRef = useRef<string | undefined>(undefined);
+  const lastFinishedRunRef = useRef<string | undefined>(undefined);
 
   const { data: latestRun } = useQuery({
     queryKey: ["rankTrackingLatestRun", projectId, configId],
     queryFn: () => getLatestRankRun({ data: { projectId, configId } }),
     refetchInterval: (query) => {
       const run = query.state.data;
-      const prev = prevStatusRef.current;
-      prevStatusRef.current = run?.status;
-
-      // When a run transitions to a terminal state, invalidate results
-      const isTerminal =
+      const isFinished =
         run?.status === "completed" || run?.status === "failed";
-      const wasActive = prev === "running" || prev === "pending";
-      if (wasActive && isTerminal) {
-        void queryClient.invalidateQueries({
-          queryKey: ["rankTrackingResults", projectId, configId],
-        });
+      // A finished run is identified by id and status; anything else maps to
+      // "" so the first poll always records something.
+      const finishedKey = isFinished
+        ? `${projectId}:${configId}:${run?.id}:${run?.status}`
+        : "";
+      const previousKey = lastFinishedRunRef.current;
+      lastFinishedRunRef.current = finishedKey || previousKey || "";
+      // The first poll on mount describes a run whose results the page's own
+      // queries just loaded, so it only sets the mark.
+      if (
+        isFinished &&
+        previousKey !== undefined &&
+        previousKey !== finishedKey
+      ) {
+        for (const key of [
+          "rankTrackingResults",
+          "rankConfigTrend",
+          "rankPositionMatrix",
+          "rankKeywordHistory",
+        ]) {
+          void queryClient.invalidateQueries({
+            queryKey: [key, projectId, configId],
+          });
+        }
       }
 
       // Keep polling active runs, including stale ones (they'll be cleaned up
-      // by the cron handler and we want to show the transition).
+      // by the next start and we want to show the transition).
       if (run?.status === "pending" || run?.status === "running") return 3000;
-      return false;
+      // Slowly discover scheduled checks and checks started from another tab.
+      return 30_000;
     },
   });
 

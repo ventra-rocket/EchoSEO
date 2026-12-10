@@ -9,7 +9,13 @@ function device(
   position: number | null,
   previousPosition: number | null,
 ): RankTrackingDeviceResult {
-  return { position, previousPosition, rankingUrl: null, serpFeatures: [] };
+  return {
+    position,
+    previousPosition,
+    rankingUrl: null,
+    serpFeatures: [],
+    checkedAt: null,
+  };
 }
 
 function row(
@@ -20,6 +26,7 @@ function row(
   return {
     trackingKeywordId: crypto.randomUUID(),
     keyword: "kw",
+    matchCase: false,
     searchVolume,
     keywordDifficulty: null,
     cpc: null,

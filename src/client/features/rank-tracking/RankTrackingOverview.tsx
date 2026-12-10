@@ -17,8 +17,17 @@ import {
   TrendRangeToggle,
   useChartWidth,
 } from "./RankTrackingTrendChart";
+import { parseRankTimestamp } from "./rankTimestamps";
+import type { MessageId } from "@/client/i18n/messages";
 
-const BUCKETS = [
+type Bucket = {
+  key: "top3" | "top4to10" | "top11to20" | "notRanking" | "notChecked";
+  messageId: MessageId;
+  color: string;
+  hintId?: MessageId;
+};
+
+const BUCKETS: readonly Bucket[] = [
   { key: "top3", messageId: "rank.charts.band.top3", color: "#16a34a" },
   { key: "top4to10", messageId: "rank.charts.band.top4to10", color: "#2563eb" },
   {
@@ -31,7 +40,15 @@ const BUCKETS = [
     messageId: "rank.charts.band.notRanking",
     color: "#6b7280",
   },
-] as const;
+  // Missing data, not a ranking: a lighter fill so it doesn't read as lost
+  // positions.
+  {
+    key: "notChecked",
+    messageId: "rank.charts.band.notChecked",
+    color: "#d1d5db",
+    hintId: "rank.charts.band.notCheckedHint",
+  },
+];
 
 /** Narrowed recharts tooltip payload entry (typed `any` upstream). */
 interface PayloadEntry {
@@ -62,11 +79,12 @@ export function RankTrackingOverview({
   const chartData = useMemo(
     () =>
       (trend ?? []).map((p) => ({
-        checkedAt: new Date(p.checkedAt).getTime(),
+        checkedAt: parseRankTimestamp(p.checkedAt).getTime(),
         top3: p.top3,
         top4to10: p.top4to10,
         top11to20: p.top11to20,
         notRanking: p.notRanking,
+        notChecked: p.notChecked,
       })),
     [trend],
   );
@@ -87,7 +105,10 @@ export function RankTrackingOverview({
           {BUCKETS.map((b) => (
             <span
               key={b.key}
-              className="inline-flex items-center gap-1 text-[11px] text-base-content/60"
+              className={`inline-flex items-center gap-1 text-[11px] text-base-content/60${b.hintId ? " cursor-help underline decoration-dotted underline-offset-2" : ""}`}
+              title={
+                b.hintId ? intl.formatMessage({ id: b.hintId }) : undefined
+              }
             >
               <span
                 className="size-2 rounded-sm"

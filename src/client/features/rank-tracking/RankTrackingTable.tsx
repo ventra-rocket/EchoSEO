@@ -44,6 +44,7 @@ export function RankTrackingTable({
   configId,
   projectId,
   locationCode,
+  languageCode,
   serpDepth,
   gsc,
 }: {
@@ -57,6 +58,7 @@ export function RankTrackingTable({
   configId: string;
   projectId: string;
   locationCode: number;
+  languageCode: string;
   serpDepth: number;
   /** Null until the Search Console overlay resolves, or when it cannot. */
   gsc: RankTrackingGscExport | null;
@@ -283,6 +285,7 @@ export function RankTrackingTable({
           configId={configId}
           domain={domain}
           locationCode={locationCode}
+          languageCode={languageCode}
           serpDepth={serpDepth}
           onClose={() => setTrendTarget(null)}
         />

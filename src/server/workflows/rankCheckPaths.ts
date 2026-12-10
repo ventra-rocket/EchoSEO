@@ -1,6 +1,7 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { firstRejectionMessage } from "@/server/features/rank-tracking/services/rankCheckRunStatus";
+import { selectMissesToRecheck } from "@/server/features/rank-tracking/services/rankCheckRecheck";
 import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo";
 import type {
   PostedRankCheckTask,
@@ -37,6 +38,31 @@ function mapResultsToSnapshotRows(
   }));
 }
 
+/**
+ * How a step persists its results. A first read inserts every result; a
+ * recheck of a miss only ever upgrades it, so it writes the results that found
+ * the domain over the run's existing "not found" and drops the rest (the miss
+ * already stored stands — two reads agree).
+ */
+type SaveMode = "insert" | "upgradeMiss";
+
+async function saveResults(
+  runId: string,
+  results: RankCheckResultWithDevice[],
+  mode: SaveMode,
+): Promise<number> {
+  const toSave =
+    mode === "insert" ? results : results.filter((r) => r.position !== null);
+  if (toSave.length === 0) return 0;
+  const rows = mapResultsToSnapshotRows(runId, toSave);
+  if (mode === "insert") {
+    await RankTrackingRepository.insertSnapshots(rows);
+  } else {
+    await RankTrackingRepository.replaceSnapshots(rows);
+  }
+  return toSave.length;
+}
+
 interface CheckContext {
   client: SeoDataProvider;
   keywords: KeywordEntry[];
@@ -48,15 +74,20 @@ interface CheckContext {
   runId: string;
 }
 
+/** The devices a config checks, in a fixed order. */
+export function deviceList(
+  devices: RankTrackingConfig["devices"],
+): Array<"desktop" | "mobile"> {
+  return devices === "both" ? ["desktop", "mobile"] : [devices];
+}
+
 /** Expand keywords into one task input per keyword/device pair. */
 function expandToTaskInputs(
   keywords: KeywordEntry[],
   devices: RankTrackingConfig["devices"],
 ): RankCheckTaskInput[] {
-  const deviceList: Array<"desktop" | "mobile"> =
-    devices === "both" ? ["desktop", "mobile"] : [devices];
   return keywords.flatMap((kw) =>
-    deviceList.map((device) => ({
+    deviceList(devices).map((device) => ({
       keyword: kw.keyword,
       keywordId: kw.id,
       device,
@@ -86,6 +117,7 @@ interface LiveBatchOutcome {
 async function checkBatchLive(
   ctx: CheckContext,
   tasks: RankCheckTaskInput[],
+  mode: SaveMode = "insert",
 ): Promise<LiveBatchOutcome> {
   const settled = await Promise.allSettled(
     tasks.map((task) =>
@@ -113,13 +145,9 @@ async function checkBatchLive(
       );
     }
   }
-  if (results.length > 0) {
-    await RankTrackingRepository.insertSnapshots(
-      mapResultsToSnapshotRows(ctx.runId, results),
-    );
-  }
+  const written = await saveResults(ctx.runId, results, mode);
   return {
-    written: results.length,
+    written,
     failureReason: firstRejectionMessage(settled),
   };
 }
@@ -163,10 +191,13 @@ export async function runLiveCheck(
   return failureReason;
 }
 
-// Poll cadence for queued tasks. Standard-priority tasks complete in ~5
-// minutes on average, so the first check waits 4 minutes; cumulative waits are
-// 4 / 6 / 8 / 10 / 12 / 15 minutes, after which stragglers fall back to the
-// live endpoint.
+// Poll cadence for queued tasks. Standard-priority tasks usually complete in
+// ~5 minutes, so the first check waits 4 minutes and polls are frequent up to
+// 15 minutes. Some tasks take far longer while DataForSEO waits out Google's
+// throttling. Collecting a slow task is free, while the live fallback bills
+// the same pair again at ~3x the queued price, so polling continues every 15
+// minutes up to an hour before stragglers fall back to the live endpoint.
+// Cumulative waits: 4 / 6 / 8 / 10 / 12 / 15 / 30 / 45 / 60 minutes.
 const QUEUED_POLL_INTERVALS = [
   "4 minutes",
   "2 minutes",
@@ -174,6 +205,9 @@ const QUEUED_POLL_INTERVALS = [
   "2 minutes",
   "2 minutes",
   "3 minutes",
+  "15 minutes",
+  "15 minutes",
+  "15 minutes",
 ] as const;
 
 /** Concurrent task_get requests within a collect step. */
@@ -208,6 +242,7 @@ interface CollectRoundOutcome {
 async function collectQueuedRound(
   ctx: CheckContext,
   tasks: PostedRankCheckTask[],
+  mode: SaveMode,
 ): Promise<CollectRoundOutcome> {
   const completed: RankCheckResultWithDevice[] = [];
   const stillPending: PostedRankCheckTask[] = [];
@@ -247,10 +282,8 @@ async function collectQueuedRound(
     });
   }
 
-  if (completed.length > 0) {
-    await RankTrackingRepository.insertSnapshots(
-      mapResultsToSnapshotRows(ctx.runId, completed),
-    );
+  const collected = await saveResults(ctx.runId, completed, mode);
+  if (collected > 0) {
     // Progress for the UI; finalize recounts from the DB anyway.
     const snapshots = await RankTrackingRepository.getSnapshotsForRun(
       ctx.runId,
@@ -260,7 +293,7 @@ async function collectQueuedRound(
     });
   }
 
-  return { collected: completed.length, stillPending, failed };
+  return { collected, stillPending, failed };
 }
 
 /** Per-run accounting for the queued path, in keyword/device task units. */
@@ -277,18 +310,29 @@ export interface QueuedCheckStats {
 
 /**
  * Check keywords via DataForSEO's standard task queue (~30% of live cost).
- * Posts every keyword/device pair as a queued task, then polls task_get for
- * ~15 minutes, writing snapshots incrementally as tasks complete. Anything
+ * Posts every keyword/device pair as a queued task, then polls task_get for up
+ * to an hour, writing snapshots incrementally as tasks complete. Anything
  * still unfinished after the polling window — plus tasks DataForSEO rejected
  * or failed — gets one shot at the live endpoint so a run never hangs on a
- * stuck queue. Billing happens at task_post (and per live-fallback call).
+ * stuck queue, unless `liveFallback` is false. Billing happens at task_post
+ * (and per live-fallback call). `stepPrefix` keeps step names unique when the
+ * queue is used twice in one run.
  */
 export async function runQueuedCheck(
   step: WorkflowStep,
   ctx: CheckContext,
+  {
+    taskInputs = expandToTaskInputs(ctx.keywords, ctx.devices),
+    liveFallback = true,
+    stepPrefix = "",
+    saveMode = "insert",
+  }: {
+    taskInputs?: RankCheckTaskInput[];
+    liveFallback?: boolean;
+    stepPrefix?: string;
+    saveMode?: SaveMode;
+  } = {},
 ): Promise<QueuedCheckStats> {
-  const taskInputs = expandToTaskInputs(ctx.keywords, ctx.devices);
-
   // Post all tasks to the queue, <=100 per request, one metered step each.
   // A failed chunk must not abort the run — earlier chunks were already
   // charged at DataForSEO, so their results have to be collected. The failed
@@ -301,7 +345,7 @@ export async function runQueuedCheck(
     let posted: PostedRankCheckTask[];
     try {
       posted = await step.do(
-        `post-tasks-${postIndex}`,
+        `${stepPrefix}post-tasks-${postIndex}`,
         SINGLE_ATTEMPT_STEP_CONFIG,
         async () =>
           ctx.client.serp.rankCheckTaskPost({
@@ -314,7 +358,7 @@ export async function runQueuedCheck(
       );
     } catch (error) {
       console.warn(
-        `[rank-check] ${ctx.runId} post-tasks-${postIndex} failed:`,
+        `[rank-check] ${ctx.runId} ${stepPrefix}post-tasks-${postIndex} failed:`,
         error,
       );
       fallback.push(...chunk);
@@ -338,7 +382,7 @@ export async function runQueuedCheck(
     fallbackChecked: 0,
   };
 
-  // Poll until everything is collected or the ~15 minute window closes. A
+  // Poll until everything is collected or the hour-long window closes. A
   // collect failure (past its retries) leaves that round's tasks pending for
   // the next round — or the live fallback — instead of failing the run; the
   // posted tasks are already paid for.
@@ -347,7 +391,10 @@ export async function runQueuedCheck(
     round < QUEUED_POLL_INTERVALS.length && pending.length > 0;
     round++
   ) {
-    await step.sleep(`wait-${round}`, QUEUED_POLL_INTERVALS[round]);
+    await step.sleep(
+      `${stepPrefix}wait-${round}`,
+      QUEUED_POLL_INTERVALS[round],
+    );
 
     // Cap task_gets per round so one collect step stays well inside the
     // per-invocation subrequest limit at the 1000-keyword config ceiling.
@@ -356,11 +403,16 @@ export async function runQueuedCheck(
 
     let outcome: CollectRoundOutcome;
     try {
-      outcome = await step.do(`collect-${round}`, COLLECT_STEP_CONFIG, () =>
-        collectQueuedRound(ctx, batch),
+      outcome = await step.do(
+        `${stepPrefix}collect-${round}`,
+        COLLECT_STEP_CONFIG,
+        () => collectQueuedRound(ctx, batch, saveMode),
       );
     } catch (error) {
-      console.warn(`[rank-check] ${ctx.runId} collect-${round} failed:`, error);
+      console.warn(
+        `[rank-check] ${ctx.runId} ${stepPrefix}collect-${round} failed:`,
+        error,
+      );
       continue;
     }
 
@@ -375,8 +427,8 @@ export async function runQueuedCheck(
   // Progress isn't updated here; finalize recounts keywordsChecked from the
   // DB.
   const stragglers: RankCheckTaskInput[] = [...fallback, ...pending];
-  stats.fallbackTasks = stragglers.length;
-  if (stragglers.length === 0) return stats;
+  stats.fallbackTasks = liveFallback ? stragglers.length : 0;
+  if (!liveFallback || stragglers.length === 0) return stats;
 
   console.log(
     `[rank-check] ${ctx.runId} live fallback for ${stragglers.length} task(s)`,
@@ -387,12 +439,70 @@ export async function runQueuedCheck(
     const batchIndex = Math.floor(i / KEYWORDS_PER_BATCH);
 
     const outcome = await step.do(
-      `fallback-batch-${batchIndex}`,
+      `${stepPrefix}fallback-batch-${batchIndex}`,
       SINGLE_ATTEMPT_STEP_CONFIG,
-      () => checkBatchLive(ctx, batch),
+      () => checkBatchLive(ctx, batch, saveMode),
     );
     stats.fallbackChecked += outcome.written;
   }
 
   return stats;
+}
+
+/**
+ * Give each suspect "not found" in this run one more read (see
+ * selectMissesToRecheck for which misses qualify), and keep a position the
+ * second read finds. A manual run rechecks on the live endpoint, since the user
+ * is waiting on it; a scheduled run rechecks through the cheaper queue with no
+ * live fallback, so the extra spend never exceeds one queued read per miss.
+ */
+export async function recheckMisses(
+  step: WorkflowStep,
+  ctx: CheckContext,
+  input: { configId: string; trigger: "manual" | "scheduled" },
+): Promise<{ rechecked: number; found: number }> {
+  const pairs = await step.do(
+    "recheck-select",
+    COLLECT_STEP_CONFIG,
+    async () => {
+      // The run is still active, so completed runs are all earlier checks.
+      const [current, previous] = await Promise.all([
+        RankTrackingRepository.getSnapshotsForRun(ctx.runId),
+        RankTrackingRepository.getLatestSnapshotsForKeywords(input.configId),
+      ]);
+      return selectMissesToRecheck({
+        keywords: ctx.keywords,
+        devices: deviceList(ctx.devices),
+        current,
+        previous,
+      });
+    },
+  );
+  if (pairs.length === 0) return { rechecked: 0, found: 0 };
+
+  console.log(
+    `[rank-check] ${ctx.runId} rechecking ${pairs.length} miss(es) (trigger=${input.trigger})`,
+  );
+
+  if (input.trigger === "scheduled") {
+    const stats = await runQueuedCheck(step, ctx, {
+      taskInputs: pairs,
+      liveFallback: false,
+      stepPrefix: "recheck-",
+      saveMode: "upgradeMiss",
+    });
+    return { rechecked: pairs.length, found: stats.queueCollected };
+  }
+
+  let found = 0;
+  for (let i = 0; i < pairs.length; i += KEYWORDS_PER_BATCH) {
+    const batch = pairs.slice(i, i + KEYWORDS_PER_BATCH);
+    const outcome = await step.do(
+      `recheck-live-batch-${Math.floor(i / KEYWORDS_PER_BATCH)}`,
+      SINGLE_ATTEMPT_STEP_CONFIG,
+      () => checkBatchLive(ctx, batch, "upgradeMiss"),
+    );
+    found += outcome.written;
+  }
+  return { rechecked: pairs.length, found };
 }

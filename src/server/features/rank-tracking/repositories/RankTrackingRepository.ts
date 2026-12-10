@@ -7,7 +7,6 @@ import {
   inArray,
   isNull,
   lte,
-  max,
   ne,
 } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
@@ -28,6 +27,7 @@ import {
   getConfigTrend,
   getPositionMatrix,
 } from "./snapshotQueries";
+import { getLatestRunsForConfigs } from "./runQueries";
 
 const DB_BATCH_SIZE = 100;
 type BatchStatement = Parameters<typeof db.batch>[0][number];
@@ -323,6 +323,35 @@ async function insertSnapshots(
   );
 }
 
+/**
+ * Overwrite a run's snapshot for the same keyword/device with a recheck's
+ * result. Only a recheck that found the domain calls this, so it replaces a
+ * "not found" with a position, never the other way round.
+ */
+async function replaceSnapshots(
+  snapshots: Array<
+    Omit<InferInsertModel<typeof rankSnapshots>, "id" | "checkedAt">
+  >,
+) {
+  await executeInBatches(snapshots, (snapshot) =>
+    db
+      .insert(rankSnapshots)
+      .values(snapshot)
+      .onConflictDoUpdate({
+        target: [
+          rankSnapshots.runId,
+          rankSnapshots.trackingKeywordId,
+          rankSnapshots.device,
+        ],
+        set: {
+          position: snapshot.position,
+          url: snapshot.url,
+          serpFeatures: snapshot.serpFeatures,
+        },
+      }),
+  );
+}
+
 async function getSnapshotsForRun(runId: string) {
   return db.select().from(rankSnapshots).where(eq(rankSnapshots.runId, runId));
 }
@@ -373,50 +402,6 @@ async function getKeywordCountsForConfigs(configIds: string[]) {
     for (const row of rows) counts.set(row.configId, row.value);
   }
   return counts;
-}
-
-/** Each config's most recent run, keyed by config id. */
-async function getLatestRunsForConfigs(configIds: string[]) {
-  const latest = new Map<
-    string,
-    { status: string; completedAt: string | null }
-  >();
-  for (const chunk of chunkIds(configIds)) {
-    // Subquery: latest startedAt per config
-    const latestStarted = db
-      .select({
-        configId: rankCheckRuns.configId,
-        maxStartedAt: max(rankCheckRuns.startedAt).as("maxStartedAt"),
-      })
-      .from(rankCheckRuns)
-      .where(inArray(rankCheckRuns.configId, chunk))
-      .groupBy(rankCheckRuns.configId)
-      .as("latestStarted");
-
-    // Join back to get status + completedAt for each config's latest run
-    const rows = await db
-      .select({
-        configId: rankCheckRuns.configId,
-        status: rankCheckRuns.status,
-        completedAt: rankCheckRuns.completedAt,
-      })
-      .from(rankCheckRuns)
-      .innerJoin(
-        latestStarted,
-        and(
-          eq(rankCheckRuns.configId, latestStarted.configId),
-          eq(rankCheckRuns.startedAt, latestStarted.maxStartedAt),
-        ),
-      );
-
-    for (const run of rows) {
-      latest.set(run.configId, {
-        status: run.status,
-        completedAt: run.completedAt,
-      });
-    }
-  }
-  return latest;
 }
 
 async function getConfigSummaries(projectId: string) {
@@ -481,6 +466,7 @@ export const RankTrackingRepository = {
   getLatestRunForConfig,
   getActiveRunForConfig,
   insertSnapshots,
+  replaceSnapshots,
   getSnapshotsForRun,
   getKeywordsForConfig,
   addKeywordsToConfig,
