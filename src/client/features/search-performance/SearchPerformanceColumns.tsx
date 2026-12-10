@@ -49,8 +49,10 @@ const dimensionHelper = createColumnHelper<DimensionRow>();
 export function buildDimensionColumns(
   intl: IntlShape,
   keyLabel: string,
+  /** Discover and Google News report no position. */
+  showPosition: boolean,
 ): ColumnDef<DimensionRow>[] {
-  return [
+  const columns: ColumnDef<DimensionRow>[] = [
     dimensionHelper.accessor("key", {
       enableSorting: false,
       header: () => keyLabel,
@@ -93,6 +95,10 @@ export function buildDimensionColumns(
       cell: ({ getValue }) => formatCtr(intl, getValue()),
       meta: rightAligned,
     }),
+  ];
+  if (!showPosition) return columns;
+  return [
+    ...columns,
     dimensionHelper.accessor("position", {
       header: ({ column }) => (
         <SortableHeader
