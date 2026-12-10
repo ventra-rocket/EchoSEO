@@ -1,15 +1,6 @@
-import type { KeywordIntent, MonthlySearch } from "@/types/keywords";
+import type { KeywordIntent, KeywordResearchRow } from "@/types/keywords";
 
-export type EnrichedKeyword = {
-  keyword: string;
-  searchVolume: number | null;
-  trend: MonthlySearch[];
-  cpc: number | null;
-  competition: number | null;
-  keywordDifficulty: number | null;
-  intent: KeywordIntent;
-};
-
+export type EnrichedKeyword = KeywordResearchRow;
 export function normalizeIntent(raw: string | null | undefined): KeywordIntent {
   if (!raw) return "unknown";
   const value = raw.toLowerCase();
@@ -18,4 +9,24 @@ export function normalizeIntent(raw: string | null | undefined): KeywordIntent {
   if (value.includes("transact")) return "transactional";
   if (value.includes("navig")) return "navigational";
   return "unknown";
+}
+
+/** Interleave two source rankings without letting either fill the whole limit. */
+export function interleaveKeywordRows(
+  first: EnrichedKeyword[],
+  second: EnrichedKeyword[],
+  limit: number,
+): EnrichedKeyword[] {
+  const result: EnrichedKeyword[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < Math.max(first.length, second.length); index++) {
+    for (const source of [first, second]) {
+      const row = source[index];
+      if (!row || seen.has(row.keyword) || result.length >= limit) continue;
+      seen.add(row.keyword);
+      result.push(row);
+    }
+    if (result.length >= limit) break;
+  }
+  return result;
 }

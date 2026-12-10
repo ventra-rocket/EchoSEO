@@ -14,16 +14,21 @@ export const searchPerformance = {
   "searchPerf.filter.country": "Country filter",
   "searchPerf.filter.allCountries": "All countries",
   "searchPerf.filter.dateRange": "Date range",
+  "searchPerf.filter.scope": "Performance scope",
+  "searchPerf.scope.overall": "Overall",
+  "searchPerf.scope.generativeAi": "AI search",
+  "searchPerf.scope.generativeAi.notice":
+    "AI search performance covers AI Overviews, AI Mode, and eligible Discover features. Available for Web, Web multimodal, and Discover; Google does not provide query breakdowns or average position for this scope.",
   "searchPerf.range.last7Days": "Last 7 days",
   "searchPerf.range.last28Days": "Last 28 days",
   "searchPerf.range.last3Months": "Last 3 months",
   "searchPerf.device.desktop": "Desktop",
   "searchPerf.device.mobile": "Mobile",
   "searchPerf.device.tablet": "Tablet",
-  // Search type select: Discover and Google News report pages only, with no
-  // queries or position.
+  // Discover, Google News, and Web multimodal do not provide query rows.
   "searchPerf.filter.searchType": "Search type",
   "searchPerf.searchType.web": "Web search",
+  "searchPerf.searchType.webMultimodal": "Web multimodal",
   "searchPerf.searchType.discover": "Discover",
   "searchPerf.searchType.googleNews": "Google News",
   // Google's own branded / non-branded split of web queries.

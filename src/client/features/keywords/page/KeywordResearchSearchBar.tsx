@@ -149,6 +149,20 @@ export function KeywordResearchSearchBar({ controller }: Props) {
             ) : null;
           }}
         </controlsForm.Field>
+        <label className="label cursor-pointer justify-start gap-2 p-0">
+          <input
+            type="checkbox"
+            role="switch"
+            className="toggle toggle-sm toggle-primary"
+            checked={controller.groupKeywords}
+            onChange={(event) =>
+              controller.setGroupKeywords(event.target.checked)
+            }
+          />
+          <span className="text-sm font-medium text-base-content/80">
+            <FormattedMessage id="keywordResearch.searchBar.groupKeywords" />
+          </span>
+        </label>
         <controlsForm.Field name="locationCode">
           {(locationField) =>
             isLabsLocationCode(locationField.state.value) ? (

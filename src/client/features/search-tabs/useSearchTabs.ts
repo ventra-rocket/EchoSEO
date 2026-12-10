@@ -72,6 +72,8 @@ function parseTabInput(value: unknown): SearchTabInput | null {
       locationCode: value.locationCode,
       resultLimit: value.resultLimit,
       mode: value.mode,
+      // Tabs saved before the grouping toggle existed default to off.
+      groupKeywords: value.groupKeywords === true,
       // Tabs persisted before the clickstream toggle existed default to off.
       clickstream: value.clickstream === true,
     };
@@ -192,6 +194,34 @@ export function appendTabWithEviction(
   return [...kept, next];
 }
 
+/**
+ * Change one tab's input in place (a view option such as keyword grouping),
+ * so the tab keeps its id and position. If another tab already holds that
+ * input, it becomes active instead and the edited tab is dropped, keeping
+ * one tab per input. Exported for unit tests.
+ */
+export function replaceTabInput(
+  state: TabsState,
+  tabId: string,
+  input: SearchTabInput,
+): TabsState {
+  const inputKey = tabInputKey(input);
+  const duplicate = state.tabs.find(
+    (tab) => tab.id !== tabId && tabInputKey(tab.input) === inputKey,
+  );
+  if (duplicate) {
+    return {
+      tabs: state.tabs.filter((tab) => tab.id !== tabId),
+      activeTabId: duplicate.id,
+    };
+  }
+  if (!state.tabs.some((tab) => tab.id === tabId)) return state;
+  return {
+    tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, input } : tab)),
+    activeTabId: tabId,
+  };
+}
+
 export function useSearchTabs(key: string) {
   const state = useSyncExternalStore(
     subscribe,
@@ -301,6 +331,13 @@ export function useSearchTabs(key: string) {
     [state.activeTabId, state.tabs],
   );
 
+  const updateTabInput = useCallback(
+    (tabId: string, input: SearchTabInput) => {
+      update(key, (current) => replaceTabInput(current, tabId, input));
+    },
+    [key],
+  );
+
   return {
     activeTab,
     activeTabId: state.activeTabId,
@@ -310,5 +347,6 @@ export function useSearchTabs(key: string) {
     markTabViewed,
     openTab,
     setActiveTab,
+    updateTabInput,
   };
 }

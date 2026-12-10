@@ -19,6 +19,7 @@ export type TextFilter = NonNullable<FilterInput["pageFilter"]>;
 export const DEFAULT_FILTER_INPUT: FilterInput = {
   searchType: "web",
   dateRange: "last_28_days",
+  scope: "overall",
 };
 
 // Single source for the paginated table query, shared by the live query and the

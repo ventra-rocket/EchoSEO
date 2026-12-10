@@ -21,6 +21,7 @@ import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   GSC_BRANDED_CLASSIFICATIONS,
   type GscBrandedClassification,
+  type GscSearchScope,
 } from "@/shared/gsc";
 import {
   searchPerformanceInputSchema,
@@ -45,6 +46,7 @@ type TextFilter = { operator: "contains" | "equals"; expression: string };
 function buildGscFilters(
   data: {
     searchType: SearchPerformanceType;
+    scope: GscSearchScope;
     device?: string;
     country?: string;
     brand?: GscBrandedClassification;
@@ -62,10 +64,9 @@ function buildGscFilters(
     });
   }
   if (data.pageFilter) filters.push({ dimension: "page", ...data.pageFilter });
-  // Discover and Google News have no queries to filter or classify. Google
-  // can't combine the brand split with a query filter, so the query filter
-  // takes its place.
-  if (data.searchType === "web") {
+  // Generative AI scope has no query or brand dimensions. Google can't combine
+  // the brand split with a query filter, so the query filter takes its place.
+  if (data.searchType === "web" && data.scope === "overall") {
     if (data.queryFilter) {
       filters.push({ dimension: "query", ...data.queryFilter });
     } else if (data.brand) {
@@ -119,6 +120,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
     const prev = previousPeriod(startDate, endDate);
     const projectId = context.projectId;
     const type = data.searchType;
+    const scope = data.scope;
     const filters = buildGscFilters(data);
 
     try {
@@ -128,6 +130,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
             projectId,
             startDate,
             endDate,
+            scope,
             type,
             dimensions: ["date"],
             filters,
@@ -139,16 +142,18 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
             endDate: prev.endDate,
             type,
             dimensions: ["date"],
+            scope,
             filters,
             rowLimit: DAILY_ROW_LIMIT,
           }),
           // Striking distance needs queries and positions, which only web has.
-          type === "web"
+          scope === "overall" && type === "web"
             ? GscService.getPerformance({
                 projectId,
                 startDate,
                 endDate,
                 type,
+                scope,
                 dimensions: ["query", "page"],
                 filters,
                 // Rows come sorted by clicks; most of the 5..20 band has
@@ -161,17 +166,19 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
             startDate,
             endDate,
             type,
+            scope,
             dimensions: ["country"],
             filters: buildGscFilters(data, "country"),
             rowLimit: COUNTRY_ROW_LIMIT,
           }),
           // Google classifies web queries only, and not under a query filter.
-          type === "web" && !data.queryFilter
+          scope === "overall" && type === "web" && !data.queryFilter
             ? GscService.getPerformance({
                 projectId,
                 startDate,
                 endDate,
                 type,
+                scope,
                 dimensions: ["brandedClassification"],
                 filters: buildGscFilters(data, "brandedClassification"),
                 rowLimit: GSC_BRANDED_CLASSIFICATIONS.length,
@@ -225,6 +232,7 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
         startDate,
         endDate,
         type: data.searchType,
+        scope: data.scope,
         dimensions: [data.dimension],
         filters,
         // One extra row tells us whether a further page exists.
@@ -278,6 +286,7 @@ export const exportSearchPerformanceTable = createServerFn({ method: "POST" })
       endDate,
       type: data.searchType,
       dimensions: [data.dimension],
+      scope: data.scope,
       filters,
       rowLimit: EXPORT_ROW_LIMIT,
     });

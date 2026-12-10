@@ -101,6 +101,7 @@ export function useSearchTabNavigation({
   return {
     activeTabId: tabs.activeTabId,
     tabs: visibleTabs,
+    updateTabInput: tabs.updateTabInput,
     closeTab: closeSearchTab,
     markTabViewed,
     openTab: openSearchTab,

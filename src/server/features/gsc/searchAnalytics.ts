@@ -1,4 +1,5 @@
 import type { GscSearchAnalyticsRequest } from "@/server/lib/gscClient";
+import type { GscSearchScope } from "@/shared/gsc";
 
 // Shared option sets — also drive the MCP tool Zod schemas so the two stay in sync.
 export const GSC_DIMENSIONS = [
@@ -20,10 +21,17 @@ export const GSC_FILTER_OPERATORS = [
 ] as const;
 export const GSC_SEARCH_TYPES = [
   "web",
+  "webMultimodal",
   "image",
   "video",
   "news",
   "googleNews",
+  "discover",
+] as const;
+/** Google supports generative AI scope for Web, Web multimodal, and Discover. */
+export const GSC_GENERATIVE_AI_TYPES = [
+  "web",
+  "webMultimodal",
   "discover",
 ] as const;
 export const GSC_DATE_RANGES = [
@@ -68,6 +76,7 @@ export type GscPerformanceInput = {
   rowLimit?: number;
   startRow?: number;
   type?: GscSearchType;
+  scope?: GscSearchScope;
   dataState?: "all" | "final";
 };
 
@@ -159,7 +168,11 @@ export function buildSearchAnalyticsRequest(
     dimensions:
       input.dimensions && input.dimensions.length > 0
         ? input.dimensions
-        : ["query"],
+        : [
+            input.scope === "generativeAi" || input.type === "webMultimodal"
+              ? "page"
+              : "query",
+          ],
     rowLimit: clamp(
       input.rowLimit ?? GSC_DEFAULT_ROW_LIMIT,
       1,
@@ -168,6 +181,9 @@ export function buildSearchAnalyticsRequest(
     type: input.type ?? "web",
     dataState: input.dataState ?? "all",
   };
+  if (input.scope === "generativeAi") {
+    request.scope = input.scope;
+  }
   if (input.startRow && input.startRow > 0) {
     request.startRow = input.startRow;
   }

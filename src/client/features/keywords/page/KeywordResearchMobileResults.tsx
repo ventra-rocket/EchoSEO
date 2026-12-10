@@ -27,6 +27,7 @@ import {
   TableBulkActionButton,
   TableBulkExportMenu,
 } from "@/client/components/table/TableBulkActionBar";
+import { ungroupRows } from "@/client/features/keywords/groupSharedVolumeRows";
 
 type Props = {
   controller: KeywordResearchControllerState;
@@ -34,7 +35,7 @@ type Props = {
 
 export function KeywordResearchMobileResults({ controller }: Props) {
   const { filteredRows, mobileTab } = controller;
-
+  const keywordCount = ungroupRows(filteredRows).length;
   return (
     <div className="flex-1 flex flex-col overflow-hidden md:hidden">
       <div className="shrink-0 flex border-b border-base-300 bg-base-100">
@@ -48,7 +49,7 @@ export function KeywordResearchMobileResults({ controller }: Props) {
         >
           <FormattedMessage
             id="keywordResearch.mobileResults.tabKeywords"
-            values={{ count: filteredRows.length }}
+            values={{ count: keywordCount }}
           />
         </button>
         <button
@@ -99,6 +100,8 @@ function MobileKeywordResults({ controller }: Props) {
   const intl = useIntl();
   const { page, pageSize, pageRows, setPage, setPageSize } =
     useKeywordResearchPagination(filteredRows);
+  const allFilteredRows = ungroupRows(filteredRows);
+  const keywordCount = allFilteredRows.length;
 
   const keywordCountLabel =
     selectedRows.size > 0
@@ -109,15 +112,15 @@ function MobileKeywordResults({ controller }: Props) {
       : activeFilterCount > 0
         ? intl.formatMessage(
             { id: "keywordResearch.mobileResults.filteredOfTotal" },
-            { filtered: filteredRows.length, total: rows.length },
+            { filtered: keywordCount, total: rows.length },
           )
         : intl.formatMessage(
             { id: "keywordResearch.mobileResults.filteredCount" },
-            { count: filteredRows.length },
+            { count: keywordCount },
           );
 
   const canExport = filteredRows.length > 0;
-  const selectedExportRows = filteredRows
+  const selectedExportRows = allFilteredRows
     .filter((row) => selectedRows.has(row.keyword))
     .map(keywordResearchExportRow);
   const handleExportToSheets = () => {

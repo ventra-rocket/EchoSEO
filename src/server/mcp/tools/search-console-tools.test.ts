@@ -326,6 +326,94 @@ describe("search console MCP tools", () => {
       expect.objectContaining({ ok: true, rows: [discoverRow] }),
     );
   });
+  it("queries generative AI performance by page and omits unavailable position", async () => {
+    const aiRow = {
+      keys: ["https://example.com/a"],
+      clicks: 5,
+      impressions: 90,
+      ctr: 0.0555,
+    };
+    mocks.GscService.getPerformance.mockResolvedValue({
+      siteUrl: "https://example.com/",
+      connectedBy: null,
+      request: {
+        dimensions: ["page"],
+        scope: "generativeAi",
+        startDate: "2026-05-18",
+        endDate: "2026-05-25",
+        rowLimit: 250,
+      },
+      rows: [aiRow],
+    });
+    const { getSearchConsolePerformanceTool } =
+      await import("./search-console-tools");
+    const result = await getSearchConsolePerformanceTool.handler(
+      { projectId: "project_1", scope: "generativeAi" },
+      toolExtra,
+    );
+
+    expect(mocks.GscService.getPerformance).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: "generativeAi",
+        dimensions: undefined,
+      }),
+    );
+    expect(result.structuredContent).toEqual(
+      expect.objectContaining({
+        ok: true,
+        scope: "generativeAi",
+        dimensions: ["page"],
+        rows: [aiRow],
+      }),
+    );
+    const text = result.content?.[0];
+    expect(text?.type === "text" && text.text).toContain("generativeAi");
+  });
+
+  it("rejects generative AI requests that ask Google for unavailable dimensions or ranks", async () => {
+    const { getSearchConsolePerformanceTool } =
+      await import("./search-console-tools");
+    const cases = [
+      {
+        scope: "generativeAi" as const,
+        type: "image" as const,
+      },
+      {
+        scope: "generativeAi" as const,
+        dimensions: ["query" as const],
+      },
+      {
+        scope: "generativeAi" as const,
+        minPosition: 5,
+      },
+      {
+        scope: "generativeAi" as const,
+        type: "discover" as const,
+        filters: [
+          {
+            dimension: "device" as const,
+            operator: "equals" as const,
+            expression: "MOBILE",
+          },
+        ],
+      },
+      {
+        type: "webMultimodal" as const,
+        dimensions: ["query" as const],
+      },
+    ];
+    for (const input of cases) {
+      const result = await getSearchConsolePerformanceTool.handler(
+        { projectId: "project_1", ...input },
+        toolExtra,
+      );
+      expect(result.structuredContent).toMatchObject({
+        ok: false,
+        reason: "invalid_request",
+      });
+    }
+    expect(mocks.GscService.getPerformance).not.toHaveBeenCalled();
+  });
 
   it.each([
     [

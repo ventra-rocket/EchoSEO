@@ -18,6 +18,7 @@ import {
   GSC_DATE_RANGES,
   GSC_DIMENSIONS,
   GSC_FILTER_OPERATORS,
+  GSC_GENERATIVE_AI_TYPES,
   GSC_MAX_ROW_LIMIT,
   GSC_SEARCH_TYPES,
   type GscPerformanceInput,
@@ -29,6 +30,7 @@ import {
 } from "@/server/lib/gscClient";
 import {
   GSC_BRANDED_CLASSIFICATIONS,
+  GSC_SEARCH_SCOPES,
   GSC_SELF_HOSTED_SETUP_DOCS_URL,
 } from "@/shared/gsc";
 
@@ -286,7 +288,13 @@ const perfInputSchema = {
     .enum(GSC_SEARCH_TYPES)
     .optional()
     .describe(
-      "Search type (default web). discover and googleNews report no position and no query dimension.",
+      "Search type (default web). discover and googleNews report no position or query dimension; webMultimodal has no query dimension.",
+    ),
+  scope: z
+    .enum(GSC_SEARCH_SCOPES)
+    .optional()
+    .describe(
+      "Performance scope: overall (default, includes AI Search) or generativeAi (AI Overviews, AI Mode, and eligible Discover features only). Supported for web, webMultimodal, and discover. Google omits query, brandedClassification, searchAppearance, and average position for this scope; if dimensions are omitted, rows group by page.",
     ),
   dataState: z
     .enum(["all", "final"])
@@ -296,11 +304,80 @@ const perfInputSchema = {
 
 type PerfArgs = z.infer<z.ZodObject<typeof perfInputSchema>>;
 
+function isUnsupportedGenerativeAiDimension(dimension: string) {
+  return (
+    dimension === "query" ||
+    dimension === "brandedClassification" ||
+    dimension === "searchAppearance"
+  );
+}
+
+function validatePerformanceArgs(args: PerfArgs): string | undefined {
+  const dimensions = args.dimensions ?? [];
+  const filters = args.filters ?? [];
+  if (dimensions.includes("searchAppearance") && dimensions.length > 1) {
+    return "searchAppearance must be the only dimension when used.";
+  }
+  if (Boolean(args.startDate) !== Boolean(args.endDate)) {
+    return "Provide both startDate and endDate, or neither (use dateRange instead).";
+  }
+  const brandFilters = filters.filter(
+    (filter) => filter.dimension === "brandedClassification",
+  );
+  if (
+    brandFilters.some(
+      (filter) =>
+        filter.operator !== "equals" ||
+        !GSC_BRANDED_CLASSIFICATIONS.some(
+          (value) => value === filter.expression,
+        ),
+    )
+  ) {
+    return "Filter brandedClassification with operator 'equals' and expression 'BRANDED' or 'NON_BRANDED'.";
+  }
+  if (
+    (brandFilters.length > 0 || dimensions.includes("brandedClassification")) &&
+    filters.some((filter) => filter.dimension === "query")
+  ) {
+    return "Google can't combine brandedClassification with a query filter in one request. Drop one of them.";
+  }
+  const type = args.type ?? "web";
+  if (
+    type === "webMultimodal" &&
+    (dimensions.includes("query") ||
+      filters.some((filter) => filter.dimension === "query"))
+  ) {
+    return "Search type 'webMultimodal' does not support the query dimension.";
+  }
+  if (args.scope !== "generativeAi") return;
+  if (!GSC_GENERATIVE_AI_TYPES.some((supported) => supported === type)) {
+    return "scope 'generativeAi' is only supported for type 'web', 'webMultimodal', or 'discover'.";
+  }
+  if (
+    dimensions.some(isUnsupportedGenerativeAiDimension) ||
+    filters.some((filter) =>
+      isUnsupportedGenerativeAiDimension(filter.dimension),
+    )
+  ) {
+    return "scope 'generativeAi' does not support query, brandedClassification, or searchAppearance. Group or filter by page, country, device (Search only), or date.";
+  }
+  if (args.minPosition !== undefined || args.maxPosition !== undefined) {
+    return "Google omits average position for scope 'generativeAi', so minPosition and maxPosition cannot be used.";
+  }
+  if (
+    type === "discover" &&
+    (dimensions.includes("device") ||
+      filters.some((filter) => filter.dimension === "device"))
+  ) {
+    return "Discover does not support the device dimension or filter.";
+  }
+}
+
 export const getSearchConsolePerformanceTool = {
   name: "get_search_console_performance",
   config: {
     title: "Get Google Search Console performance",
-    description: `Query the connected Search Console property's Search Analytics: clicks, impressions, CTR, and average position by query/page/country/device/date/brandedClassification. First-party data — use it for what already ranks, near-ranking queries, and pages with real demand. Google sorts by clicks and can't filter by position, so minPosition/maxPosition/minImpressions are applied server-side over the top ${GSC_API_MAX_ROW_LIMIT} rows of the window — use them instead of fetching everything. ctr is a 0-1 fraction; position is a 1-based average, omitted for type discover/googleNews; dates are Pacific Time; the last ~3 days may be incomplete. Read-only; uses no credits.`,
+    description: `Query the connected Search Console property's Search Analytics: clicks, impressions, CTR, and average position by query/page/country/device/date/brandedClassification. First-party data — use it for what already ranks, near-ranking queries, and pages with real demand. Google sorts by clicks and can't filter by position, so minPosition/maxPosition/minImpressions are applied server-side over the top ${GSC_API_MAX_ROW_LIMIT} rows of the window — use them instead of fetching everything. ctr is a 0-1 fraction; position is a 1-based average, omitted for type discover/googleNews or generativeAi scope; webMultimodal has no query dimension. Dates are Pacific Time; the last ~3 days may be incomplete. Use scope generativeAi only with web, webMultimodal, or discover, and group by page/date/country (no queries or position). Read-only; uses no credits.`,
     inputSchema: perfInputSchema,
     outputSchema: {
       ok: z.boolean(),
@@ -309,6 +386,7 @@ export const getSearchConsolePerformanceTool = {
       setupDocsUrl: z.string().optional(),
       siteUrl: z.string().optional(),
       startDate: z.string().optional(),
+      scope: z.enum(GSC_SEARCH_SCOPES).optional(),
       endDate: z.string().optional(),
       dimensions: z.array(z.string()).optional(),
       rowCount: z.number().optional(),
@@ -349,52 +427,8 @@ export const getSearchConsolePerformanceTool = {
       `/p/${args.projectId}/settings`,
     );
 
-    // GSC rejects searchAppearance combined with any other dimension.
-    if (
-      args.dimensions &&
-      args.dimensions.includes("searchAppearance") &&
-      args.dimensions.length > 1
-    ) {
-      return invalidRequest(
-        meta,
-        "searchAppearance must be the only dimension when used.",
-      );
-    }
-    // A half-specified explicit range would silently fall back to a default window.
-    if (Boolean(args.startDate) !== Boolean(args.endDate)) {
-      return invalidRequest(
-        meta,
-        "Provide both startDate and endDate, or neither (use dateRange instead).",
-      );
-    }
-    const brandFilters =
-      args.filters?.filter(
-        (filter) => filter.dimension === "brandedClassification",
-      ) ?? [];
-    if (
-      brandFilters.some(
-        (filter) =>
-          filter.operator !== "equals" ||
-          !GSC_BRANDED_CLASSIFICATIONS.some(
-            (value) => value === filter.expression,
-          ),
-      )
-    ) {
-      return invalidRequest(
-        meta,
-        "Filter brandedClassification with operator 'equals' and expression 'BRANDED' or 'NON_BRANDED'.",
-      );
-    }
-    if (
-      (brandFilters.length > 0 ||
-        args.dimensions?.includes("brandedClassification")) &&
-      args.filters?.some((filter) => filter.dimension === "query")
-    ) {
-      return invalidRequest(
-        meta,
-        "Google can't combine brandedClassification with a query filter in one request. Drop one of them.",
-      );
-    }
+    const validationError = validatePerformanceArgs(args);
+    if (validationError) return invalidRequest(meta, validationError);
 
     try {
       const requestedLimit = args.rowLimit ?? MCP_DEFAULT_ROW_LIMIT;
@@ -414,6 +448,7 @@ export const getSearchConsolePerformanceTool = {
         startRow: args.startRow,
         type: args.type,
         dataState: args.dataState,
+        scope: args.scope,
       } satisfies GscPerformanceInput);
       const dimensions = result.request.dimensions ?? ["query"];
       const startRow = result.request.startRow ?? 0;
@@ -438,8 +473,10 @@ export const getSearchConsolePerformanceTool = {
       const filterText = metricFilter
         ? ` · filtered ${fetched.length} rows → ${kept.length}`
         : "";
+      const scopeText =
+        result.request.scope === "generativeAi" ? " · generativeAi" : "";
       const header =
-        `${result.siteUrl} · ${dimensions.join("+")} · ${result.request.startDate}→${result.request.endDate} · ` +
+        `${result.siteUrl}${scopeText} · ${dimensions.join("+")} · ${result.request.startDate}→${result.request.endDate} · ` +
         `${rows.length} row${rows.length === 1 ? "" : "s"}${filterText}${hasMore ? " (more available — paginate with startRow)" : ""}`;
       const text =
         rows.length > 0
@@ -453,6 +490,7 @@ export const getSearchConsolePerformanceTool = {
           ok: true,
           siteUrl: result.siteUrl,
           startDate: result.request.startDate,
+          ...(result.request.scope ? { scope: result.request.scope } : {}),
           endDate: result.request.endDate,
           dimensions,
           rowCount: rows.length,

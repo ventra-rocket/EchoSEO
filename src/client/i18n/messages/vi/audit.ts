@@ -62,6 +62,8 @@ export const audit: Record<keyof typeof en, string> = {
 
   "audit.results.pagesTable.missingTitle": "thiếu",
   "audit.results.pagesTable.emptyFiltered": "Không có trang nào khớp bộ lọc.",
+  "audit.results.pagesTable.loadError": "Không tải được trang kết quả này.",
+  "audit.results.export.failed": "Xuất dữ liệu thất bại. Vui lòng thử lại.",
 
   "audit.results.performanceTable.failed": "lỗi",
   "audit.results.performanceTable.ok": "ok",

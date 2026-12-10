@@ -15,6 +15,10 @@
  * persisted per audit; deferred rather than guessed.
  */
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
+import {
+  listLighthouseWithPageUrl,
+  listPageStatusesForAudit,
+} from "@/server/features/audit/repositories/audit-results-queries";
 import { AuditSnapshotRepository } from "@/server/features/audit/repositories/AuditSnapshotRepository";
 import { AuditIssueRepository } from "@/server/features/audit/repositories/AuditIssueRepository";
 import {
@@ -82,16 +86,20 @@ async function resolveVerificationOutcome(input: {
     return { state: "baseline_unavailable" };
   }
 
-  const [baselineOccurrences, currentKeyRows, currentResults] =
-    await Promise.all([
-      AuditIssueRepository.getOccurrenceKeysForAudit(baselineAuditId),
-      AuditIssueRepository.getOccurrenceKeysForAudit(input.auditId),
-      AuditRepository.getAuditResultsForDisplay(input.auditId, input.projectId),
-    ]);
+  const [
+    baselineOccurrences,
+    currentKeyRows,
+    [currentPages, currentLighthouse],
+  ] = await Promise.all([
+    AuditIssueRepository.getOccurrenceKeysForAudit(baselineAuditId),
+    AuditIssueRepository.getOccurrenceKeysForAudit(input.auditId),
+    Promise.all([
+      listPageStatusesForAudit(input.auditId),
+      listLighthouseWithPageUrl(input.auditId),
+    ]),
+  ]);
 
-  const urlByPageId = new Map(
-    currentResults.pages.map((page) => [page.id, page.url]),
-  );
+  const urlByPageId = new Map(currentPages.map((page) => [page.id, page.url]));
 
   const outcome = computeVerificationOutcome({
     baselineOccurrences,
@@ -100,7 +108,7 @@ async function resolveVerificationOutcome(input: {
     // real re-evaluation — excluding it keeps a timed-out re-crawl from reading
     // as "resolved".
     observedUrls: new Set(
-      currentResults.pages
+      currentPages
         .filter((page) => (page.statusCode ?? 0) !== 0)
         .map((page) => page.url),
     ),
@@ -108,7 +116,7 @@ async function resolveVerificationOutcome(input: {
     // (a null metric materializes no CWV issue — mirrors materialize.ts), so a
     // page fetched but not re-measured stays inconclusive, never a false resolve.
     measuredUrls: new Set(
-      currentResults.lighthouse.flatMap((row) => {
+      currentLighthouse.flatMap((row) => {
         if (
           row.strategy !== "mobile" ||
           row.lcpMs === null ||

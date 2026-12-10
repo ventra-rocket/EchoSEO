@@ -5,8 +5,10 @@ import { AlertCircle, ArrowLeft } from "lucide-react";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
-import type { KeywordResearchControllerInput } from "@/client/features/keywords/state/useKeywordResearchController";
-import type { KeywordControlsValues } from "@/client/features/keywords/hooks/useKeywordControlsForm";
+import type {
+  KeywordResearchControllerInput,
+  KeywordSubmitValues,
+} from "@/client/features/keywords/state/useKeywordResearchController";
 import { parseKeywordInput } from "@/client/features/keywords/state/keywordControllerActions";
 import { useKeywordSearchParams } from "@/client/features/keywords/state/keywordControllerInternals";
 import { DEFAULT_LOCATION_CODE } from "@/client/features/keywords/locations";
@@ -22,7 +24,10 @@ import { KeywordResearchResults } from "./KeywordResearchResults";
 import { KeywordResearchSearchBar } from "./KeywordResearchSearchBar";
 import type { KeywordResearchControllerState } from "./types";
 
-type Props = Omit<KeywordResearchControllerInput, "onFormSubmit">;
+type Props = Omit<
+  KeywordResearchControllerInput,
+  "onFormSubmit" | "onGroupKeywordsChange"
+>;
 type KeywordSearchTab = SearchTab & { input: KeywordSearchTabInput };
 
 function isKeywordSearchTab(tab: SearchTab): tab is KeywordSearchTab {
@@ -42,6 +47,7 @@ export function KeywordResearchPage(input: Props) {
           kLimit: undefined,
           mode: undefined,
           cs: undefined,
+          grp: undefined,
         });
         return;
       }
@@ -55,6 +61,7 @@ export function KeywordResearchPage(input: Props) {
         kLimit: tabInput.resultLimit === 150 ? undefined : tabInput.resultLimit,
         mode: tabInput.mode === "auto" ? undefined : tabInput.mode,
         cs: tabInput.clickstream ? true : undefined,
+        grp: tabInput.groupKeywords ? true : undefined,
       });
     },
     [setSearchParams],
@@ -71,9 +78,11 @@ export function KeywordResearchPage(input: Props) {
       resultLimit: input.resultLimit,
       mode: input.keywordMode,
       clickstream: input.clickstream,
+      groupKeywords: input.groupKeywords,
     };
   }, [
     input.clickstream,
+    input.groupKeywords,
     input.keywordInput,
     input.keywordMode,
     input.locationCode,
@@ -103,7 +112,7 @@ export function KeywordResearchPage(input: Props) {
   }, [searchTabs.activeTabId, searchTabs.tabs, urlInput]);
 
   const onFormSubmit = useCallback(
-    (value: KeywordControlsValues) => {
+    (value: KeywordSubmitValues) => {
       const keywords = parseKeywordInput(value.keyword);
       if (keywords.length === 0) return;
 
@@ -114,6 +123,7 @@ export function KeywordResearchPage(input: Props) {
         resultLimit: value.resultLimit,
         mode: value.mode,
         clickstream: value.clickstream,
+        groupKeywords: value.groupKeywords,
       }));
 
       for (const tabInput of inputs) {
@@ -122,6 +132,18 @@ export function KeywordResearchPage(input: Props) {
       navigateToKeywordInput(inputs.at(-1) ?? null);
     },
     [navigateToKeywordInput, searchTabs],
+  );
+  // Grouping is a per-search view option: it rewrites this search's tab and
+  // URL (no new paid request) and leaves the saved default alone.
+  const onGroupKeywordsChange = useCallback(
+    (groupKeywords: boolean) => {
+      if (!urlInput) return;
+      const base = activeTab?.input ?? urlInput;
+      const next: KeywordSearchTabInput = { ...base, groupKeywords };
+      if (activeTab) searchTabs.updateTabInput(activeTab.id, next);
+      navigateToKeywordInput(next);
+    },
+    [activeTab, navigateToKeywordInput, searchTabs, urlInput],
   );
   const showRecentSearches = useCallback(() => {
     searchTabs.setActiveTab(null);
@@ -138,6 +160,7 @@ export function KeywordResearchPage(input: Props) {
             resultLimit: activeTab.input.resultLimit,
             keywordMode: activeTab.input.mode,
             clickstream: activeTab.input.clickstream,
+            groupKeywords: activeTab.input.groupKeywords,
           }
         : input,
     [activeTab, input],
@@ -145,6 +168,7 @@ export function KeywordResearchPage(input: Props) {
   const controller = useKeywordResearchController({
     ...controllerInput,
     onFormSubmit,
+    onGroupKeywordsChange,
   });
 
   return (

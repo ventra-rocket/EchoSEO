@@ -13,6 +13,10 @@ import type {
   ResultLimit,
 } from "@/client/features/keywords/keywordResearchTypes";
 import type { KeywordResearchControllerInput } from "./useKeywordResearchController";
+import {
+  ungroupRows,
+  type KeywordResearchDisplayRow,
+} from "@/client/features/keywords/groupSharedVolumeRows";
 
 export const KEYWORD_RESEARCH_HEADERS = [
   "Keyword",
@@ -37,7 +41,7 @@ export function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
 type SaveExportActionParams = {
   selectedRows: Set<string>;
   rows: KeywordResearchRow[];
-  filteredRows: KeywordResearchRow[];
+  filteredRows: KeywordResearchDisplayRow[];
   input: KeywordResearchControllerInput;
   saveKeywordsMutate: (
     variables: SaveKeywordsInput,
@@ -67,13 +71,15 @@ export function buildKeywordSearchKey(params: {
   resultLimit: ResultLimit;
   mode: KeywordMode;
   clickstream: boolean;
+  groupKeywords: boolean;
 }) {
   return [
-    parseKeywordInput(params.keyword).join(""),
+    parseKeywordInput(params.keyword).join("\u0001"),
     params.locationCode,
     params.resultLimit,
     params.mode,
     params.clickstream ? "cs" : "",
+    params.groupKeywords ? "grp" : "",
   ].join("|");
 }
 
@@ -164,7 +170,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
   };
 
   const sheetsExportRows: CsvValue[][] = useMemo(
-    () => filteredRows.map(keywordResearchExportRow),
+    () => ungroupRows(filteredRows).map(keywordResearchExportRow),
     [filteredRows],
   );
 

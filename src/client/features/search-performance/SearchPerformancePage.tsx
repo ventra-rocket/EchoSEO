@@ -41,6 +41,8 @@ import {
 import {
   SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
   SEARCH_PERFORMANCE_PAGE_SIZES,
+  searchSupportsPosition,
+  searchSupportsQueries,
 } from "@/types/schemas/search-performance";
 
 export function SearchPerformancePage({ projectId }: { projectId: string }) {
@@ -55,9 +57,15 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
   );
 
-  // Discover and Google News report pages only, with no queries or position.
-  const isWeb = filterInput.searchType === "web";
-  const tab: Tab = isWeb ? selectedTab : "pages";
+  const hasQueries = searchSupportsQueries(
+    filterInput.searchType,
+    filterInput.scope,
+  );
+  const showPosition = searchSupportsPosition(
+    filterInput.searchType,
+    filterInput.scope,
+  );
+  const tab: Tab = hasQueries ? selectedTab : "pages";
   const textFilterCount =
     Number(Boolean(filterInput.pageFilter)) +
     Number(Boolean(filterInput.queryFilter));
@@ -98,7 +106,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   // Warm the Queries tab (first page) as soon as the report connects so the tab
   // opens instantly instead of showing a spinner. Free first-party GSC data.
   useEffect(() => {
-    if (report?.connected !== true || !isWeb) return;
+    if (report?.connected !== true || !hasQueries) return;
     void queryClient.prefetchQuery(
       tableQueryOptions(
         projectId,
@@ -108,7 +116,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
         filterInput,
       ),
     );
-  }, [report?.connected, isWeb, projectId, filterInput, queryClient]);
+  }, [report?.connected, hasQueries, projectId, filterInput, queryClient]);
 
   const handleExport = async (target: ExportTarget) => {
     if (!report?.connected) return;
@@ -120,7 +128,13 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       const data = await exportSearchPerformanceTable({
         data: { projectId, dimension, ...filterInput },
       });
-      exportDimensionRows(dimension, data.rows, report.range, target, isWeb);
+      exportDimensionRows(
+        dimension,
+        data.rows,
+        report.range,
+        target,
+        showPosition,
+      );
     } catch (error) {
       toast.error(
         getLocalizedErrorMessage(
@@ -178,11 +192,11 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
           )
         ) : (
           <>
-            <TotalsCards report={report} showPosition={isWeb} />
+            <TotalsCards report={report} showPosition={showPosition} />
             <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
               <div className="flex flex-col gap-3 border-b border-base-300 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
                 <div role="tablist" className="tabs tabs-box w-fit">
-                  {isWeb ? (
+                  {hasQueries ? (
                     <>
                       <TabButton
                         active={tab === "striking"}
@@ -252,13 +266,18 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   onChange={updateFilters}
                 />
               </div>
+              {filterInput.scope === "generativeAi" ? (
+                <p className="px-4 py-2 text-sm text-base-content/70">
+                  <FormattedMessage id="searchPerf.scope.generativeAi.notice" />
+                </p>
+              ) : null}
               {showTextFilters ? (
                 <SearchPerformanceTextFilters
                   // Remount when the applied filters change so the draft
                   // restarts from them.
-                  key={`${JSON.stringify(filterInput.pageFilter)}|${JSON.stringify(filterInput.queryFilter)}|${isWeb}`}
+                  key={`${JSON.stringify(filterInput.pageFilter)}|${JSON.stringify(filterInput.queryFilter)}|${filterInput.scope}`}
                   value={filterInput}
-                  showQuery={isWeb}
+                  showQuery={hasQueries}
                   onApply={applyTextFilters}
                 />
               ) : null}
@@ -290,7 +309,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   <div className="p-4">
                     <DimensionTable
                       rows={tableRows}
-                      showPosition={isWeb}
+                      showPosition={showPosition}
                       keyLabel={intl.formatMessage({
                         id:
                           tab === "queries"

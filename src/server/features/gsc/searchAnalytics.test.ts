@@ -132,6 +132,29 @@ describe("buildSearchAnalyticsRequest", () => {
     expect(request.dataState).toBe("all");
     expect(request.rowLimit).toBe(1000);
   });
+  it("defaults generative AI requests to page rows and sends the API scope", () => {
+    const request = buildSearchAnalyticsRequest(
+      { projectId: "p1", scope: "generativeAi" },
+      TODAY,
+    );
+    expect(request).toMatchObject({
+      dimensions: ["page"],
+      scope: "generativeAi",
+      type: "web",
+    });
+  });
+
+  it("defaults web multimodal requests to page rows, which have no query dimension", () => {
+    const request = buildSearchAnalyticsRequest(
+      { projectId: "p1", type: "webMultimodal" },
+      TODAY,
+    );
+    expect(request).toMatchObject({
+      dimensions: ["page"],
+      type: "webMultimodal",
+    });
+    expect(request.scope).toBeUndefined();
+  });
 
   it("clamps rowLimit to Google's 25000-row page", () => {
     expect(

@@ -26,6 +26,7 @@ export const keywordResearch = {
     "Google reports one combined search volume for similar keywords (e.g. 'seo tool' and 'seo tools'). Turn this on to estimate each keyword's own volume. Costs 2x the credits.",
   "keywordResearch.searchBar.googleAdsNotice":
     "Keyword data for this country comes from Google Ads — search volume, CPC, and trends are available, but difficulty and intent are not.",
+  "keywordResearch.searchBar.groupKeywords": "Group close variants",
 
   // Search mode (KeywordResearchSearchBar.tsx select) — the same source labels
   // back KeywordResearchDesktopResults' "Source: {source} fallback." note, since
@@ -35,6 +36,7 @@ export const keywordResearch = {
   "keywordResearch.mode.suggestions": "Suggestions",
   "keywordResearch.mode.ideas": "Ideas",
   "keywordResearch.mode.googleAds": "Google Ads",
+  "keywordResearch.mode.blended": "Suggestions + ideas",
 
   // Filter primitives shared by the desktop filter panel and the results table's
   // empty-after-filtering state (keywordResearchDesktopFilters.tsx).

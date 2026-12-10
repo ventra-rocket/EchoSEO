@@ -4,6 +4,10 @@ import { parseTerms } from "@/client/features/keywords/utils";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { KeywordFilterValues } from "@/client/features/keywords/keywordResearchTypes";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
+import {
+  asDisplayRows,
+  groupSharedVolumeRows,
+} from "@/client/features/keywords/groupSharedVolumeRows";
 
 function applyKeywordFiltersAndSort(params: {
   rows: KeywordResearchRow[];
@@ -67,17 +71,27 @@ export function useKeywordFiltering(params: {
   filters: KeywordFilterValues;
   sortField: SortField;
   sortDir: SortDir;
+  searchedKeyword: string;
+  groupKeywords: boolean;
 }) {
-  const filteredRows = useMemo(
-    () =>
-      applyKeywordFiltersAndSort({
-        rows: params.rows,
-        filters: params.filters,
-        sortField: params.sortField,
-        sortDir: params.sortDir,
-      }),
-    [params.filters, params.rows, params.sortDir, params.sortField],
-  );
+  const filteredRows = useMemo(() => {
+    const sortedRows = applyKeywordFiltersAndSort({
+      rows: params.rows,
+      filters: params.filters,
+      sortField: params.sortField,
+      sortDir: params.sortDir,
+    });
+    return params.groupKeywords
+      ? groupSharedVolumeRows(sortedRows, params.searchedKeyword)
+      : asDisplayRows(sortedRows);
+  }, [
+    params.filters,
+    params.groupKeywords,
+    params.rows,
+    params.searchedKeyword,
+    params.sortDir,
+    params.sortField,
+  ]);
 
   const activeFilterCount = useMemo(
     () =>
