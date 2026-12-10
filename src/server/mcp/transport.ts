@@ -31,6 +31,9 @@ function createOpenSeoMcpServer() {
       ],
     },
     {
+      // Bounds schema validation work per tools/call (GHSA-46jr-4wx8-v453).
+      // The largest real input is a 700-keyword list, far under this.
+      maxToolInputElements: 20_000,
       instructions:
         "EchoSEO research tools use credits. Proceed with normal focused research, but ask the user for confirmation before planned batches over 2,000 credits.",
     },
