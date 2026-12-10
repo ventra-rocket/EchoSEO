@@ -1,7 +1,7 @@
 /**
  * Ambient DataForSEO key resolver for the current async request.
  *
- * The DataForSEO SDK fetchers (`backlinksApi()`, `serpApi()`, ...) are created
+ * The DataForSEO fetchers (`dataforseoPost()`, `dataforseoGet()`) are called
  * without a key parameter, so threading a per-organization key through every
  * signature would touch a dozen files. Instead the metering chokepoint
  * (`meterDataforseoCall`) wraps each call in `runWithDataforseoKey`, and the

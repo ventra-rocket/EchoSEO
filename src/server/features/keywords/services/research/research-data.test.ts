@@ -4,17 +4,10 @@ vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: vi.fn(),
 }));
 
-import {
-  KeywordsDataGoogleAdsKeywordsForKeywordsLiveResultInfo,
-  MonthlySearchesInfo,
-} from "dataforseo-client";
+import type { AdsKeywordIdeaItem } from "@/server/lib/dataforseo/google-ads";
 import { mapAdsKeywordItems } from "./research-data";
 
-const adsItem = (
-  data: ConstructorParameters<
-    typeof KeywordsDataGoogleAdsKeywordsForKeywordsLiveResultInfo
-  >[0],
-) => new KeywordsDataGoogleAdsKeywordsForKeywordsLiveResultInfo(data);
+const adsItem = (data: AdsKeywordIdeaItem): AdsKeywordIdeaItem => data;
 
 describe("mapAdsKeywordItems", () => {
   it("maps Google Ads items to research rows without KD/intent", () => {
@@ -26,11 +19,11 @@ describe("mapAdsKeywordItems", () => {
         competition: "HIGH",
         competition_index: 42,
         monthly_searches: [
-          new MonthlySearchesInfo({
+          {
             year: 2026,
             month: 5,
             search_volume: 1300,
-          }),
+          },
         ],
       }),
     ]);

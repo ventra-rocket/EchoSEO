@@ -1,12 +1,5 @@
 import { z } from "zod";
-import {
-  SerpApiStopCrawlOnMatchInfo,
-  SerpGoogleLocalFinderLiveAdvancedRequestInfo,
-  SerpGoogleMapsLiveAdvancedRequestInfo,
-  SerpGoogleOrganicLiveAdvancedRequestInfo,
-  SerpGoogleOrganicTaskPostRequestInfo,
-} from "dataforseo-client";
-import { serpApi } from "@/server/lib/dataforseo/core";
+import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 import {
   assertOk,
   buildTaskBilling,
@@ -14,6 +7,8 @@ import {
   isNoResultsTask,
   parseTaskItems,
   type DataforseoApiResponse,
+  type DataforseoItemsTask,
+  type DataforseoTaskLike,
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
 
@@ -43,19 +38,18 @@ function clampSerpDepth(depth: number): number {
 function stopCrawlOnTarget(targetDomain: string) {
   return {
     stop_crawl_on_match: [
-      new SerpApiStopCrawlOnMatchInfo({
+      {
         match_value: targetDomain,
         match_type: "with_subdomains",
-      }),
+      },
     ],
     find_targets_in: ["organic"],
   };
 }
 
-// Kept as a hand-written schema: the SDK's BaseSerpApiElementItem type omits
-// etv / estimated_paid_traffic_cost / backlinks_info / rank_changes, which we
-// rely on. The fields survive deserialization (the SDK copies unknown keys), so
-// validating here is both our type-safety guard and how we read those fields.
+// Hand-written schema for the SERP item fields we read (etv /
+// estimated_paid_traffic_cost / backlinks_info / rank_changes included); it is
+// both our type-safety guard and how we read those fields.
 const serpSnapshotItemSchema = z
   .object({
     type: z.string(),
@@ -137,16 +131,19 @@ export async function fetchLiveSerp(input: {
   device?: "desktop" | "mobile";
 }): Promise<DataforseoApiResponse<SerpLiveItem[]>> {
   const device = input.device ?? "desktop";
-  const response = await serpApi().googleOrganicLiveAdvanced([
-    new SerpGoogleOrganicLiveAdvancedRequestInfo({
-      keyword: input.keyword,
-      location_code: input.locationCode,
-      language_code: input.languageCode,
-      device,
-      os: device === "desktop" ? "windows" : "android",
-      depth: clampSerpDepth(input.depth ?? SERP_ANALYSIS_DEPTH),
-    }),
-  ]);
+  const response = await dataforseoPost(
+    "/v3/serp/google/organic/live/advanced",
+    [
+      {
+        keyword: input.keyword,
+        location_code: input.locationCode,
+        language_code: input.languageCode,
+        device,
+        os: device === "desktop" ? "windows" : "android",
+        depth: clampSerpDepth(input.depth ?? SERP_ANALYSIS_DEPTH),
+      },
+    ],
+  );
   // DataForSEO reports a valid empty SERP as a failed "No Search Results."
   // task. Keep the charged response on the normal billing path and return no
   // items instead of an error.
@@ -206,17 +203,20 @@ export async function fetchRankCheckSerp(input: {
   depth: number;
 }): Promise<DataforseoApiResponse<RankCheckResult>> {
   const depth = clampSerpDepth(input.depth);
-  const response = await serpApi().googleOrganicLiveAdvanced([
-    new SerpGoogleOrganicLiveAdvancedRequestInfo({
-      keyword: input.keyword,
-      location_code: input.locationCode,
-      language_code: input.languageCode,
-      device: input.device,
-      os: input.device === "desktop" ? "windows" : "android",
-      depth,
-      ...stopCrawlOnTarget(input.targetDomain),
-    }),
-  ]);
+  const response = await dataforseoPost(
+    "/v3/serp/google/organic/live/advanced",
+    [
+      {
+        keyword: input.keyword,
+        location_code: input.locationCode,
+        language_code: input.languageCode,
+        device: input.device,
+        os: input.device === "desktop" ? "windows" : "android",
+        depth,
+        ...stopCrawlOnTarget(input.targetDomain),
+      },
+    ],
+  );
 
   // "No Search Results" (40501) is valid for obscure/new keywords — treat as an
   // empty result set rather than failing the whole rank-tracking run.
@@ -267,26 +267,27 @@ export async function postRankCheckTasks(input: {
     );
   }
   const depth = clampSerpDepth(input.depth);
-  const response = await serpApi().googleOrganicTaskPost(
-    input.tasks.map(
-      (task) =>
-        new SerpGoogleOrganicTaskPostRequestInfo({
-          keyword: task.keyword,
-          location_code: input.locationCode,
-          language_code: input.languageCode,
-          device: task.device,
-          os: task.device === "desktop" ? "windows" : "android",
-          depth,
-          // Queued tasks are billed provisionally at full depth at post time;
-          // task_get later reports the reduced actual cost when the crawl
-          // stopped early. We meter customers on the post-time amount —
-          // collection-time metering is a possible future optimization.
-          ...stopCrawlOnTarget(input.targetDomain),
-          // Echoed back on the response entry and task_get; used to map a
-          // DataForSEO task id back to our keyword without relying on order.
-          tag: `${task.keywordId}:${task.device}`,
-        }),
-    ),
+  const response = await dataforseoPost<RankCheckTaskPostEntry>(
+    "/v3/serp/google/organic/task_post",
+    input.tasks.map((task) => ({
+      keyword: task.keyword,
+      location_code: input.locationCode,
+      language_code: input.languageCode,
+      device: task.device,
+      os: task.device === "desktop" ? "windows" : "android",
+      depth,
+      // Queued tasks are billed provisionally at full depth at post time;
+      // task_get later reports the reduced actual cost when the crawl
+      // stopped early. We meter customers on the post-time amount —
+      // collection-time metering is a possible future optimization.
+      ...stopCrawlOnTarget(input.targetDomain),
+      // Echoed back on the response entry and task_get; used to map a
+      // DataForSEO task id back to our keyword without relying on order.
+      tag: `${task.keywordId}:${task.device}`,
+    })),
+    // task_post creates billed tasks; a 5xx does not prove DataForSEO skipped
+    // the charge, so it must never be replayed.
+    { maxServerErrorRetries: 0 },
   );
 
   if (!response || response.status_code !== 20000) {
@@ -325,6 +326,11 @@ export async function postRankCheckTasks(input: {
   };
 }
 
+type RankCheckTaskPostEntry = DataforseoTaskLike & {
+  id?: string;
+  data?: Record<string, unknown>;
+};
+
 type RankCheckTaskOutcome =
   | { status: "pending" }
   | { status: "failed"; message: string }
@@ -347,7 +353,9 @@ export async function fetchRankCheckTaskResult(input: {
   keyword: string;
   targetDomain: string;
 }): Promise<RankCheckTaskOutcome> {
-  const response = await serpApi().googleOrganicTaskGetAdvanced(input.taskId);
+  const response = await dataforseoGet(
+    `/v3/serp/google/organic/task_get/advanced/${encodeURIComponent(input.taskId)}`,
+  );
   const task = response?.tasks?.[0];
   if (!response || response.status_code !== 20000 || !task) {
     throw failedResponseError(response, "DataForSEO task_get failed");
@@ -395,11 +403,13 @@ export async function fetchLocalSerp(input: {
 }): Promise<DataforseoApiResponse<Record<string, unknown>[]>> {
   const os = input.device === "desktop" ? "windows" : "android";
 
-  // Maps and Local Finder return different SDK item models; both carry an index
-  // signature, so the typed items assign cleanly to the generic row shape.
+  // Maps and Local Finder items differ per endpoint; both are passed through
+  // as generic rows.
   if (input.searchType === "maps") {
-    const response = await serpApi().googleMapsLiveAdvanced([
-      new SerpGoogleMapsLiveAdvancedRequestInfo({
+    const response = await dataforseoPost<
+      DataforseoItemsTask<Record<string, unknown>>
+    >("/v3/serp/google/maps/live/advanced", [
+      {
         keyword: input.keyword,
         location_coordinate: input.locationCoordinate,
         language_code: input.languageCode,
@@ -407,7 +417,7 @@ export async function fetchLocalSerp(input: {
         os,
         depth: input.depth,
         search_places: input.searchPlaces,
-      }),
+      },
     ]);
     const task = assertOk(response);
     return {
@@ -416,15 +426,17 @@ export async function fetchLocalSerp(input: {
     };
   }
 
-  const response = await serpApi().googleLocalFinderLiveAdvanced([
-    new SerpGoogleLocalFinderLiveAdvancedRequestInfo({
+  const response = await dataforseoPost<
+    DataforseoItemsTask<Record<string, unknown>>
+  >("/v3/serp/google/local_finder/live/advanced", [
+    {
       keyword: input.keyword,
       location_coordinate: input.locationCoordinate,
       language_code: input.languageCode,
       device: input.device,
       os,
       depth: input.depth,
-    }),
+    },
   ]);
   const task = assertOk(response);
   return {

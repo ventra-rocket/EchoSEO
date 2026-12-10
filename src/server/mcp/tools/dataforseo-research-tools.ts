@@ -130,12 +130,6 @@ const getRankedKeywordsInputSchema = {
     .max(5)
     .optional()
     .describe("SERP result types to include. Defaults to organic and paid."),
-  includeSubdomains: z
-    .boolean()
-    .optional()
-    .describe(
-      "Include subdomains of the target. Defaults to true for domains, false for page URLs.",
-    ),
   minSearchVolume: z
     .number()
     .int()
@@ -609,7 +603,6 @@ export const getRankedKeywordsTool = {
   },
   handler: withMcpProjectAuth(async (args: GetRankedKeywordsArgs, context) => {
     const client = createSeoDataProvider(context.billing);
-    const targetIsPage = /^https?:\/\//.test(args.target);
     const keywords = await client.domain.rankedKeywords({
       target: args.target,
       locationCode: resolveMarketLocationCode(args.market),
@@ -623,7 +616,6 @@ export const getRankedKeywordsTool = {
         excludeBrandTerms: args.excludeBrandTerms,
       }),
       itemTypes: args.resultTypes,
-      includeSubdomains: args.includeSubdomains ?? !targetIsPage,
     });
 
     const rankedRows = keywords.items.map(toRankedKeywordRow);

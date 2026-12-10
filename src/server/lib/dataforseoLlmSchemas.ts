@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * Zod schemas for DataForSEO AI Optimization endpoints.
  *
- * The DataForSEO SDK does not yet ship typed bindings for `/ai_optimization/*`,
+ * DataForSEO payloads arrive untyped from our thin fetch client,
  * so we POST raw JSON and validate the responses ourselves. All schemas use
  * `.passthrough()` to tolerate fields the API may add in future versions.
  */
@@ -99,7 +99,7 @@ export type LlmTopPagesItem = z.infer<typeof llmTopPagesItemSchema>;
 
 export const llmCrossAggregatedItemSchema = z
   .object({
-    // The shared SDK type AiOptimizationLlmMentionssLiveItem documents `key` as
+    // DataForSEO documents the mentions item `key` as
     // the URL of a found page, but for cross_aggregated `key` is the request
     // aggregation_key (the brand label).
     key: z.string().nullable().optional(),

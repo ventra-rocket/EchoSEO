@@ -52,7 +52,7 @@ export function hasActiveDataforseoSubscription(
 }
 
 export async function fetchDataforseoAccountState(): Promise<DataforseoAccountState | null> {
-  // Same key precedence as the SDK fetch (see core.ts): ambient BYO resolver if
+  // Same key precedence as the DataForSEO fetch (see core.ts): ambient BYO resolver if
   // set, else the global operator key. Lets a validate-on-save flow run under a
   // just-entered key via `runWithDataforseoKey` without touching the global env.
   const resolver = getDataforseoKeyResolver();
