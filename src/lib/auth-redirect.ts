@@ -65,6 +65,27 @@ export function getCurrentAuthRedirectFromHref(href: string) {
   return normalizeAuthRedirect(`${url.pathname}${url.search}${url.hash}`);
 }
 
+/**
+ * The callbackURL to hand Better Auth for a post-sign-in redirect.
+ *
+ * Better Auth only accepts a *relative* callbackURL made of a narrow character
+ * set (no `:`, `#`, `~`, ...), so an MCP authorize continuation whose
+ * redirect_uri or state carries one of those (`redirect_uri=http://...`) fails
+ * sign-in as "Invalid callbackURL". An absolute URL is checked against
+ * trustedOrigins by origin alone, so resolve the redirect against our own
+ * origin. Anything that would resolve elsewhere (`/\evil.example` parses as a
+ * host) falls back to the app root.
+ */
+export function toAuthCallbackURL(
+  redirectTo: string,
+  origin: string = window.location.origin,
+) {
+  const url = new URL(redirectTo, origin);
+  return url.origin === origin
+    ? url.toString()
+    : new URL("/", origin).toString();
+}
+
 export function getSignInSearch(redirectTo: string) {
   return redirectTo === "/" ? {} : { redirect: redirectTo };
 }

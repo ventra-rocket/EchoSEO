@@ -79,6 +79,25 @@ export const aiWorkspace = {
   // around that component needs an id here.
   "aiWorkspace.availableTools.heading": "Available tools",
 
+  // Connected agents section (features/ai-mcp/ConnectedAgents.tsx; hosted
+  // only). {date} is a locale-formatted date.
+  "aiWorkspace.connectedAgents.heading": "Connected agents",
+  "aiWorkspace.connectedAgents.subtitle":
+    "Apps you have authorized to use EchoSEO through MCP. Each one can reach the workspace that was active when you approved it. Disconnect an agent to sign it out; it will have to ask for access again.",
+  "aiWorkspace.connectedAgents.loading": "Loading connected agents…",
+  "aiWorkspace.connectedAgents.loadFailed":
+    "We couldn't load your connected agents. Refresh the page to try again.",
+  "aiWorkspace.connectedAgents.empty": "No agents are connected yet.",
+  "aiWorkspace.connectedAgents.unnamedClient": "Unnamed MCP client",
+  "aiWorkspace.connectedAgents.connectedOn": "Connected {date}",
+  "aiWorkspace.connectedAgents.expiresOn": "Expires {date}",
+  "aiWorkspace.connectedAgents.disconnect": "Disconnect",
+  "aiWorkspace.connectedAgents.confirmDisconnect": "Confirm disconnect",
+  "aiWorkspace.connectedAgents.keep": "Keep",
+  "aiWorkspace.connectedAgents.disconnected": "Agent disconnected",
+  "aiWorkspace.connectedAgents.disconnectFailed":
+    "We couldn't disconnect this agent. Please try again.",
+
   // Open-source workflow reference section
   "aiWorkspace.openSource.heading": "Open-source workflow reference",
   "aiWorkspace.openSource.body":

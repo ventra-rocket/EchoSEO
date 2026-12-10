@@ -99,6 +99,10 @@ export const authRecovery = {
 
   // _authenticated.oauth-consent.tsx
   "authRecovery.oauthConsent.title": "Authorize MCP access",
+  // {clientName} is the name the app registered with, never translated.
+  "authRecovery.oauthConsent.titleWithClient":
+    "Allow {clientName} to access your EchoSEO workspace?",
+  "authRecovery.oauthConsent.redirectsTo": "Redirects to",
   "authRecovery.oauthConsent.subtitle":
     "An application is requesting access to your EchoSEO workspace.",
   "authRecovery.oauthConsent.signedInAs": "Signed in as",
@@ -118,9 +122,15 @@ export const authRecovery = {
   "authRecovery.oauthConsent.approve": "Authorize",
   "authRecovery.oauthConsent.approving": "Authorizing…",
   "authRecovery.oauthConsent.revokeNotice":
-    "You can revoke access at any time in Settings.",
+    "You can disconnect it anytime under Connected agents on the AI & MCP page.",
+  "authRecovery.oauthConsent.appHandoff": "Opening your app… Didn't open?",
+  "authRecovery.oauthConsent.openApp": "Open app",
   "authRecovery.oauthConsent.error.generic":
     "Unable to complete authorization.",
   "authRecovery.oauthConsent.error.missingRedirect":
     "Authorization response did not include a redirect URL.",
+  "authRecovery.oauthConsent.error.loadRequest":
+    "We couldn't load this authorization request. Start connecting again from your agent.",
+  "authRecovery.oauthConsent.error.network":
+    "We couldn't reach EchoSEO. Please try again.",
 } as const;

@@ -78,6 +78,23 @@ export const aiWorkspace: Record<keyof typeof en, string> = {
 
   "aiWorkspace.availableTools.heading": "Các tool có sẵn",
 
+  "aiWorkspace.connectedAgents.heading": "Agent đã kết nối",
+  "aiWorkspace.connectedAgents.subtitle":
+    "Các ứng dụng bạn đã cấp quyền dùng EchoSEO qua MCP. Mỗi ứng dụng chỉ truy cập được workspace đang hoạt động lúc bạn cấp quyền. Ngắt kết nối để đăng xuất agent; agent sẽ phải xin quyền lại.",
+  "aiWorkspace.connectedAgents.loading": "Đang tải các agent đã kết nối…",
+  "aiWorkspace.connectedAgents.loadFailed":
+    "Không tải được danh sách agent đã kết nối. Hãy tải lại trang để thử lại.",
+  "aiWorkspace.connectedAgents.empty": "Chưa có agent nào được kết nối.",
+  "aiWorkspace.connectedAgents.unnamedClient": "MCP client chưa đặt tên",
+  "aiWorkspace.connectedAgents.connectedOn": "Kết nối ngày {date}",
+  "aiWorkspace.connectedAgents.expiresOn": "Hết hạn ngày {date}",
+  "aiWorkspace.connectedAgents.disconnect": "Ngắt kết nối",
+  "aiWorkspace.connectedAgents.confirmDisconnect": "Xác nhận ngắt kết nối",
+  "aiWorkspace.connectedAgents.keep": "Giữ lại",
+  "aiWorkspace.connectedAgents.disconnected": "Đã ngắt kết nối agent",
+  "aiWorkspace.connectedAgents.disconnectFailed":
+    "Không ngắt kết nối được agent này. Vui lòng thử lại.",
+
   "aiWorkspace.openSource.heading": "Tham khảo workflow mã nguồn mở",
   "aiWorkspace.openSource.body":
     "Sam là một thử nghiệm upstream riêng biệt cho các workflow nội dung. EchoSEO vẫn ghi nhận nguồn tại đây trong khi không gian làm việc hỗ trợ AI riêng trong ứng dụng được phát triển độc lập.",
