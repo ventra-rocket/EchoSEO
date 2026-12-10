@@ -48,8 +48,8 @@ Phases are scope-ordered, not date-locked. Durations are rough estimates for a s
 - [~] Backlink analysis + prospecting
 - [~] Competitor analysis + domain overview
 - [~] GSC integration (search performance, striking-distance)
-- [~] MCP server (28 tools) + agent skills — **assisted** workflows
-- [~] AI-search visibility (Brand Lookup + Prompt Explorer) — basic
+- [~] MCP server (30 tools) + agent skills — **assisted** workflows
+- [~] AI-search visibility (Brand Lookup + Prompt Explorer) — basic; Prompt Tracking added 11/12 (see Phase 2)
 
 **EchoSEO additions in MVP:**
 
@@ -88,10 +88,10 @@ works (see below); docs; positioning = _the open, agent-native SEO platform_.
 
 - [ ] **On-page content optimization engine** — briefs, target terms/entities (NLP), content score, AI writing, internal-linking suggestions. _(Top differentiator.)_
 - [ ] **Professional Audit scale** — scheduled/large crawl, snapshot history, indexation/schema/robots/sitemap/broken-link depth, GSC + optional BYO DataForSEO deltas (traffic/Top-10/ref-domain), verified IndexNow/GSC/sitemap actions and re-crawl proof.
-- [ ] **Local + SERP-feature rank tracking** — city/GPS scope, SERP features incl. AI Overview presence.
+- [~] **Local + SERP-feature rank tracking** — Local Rank Grid shipped 11/12: a business's Google Maps rank at every point of a 3×3–7×7 grid, per keyword, manual or scheduled, with an accessible heatmap and the read-only `get_local_rank_grid` MCP tool. Ads never count as a rank and a CID matches only that listing. _(Still open: SERP features incl. AI Overview presence, and a map view.)_
 - [ ] **GA4 + Bing Webmaster integrations** — reuse GSC OAuth pattern (DRY).
 - [ ] **White-label reporting + dashboards** — scheduled PDF/email, branded client portals (agency expansion).
-- [ ] **Deepen GEO / AI-search** — prompt tracking, LLM mention monitoring, GEO content recommendations.
+- [~] **Deepen GEO / AI-search** — Prompt Tracking shipped 11/12: tracked prompts per project, brand and competitor mention rate per engine (ChatGPT, Claude, Gemini, Perplexity) over the last 12 runs, cited domains, stored answers, opt-in weekly schedule, read-only `get_ai_visibility` MCP tool. Every answer is billed to the user's own DataForSEO key, stated before a run and never retried. _(Still open: Google AI Overview/AI Mode, GEO content recommendations.)_
 - [ ] **Read-WRITE agent execution loop** — autonomous keyword → brief → draft → on-page fix → GSC-monitored → refresh, with guardrails + eval harness. _(The moat.)_
 - [ ] **Managed Cloud (PAYG credits, 20–40% transparent markup)** — managed DataForSEO + first-party OAuth; open-source metering/billing layer. _(Gated on DataForSEO resale ToS.)_
 
