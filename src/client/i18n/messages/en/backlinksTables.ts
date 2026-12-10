@@ -37,6 +37,11 @@ export const backlinksTables = {
     "Show each referring domain's strongest link; expand a row for the rest",
   "backlinksTables.toolbar.allLinks": "All links",
   "backlinksTables.toolbar.allLinksTitle": "List every individual backlink",
+  // Likely spam (score {threshold}+) is hidden from the backlinks list by
+  // default; this checkbox shows it. Unscored links are always shown.
+  "backlinksTables.toolbar.includeSpam": "Show likely spam ({threshold}+)",
+  "backlinksTables.toolbar.includeSpamTitle":
+    "Links with a spam score of {threshold} or more are hidden by default. The score is a heuristic, not a verdict on a link; unscored links always show.",
 
   // Export menu (BacklinksToolbarMenus.tsx BacklinksExportMenu). The trigger
   // and its two menu items reuse common.table.export / common.sheets.export /

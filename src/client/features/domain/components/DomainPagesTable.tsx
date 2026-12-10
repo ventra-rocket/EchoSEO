@@ -42,7 +42,8 @@ function DomainPagesTableComponent({
           intl.formatMessage({ id: "domainTables.pages.column.page" }),
         cell: ({ row }) => (
           <ExternalUrlCell
-            value={row.original.relativePath ?? row.original.page}
+            // The full URL keeps the subdomain; see DomainKeywordsTable.
+            value={row.original.page}
             label={row.original.relativePath ?? row.original.page}
             baseDomain={domain}
             className="link link-primary inline-flex items-center gap-1"

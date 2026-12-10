@@ -101,9 +101,15 @@ export async function refreshSavedKeywordMetrics(
   input: RefreshSavedKeywordMetricsInput,
   billingCustomer: BillingCustomerContext,
 ): Promise<{ updated: number }> {
-  const { rows } = await KeywordResearchRepository.listSavedKeywordsByProject({
-    projectId: input.projectId,
-  });
+  const { rows: allRows } =
+    await KeywordResearchRepository.listSavedKeywordsByProject({
+      projectId: input.projectId,
+    });
+  // Ids outside this project are dropped by the filter, never fetched or billed.
+  const onlyIds = input.savedKeywordIds && new Set(input.savedKeywordIds);
+  const rows = onlyIds
+    ? allRows.filter((row) => onlyIds.has(row.row.id))
+    : allRows;
 
   if (rows.length === 0) return { updated: 0 };
 

@@ -48,6 +48,11 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   // the launch form explains and the user resolves by lowering the page limit or
   // connecting a matching Search Console property. Not a fault to investigate.
   "AUDIT_VERIFICATION_REQUIRED",
+  // An external provider (DataForSEO, a crawled site) failing on its own side:
+  // nothing in the app to fix, and the flakes drowned real exceptions. The
+  // error handlers only log what they capture, so the DataForSEO throw sites
+  // warn themselves to keep the provider's failure rate visible.
+  "UPSTREAM_UNAVAILABLE",
 ]);
 
 export function isErrorCode(value: string): value is ErrorCode {

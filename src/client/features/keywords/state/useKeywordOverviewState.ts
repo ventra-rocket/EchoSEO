@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import type { KeywordMode } from "@/client/features/keywords/keywordResearchTypes";
 import type { KeywordResearchRow } from "@/types/keywords";
+import { normalizeKeyword } from "@/shared/keyword-text";
+import { hasKeywordWildcard } from "@/shared/keyword-wildcard";
 
 export function useKeywordOverviewState({
   rows,
@@ -20,11 +22,9 @@ export function useKeywordOverviewState({
   keywordMode: KeywordMode;
 }) {
   const hasExactMatchInResults = useMemo(() => {
-    const normalizedSeed = searchedKeyword.trim().toLowerCase();
+    const normalizedSeed = normalizeKeyword(searchedKeyword);
     if (!normalizedSeed || rows.length === 0) return false;
-    return rows.some(
-      (row) => row.keyword.trim().toLowerCase() === normalizedSeed,
-    );
+    return rows.some((row) => normalizeKeyword(row.keyword) === normalizedSeed);
   }, [rows, searchedKeyword]);
 
   const showApproximateMatchNotice =
@@ -34,6 +34,8 @@ export function useKeywordOverviewState({
     rows.length > 0 &&
     searchedKeyword.trim() !== "" &&
     !hasExactMatchInResults &&
+    // A pattern never matches a row exactly; its rows are all approximate.
+    !hasKeywordWildcard(searchedKeyword) &&
     keywordMode !== "auto";
 
   const overviewKeyword: KeywordResearchRow | null = useMemo(() => {

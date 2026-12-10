@@ -7,7 +7,7 @@ import {
   BacklinksSummaryLiveRequestInfo,
 } from "dataforseo-client";
 import {
-  normalizeBacklinksSpamFilterOptions,
+  DEFAULT_BACKLINKS_SPAM_THRESHOLD,
   type BacklinksSpamFilterOptions,
 } from "@/types/schemas/backlinks";
 import { createDataforseoAccessClassifier } from "@/server/lib/dataforseoAccessClassification";
@@ -206,11 +206,17 @@ export async function fetchBacklinksSummary(input: BacklinksRequest) {
 }
 
 export async function fetchBacklinksRows(input: BacklinksListRequest) {
-  const spamFilterOptions = normalizeBacklinksSpamFilterOptions(input);
+  // Likely spam scores DEFAULT_BACKLINKS_SPAM_THRESHOLD or more. A link
+  // DataForSEO hasn't scored is not evidence of spam, so it stays visible: a
+  // bare `<` comparison would drop every null score too.
   const filters = combineFilters(
     input.filters,
-    spamFilterOptions.hideSpam
-      ? ["backlink_spam_score", "<=", spamFilterOptions.spamThreshold]
+    (input.hideSpam ?? true)
+      ? [
+          ["backlink_spam_score", "<", DEFAULT_BACKLINKS_SPAM_THRESHOLD],
+          "or",
+          ["backlink_spam_score", "=", null],
+        ]
       : undefined,
   );
   const response = await backlinksApi(classifyBacklinksError).backlinksLive([
@@ -237,11 +243,10 @@ export async function fetchBacklinksRows(input: BacklinksListRequest) {
 }
 
 export async function fetchReferringDomains(input: BacklinksListRequest) {
-  const spamFilterOptions = normalizeBacklinksSpamFilterOptions(input);
   const filters = combineFilters(
     input.filters,
-    spamFilterOptions.hideSpam
-      ? ["backlinks_spam_score", "<=", spamFilterOptions.spamThreshold]
+    (input.hideSpam ?? true)
+      ? ["backlinks_spam_score", "<=", DEFAULT_BACKLINKS_SPAM_THRESHOLD]
       : undefined,
   );
   const response = await backlinksApi(

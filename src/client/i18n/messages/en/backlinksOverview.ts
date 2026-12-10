@@ -12,6 +12,8 @@ export const backlinksOverview = {
   "backlinksOverview.search.submitting": "Loading...",
   "backlinksOverview.search.validation.targetRequired":
     "Enter a domain or URL to analyze.",
+  "backlinksOverview.search.validation.pageQueryOrFragment":
+    "Remove the query string or fragment (? or #) to look up an exact page.",
 
   // Search scope — shared by the search card's toggle, the overview panel's
   // scope badge, and the history list's per-item subtitle.

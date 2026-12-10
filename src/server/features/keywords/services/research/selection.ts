@@ -1,3 +1,4 @@
+import { normalizeKeyword } from "@/shared/keyword-text";
 import type { EnrichedKeyword } from "./helpers";
 
 export type KeywordSource = "related" | "suggestions" | "ideas";
@@ -20,7 +21,7 @@ export function countNonSeedKeywords(
   rows: EnrichedKeyword[],
   seedKeyword: string,
 ): number {
-  const normalizedSeed = seedKeyword.trim().toLowerCase();
+  const normalizedSeed = normalizeKeyword(seedKeyword);
   return rows.filter((row) => row.keyword !== normalizedSeed).length;
 }
 

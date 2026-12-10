@@ -70,6 +70,8 @@ export function buildTopPagesOrderBy(
  */
 export function buildBacklinksRowsApiFilters(
   filters: BacklinksRowsFilters,
+  /** Conditions the request adds on top (the spam cutoff), same 8-condition cap. */
+  reservedConditions = 0,
 ): unknown[] {
   const conditions: FilterClause[] = [];
 
@@ -105,11 +107,17 @@ export function buildBacklinksRowsApiFilters(
     conditions.push(["domain_from", "=", filters.domainFrom]);
   }
 
-  return finishFilters("url_from", filters.include, conditions);
+  return finishFilters(
+    "url_from",
+    filters.include,
+    conditions,
+    reservedConditions,
+  );
 }
 
 export function buildReferringDomainsApiFilters(
   filters: ReferringDomainsFilters,
+  reservedConditions = 0,
 ): unknown[] {
   const conditions: FilterClause[] = [];
 
@@ -128,7 +136,12 @@ export function buildReferringDomainsApiFilters(
     filters.maxSpamScore,
   );
 
-  return finishFilters("domain", filters.include, conditions);
+  return finishFilters(
+    "domain",
+    filters.include,
+    conditions,
+    reservedConditions,
+  );
 }
 
 export function buildTopPagesApiFilters(filters: TopPagesFilters): unknown[] {
@@ -167,10 +180,13 @@ function finishFilters(
   includeField: string,
   include: string | undefined,
   conditions: FilterClause[],
+  reservedConditions = 0,
 ): unknown[] {
   const includeGroup = buildIncludeOrGroup(includeField, include);
   assertFilterConditionBudget(
-    conditions.length + (includeGroup?.conditionCount ?? 0),
+    conditions.length +
+      (includeGroup?.conditionCount ?? 0) +
+      reservedConditions,
   );
   return joinClauses(
     includeGroup ? [includeGroup.clause, ...conditions] : conditions,

@@ -130,6 +130,8 @@ export async function fetchKeywordSuggestions(input: {
   languageCode: string;
   limit: number;
   includeClickstreamData?: boolean;
+  /** DataForSEO filters, applied before the limit (e.g. a wildcard pattern). */
+  filters?: unknown[];
 }): Promise<DataforseoApiResponse<LabsKeywordDataItem[]>> {
   const response = await labsApi().googleKeywordSuggestionsLive([
     new DataforseoLabsGoogleKeywordSuggestionsLiveRequestInfo({
@@ -142,6 +144,7 @@ export async function fetchKeywordSuggestions(input: {
       include_seed_keyword: true,
       ignore_synonyms: false,
       exact_match: false,
+      filters: input.filters,
     }),
   ]);
   const task = assertOk(response);

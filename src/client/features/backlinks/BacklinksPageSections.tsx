@@ -23,6 +23,7 @@ import { useAhrefsDomainRatings } from "./useAhrefsDomainRatings";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import {
   BACKLINKS_PAGE_SIZES,
+  DEFAULT_BACKLINKS_SPAM_THRESHOLD,
   type BacklinksTab,
 } from "@/types/schemas/backlinks";
 
@@ -42,6 +43,8 @@ export function BacklinksResultsCard({
   filters,
   sorting,
   view,
+  includeSpam,
+  onIncludeSpamChange,
   domainExpansion,
   isTabLoading,
   tabErrorMessage,
@@ -59,6 +62,8 @@ export function BacklinksResultsCard({
   filters: BacklinksFiltersState;
   sorting: SortingState;
   view: "all" | undefined;
+  includeSpam: boolean;
+  onIncludeSpamChange: (includeSpam: boolean) => void;
   domainExpansion: BacklinksDomainExpansion;
   isTabLoading: boolean;
   tabErrorMessage: string | null;
@@ -191,6 +196,28 @@ export function BacklinksResultsCard({
               <FormattedMessage id="backlinksTables.toolbar.allLinks" />
             </button>
           </div>
+        ) : null}
+        {activeTab === "backlinks" ? (
+          // Spam score is a heuristic, not a verdict on a link, so hiding
+          // likely spam is a default the user can switch off.
+          <label
+            className="flex items-center gap-1.5 text-xs text-base-content/70"
+            title={intl.formatMessage(
+              { id: "backlinksTables.toolbar.includeSpamTitle" },
+              { threshold: DEFAULT_BACKLINKS_SPAM_THRESHOLD },
+            )}
+          >
+            <input
+              type="checkbox"
+              className="checkbox checkbox-xs"
+              checked={includeSpam}
+              onChange={(event) => onIncludeSpamChange(event.target.checked)}
+            />
+            <FormattedMessage
+              id="backlinksTables.toolbar.includeSpam"
+              values={{ threshold: DEFAULT_BACKLINKS_SPAM_THRESHOLD }}
+            />
+          </label>
         ) : null}
       </div>
 

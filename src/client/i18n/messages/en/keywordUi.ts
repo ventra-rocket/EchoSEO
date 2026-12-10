@@ -48,6 +48,11 @@ export const keywordUi = {
   "keywordUi.serp.empty.title":
     "No SERP details available for this keyword yet.",
   "keywordUi.serp.empty.hint": "Try clicking another keyword to load data.",
+  // Paging past the top 20 buys a deeper (top 100) crawl; the button says so.
+  "keywordUi.serp.loadTop100": "Load top 100",
+  "keywordUi.serp.loadingMore": "Loading more results…",
+  // Retry label when the deeper crawl failed: it restores the cached top 20.
+  "keywordUi.serp.showShallow": "Show top 20",
 
   // Keyword research data hook (useKeywordResearchData.ts) — generic fallback
   // for a research request that failed without a recognized error code.
@@ -61,6 +66,12 @@ export const keywordUi = {
     "Please enter at least one keyword.",
   "keywordUi.controlsForm.tooManyKeywords":
     "Please enter no more than {max, number} keywords (one per line).",
+  // `*` stands for any word(s); it needs a literal word to search around and
+  // only works on Labs-served countries.
+  "keywordUi.controlsForm.wildcardMissingAnchor":
+    "Add at least one word besides *, like best * for dogs.",
+  "keywordUi.controlsForm.wildcardUnsupportedLocation":
+    "Wildcard search isn't available for this country.",
 
   // Save/export actions (keywordControllerActions.ts). CSV/Sheets headers stay
   // English on purpose — see KEYWORD_RESEARCH_HEADERS in that file.

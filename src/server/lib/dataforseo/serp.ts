@@ -10,11 +10,22 @@ import { serpApi } from "@/server/lib/dataforseo/core";
 import {
   assertOk,
   buildTaskBilling,
+  failedResponseError,
   isNoResultsTask,
   parseTaskItems,
   type DataforseoApiResponse,
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
+
+/**
+ * Default depth for a live SERP. DataForSEO crawls (and bills) one Google page
+ * of 10 results at a time, sequentially, so depth is the single lever on both
+ * latency and cost: every 10 results is another page fetch against the shared
+ * 60s request budget. Callers that need deeper ranks pass an explicit depth.
+ * There is no offset/cursor: a deeper request re-crawls pages 1..N/10 from the
+ * top, so it replaces a shallow snapshot rather than extending it.
+ */
+const SERP_ANALYSIS_DEPTH = 20;
 
 /** DataForSEO bills SERPs in pages of 10; depth outside 10-100 is rejected. */
 function clampSerpDepth(depth: number): number {
@@ -76,7 +87,44 @@ const serpSnapshotItemSchema = z
       .nullable()
       .optional(),
   })
-  .passthrough();
+  .passthrough()
+  .transform(unwrapGoogleRedirect);
+
+/**
+ * Google wraps many organic results in a google.com/goto redirect, and
+ * DataForSEO reports them with domain "google.com" and an encoded URL. The real
+ * site is only in the breadcrumb ("https://www.runnersworld.com › gear"). When
+ * the breadcrumb isn't a URL (Reddit's "230+ comments") the domain is unknown,
+ * which beats crediting google.com — or nobody — with someone else's ranking.
+ */
+function unwrapGoogleRedirect<
+  T extends { url?: string | null; breadcrumb?: string | null },
+>(item: T): T & { domain?: string | null } {
+  if (!item.url || !isGoogleRedirect(item.url)) return item;
+  return { ...item, domain: breadcrumbHost(item.breadcrumb) };
+}
+
+function isGoogleRedirect(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.pathname === "/goto" &&
+      /^(www\.)?google\.[a-z.]+$/.test(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function breadcrumbHost(breadcrumb: string | null | undefined): string | null {
+  const first = breadcrumb?.split("›")[0]?.trim();
+  if (!first || !/^https?:\/\//i.test(first)) return null;
+  try {
+    return new URL(first).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
 
 export type SerpLiveItem = z.infer<typeof serpSnapshotItemSchema>;
 
@@ -84,18 +132,26 @@ export async function fetchLiveSerp(input: {
   keyword: string;
   locationCode: number;
   languageCode: string;
+  /** Results to crawl, a multiple of 10 up to 100; defaults to SERP_ANALYSIS_DEPTH. */
+  depth?: number;
+  device?: "desktop" | "mobile";
 }): Promise<DataforseoApiResponse<SerpLiveItem[]>> {
+  const device = input.device ?? "desktop";
   const response = await serpApi().googleOrganicLiveAdvanced([
     new SerpGoogleOrganicLiveAdvancedRequestInfo({
       keyword: input.keyword,
       location_code: input.locationCode,
       language_code: input.languageCode,
-      device: "desktop",
-      os: "windows",
-      depth: 100,
+      device,
+      os: device === "desktop" ? "windows" : "android",
+      depth: clampSerpDepth(input.depth ?? SERP_ANALYSIS_DEPTH),
     }),
   ]);
-  const task = assertOk(response);
+  // DataForSEO reports a valid empty SERP as a failed "No Search Results."
+  // task. Keep the charged response on the normal billing path and return no
+  // items instead of an error.
+  const task = assertOk(response, { treatNoResultsAsEmpty: true });
+
   return {
     data: parseTaskItems(
       "google-organic-live-advanced",
@@ -234,10 +290,7 @@ export async function postRankCheckTasks(input: {
   );
 
   if (!response || response.status_code !== 20000) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      response?.status_message || "DataForSEO task_post failed",
-    );
+    throw failedResponseError(response, "DataForSEO task_post failed");
   }
 
   // One response entry per submitted task; accepted entries have status 20100
@@ -297,10 +350,7 @@ export async function fetchRankCheckTaskResult(input: {
   const response = await serpApi().googleOrganicTaskGetAdvanced(input.taskId);
   const task = response?.tasks?.[0];
   if (!response || response.status_code !== 20000 || !task) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      response?.status_message || "DataForSEO task_get failed",
-    );
+    throw failedResponseError(response, "DataForSEO task_get failed");
   }
 
   if (

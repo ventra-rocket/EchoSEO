@@ -8,11 +8,8 @@ import {
   createSeoDataProvider,
   type SeoDataProvider,
 } from "@/server/lib/seo-data";
-import {
-  normalizeIntent,
-  normalizeKeyword,
-  type EnrichedKeyword,
-} from "./helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
+import { normalizeIntent, type EnrichedKeyword } from "./helpers";
 import type { KeywordSource } from "./selection";
 
 type FetchResearchRowsParams = {
@@ -22,6 +19,8 @@ type FetchResearchRowsParams = {
   resultLimit: number;
   source: KeywordSource;
   includeClickstreamData?: boolean;
+  /** DataForSEO filters; only the suggestions source sends them. */
+  filters?: unknown[];
   // Attribute the DataForSEO spend to a specific feature (e.g. "onboarding");
   // defaults to the path-derived feature when omitted.
   creditFeature?: CreditFeature;
@@ -159,6 +158,7 @@ export async function fetchResearchRowsBySource(
         languageCode: params.languageCode,
         limit: params.resultLimit,
         includeClickstreamData: params.includeClickstreamData,
+        filters: params.filters,
         creditFeature: params.creditFeature,
       }),
     );

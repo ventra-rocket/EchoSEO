@@ -33,6 +33,7 @@ function savedRows(count: number) {
   return {
     rows: Array.from({ length: count }, (_, i) => ({
       row: {
+        id: `saved_${i}`,
         keyword: `keyword ${i}`,
         locationCode: US_LOCATION,
         languageCode: "en",
@@ -112,5 +113,24 @@ describe("refreshSavedKeywordMetrics", () => {
         intent: "informational",
       }),
     );
+  });
+
+  // An import fetches stats for the list it just saved; fetching (and billing)
+  // the whole saved collection again would be silent spend.
+  it("fetches only the given saved keywords, ignoring ids outside the project", async () => {
+    mocks.listSavedKeywordsByProject.mockResolvedValue(savedRows(3));
+    mocks.upsertKeywordMetric.mockResolvedValue(undefined);
+    mocks.keywordOverview.mockClear();
+
+    const result = await refreshSavedKeywordMetrics(
+      { projectId: "project_1", savedKeywordIds: ["saved_1", "elsewhere"] },
+      billingCustomer,
+    );
+
+    expect(mocks.keywordOverview).toHaveBeenCalledTimes(1);
+    expect(mocks.keywordOverview).toHaveBeenCalledWith(
+      expect.objectContaining({ keywords: ["keyword 1"] }),
+    );
+    expect(result.updated).toBe(1);
   });
 });

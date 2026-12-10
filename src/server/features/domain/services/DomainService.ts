@@ -170,6 +170,8 @@ async function getSuggestedKeywords(
     languageCode,
     limit: 100,
     orderBy: ["ranked_serp_element.serp_item.etv,desc"],
+    // Organic rankings only: DataForSEO counts paid ads unless asked not to.
+    itemTypes: ["organic"],
     ...metering,
   });
 

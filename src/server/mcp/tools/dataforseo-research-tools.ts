@@ -6,6 +6,7 @@ import {
 } from "@/server/lib/dataforseo";
 import { createSeoDataProvider } from "@/server/lib/seo-data";
 import { getKeywordDataProvider } from "@/shared/keyword-locations";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import {
@@ -25,6 +26,7 @@ import {
   locationCodeSchema,
   projectIdSchema,
 } from "@/server/mcp/schemas";
+import { sort } from "remeda";
 
 const rankedResultTypeSchema = z.enum([
   "organic",
@@ -432,7 +434,7 @@ function sortCompetitors(
           ? "etv"
           : "visibility";
   const direction = sortBy === "avg_position" ? 1 : -1;
-  return items.toSorted((a, b) => {
+  return sort(items, (a, b) => {
     const aValue = typeof a[field] === "number" ? a[field] : 0;
     const bValue = typeof b[field] === "number" ? b[field] : 0;
     return (aValue - bValue) * direction;
@@ -480,7 +482,7 @@ function sortKeywordMetricRows(
   rows: KeywordMetricRow[],
   sortBy: NonNullable<GetKeywordMetricsArgs["sortBy"]> = "search_volume",
 ) {
-  return rows.toSorted((a, b) => {
+  return sort(rows, (a, b) => {
     const aValue = a[sortBy];
     const bValue = b[sortBy];
     const aNum = typeof aValue === "number" ? aValue : 0;
@@ -600,8 +602,8 @@ export const getRankedKeywordsTool = {
       ...optionalMetaOutputSchema,
     },
     annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
+      readOnlyHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -656,8 +658,8 @@ export const searchLocalBusinessesTool = {
       ...optionalMetaOutputSchema,
     },
     annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
+      readOnlyHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -696,8 +698,8 @@ export const getLocalSerpResultsTool = {
       ...optionalMetaOutputSchema,
     },
     annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
+      readOnlyHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -739,8 +741,8 @@ export const getGoogleBusinessQuestionsTool = {
       ...optionalMetaOutputSchema,
     },
     annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
+      readOnlyHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -779,8 +781,8 @@ export const findSerpCompetitorsTool = {
       ...optionalMetaOutputSchema,
     },
     annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
+      readOnlyHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -837,8 +839,8 @@ export const getKeywordMetricsTool = {
       ...optionalMetaOutputSchema,
     },
     annotations: {
-      readOnlyHint: true,
-      openWorldHint: false,
+      readOnlyHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -846,11 +848,17 @@ export const getKeywordMetricsTool = {
     const client = createSeoDataProvider(context.billing);
     const locationCode = args.locationCode ?? DEFAULT_LOCATION_CODE;
     const languageCode = args.languageCode ?? DEFAULT_LANGUAGE_CODE;
+    // DataForSEO only has data for the stored form of a keyword (NFC, no
+    // full-width letters, plain "i" for Turkish "İ"); dedupe after normalizing
+    // so case/width variants aren't billed twice.
+    const keywords = [...new Set(args.keywords.map(normalizeKeyword))].filter(
+      (keyword) => keyword.length > 0,
+    );
     const normalized =
       getKeywordDataProvider(locationCode) === "google_ads"
         ? (
             await client.keywords.adsSearchVolume({
-              keywords: args.keywords,
+              keywords,
               locationCode,
               languageCode,
               creditFeature: "keyword_research",
@@ -858,7 +866,7 @@ export const getKeywordMetricsTool = {
           ).map(normalizeAdsKeyword)
         : (
             await client.labs.keywordOverview({
-              keywords: args.keywords,
+              keywords,
               locationCode,
               languageCode,
               includeClickstreamData: args.includeClickstreamData ?? false,

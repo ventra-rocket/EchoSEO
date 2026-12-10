@@ -17,7 +17,7 @@ export const keywordResearch = {
 
   // Search bar (KeywordResearchSearchBar.tsx)
   "keywordResearch.searchBar.keywordPlaceholder":
-    "Enter keywords, one per line",
+    "Enter keywords, one per line — or a pattern like best * for dogs",
   "keywordResearch.searchBar.resultLimitOption":
     "{count, plural, one {# result} other {# results}}",
   "keywordResearch.searchBar.submit": "Search",

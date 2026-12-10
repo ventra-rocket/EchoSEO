@@ -31,14 +31,31 @@ export function formatDecimal(
   });
 }
 
+const DATE_ONLY = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
+
+/**
+ * A calendar date, read in the reader's own timezone. `new Date("2026-03-01")`
+ * is UTC midnight, so formatting it shows the day before anywhere west of UTC
+ * (the whole of the Americas sees "Feb 28", and a month tick says "Feb").
+ * History dates are sliced to `YYYY-MM-DD` server-side, so they are built as
+ * local dates; a value that carries a time is left to `Date`, where the offset
+ * is real.
+ */
+export function parseDisplayDate(value: string): Date {
+  const dateOnly = DATE_ONLY.exec(value);
+  if (!dateOnly) return new Date(value);
+  const [, year, month, day] = dateOnly;
+  return new Date(Number(year), Number(month) - 1, Number(day ?? "1"));
+}
+
 export function formatCompactDate(
   intl: IntlShape,
   value: string | null | undefined,
 ) {
   if (!value) return "-";
-  const parsed = new Date(value);
+  const parsed = parseDisplayDate(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return intl.formatDate(value, {
+  return intl.formatDate(parsed, {
     month: "short",
     day: "numeric",
     year: "numeric",

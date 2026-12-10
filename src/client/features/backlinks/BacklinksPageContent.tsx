@@ -53,6 +53,7 @@ type BacklinksBodyProps = {
   onSortingChange: OnChangeFn<SortingState>;
   onTabChange: (tab: BacklinksSearchState["tab"]) => void;
   onViewChange: (view: "all" | undefined) => void;
+  onIncludeSpamChange: (includeSpam: boolean) => void;
   searchTabs: {
     activeTabId: string | null;
     tabs: SearchTab[];
@@ -90,6 +91,7 @@ export function BacklinksBody({
   onSortingChange,
   onTabChange,
   onViewChange,
+  onIncludeSpamChange,
   searchTabs,
   seoKeyMissing,
 }: BacklinksBodyProps) {
@@ -185,6 +187,7 @@ export function BacklinksBody({
         filters={filters}
         sorting={sorting}
         view={searchState.view}
+        includeSpam={searchState.includeSpam ?? false}
         domainExpansion={domainExpansion}
         isTabLoading={tabLoading}
         tabErrorMessage={tabErrorMessage}
@@ -201,6 +204,7 @@ export function BacklinksBody({
         onSortingChange={onSortingChange}
         onTabChange={onTabChange}
         onViewChange={onViewChange}
+        onIncludeSpamChange={onIncludeSpamChange}
       />
     </>
   );

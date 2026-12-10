@@ -38,14 +38,19 @@ describe("normalizeBacklinksTarget", () => {
     });
   });
 
-  it("trims trailing slashes from non-root page URLs", () => {
+  // DataForSEO matches page targets exactly; trimming the slash looked up a
+  // different page (often one with no backlinks at all).
+  it("keeps the trailing slash the user typed on page URLs", () => {
     expect(
       normalizeBacklinksTarget("https://github.com/every-app/open-seo/"),
     ).toEqual({
-      apiTarget: "https://github.com/every-app/open-seo",
-      displayTarget: "https://github.com/every-app/open-seo",
+      apiTarget: "https://github.com/every-app/open-seo/",
+      displayTarget: "https://github.com/every-app/open-seo/",
       scope: "page",
     });
+    expect(
+      normalizeBacklinksTarget("https://github.com/every-app/open-seo"),
+    ).toMatchObject({ apiTarget: "https://github.com/every-app/open-seo" });
   });
 
   it("treats bare hostnames as domain lookups", () => {
@@ -217,6 +222,65 @@ describe("fetchBacklinksSummary", () => {
         dateTo: "2025-12-31",
       }),
     ).resolves.toMatchObject({ data: [] });
+  });
+});
+
+describe("fetchBacklinksRows spam cutoff", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const okRows = () =>
+    Response.json({
+      status_code: 20000,
+      tasks: [{ status_code: 20000, ...billed, result: [{ items: [] }] }],
+    });
+
+  function sentFilters(): unknown {
+    const body = vi.mocked(fetch).mock.calls[0]?.[1]?.body;
+    if (typeof body !== "string") throw new Error("Expected a JSON body");
+    const parsed: unknown = JSON.parse(body);
+    const task: unknown = Array.isArray(parsed) ? parsed[0] : undefined;
+    return task && typeof task === "object" && "filters" in task
+      ? task.filters
+      : undefined;
+  }
+
+  // Likely spam is 40+; an unscored link is not evidence of spam and must
+  // survive the cutoff (a bare `<` comparison drops null scores too).
+  it("hides scores of 40 or more by default and keeps unscored links", async () => {
+    vi.mocked(fetch).mockResolvedValue(okRows());
+    classifyBacklinksError.mockReturnValue(null);
+    const filters = [["domain_from", "=", "openseo.so"]];
+
+    await fetchBacklinksRows({ target: "openseo.so", filters });
+
+    expect(sentFilters()).toEqual([
+      ...filters,
+      "and",
+      [
+        ["backlink_spam_score", "<", 40],
+        "or",
+        ["backlink_spam_score", "=", null],
+      ],
+    ]);
+  });
+
+  it("sends only the user's filters when spam is shown", async () => {
+    vi.mocked(fetch).mockResolvedValue(okRows());
+    classifyBacklinksError.mockReturnValue(null);
+    const filters = [["domain_from", "=", "openseo.so"]];
+
+    await fetchBacklinksRows({
+      target: "openseo.so",
+      filters,
+      hideSpam: false,
+    });
+
+    expect(sentFilters()).toEqual(filters);
   });
 });
 

@@ -7,8 +7,10 @@ import {
   Sheet,
 } from "lucide-react";
 import { FormattedMessage } from "react-intl";
+import { ImportKeywordsButton } from "./ImportKeywordsDialog";
 
 export function SavedKeywordsHeader({
+  projectId,
   totalCount,
   exporting,
   metricsRefreshing,
@@ -16,6 +18,7 @@ export function SavedKeywordsHeader({
   onExportSheets,
   onRefreshMetrics,
 }: {
+  projectId: string;
   totalCount: number;
   exporting: "csv" | "sheets" | null;
   metricsRefreshing: boolean;
@@ -37,6 +40,7 @@ export function SavedKeywordsHeader({
       </div>
 
       <div className="flex items-center gap-2">
+        <ImportKeywordsButton projectId={projectId} />
         <div className="dropdown dropdown-end">
           <button
             type="button"

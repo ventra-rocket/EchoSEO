@@ -2,35 +2,21 @@ import { z } from "zod";
 
 export const backlinksTabSchema = z.enum(["backlinks", "domains", "pages"]);
 export const backlinksTargetScopeSchema = z.enum(["domain", "page"]);
-const DEFAULT_BACKLINKS_SPAM_THRESHOLD = 40;
+/**
+ * Backlinks with a DataForSEO spam score at or above this are "likely spam"
+ * and hidden from the backlinks list by default. A heuristic, not a verdict on
+ * a link, so the list offers a switch to show them.
+ */
+export const DEFAULT_BACKLINKS_SPAM_THRESHOLD = 40;
 
-function normalizeBacklinksSpamThreshold(value: number) {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_BACKLINKS_SPAM_THRESHOLD;
-  }
-
-  return Math.min(100, Math.max(0, Math.trunc(value)));
-}
+/** The spam cutoff spends two of DataForSEO's filter conditions (score or null). */
+export const BACKLINKS_SPAM_FILTER_CONDITIONS = 2;
 
 export type BacklinksSpamFilterOptions = {
+  /** Defaults to true. */
   hideSpam?: boolean;
-  spamThreshold?: number;
 };
 
-export function normalizeBacklinksSpamFilterOptions(
-  options?: BacklinksSpamFilterOptions,
-) {
-  const hideSpam = options?.hideSpam ?? true;
-
-  return {
-    hideSpam,
-    spamThreshold: hideSpam
-      ? normalizeBacklinksSpamThreshold(
-          options?.spamThreshold ?? DEFAULT_BACKLINKS_SPAM_THRESHOLD,
-        )
-      : undefined,
-  };
-}
 export const backlinksLookupSchema = z.object({
   target: z.string().min(1, "Target is required").max(2048),
   scope: backlinksTargetScopeSchema.optional(),
@@ -167,6 +153,7 @@ export const backlinksRowsPageRequestSchema = backlinksPageRequestBase.extend({
   ),
   filters: backlinksRowsFiltersSchema.default({}),
   mode: backlinksRowsModeSchema.default("one_per_domain"),
+  hideSpam: z.boolean().optional(),
 });
 
 export const referringDomainsPageRequestSchema =
@@ -186,6 +173,7 @@ export const topPagesPageRequestSchema = backlinksPageRequestBase.extend({
 
 export const backlinksSearchSchema = z.object({
   target: z.string().optional(),
+  includeSpam: z.boolean().optional().catch(undefined),
   scope: backlinksTargetScopeSchema.optional(),
   tab: backlinksTabSchema.optional(),
   page: z.coerce.number().int().positive().optional().catch(undefined),

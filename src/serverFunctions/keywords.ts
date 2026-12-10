@@ -114,9 +114,9 @@ export const refreshSavedKeywordMetrics = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     refreshSavedKeywordMetricsSchema.parse(data),
   )
-  .handler(async ({ context }) => {
+  .handler(async ({ data, context }) => {
     return KeywordResearchService.refreshSavedKeywordMetrics(
-      { projectId: context.projectId },
+      { projectId: context.projectId, savedKeywordIds: data.savedKeywordIds },
       context,
     );
   });

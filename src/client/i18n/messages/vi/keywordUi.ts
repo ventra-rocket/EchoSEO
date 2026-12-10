@@ -37,6 +37,9 @@ export const keywordUi: Record<keyof typeof en, string> = {
   "keywordUi.serp.pagination.next": "Sau",
   "keywordUi.serp.empty.title": "Chưa có dữ liệu SERP cho từ khóa này.",
   "keywordUi.serp.empty.hint": "Hãy thử nhấp vào từ khóa khác để tải dữ liệu.",
+  "keywordUi.serp.loadTop100": "Tải top 100",
+  "keywordUi.serp.loadingMore": "Đang tải thêm kết quả…",
+  "keywordUi.serp.showShallow": "Hiện top 20",
 
   "keywordUi.research.errorDefault": "Nghiên cứu từ khóa thất bại.",
 
@@ -46,6 +49,10 @@ export const keywordUi: Record<keyof typeof en, string> = {
     "Vui lòng nhập ít nhất một từ khóa.",
   "keywordUi.controlsForm.tooManyKeywords":
     "Vui lòng nhập không quá {max, number} từ khóa (mỗi dòng một từ khóa).",
+  "keywordUi.controlsForm.wildcardMissingAnchor":
+    "Hãy thêm ít nhất một từ ngoài dấu *, ví dụ: cách * cho chó.",
+  "keywordUi.controlsForm.wildcardUnsupportedLocation":
+    "Tìm theo mẫu với * chưa hỗ trợ ở quốc gia này.",
 
   "keywordUi.saveExport.noSelectionToast": "Vui lòng chọn ít nhất một từ khóa",
   "keywordUi.saveExport.savedToast":

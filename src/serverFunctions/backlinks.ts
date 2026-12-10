@@ -8,8 +8,8 @@ import {
   topPagesPageRequestSchema,
 } from "@/types/schemas/backlinks";
 
-// The web UI exposes spam score as a regular user filter, so the implicit
-// DataForSEO spam-score cutoff stays off for all web requests.
+// Referring-domain scores aggregate many links; the UI shows them unfiltered
+// and offers spam score as a regular filter there.
 const WEB_SPAM_OPTIONS = { hideSpam: false };
 
 export const getBacklinksOverview = createServerFn({
@@ -34,7 +34,10 @@ export const getBacklinksRows = createServerFn({
   .middleware(requireProjectContext)
   .inputValidator((data: unknown) => backlinksRowsPageRequestSchema.parse(data))
   .handler(({ data, context }) =>
-    BacklinksService.profileBacklinksPage(data, context, WEB_SPAM_OPTIONS),
+    // Likely spam is hidden from the backlinks list unless the user asks for it.
+    BacklinksService.profileBacklinksPage(data, context, {
+      hideSpam: data.hideSpam ?? true,
+    }),
   );
 
 export const getBacklinksReferringDomains = createServerFn({

@@ -60,6 +60,55 @@ describe("assertOk", () => {
     }
   });
 
+  // DataForSEO's own backend failing reached users as "an unexpected error".
+  it("classifies DataForSEO's own server errors as UPSTREAM_UNAVAILABLE but still bills them", () => {
+    const task = {
+      status_code: 40101,
+      status_message: "Internal SE Server Error.",
+      path: ["v3", "serp", "google", "organic", "live", "advanced"],
+      cost: 0.002,
+      result_count: 0,
+    };
+    try {
+      assertOk({ status_code: 20000, tasks: [task] });
+      throw new Error("expected assertOk to throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(DataforseoChargedTaskError);
+      expect(error).toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    }
+  });
+
+  it("keeps 'Not Implemented' an internal error — we posted a bad task", () => {
+    const task = {
+      status_code: 50100,
+      status_message: "Not Implemented.",
+      path: ["v3", "serp", "google", "organic", "live", "advanced"],
+      cost: 0.002,
+      result_count: 0,
+    };
+    expect(() => assertOk({ status_code: 20000, tasks: [task] })).toThrow(
+      /Not Implemented/,
+    );
+    try {
+      assertOk({ status_code: 20000, tasks: [task] });
+    } catch (error) {
+      expect(error).toMatchObject({ code: "INTERNAL_ERROR" });
+    }
+  });
+
+  it("classifies a top-level 50000 'Internal Server Error.' as UPSTREAM_UNAVAILABLE", () => {
+    let thrown: unknown;
+    try {
+      assertOk({
+        status_code: 50000,
+        status_message: "Internal Server Error.",
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+  });
+
   it("uses the classifier for non-charged (no-cost) failures", () => {
     const classify = vi.fn(() => new AppError("BACKLINKS_NOT_ENABLED", "nope"));
     const task = {

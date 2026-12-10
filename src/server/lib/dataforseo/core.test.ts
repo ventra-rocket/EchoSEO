@@ -101,3 +101,74 @@ describe("DataForSEO HTTP failures", () => {
     expect(error.message.length).toBeLessThan(400);
   });
 });
+
+describe("DataForSEO request deadline", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function callThrough(fetchMock: typeof fetch) {
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchQuestionsAnswers({
+      keyword: "test",
+      locationCoordinate: "10.7769,106.7009",
+      languageCode: "en",
+      depth: 10,
+    });
+  }
+
+  // Unclassified, the abort reached users as "an unexpected error occurred";
+  // replaying it would re-buy a call DataForSEO may already have billed.
+  it.each(["TimeoutError", "AbortError"])(
+    "maps a %s abort to UPSTREAM_UNAVAILABLE without retrying",
+    async (name) => {
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockRejectedValue(new DOMException("aborted", name));
+
+      await expect(callThrough(fetchMock)).rejects.toMatchObject({
+        code: "UPSTREAM_UNAVAILABLE",
+        name: "DataForSEOTimeoutError",
+      });
+      expect(fetchMock).toHaveBeenCalledOnce();
+    },
+  );
+
+  // Headers can arrive in time and the deadline still fire while the body
+  // streams in; the SDK reads that body outside our fetch wrapper.
+  it("maps a timeout while reading the body to UPSTREAM_UNAVAILABLE", async () => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.error(new DOMException("aborted", "TimeoutError"));
+      },
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(body, { status: 200 }));
+
+    await expect(callThrough(fetchMock)).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      name: "DataForSEOTimeoutError",
+    });
+  });
+
+  it("still hands a successful body to the SDK", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        status_code: 20000,
+        tasks: [
+          {
+            status_code: 20000,
+            path: ["v3", "business_data", "google", "questions_and_answers"],
+            cost: 0.01,
+            result: [{ items: [] }],
+          },
+        ],
+      }),
+    );
+
+    await expect(callThrough(fetchMock)).resolves.toMatchObject({
+      billing: { costUsd: 0.01 },
+    });
+  });
+});

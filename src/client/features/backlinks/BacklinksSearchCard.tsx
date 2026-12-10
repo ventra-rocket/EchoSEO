@@ -35,6 +35,19 @@ function getBacklinksValidationErrors(
     });
   }
 
+  // Page lookups match the URL exactly, so a query string or fragment would
+  // target a different page; the server rejects it, so say so before submit.
+  // `scope` already follows the target unless the user picked one.
+  if (value.scope === "page" && /[?#]/.test(value.target)) {
+    return createFormValidationErrors({
+      fields: {
+        target: intl.formatMessage({
+          id: "backlinksOverview.search.validation.pageQueryOrFragment",
+        }),
+      },
+    });
+  }
+
   return null;
 }
 
