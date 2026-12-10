@@ -4,6 +4,7 @@
  * while they are still a member of it; otherwise it falls back to their own
  * default workspace. Runs against a real SQLite database.
  */
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createFreeCheckTestDb,
@@ -167,5 +168,27 @@ describe("resolveInitialActiveOrganization", () => {
     await expect(
       resolveInitialActiveOrganization(USER, failCreate),
     ).resolves.toBe(SHARED_ORG);
+  });
+
+  // The slug is unique, so a stable slug is what stops a user who left their
+  // workspace from minting a fresh one on each sign-in after a rename.
+  it("keys the default workspace slug on the user, not their name", async () => {
+    await harness.db.delete(member).where(eq(member.userId, USER));
+    const createOrganization = vi.fn(async (_input: { slug: string }) => ({
+      id: "org-new",
+    }));
+
+    await resolveInitialActiveOrganization(USER, createOrganization);
+    await harness.db
+      .update(user)
+      .set({ name: "Renamed", email: "renamed@example.com" })
+      .where(eq(user.id, USER));
+    await resolveInitialActiveOrganization(USER, createOrganization);
+
+    const [first, second] = createOrganization.mock.calls.map(
+      ([input]) => input.slug,
+    );
+    expect(first).toBeDefined();
+    expect(second).toBe(first);
   });
 });

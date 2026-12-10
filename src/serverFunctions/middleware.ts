@@ -2,7 +2,6 @@ import { createMiddleware } from "@tanstack/react-start";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { errorHandlingMiddleware } from "@/middleware/errorHandling";
-import { csrfMiddleware } from "@/middleware/csrf";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { ensureUserMiddleware } from "@/middleware/ensureUser";
 
@@ -26,12 +25,10 @@ function getAuthenticatedContext(context: unknown): EnsuredUserContext {
 }
 
 // Order matters: errorHandling first so every rejection below it is serialized
-// as a client error code, then the origin check, so a cross-site caller is
-// turned away before ensureUser spends a session lookup and a project query on
-// it.
+// as a client error code. The cross-origin check is request middleware
+// (start.ts), so a forged call never reaches these.
 export const globalServerFunctionMiddleware = [
   errorHandlingMiddleware,
-  csrfMiddleware,
   ensureUserMiddleware,
 ] as const;
 

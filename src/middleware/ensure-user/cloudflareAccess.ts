@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { AppError } from "@/server/lib/errors";
+import { classifyAccessVerificationError } from "./accessTokenErrors";
 import { resolveDelegatedContext } from "./delegated";
 import type { EnsuredUserContext } from "./types";
 
@@ -64,25 +65,24 @@ export async function resolveCloudflareAccessContext(
     throw new AppError("UNAUTHENTICATED");
   }
 
+  let payload: JWTPayload;
   try {
-    const jwks = getJwks(teamDomain);
-    const { payload } = await jwtVerify(token, jwks, {
+    ({ payload } = await jwtVerify(token, getJwks(teamDomain), {
       issuer: teamDomain,
       audience: policyAud,
-    });
-    const userId = typeof payload.sub === "string" ? payload.sub : null;
-    const userEmail = typeof payload.email === "string" ? payload.email : null;
-
-    if (!userId || !userEmail) {
-      throw new AppError("UNAUTHENTICATED");
-    }
-
-    return resolveDelegatedContext(userId, userEmail);
+    }));
   } catch (error) {
-    if (error instanceof AppError) {
-      throw error;
-    }
+    // A wrong POLICY_AUD or TEAM_DOMAIN must read as a config error, not as an
+    // expired session that sends the operator round a sign-in loop.
+    throw classifyAccessVerificationError(error);
+  }
 
+  const userId = typeof payload.sub === "string" ? payload.sub : null;
+  const userEmail = typeof payload.email === "string" ? payload.email : null;
+
+  if (!userId || !userEmail) {
     throw new AppError("UNAUTHENTICATED");
   }
+
+  return resolveDelegatedContext(userId, userEmail);
 }

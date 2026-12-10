@@ -60,11 +60,15 @@ function ForgotPasswordPage() {
         if (result.error) {
           formApi.setErrorMap({
             onSubmit: {
+              // The throttle's 429 carries English prose; name it in the
+              // reader's language with the shared rate-limit copy instead.
               form:
-                result.error.message ||
-                intl.formatMessage({
-                  id: "authRecovery.forgotPassword.submitError",
-                }),
+                result.error.status === 429
+                  ? intl.formatMessage({ id: "common.error.code.rateLimited" })
+                  : result.error.message ||
+                    intl.formatMessage({
+                      id: "authRecovery.forgotPassword.submitError",
+                    }),
               fields: {},
             },
           });

@@ -88,4 +88,6 @@ export const common = {
   "common.sheets.open": "Open new Google Sheet",
   "common.searchTabs.listLabel": "Search tabs",
   "common.searchTabs.close": "Close {label} tab",
+  // Link text for an image in assistant chat output that has no alt text.
+  "common.markdown.imageLink": "image",
 } as const;

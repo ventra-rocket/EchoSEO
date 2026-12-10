@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import { useIntl } from "react-intl";
 import remarkGfm from "remark-gfm";
 import { isSafeHttpUrl } from "@/lib/safe-url";
 
@@ -18,13 +19,18 @@ type Props = {
  *
  * Anchor URLs are sanitized to http(s) only — LLMs can be coaxed into
  * emitting `javascript:` payloads.
+ *
+ * Images render as links, never as <img>. This is the assistant's own output,
+ * and a browser loads an image the moment it renders: a page the assistant
+ * read could talk it into writing an image whose address carries the user's
+ * data to someone else's server, with no click.
  */
 export function Markdown({ children, className }: Props) {
   return (
     <div className={className}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        components={MARKDOWN_COMPONENTS}
+        components={CHAT_MARKDOWN_COMPONENTS}
       >
         {children}
       </ReactMarkdown>
@@ -125,4 +131,18 @@ export const MARKDOWN_COMPONENTS = {
   td: ({ children }: { children?: ReactNode }) => (
     <td className="px-2 py-1.5 align-top">{children}</td>
   ),
+};
+
+function ImageAsLink({ src, alt }: ComponentPropsWithoutRef<"img">) {
+  const intl = useIntl();
+  return (
+    <SafeAnchor href={typeof src === "string" ? src : undefined}>
+      {alt || intl.formatMessage({ id: "common.markdown.imageLink" })}
+    </SafeAnchor>
+  );
+}
+
+const CHAT_MARKDOWN_COMPONENTS = {
+  ...MARKDOWN_COMPONENTS,
+  img: ImageAsLink,
 };

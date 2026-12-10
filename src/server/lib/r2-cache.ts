@@ -27,20 +27,26 @@ export async function buildCacheKey(
 }
 
 /**
- * Get a cached JSON value from R2. Returns null on miss or expiry.
+ * Get a cached JSON value from R2. Returns null on miss or expiry, and when R2
+ * itself is failing: the cache only saves a provider call, so an R2 outage must
+ * make the caller fetch live rather than fail the user's action.
  * Callers should validate the shape with Zod before trusting it — schema
  * drift between writes and reads is otherwise silent.
  */
 export async function getCached(key: string): Promise<unknown> {
-  const obj = await env.R2.get(`${CACHE_PREFIX}${key}`);
-  if (!obj) return null;
-
-  const expiresAt = obj.customMetadata?.expiresAt;
-  if (expiresAt && Date.parse(expiresAt) < Date.now()) return null;
-
   try {
+    const obj = await env.R2.get(`${CACHE_PREFIX}${key}`);
+    if (!obj) return null;
+
+    const expiresAt = obj.customMetadata?.expiresAt;
+    if (expiresAt && Date.parse(expiresAt) < Date.now()) return null;
+
     return JSON.parse(await obj.text());
-  } catch {
+  } catch (error) {
+    // A body that is not JSON is an ordinary miss; anything else is R2.
+    if (!(error instanceof SyntaxError)) {
+      console.error(`r2-cache.read failed (${key}):`, error);
+    }
     return null;
   }
 }

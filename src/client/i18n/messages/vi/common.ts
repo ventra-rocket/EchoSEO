@@ -90,4 +90,5 @@ export const common: Record<keyof typeof en, string> = {
   "common.sheets.open": "Mở Google Sheet mới",
   "common.searchTabs.listLabel": "Các tab tìm kiếm",
   "common.searchTabs.close": "Đóng tab {label}",
+  "common.markdown.imageLink": "hình ảnh",
 };

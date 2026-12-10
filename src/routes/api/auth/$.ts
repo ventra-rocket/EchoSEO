@@ -2,6 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth, hasHostedAuthConfig } from "@/lib/auth";
 import { isHostedAuthMode } from "@/lib/auth-mode";
+import {
+  durableAuthAttemptLimiter,
+  throttleAuthRequest,
+} from "@/server/auth/auth-rate-limit";
 
 async function handleAuthRequest(request: Request) {
   if (!isHostedAuthMode(env.AUTH_MODE)) {
@@ -15,6 +19,12 @@ async function handleAuthRequest(request: Request) {
       status: 500,
     });
   }
+
+  const throttled = await throttleAuthRequest(
+    request,
+    durableAuthAttemptLimiter(env.RATE_LIMIT_DO),
+  );
+  if (throttled) return throttled;
 
   const auth = getAuth();
   return auth.handler(request);
