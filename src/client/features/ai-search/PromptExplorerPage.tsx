@@ -32,6 +32,7 @@ import {
   type PromptExplorerModel,
   type WebSearchCountryCode,
 } from "@/types/schemas/ai-search";
+import { identity, sortBy } from "remeda";
 
 type PromptExplorerFormValues = {
   prompt: string;
@@ -104,7 +105,7 @@ function PromptExplorerPageInner({
       "prompt-explorer",
       projectId,
       trimmedPrompt,
-      urlState.models.toSorted().join(","),
+      sortBy(urlState.models, identity()).join(","),
       urlState.webSearch,
       urlState.webSearchCountryCode,
       urlState.highlightBrand.trim(),
@@ -147,7 +148,7 @@ function PromptExplorerPageInner({
     const key = [
       trimmedPrompt,
       urlState.highlightBrand.trim(),
-      urlState.models.toSorted().join(","),
+      sortBy(urlState.models, identity()).join(","),
       urlState.webSearch,
       urlState.webSearchCountryCode,
     ].join("|");

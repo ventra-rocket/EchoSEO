@@ -10,6 +10,7 @@ import type {
   DomainListFilters,
   Filters,
 } from "./rankTrackingFilterTypes";
+import { sort } from "remeda";
 
 const DEVICE_FILTER_ORDER: RankTrackingConfig["devices"][] = [
   "both",
@@ -60,10 +61,13 @@ export function getDomainListFilterOptions(configs: DomainFilterableConfig[]): {
     );
   }
 
-  const locations = Array.from(locationMap, ([code, label]) => ({
-    value: String(code),
-    label,
-  })).toSorted((a, b) => a.label.localeCompare(b.label));
+  const locations = sort(
+    Array.from(locationMap, ([code, label]) => ({
+      value: String(code),
+      label,
+    })),
+    (a, b) => a.label.localeCompare(b.label),
+  );
 
   return { devices, locations };
 }

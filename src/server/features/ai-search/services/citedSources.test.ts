@@ -4,6 +4,7 @@ import type {
   LlmMentionItem,
   LlmTopPagesItem,
 } from "@/server/lib/dataforseoLlmSchemas";
+import { identity, sortBy } from "remeda";
 
 function citedMention(
   question: string,
@@ -56,10 +57,12 @@ describe("deriveCitedSources", () => {
       mentions: 9,
       capturedVolume: 9000,
     });
-    expect(sources[0].keywords.map((k) => k.question).toSorted()).toEqual([
-      "best seo tools",
-      "cheap seo",
-    ]);
+    expect(
+      sortBy(
+        sources[0].keywords.map((k) => k.question),
+        identity(),
+      ),
+    ).toEqual(["best seo tools", "cheap seo"]);
   });
 
   it("dedupes sampled prompt examples and derives domains from urls", () => {

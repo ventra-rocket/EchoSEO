@@ -21,6 +21,7 @@ import {
   WORK_FOR_OPTION_LABELS,
   WORK_FOR_OPTIONS,
 } from "./onboardingModel";
+import { identity, sortBy } from "remeda";
 
 /**
  * The DB (onboarding_interested_features/work_for/client_website_count/
@@ -33,7 +34,9 @@ function checkLabelSet<T extends string>(
   options: readonly T[],
   labels: Record<T, MessageId>,
 ) {
-  expect(Object.keys(labels).toSorted()).toEqual([...options].toSorted());
+  expect(sortBy(Object.keys(labels), identity())).toEqual(
+    sortBy([...options], identity()),
+  );
   for (const value of options) {
     const id = labels[value];
     expect(id).not.toBe(value);

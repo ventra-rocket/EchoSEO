@@ -21,6 +21,7 @@ import { LITE_RULES } from "@/server/lib/seo-rules";
 import { CORE_WEB_VITALS_RULES } from "@/server/lib/seo-rules/rules/core-web-vitals";
 import { CROSS_PAGE_RULES } from "@/server/lib/audit/rules/cross-page";
 import { MESSAGES } from "@/client/i18n/messages";
+import { identity, sort, sortBy } from "remeda";
 
 function groupsWithNoRules(): string[] {
   const covered = new Set(
@@ -40,8 +41,8 @@ describe("uncovered groups", () => {
     // Mapping a rule into redirects or AI/GEO must fail here, so nobody can
     // leave the tab telling readers the audit does not cover something it now
     // checks — or hide a group that really is empty.
-    expect(groupsWithNoRules().toSorted()).toEqual(
-      [...UNCOVERED_GROUPS].toSorted(),
+    expect(sortBy(groupsWithNoRules(), identity())).toEqual(
+      sortBy([...UNCOVERED_GROUPS], identity()),
     );
   });
 
@@ -63,7 +64,7 @@ describe("group presentation", () => {
   });
 
   it("orders severities worst first and sinks unknown ones", () => {
-    expect(["low", "critical", "high"].toSorted(compareSeverity)).toEqual([
+    expect(sort(["low", "critical", "high"], compareSeverity)).toEqual([
       "critical",
       "high",
       "low",

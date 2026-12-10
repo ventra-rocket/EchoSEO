@@ -9,6 +9,7 @@ import {
 } from "@/client/features/audit/issues/issue-filters";
 import type { SelectedRule } from "@/client/features/audit/issues/AllIssuesTab";
 import type { RuleDelta } from "@/server/features/audit/history/issue-delta";
+import { sort } from "remeda";
 
 interface Rollup {
   ruleId: string;
@@ -219,7 +220,8 @@ function GroupFilterBar({
  * offers a filter that would return nothing.
  */
 function availableSeverities(rollups: Rollup[]): string[] {
-  return [...new Set(rollups.map((rollup) => rollup.severity))].toSorted(
+  return sort(
+    [...new Set(rollups.map((rollup) => rollup.severity))],
     compareSeverity,
   );
 }
@@ -280,20 +282,20 @@ function groupRollups(rollups: Rollup[]): GroupedRollups[] {
     }
   }
 
-  return [...byGroup.entries()]
-    .map(([group, rules]) => ({
+  return sort(
+    [...byGroup.entries()].map(([group, rules]) => ({
       group,
-      rules: rules.toSorted(
+      rules: sort(
+        rules,
         (a, b) =>
           compareSeverity(a.severity, b.severity) || b.urlCount - a.urlCount,
       ),
       urlTotal: rules.reduce((sum, rule) => sum + rule.urlCount, 0),
-    }))
-    .toSorted(
-      (a, b) =>
-        compareSeverity(
-          a.rules[0]?.severity ?? "low",
-          b.rules[0]?.severity ?? "low",
-        ) || b.urlTotal - a.urlTotal,
-    );
+    })),
+    (a, b) =>
+      compareSeverity(
+        a.rules[0]?.severity ?? "low",
+        b.rules[0]?.severity ?? "low",
+      ) || b.urlTotal - a.urlTotal,
+  );
 }

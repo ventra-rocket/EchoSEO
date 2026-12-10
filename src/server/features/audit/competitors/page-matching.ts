@@ -1,3 +1,4 @@
+import { sort } from "remeda";
 /**
  * Pairing our pages with a competitor's, from URLs alone.
  *
@@ -190,7 +191,7 @@ export function buildPageMatches(input: {
 
   // Sort by score, then by both URLs, so two runs over the same site produce the
   // same table instead of a different arbitrary winner among equal scores.
-  const ordered = candidates.toSorted((a, b) => {
+  const ordered = sort(candidates, (a, b) => {
     if (b.confidence !== a.confidence) return b.confidence - a.confidence;
     if (a.ourUrl !== b.ourUrl) return a.ourUrl.localeCompare(b.ourUrl);
     return a.theirUrl.localeCompare(b.theirUrl);

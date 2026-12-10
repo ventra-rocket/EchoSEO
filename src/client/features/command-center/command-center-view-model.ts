@@ -1,4 +1,5 @@
 import type { CommandCenterAction } from "@/shared/command-center";
+import { sort } from "remeda";
 
 // Pure presentation-state mapping for the Project Command Center. It turns the
 // partial-source-safe `getProjectCommandCenter` response into typed display
@@ -225,7 +226,7 @@ function buildRankView(data: CommandCenterData): RankView {
     return { state: "never-run", keywordCount, trackerCount };
   }
 
-  const sorted = present.toSorted((a, b) => Date.parse(a) - Date.parse(b));
+  const sorted = sort(present, (a, b) => Date.parse(a) - Date.parse(b));
   const oldestIso = sorted[0];
   const newestIso = sorted[sorted.length - 1];
   const anyMissing = present.length < timestamps.length;

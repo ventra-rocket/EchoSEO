@@ -35,6 +35,7 @@ import {
   TableBulkActionButton,
   TableBulkExportMenu,
 } from "@/client/components/table/TableBulkActionBar";
+import { sort } from "remeda";
 
 function formatTrendRangeLabel(
   intl: IntlShape,
@@ -46,7 +47,8 @@ function formatTrendRangeLabel(
     });
   }
 
-  const sorted = trend.toSorted(
+  const sorted = sort(
+    trend,
     (a, b) => a.year * 100 + a.month - (b.year * 100 + b.month),
   );
   const last12 = sorted.slice(-12);
@@ -348,8 +350,11 @@ function DesktopSerpPanel({ controller }: Props) {
             items={controller.serpResults}
             keyword={controller.activeSerpKeyword}
             loading={controller.serpLoading}
+            loadingMore={controller.serpLoadingMore}
+            canLoadMore={controller.canLoadMoreSerp}
             error={controller.serpError}
-            onRetry={() => void controller.serpQuery.refetch()}
+            onRetry={controller.retrySerp}
+            deepFetchFailed={controller.deepFetchFailed}
             page={controller.serpPage}
             pageSize={controller.SERP_PAGE_SIZE}
             onPageChange={controller.setSerpPage}

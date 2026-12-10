@@ -4,6 +4,7 @@ import {
   MATCH_CONFIDENCE_THRESHOLD,
   scoreUrlPair,
 } from "./page-matching";
+import { reverse } from "remeda";
 
 const OURS = "https://thehourglass.test";
 const THEIRS = "https://cortinawatch.test";
@@ -129,8 +130,8 @@ describe("buildPageMatches", () => {
     };
     const first = buildPageMatches(input);
     const second = buildPageMatches({
-      ourUrls: input.ourUrls.toReversed(),
-      theirUrls: input.theirUrls.toReversed(),
+      ourUrls: reverse(input.ourUrls),
+      theirUrls: reverse(input.theirUrls),
       limit: 5,
     });
 

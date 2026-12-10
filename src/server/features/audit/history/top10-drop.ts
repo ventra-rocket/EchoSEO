@@ -1,3 +1,4 @@
+import { sort } from "remeda";
 /**
  * Finds pages that fell out of Google's top 10 between two GSC windows.
  *
@@ -76,8 +77,7 @@ export function findPagesDroppedFromTop10(
     });
   }
 
-  const pages = dropped
-    .toSorted((a, b) => b.prevImpressions - a.prevImpressions)
+  const pages = sort(dropped, (a, b) => b.prevImpressions - a.prevImpressions)
     .slice(0, limit)
     .map(({ url, prevPosition, position }) => ({
       url,

@@ -4,6 +4,7 @@ import { DomainService } from "@/server/features/domain/services/DomainService";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { isLabsLocationCode, LOCATIONS } from "@/shared/keyword-locations";
 import type { ToolContext } from "@/server/features/onboarding/onboardingChatTools";
+import { sort } from "remeda";
 
 // Tools that analyze any domain / the wider market (domain overview, SERP,
 // competitors, competitor keywords, backlinks). These cost more credits, so the
@@ -134,9 +135,10 @@ export function marketTools(ctx: ToolContext): ToolSet {
             limit: 50,
             creditFeature: "onboarding",
           });
-          const top = competitors
-            .filter((c) => !isSameDomain(c.domain))
-            .toSorted((a, b) => (b.etv ?? 0) - (a.etv ?? 0))
+          const top = sort(
+            competitors.filter((c) => !isSameDomain(c.domain)),
+            (a, b) => (b.etv ?? 0) - (a.etv ?? 0),
+          )
             .slice(0, 10)
             .map((c) => ({
               domain: c.domain ?? null,

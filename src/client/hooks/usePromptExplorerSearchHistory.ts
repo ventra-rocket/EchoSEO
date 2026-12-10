@@ -4,6 +4,7 @@ import {
   promptExplorerModelSchema,
   webSearchCountryCodeSchema,
 } from "@/types/schemas/ai-search";
+import { identity, sortBy } from "remeda";
 
 const promptExplorerSearchBodySchema = z.object({
   prompt: z.string(),
@@ -21,8 +22,8 @@ export type PromptExplorerSearchHistoryItem = PromptExplorerSearchBody & {
 
 function sameModels(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
-  const sortedA = a.toSorted();
-  const sortedB = b.toSorted();
+  const sortedA = sortBy(a, identity());
+  const sortedB = sortBy(b, identity());
   return sortedA.every((model, index) => model === sortedB[index]);
 }
 

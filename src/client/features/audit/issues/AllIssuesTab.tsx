@@ -18,6 +18,7 @@ import { IssueDetailDrawer } from "@/client/features/audit/issues/IssueDetailDra
 import { ComparisonBar } from "@/client/features/audit/history/ComparisonBar";
 import { BaselineSelector } from "@/client/features/audit/history/BaselineSelector";
 import { AuditExportPanel } from "@/client/features/audit/exports/AuditExportPanel";
+import { sort } from "remeda";
 
 /**
  * How many times to re-ask before accepting that materialization is not coming.
@@ -141,7 +142,8 @@ export function AllIssuesTab({
   const deltaByRule =
     comparison?.state === "comparable" ? comparison.byRule : undefined;
 
-  const sortedRollups = rollups.toSorted(
+  const sortedRollups = sort(
+    rollups,
     (a, b) =>
       compareSeverity(a.severity, b.severity) || b.urlCount - a.urlCount,
   );

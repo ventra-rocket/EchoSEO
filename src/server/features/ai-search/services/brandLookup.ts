@@ -29,6 +29,7 @@ import {
   type BrandLookupResult,
 } from "@/types/schemas/ai-search";
 import { detectTarget } from "@/shared/targetDetection";
+import { identity, sortBy } from "remeda";
 
 /**
  * Brand Lookup is the AI-search analog of Domain Overview. The user types a
@@ -68,10 +69,10 @@ export async function getBrandLookup(
     // are canonical detected values too, so equivalent casing/order shares one
     // paid cache entry.
     targetValue: detected.value.toLowerCase(),
-    competitors: competitorGroups
-      .map((g) => g.detected.value.toLowerCase())
-      .toSorted()
-      .join("|"),
+    competitors: sortBy(
+      competitorGroups.map((g) => g.detected.value.toLowerCase()),
+      identity(),
+    ).join("|"),
     locationCode: input.locationCode,
     languageCode: input.languageCode,
   });
