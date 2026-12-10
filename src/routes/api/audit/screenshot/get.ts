@@ -33,10 +33,10 @@ async function handleGet(request: Request): Promise<Response> {
   const screenshotId = new URL(request.url).searchParams.get("id");
   if (!screenshotId) return notFound();
 
-  let organizationId: string;
+  let access: { organizationId: string; userId: string };
   try {
     const context = await resolveUserContextFromHeaders(request.headers);
-    organizationId = context.organizationId;
+    access = { organizationId: context.organizationId, userId: context.userId };
   } catch {
     // No resolvable session → treat as not found rather than leaking a 401.
     return notFound();
@@ -44,7 +44,7 @@ async function handleGet(request: Request): Promise<Response> {
 
   try {
     const resolved = await AuditScreenshotService.resolveView({
-      organizationId,
+      ...access,
       screenshotId,
     });
     if (!resolved) return notFound();

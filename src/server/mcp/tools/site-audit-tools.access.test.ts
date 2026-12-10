@@ -35,7 +35,7 @@ describe("site audit MCP tool access control", () => {
     // driven with its own arguments rather than through a shared table, so the
     // handler's input type stays concrete.
     it("run_site_audit refuses a project the caller does not own", async () => {
-      mocks.getProjectForOrganization.mockResolvedValue(undefined);
+      mocks.getAccessibleProject.mockResolvedValue(undefined);
       const { runSiteAuditTool } = await import("./site-audit-tools");
 
       await expect(
@@ -48,7 +48,7 @@ describe("site audit MCP tool access control", () => {
     });
 
     it("get_audit_status refuses a project the caller does not own", async () => {
-      mocks.getProjectForOrganization.mockResolvedValue(undefined);
+      mocks.getAccessibleProject.mockResolvedValue(undefined);
       const { getAuditStatusTool } = await import("./site-audit-tools");
 
       await expect(
@@ -61,7 +61,7 @@ describe("site audit MCP tool access control", () => {
     });
 
     it("get_audit_issues refuses a project the caller does not own", async () => {
-      mocks.getProjectForOrganization.mockResolvedValue(undefined);
+      mocks.getAccessibleProject.mockResolvedValue(undefined);
       const { getAuditIssuesTool } = await import("./site-audit-tools");
 
       await expect(
@@ -74,7 +74,7 @@ describe("site audit MCP tool access control", () => {
     });
 
     it("get_audit_pages refuses a project the caller does not own", async () => {
-      mocks.getProjectForOrganization.mockResolvedValue(undefined);
+      mocks.getAccessibleProject.mockResolvedValue(undefined);
       const { getAuditPagesTool } = await import("./site-audit-tools");
 
       await expect(

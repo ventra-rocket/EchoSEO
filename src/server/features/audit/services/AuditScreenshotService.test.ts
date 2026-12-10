@@ -308,6 +308,7 @@ describe("AuditScreenshotService", () => {
       await expect(
         AuditScreenshotService.resolveView({
           organizationId: ORG_ID,
+          userId: "u1",
           screenshotId,
         }),
       ).resolves.toMatchObject({ contentType: "image/webp" });
@@ -315,6 +316,7 @@ describe("AuditScreenshotService", () => {
       await expect(
         AuditScreenshotService.resolveView({
           organizationId: OTHER_ORG_ID,
+          userId: "u1",
           screenshotId,
         }),
       ).resolves.toBeNull();

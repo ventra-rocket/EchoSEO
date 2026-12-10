@@ -1,54 +1,59 @@
-import { useState } from "react";
 import { useIntl } from "react-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Mail, Trash2, UserPlus } from "lucide-react";
+import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, useSession } from "@/lib/auth-client";
-
-/** Roles an owner/admin may assign through the UI. `owner` is deliberately not
- * assignable here — it is shown read-only for existing owners. */
-const ASSIGNABLE_ROLES = ["admin", "editor", "viewer"] as const;
-type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
-
-function isAssignableRole(value: string): value is AssignableRole {
-  return (ASSIGNABLE_ROLES as readonly string[]).includes(value);
-}
-
-/** Which option to preselect for a member. A plain Better Auth `member` maps to
- * editor in the audit matrix, so show that rather than a misleading fallback. */
-function assignableSelectValue(role: string): AssignableRole {
-  if (isAssignableRole(role)) return role;
-  return role === "member" ? "editor" : "viewer";
-}
-
-interface MemberRow {
-  id: string;
-  userId: string;
-  role: string;
-  email: string;
-  name: string | null;
-}
+import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { OrganizationNameForm } from "@/client/features/organizations/OrganizationNameForm";
+import {
+  projectAccessSummary,
+  type PickableProject,
+} from "@/client/features/members/ProjectAccessPicker";
+import { InviteForm } from "@/client/features/members/InviteForm";
+import {
+  MemberItem,
+  type MemberRow,
+} from "@/client/features/members/MemberItem";
+import {
+  canBeLimited,
+  roleLabel,
+  type AssignableRole,
+} from "@/client/features/members/memberRoles";
+import {
+  getTeamProjectAccess,
+  listWorkspaceInvitations,
+  setMemberProjectAccess,
+  stageInvitationProjectAccess,
+  transferOwnership,
+} from "@/serverFunctions/members";
 
 interface InvitationRow {
   id: string;
   email: string;
   role: string;
-  status: string;
   /** Past its expiry: still listed as pending by Better Auth, but no longer
    * acceptable, so it is shown as expired (and can be cancelled to clear it). */
   expired: boolean;
 }
 
+interface TeamProjectAccess {
+  projects: PickableProject[];
+  /** Picked projects by user id; absent means every project. */
+  byUserId: Map<string, string[]>;
+  /** Picked projects by lower-cased invitation email. */
+  byEmail: Map<string, string[]>;
+}
+
 /**
- * Owner/admin surface for managing who can see a workspace: invite by email with
- * a role, change a member's role, remove a member, and cancel a pending invite.
- * All mutations go through Better Auth's organization endpoints; the server (its
- * access-control roles + the last-owner guard) is the authority, so the controls
- * here only shape what an operator can attempt.
+ * Owner/admin surface for managing who can see a workspace: rename it, invite by
+ * email with a role and project access, change a member's role or project access,
+ * hand over ownership, remove a member, and cancel a pending invite. The server
+ * (Better Auth's access-control roles, the last-owner guard, and the team-access
+ * server functions) is the authority; the controls here only shape what an
+ * operator can attempt.
  */
 export function MembersManager() {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   const { data: session } = useSession();
   const selfUserId = session?.user?.id ?? null;
 
@@ -67,34 +72,15 @@ export function MembersManager() {
     },
   });
 
-  const invitesQuery = useQuery({
-    queryKey: ["org-invitations"],
-    queryFn: async (): Promise<InvitationRow[]> => {
-      const result = await authClient.organization.listInvitations();
-      if (result.error) throw new Error(result.error.message ?? "load failed");
-      return (result.data ?? [])
-        .filter((invite) => invite.status === "pending")
-        .map((invite) => ({
-          id: invite.id,
-          email: invite.email,
-          role: invite.role,
-          status: invite.status,
-          expired: invite.expiresAt
-            ? new Date(invite.expiresAt).getTime() < Date.now()
-            : false,
-        }));
-    },
-  });
-
-  const selfRole = (membersQuery.data ?? []).find(
-    (m) => m.userId === selfUserId,
-  )?.role;
   if (membersQuery.isError) {
     return <ErrorNote id="members.list.error" />;
   }
+  if (!membersQuery.data) return <Spinner />;
+
+  const selfRole = membersQuery.data.find((m) => m.userId === selfUserId)?.role;
   // Defense-in-depth beside the gated menu link: only owner/admin manage members.
-  // Better Auth also authorizes each mutation server-side.
-  if (membersQuery.data && selfRole !== "owner" && selfRole !== "admin") {
+  // Better Auth and the team-access server functions authorize server-side.
+  if (selfRole !== "owner" && selfRole !== "admin") {
     return (
       <p className="text-sm text-base-content/50">
         {intl.formatMessage({ id: "members.noAccess" })}
@@ -102,22 +88,82 @@ export function MembersManager() {
     );
   }
 
+  return (
+    <MembersPanel
+      members={membersQuery.data}
+      selfUserId={selfUserId}
+      selfIsOwner={selfRole === "owner"}
+    />
+  );
+}
+
+function MembersPanel({
+  members,
+  selfUserId,
+  selfIsOwner,
+}: {
+  members: MemberRow[];
+  selfUserId: string | null;
+  selfIsOwner: boolean;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+
+  const invitesQuery = useQuery({
+    queryKey: ["org-invitations"],
+    queryFn: async (): Promise<InvitationRow[]> =>
+      (await listWorkspaceInvitations()).map((invite) => ({
+        id: invite.id,
+        email: invite.email,
+        role: invite.role,
+        expired: invite.expiresAt < Date.now(),
+      })),
+  });
+
+  const accessQuery = useQuery({
+    queryKey: ["team-project-access"],
+    queryFn: async (): Promise<TeamProjectAccess> => {
+      const result = await getTeamProjectAccess();
+      return {
+        projects: result.projects,
+        byUserId: new Map(
+          result.members.map((row) => [row.userId, row.projectIds]),
+        ),
+        byEmail: new Map(
+          result.invitations.map((row) => [row.email, row.projectIds]),
+        ),
+      };
+    },
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["org-members"] });
     void queryClient.invalidateQueries({ queryKey: ["org-invitations"] });
+    void queryClient.invalidateQueries({ queryKey: ["team-project-access"] });
   };
 
-  function reportError(fallbackId: string, error: unknown) {
-    const message =
-      error instanceof Error && error.message
-        ? error.message
-        : intl.formatMessage({ id: fallbackId });
-    toast.error(message);
-  }
+  const reportError = (fallbackId: string) => (error: unknown) =>
+    toast.error(
+      getLocalizedErrorMessage(
+        intl,
+        error,
+        intl.formatMessage({ id: fallbackId }),
+      ),
+    );
 
   const invite = useMutation({
-    mutationFn: async (input: { email: string; role: AssignableRole }) => {
-      const result = await authClient.organization.inviteMember(input);
+    mutationFn: async (input: {
+      email: string;
+      role: AssignableRole;
+      projectIds: string[] | null;
+    }) => {
+      // Stage the project scope first: an invitation must never be
+      // acceptable before the server knows which projects it opens.
+      await stageInvitationProjectAccess({ data: input });
+      const result = await authClient.organization.inviteMember({
+        email: input.email,
+        role: input.role,
+      });
       if (result.error)
         throw new Error(result.error.message ?? "invite failed");
     },
@@ -125,7 +171,7 @@ export function MembersManager() {
       toast.success(intl.formatMessage({ id: "members.invite.sent" }));
       invalidate();
     },
-    onError: (error) => reportError("members.invite.error", error),
+    onError: reportError("members.invite.error"),
   });
 
   const changeRole = useMutation({
@@ -135,7 +181,26 @@ export function MembersManager() {
         throw new Error(result.error.message ?? "update failed");
     },
     onSuccess: invalidate,
-    onError: (error) => reportError("members.role.error", error),
+    onError: reportError("members.role.error"),
+  });
+
+  const changeAccess = useMutation({
+    mutationFn: (input: { memberId: string; projectIds: string[] | null }) =>
+      setMemberProjectAccess({ data: input }),
+    onSuccess: () => {
+      toast.success(intl.formatMessage({ id: "members.access.saved" }));
+      invalidate();
+    },
+    onError: reportError("members.access.error"),
+  });
+
+  const transfer = useMutation({
+    mutationFn: (memberId: string) => transferOwnership({ data: { memberId } }),
+    onSuccess: () => {
+      toast.success(intl.formatMessage({ id: "members.transfer.done" }));
+      invalidate();
+    },
+    onError: reportError("members.transfer.error"),
   });
 
   const removeMember = useMutation({
@@ -150,7 +215,7 @@ export function MembersManager() {
       toast.success(intl.formatMessage({ id: "members.remove.done" }));
       invalidate();
     },
-    onError: (error) => reportError("members.remove.error", error),
+    onError: reportError("members.remove.error"),
   });
 
   const cancelInvite = useMutation({
@@ -162,40 +227,56 @@ export function MembersManager() {
         throw new Error(result.error.message ?? "cancel failed");
     },
     onSuccess: invalidate,
-    onError: (error) => reportError("members.invite.cancelError", error),
+    onError: reportError("members.invite.cancelError"),
   });
+
+  const access = accessQuery.data;
+  const busy =
+    changeRole.isPending ||
+    changeAccess.isPending ||
+    transfer.isPending ||
+    removeMember.isPending;
 
   return (
     <div className="space-y-10">
+      <OrganizationNameForm />
+
       <InviteForm
+        projects={access?.projects ?? []}
         pending={invite.isPending}
-        onInvite={(email, role) => invite.mutateAsync({ email, role })}
+        isAlreadyInvited={(email) =>
+          (invitesQuery.data ?? []).some(
+            (row) => !row.expired && row.email === email.toLowerCase(),
+          )
+        }
+        onInvite={(input) => invite.mutateAsync(input)}
       />
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium text-base-content/50">
           {intl.formatMessage({ id: "members.list.title" })}
         </h2>
-        {membersQuery.isLoading ? (
-          <Spinner />
-        ) : membersQuery.isError ? (
-          <ErrorNote id="members.list.error" />
-        ) : (
-          <ul className="divide-y divide-base-300 rounded-lg border border-base-300">
-            {(membersQuery.data ?? []).map((member) => (
-              <MemberItem
-                key={member.id}
-                member={member}
-                isSelf={member.userId === selfUserId}
-                busy={changeRole.isPending || removeMember.isPending}
-                onRoleChange={(role) =>
-                  changeRole.mutate({ memberId: member.id, role })
-                }
-                onRemove={() => removeMember.mutate(member.id)}
-              />
-            ))}
-          </ul>
-        )}
+        <ul className="divide-y divide-base-300 rounded-lg border border-base-300">
+          {members.map((member) => (
+            <MemberItem
+              key={member.id}
+              member={member}
+              isSelf={member.userId === selfUserId}
+              selfIsOwner={selfIsOwner}
+              projects={access?.projects ?? null}
+              projectIds={access?.byUserId.get(member.userId) ?? null}
+              busy={busy}
+              onRoleChange={(role) =>
+                changeRole.mutate({ memberId: member.id, role })
+              }
+              onAccessChange={(projectIds) =>
+                changeAccess.mutateAsync({ memberId: member.id, projectIds })
+              }
+              onTransfer={() => transfer.mutate(member.id)}
+              onRemove={() => removeMember.mutate(member.id)}
+            />
+          ))}
+        </ul>
       </section>
 
       <section className="space-y-3">
@@ -206,7 +287,7 @@ export function MembersManager() {
           <Spinner />
         ) : invitesQuery.isError ? (
           <ErrorNote id="members.invites.error" />
-        ) : membersQuery.data && (invitesQuery.data ?? []).length === 0 ? (
+        ) : (invitesQuery.data ?? []).length === 0 ? (
           <p className="text-sm text-base-content/50">
             {intl.formatMessage({ id: "members.invites.empty" })}
           </p>
@@ -230,6 +311,17 @@ export function MembersManager() {
                     ? intl.formatMessage({ id: "members.invites.expired" })
                     : roleLabel(intl, invitation.role)}
                 </span>
+                {!invitation.expired &&
+                access &&
+                canBeLimited(invitation.role) ? (
+                  <span className="text-xs text-base-content/50">
+                    {projectAccessSummary(
+                      intl,
+                      access.byEmail.get(invitation.email.toLowerCase()) ??
+                        null,
+                    )}
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   className="btn btn-ghost btn-xs"
@@ -245,145 +337,6 @@ export function MembersManager() {
       </section>
     </div>
   );
-}
-
-function InviteForm({
-  pending,
-  onInvite,
-}: {
-  pending: boolean;
-  onInvite: (email: string, role: AssignableRole) => Promise<void>;
-}) {
-  const intl = useIntl();
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<AssignableRole>("editor");
-
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const trimmed = email.trim();
-        if (!trimmed) return;
-        // Clear only after a successful send, so a failed invite keeps the typed
-        // address for a retry.
-        onInvite(trimmed, role).then(
-          () => setEmail(""),
-          () => {},
-        );
-      }}
-    >
-      <h2 className="text-sm font-medium text-base-content/50">
-        {intl.formatMessage({ id: "members.invite.title" })}
-      </h2>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.currentTarget.value)}
-          placeholder={intl.formatMessage({ id: "members.invite.emailLabel" })}
-          className="input input-bordered flex-1"
-          aria-label={intl.formatMessage({ id: "members.invite.emailLabel" })}
-        />
-        <select
-          value={role}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (isAssignableRole(value)) setRole(value);
-          }}
-          className="select select-bordered"
-          aria-label={intl.formatMessage({ id: "members.invite.roleLabel" })}
-        >
-          {ASSIGNABLE_ROLES.map((option) => (
-            <option key={option} value={option}>
-              {roleLabel(intl, option)}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <UserPlus className="size-4" />
-          )}
-          {intl.formatMessage({ id: "members.invite.submit" })}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function MemberItem({
-  member,
-  isSelf,
-  busy,
-  onRoleChange,
-  onRemove,
-}: {
-  member: MemberRow;
-  isSelf: boolean;
-  busy: boolean;
-  onRoleChange: (role: AssignableRole) => void;
-  onRemove: () => void;
-}) {
-  const intl = useIntl();
-  // An owner's role is not editable here, and you cannot remove or demote
-  // yourself — the last-owner guard is enforced server-side regardless.
-  const isOwner = member.role === "owner";
-  const locked = isSelf || isOwner;
-
-  return (
-    <li className="flex items-center gap-3 px-4 py-3 text-sm">
-      <div className="min-w-0 flex-1">
-        <p className="truncate">{member.email}</p>
-        {member.name ? (
-          <p className="truncate text-xs text-base-content/50">{member.name}</p>
-        ) : null}
-      </div>
-
-      {locked ? (
-        <span className="text-base-content/50">
-          {roleLabel(intl, member.role)}
-          {isSelf ? ` · ${intl.formatMessage({ id: "members.you" })}` : ""}
-        </span>
-      ) : (
-        <select
-          value={assignableSelectValue(member.role)}
-          disabled={busy}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (isAssignableRole(value)) onRoleChange(value);
-          }}
-          className="select select-bordered select-sm"
-          aria-label={intl.formatMessage({ id: "members.role.change" })}
-        >
-          {ASSIGNABLE_ROLES.map((option) => (
-            <option key={option} value={option}>
-              {roleLabel(intl, option)}
-            </option>
-          ))}
-        </select>
-      )}
-
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs btn-square text-error"
-        disabled={locked || busy}
-        aria-label={intl.formatMessage({ id: "members.remove.label" })}
-        onClick={onRemove}
-      >
-        <Trash2 className="size-4" />
-      </button>
-    </li>
-  );
-}
-
-function roleLabel(intl: ReturnType<typeof useIntl>, role: string): string {
-  const known = ["owner", "admin", "editor", "viewer"];
-  return known.includes(role)
-    ? intl.formatMessage({ id: `members.role.${role}` })
-    : role;
 }
 
 function Spinner() {

@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getSavedKeywords: vi.fn(),
   saveKeywords: vi.fn(),
 }));
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -50,8 +50,8 @@ const toolExtra: ToolExtra = {
 describe("saved keyword MCP tools", () => {
   beforeEach(() => {
     vi.resetModules();
-    mocks.getProjectForOrganization.mockReset();
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockReset();
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
     mocks.getSavedKeywords.mockReset();
     mocks.saveKeywords.mockReset();
   });
@@ -131,7 +131,10 @@ describe("saved keyword MCP tools", () => {
         },
         toolExtra,
       ),
-    ).rejects.toThrow("Replacement tags are required");
+    ).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "Replacement tags are required when tagMode is replace.",
+    });
     expect(mocks.saveKeywords).not.toHaveBeenCalled();
   });
 
@@ -149,10 +152,18 @@ describe("saved keyword MCP tools", () => {
       rows: [
         {
           id: "saved_1",
+          projectId: "project_1",
           keyword: "technical seo",
+          locationCode: 2840,
+          languageCode: "en",
+          createdAt: "2026-05-11T00:00:00.000Z",
           searchVolume: 120,
           keywordDifficulty: 18,
           cpc: 2.5,
+          competition: null,
+          intent: null,
+          monthlySearches: [{ year: 2026, month: 4, searchVolume: 120 }],
+          fetchedAt: null,
           tags: [{ id: "tag_1", name: "Content", normalizedName: "content" }],
         },
       ],
@@ -178,14 +189,29 @@ describe("saved keyword MCP tools", () => {
       sort: "createdAt",
       order: "desc",
     });
-    expect(result.structuredContent).toMatchObject({
-      totalCount: 1,
-      rows: [{ keyword: "technical seo" }],
-    });
+    // Trimmed to what an agent acts on: the id (for remove_saved_keywords),
+    // market, metrics, and tag names — no tag ids/colors or trend arrays.
+    const structured = result.structuredContent ?? {};
+    expect(structured.totalCount).toBe(1);
+    expect(structured.rows).toEqual([
+      {
+        id: "saved_1",
+        keyword: "technical seo",
+        locationCode: 2840,
+        languageCode: "en",
+        searchVolume: 120,
+        keywordDifficulty: 18,
+        cpc: 2.5,
+        competition: null,
+        intent: null,
+        tags: ["Content"],
+      },
+    ]);
+    expect(structured.tags).toEqual([{ name: "Content", keywordCount: 1 }]);
     const [content] = result.content;
     expect(content).toMatchObject({ type: "text" });
-    expect(content?.type === "text" ? content.text : "").toContain(
-      "tags:Content",
-    );
+    const text = content?.type === "text" ? content.text : "";
+    expect(text).toContain("tags:Content");
+    expect(text).toContain("id:saved_1");
   });
 });

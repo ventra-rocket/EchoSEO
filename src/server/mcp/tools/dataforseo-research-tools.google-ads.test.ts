@@ -6,7 +6,7 @@ import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 
 const mocks = vi.hoisted(() => ({
   createDataforseoClient: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -52,8 +52,8 @@ describe("get_keyword_metrics for Google-Ads-only locations", () => {
   beforeEach(() => {
     vi.resetModules();
     mocks.createDataforseoClient.mockReset();
-    mocks.getProjectForOrganization.mockReset();
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockReset();
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   });
 
   it("serves Iceland from adsSearchVolume without KD/intent", async () => {

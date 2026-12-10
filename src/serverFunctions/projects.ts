@@ -15,14 +15,14 @@ import { z } from "zod";
 export const getProjects = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) =>
-    ProjectService.listProjectsEnsuringOne(context.organizationId),
+    ProjectService.listProjectsEnsuringOne(context),
   );
 
 export const createProject = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .inputValidator((data: unknown) => createProjectSchema.parse(data))
   .handler(async ({ data, context }) =>
-    ProjectService.createProject(context.organizationId, data),
+    ProjectService.createProject(context, data),
   );
 
 export const updateProject = createServerFn({ method: "POST" })
@@ -36,20 +36,18 @@ export const archiveProject = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .inputValidator((data: unknown) => archiveProjectSchema.parse(data))
   .handler(async ({ data, context }) =>
-    ProjectService.archiveProject(context.organizationId, data),
+    ProjectService.archiveProject(context, data),
   );
 
 export const getArchivedProjects = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .handler(async ({ context }) =>
-    ProjectService.listArchivedProjects(context.organizationId),
-  );
+  .handler(async ({ context }) => ProjectService.listArchivedProjects(context));
 
 export const restoreProject = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .inputValidator((data: unknown) => restoreProjectSchema.parse(data))
   .handler(async ({ data, context }) =>
-    ProjectService.restoreProject(context.organizationId, data),
+    ProjectService.restoreProject(context, data),
   );
 
 export const getProjectAccess = createServerFn({ method: "POST" })
@@ -58,8 +56,5 @@ export const getProjectAccess = createServerFn({ method: "POST" })
     z.object({ projectId: z.string().min(1) }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    return ProjectService.getProjectForOrganization(
-      context.organizationId,
-      data.projectId,
-    );
+    return ProjectService.getAccessibleProject(context, data.projectId);
   });

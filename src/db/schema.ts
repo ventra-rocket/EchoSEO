@@ -10,3 +10,4 @@ export * from "./gsc.schema";
 export * from "./reddit-attribution.schema";
 export * from "./reports.schema";
 export * from "./seo-credential.schema";
+export * from "./team-access.schema";

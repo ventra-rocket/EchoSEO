@@ -6,15 +6,21 @@ const mocks = vi.hoisted(() => ({
   archiveProject: vi.fn(),
   restoreProject: vi.fn(),
   countProjects: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   listProjects: vi.fn(),
   listArchivedProjects: vi.fn(),
   tryCreateDefaultProject: vi.fn(),
 }));
+const isLimitedToPickedProjects = vi.hoisted(() =>
+  vi.fn<() => Promise<boolean>>(),
+);
 
 vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
   ProjectRepository: mocks,
 }));
+vi.mock("@/server/auth/team-access", () => ({ isLimitedToPickedProjects }));
+
+const ACCESS = { organizationId: "org_1", userId: "user_1" };
 
 const defaultProject = {
   id: "project_default",
@@ -34,6 +40,41 @@ describe("project service", () => {
   beforeEach(() => {
     vi.resetModules();
     for (const mock of Object.values(mocks)) mock.mockReset();
+    isLimitedToPickedProjects.mockReset();
+    isLimitedToPickedProjects.mockResolvedValue(false);
+  });
+
+  describe("a teammate limited to picked projects", () => {
+    beforeEach(() => {
+      isLimitedToPickedProjects.mockResolvedValue(true);
+    });
+
+    it("gets no Default project minted for the workspace", async () => {
+      mocks.listProjects.mockResolvedValue([]);
+      const { listProjectsEnsuringOne } = await import("./projects");
+
+      await expect(listProjectsEnsuringOne(ACCESS)).resolves.toEqual([]);
+      expect(mocks.tryCreateDefaultProject).not.toHaveBeenCalled();
+    });
+
+    it("cannot create, archive, restore or list archived projects", async () => {
+      const service = await import("./projects");
+
+      await expect(
+        service.createProject(ACCESS, { name: "X", domain: undefined }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        service.archiveProject(ACCESS, { projectId: "project_acme" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        service.restoreProject(ACCESS, { archivedProjectId: "project_acme" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(service.listArchivedProjects(ACCESS)).resolves.toEqual([]);
+      expect(mocks.createProject).not.toHaveBeenCalled();
+      expect(mocks.archiveProject).not.toHaveBeenCalled();
+      expect(mocks.restoreProject).not.toHaveBeenCalled();
+      expect(mocks.listArchivedProjects).not.toHaveBeenCalled();
+    });
   });
 
   describe("listProjectsEnsuringOne", () => {
@@ -41,7 +82,7 @@ describe("project service", () => {
       mocks.listProjects.mockResolvedValue([namedProject]);
       const { listProjectsEnsuringOne } = await import("./projects");
 
-      await expect(listProjectsEnsuringOne("org_1")).resolves.toEqual([
+      await expect(listProjectsEnsuringOne(ACCESS)).resolves.toEqual([
         namedProject,
       ]);
       expect(mocks.tryCreateDefaultProject).not.toHaveBeenCalled();
@@ -55,7 +96,7 @@ describe("project service", () => {
       mocks.tryCreateDefaultProject.mockResolvedValue("project_default");
       const { listProjectsEnsuringOne } = await import("./projects");
 
-      await expect(listProjectsEnsuringOne("org_1")).resolves.toEqual([
+      await expect(listProjectsEnsuringOne(ACCESS)).resolves.toEqual([
         defaultProject,
       ]);
       expect(mocks.tryCreateDefaultProject).toHaveBeenCalledWith("org_1");
@@ -71,7 +112,7 @@ describe("project service", () => {
       mocks.tryCreateDefaultProject.mockResolvedValue(null);
       const { listProjectsEnsuringOne } = await import("./projects");
 
-      await expect(listProjectsEnsuringOne("org_1")).resolves.toEqual([
+      await expect(listProjectsEnsuringOne(ACCESS)).resolves.toEqual([
         defaultProject,
       ]);
     });
@@ -83,7 +124,7 @@ describe("project service", () => {
       const { createProject } = await import("./projects");
 
       await expect(
-        createProject("org_1", { name: "Acme", domain: "acme.com" }),
+        createProject(ACCESS, { name: "Acme", domain: "acme.com" }),
       ).resolves.toEqual(namedProject);
       expect(mocks.createProject).toHaveBeenCalledWith(
         "org_1",
@@ -101,7 +142,7 @@ describe("project service", () => {
       const { createProject } = await import("./projects");
 
       await expect(
-        createProject("org_1", { name: "Default", domain: undefined }),
+        createProject(ACCESS, { name: "Default", domain: undefined }),
       ).rejects.toMatchObject({ code: "CONFLICT" });
     });
   });
@@ -151,7 +192,7 @@ describe("project service", () => {
       const { archiveProject } = await import("./projects");
 
       await expect(
-        archiveProject("org_1", { projectId: "project_default" }),
+        archiveProject(ACCESS, { projectId: "project_default" }),
       ).rejects.toMatchObject({ code: "CONFLICT" });
       expect(mocks.archiveProject).not.toHaveBeenCalled();
     });
@@ -162,7 +203,7 @@ describe("project service", () => {
       const { archiveProject } = await import("./projects");
 
       await expect(
-        archiveProject("org_1", { projectId: "project_acme" }),
+        archiveProject(ACCESS, { projectId: "project_acme" }),
       ).resolves.toEqual({ success: true });
       expect(mocks.archiveProject).toHaveBeenCalledWith(
         "project_acme",
@@ -177,7 +218,7 @@ describe("project service", () => {
       const { restoreProject } = await import("./projects");
 
       await expect(
-        restoreProject("org_1", { archivedProjectId: "project_acme" }),
+        restoreProject(ACCESS, { archivedProjectId: "project_acme" }),
       ).resolves.toEqual({ success: true });
       expect(mocks.restoreProject).toHaveBeenCalledWith(
         "project_acme",
@@ -194,7 +235,7 @@ describe("project service", () => {
       const { restoreProject } = await import("./projects");
 
       await expect(
-        restoreProject("org_1", { archivedProjectId: "project_default" }),
+        restoreProject(ACCESS, { archivedProjectId: "project_default" }),
       ).rejects.toMatchObject({ code: "CONFLICT" });
     });
   });

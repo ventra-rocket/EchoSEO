@@ -18,12 +18,15 @@ import {
   resolveWorkspaceRole,
 } from "@/server/features/audit/authz/workspace-role";
 import {
-  INDEXNOW_ENDPOINT,
+  INDEXNOW_ENDPOINTS,
   buildIndexNowPayload,
   generateIndexNowKey,
   keyFileMatches,
+  keyFileStatusForHttpError,
   keyLocationFor,
   selectSubmittableUrls,
+  shouldTryNextEngine,
+  type KeyFileStatus,
 } from "@/server/features/audit/indexnow/indexnow";
 import { getOrigin } from "@/server/lib/audit/url-utils";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
@@ -70,38 +73,53 @@ async function resolveManagedTarget(input: ManageInput) {
   return { audit, target, origin, host: new URL(origin).hostname };
 }
 
-/** Fetch the key file at its exact location; null when unreachable/blocked. */
-async function fetchKeyFileBody(keyLocation: string): Promise<string | null> {
+/** Check the key file at its exact location and say what was found there. */
+async function checkKeyFile(
+  origin: string,
+  key: string,
+): Promise<KeyFileStatus> {
   let safeUrl: string;
   try {
     // Runs the same SSRF guard as the crawler (scheme + private/loopback/metadata
     // + DoH), because the host is customer-controlled.
-    safeUrl = await normalizeAndValidateStartUrl(keyLocation);
+    safeUrl = await normalizeAndValidateStartUrl(keyLocationFor(origin, key));
   } catch {
-    return null;
+    return "unreachable";
   }
+  let response: Response;
   try {
-    const response = await fetch(safeUrl, {
+    response = await fetch(safeUrl, {
       // The key must live at this exact URL; a redirect elsewhere does not verify.
       redirect: "manual",
       signal: AbortSignal.timeout(5_000),
     });
-    if (!response.ok) return null;
-    // A valid key file is ≤128 chars; refuse a host that declares or streams
-    // something large so a hostile/misconfigured origin cannot pour data into
-    // worker memory within the timeout.
-    const declaredBytes = Number(response.headers.get("content-length") ?? "0");
-    if (declaredBytes > 4_096) return null;
-    const body = await response.text();
-    return body.length > 4_096 ? null : body;
-  } catch {
-    return null;
+  } catch (error) {
+    return error instanceof DOMException && error.name === "TimeoutError"
+      ? "unknown"
+      : "unreachable";
   }
-}
-
-async function isKeyFileLive(origin: string, key: string): Promise<boolean> {
-  const body = await fetchKeyFileBody(keyLocationFor(origin, key));
-  return body !== null && keyFileMatches(body, key);
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => {});
+    return keyFileStatusForHttpError(response.status);
+  }
+  // A valid key file is ≤128 chars; refuse a host that declares or streams
+  // something large so a hostile/misconfigured origin cannot pour data into
+  // worker memory within the timeout. Something that large is not the key.
+  const declaredBytes = Number(response.headers.get("content-length") ?? "0");
+  if (declaredBytes > 4_096) {
+    void response.body?.cancel().catch(() => {});
+    return "wrong_content";
+  }
+  let body: string;
+  try {
+    body = await response.text();
+  } catch {
+    // A body that stalls or drops mid-read is inconclusive, like a timeout.
+    return "unknown";
+  }
+  return body.length <= 4_096 && keyFileMatches(body, key)
+    ? "found"
+    : "wrong_content";
 }
 
 async function getStatus(input: ManageInput) {
@@ -144,12 +162,15 @@ async function setupKey(input: ManageInput) {
 
 async function verifyKey(input: ManageInput) {
   const { target, origin } = await resolveManagedTarget(input);
-  if (!target.indexnowKey) return { verified: false };
-  return { verified: await isKeyFileLive(origin, target.indexnowKey) };
+  if (!target.indexnowKey) {
+    return { verified: false, keyFileStatus: null };
+  }
+  const keyFileStatus = await checkKeyFile(origin, target.indexnowKey);
+  return { verified: keyFileStatus === "found", keyFileStatus };
 }
 
 type SubmitResult =
-  | { outcome: "not_verified" }
+  | { outcome: "not_verified"; keyFileStatus: KeyFileStatus }
   | {
       outcome: "submitted";
       status: "succeeded" | "failed";
@@ -167,9 +188,12 @@ async function submit(input: ManageInput): Promise<SubmitResult> {
   }
   // The key file not being live is an expected, recoverable state the user must
   // act on (host the file), so it is a structured result — not a thrown error
-  // whose message the client transport would strip to a bare code.
-  if (!(await isKeyFileLive(origin, key))) {
-    return { outcome: "not_verified" };
+  // whose message the client transport would strip to a bare code. Stricter
+  // than "go ahead when inconclusive": nothing is sent for a host whose key file
+  // this check could not confirm.
+  const keyFileStatus = await checkKeyFile(origin, key);
+  if (keyFileStatus !== "found") {
+    return { outcome: "not_verified", keyFileStatus };
   }
 
   const pages = await AuditRepository.getPageFactsForAudit(input.auditId);
@@ -190,18 +214,28 @@ async function submit(input: ManageInput): Promise<SubmitResult> {
     urls,
   });
 
-  let httpStatus: number | null = null;
-  try {
-    const response = await fetch(INDEXNOW_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-    });
-    httpStatus = response.status;
-  } catch {
-    httpStatus = null;
+  // One engine at a time: an accepted submission is shared with the others.
+  const body = JSON.stringify(payload);
+  const attempts: { endpoint: string; httpStatus: number | null }[] = [];
+  for (const endpoint of INDEXNOW_ENDPOINTS) {
+    let attemptStatus: number | null = null;
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body,
+        signal: AbortSignal.timeout(10_000),
+      });
+      void response.body?.cancel().catch(() => {});
+      attemptStatus = response.status;
+    } catch {
+      attemptStatus = null;
+    }
+    attempts.push({ endpoint, httpStatus: attemptStatus });
+    if (!shouldTryNextEngine(attemptStatus)) break;
   }
+  const last = attempts[attempts.length - 1];
+  const httpStatus = last?.httpStatus ?? null;
 
   // IndexNow returns 200 (received) or 202 (received, key validation pending).
   const succeeded = httpStatus === 200 || httpStatus === 202;
@@ -216,7 +250,7 @@ async function submit(input: ManageInput): Promise<SubmitResult> {
     provider: "indexnow",
     status: succeeded ? "succeeded" : "failed",
     submittedCount: urls.length,
-    detail: { host, endpoint: INDEXNOW_ENDPOINT, httpStatus },
+    detail: { host, endpoint: last?.endpoint ?? null, httpStatus, attempts },
   });
 
   return {

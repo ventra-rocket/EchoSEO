@@ -18,9 +18,7 @@ import {
 export const getOnboardingChatState = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
-    const [project] = await ProjectService.listProjectsEnsuringOne(
-      context.organizationId,
-    );
+    const [project] = await ProjectService.listProjectsEnsuringOne(context);
     if (!project) {
       throw new AppError("NOT_FOUND");
     }
@@ -41,9 +39,9 @@ export const saveOnboardingSite = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .inputValidator((data: unknown) => saveSiteSchema.parse(data))
   .handler(async ({ data, context }) => {
-    const project = await ProjectRepository.getProjectForOrganization(
+    const project = await ProjectRepository.getAccessibleProject(
       data.projectId,
-      context.organizationId,
+      context,
     );
     if (!project) {
       throw new AppError("NOT_FOUND");

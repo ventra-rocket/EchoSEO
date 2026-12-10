@@ -9,6 +9,7 @@ import { SiteCardService } from "@/server/features/audit/services/SiteCardServic
 import { CompetitorAuditService } from "@/server/features/audit/services/CompetitorAuditService";
 import { CompetitorComparisonService } from "@/server/features/audit/services/CompetitorComparisonService";
 import { orgMayUseManagedFeatures } from "@/server/billing/subscription";
+import { getMemberProjectScope } from "@/server/auth/team-access";
 import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import {
@@ -61,6 +62,8 @@ export const startAudit = createServerFn({ method: "POST" })
       startUrl: data.startUrl,
       maxPages: data.maxPages,
       lighthouseStrategy: data.lighthouseStrategy,
+      scope: data.scope,
+      excludePaths: data.excludePaths,
       baselineAuditId: data.baselineAuditId,
     });
 
@@ -85,12 +88,19 @@ export const startAudit = createServerFn({ method: "POST" })
  *
  * Account-level rather than project-scoped: the page lists every site, and a
  * per-project round trip would make it cost more the more sites a customer has.
+ * A teammate limited to picked projects sees only those projects' cards.
  */
 export const getSiteCards = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .handler(async ({ context }) =>
-    SiteCardService.listForOrganization(context.organizationId),
-  );
+  .handler(async ({ context }) => {
+    const [cards, scope] = await Promise.all([
+      SiteCardService.listForOrganization(context.organizationId),
+      getMemberProjectScope(context.organizationId, context.userId),
+    ]);
+    return scope === null
+      ? cards
+      : cards.filter((card) => scope.includes(card.projectId));
+  });
 
 export const getAuditAccess = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

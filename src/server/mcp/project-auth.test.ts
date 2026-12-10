@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   isHostedServerAuthMode: vi.fn<() => Promise<boolean>>(),
   isHostedOrganizationMember: vi.fn<() => Promise<boolean>>(),
 }));
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -51,9 +51,9 @@ const toolExtra: ToolExtra = {
 describe("withMcpProjectAuth", () => {
   beforeEach(() => {
     vi.resetModules();
-    mocks.getProjectForOrganization.mockReset();
+    mocks.getAccessibleProject.mockReset();
     // Default: the project belongs to the org. Individual tests override.
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: "project_123",
       name: "Test",
     });
@@ -74,8 +74,11 @@ describe("withMcpProjectAuth", () => {
       wrapped({ projectId: "project_123" }, toolExtra),
     ).resolves.toBe("ok");
 
-    expect(mocks.getProjectForOrganization).toHaveBeenCalledWith(
-      "org_123",
+    expect(mocks.getAccessibleProject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org_123",
+        userId: "user_123",
+      }),
       "project_123",
     );
   });
@@ -116,7 +119,7 @@ describe("withMcpProjectAuth", () => {
 
   it("propagates project access failures without calling the wrapped handler", async () => {
     const error = new Error("project not found");
-    mocks.getProjectForOrganization.mockRejectedValue(error);
+    mocks.getAccessibleProject.mockRejectedValue(error);
     const { withMcpProjectAuth } = await import("@/server/mcp/project-auth");
     const handler = vi.fn();
 
@@ -132,7 +135,7 @@ describe("withMcpProjectAuth", () => {
   // throwing (e.g. a future refactor returns null), the wrapper must still deny
   // access rather than run the handler with an unauthorized projectId.
   it("rejects when the project lookup resolves no project, without calling the handler", async () => {
-    mocks.getProjectForOrganization.mockResolvedValue(null);
+    mocks.getAccessibleProject.mockResolvedValue(null);
     const { withMcpProjectAuth } = await import("@/server/mcp/project-auth");
     const handler = vi.fn();
 
@@ -164,7 +167,7 @@ describe("withMcpProjectAuth", () => {
         "org_123",
       );
       // The re-check precedes — and short-circuits — the project authorization.
-      expect(mocks.getProjectForOrganization).not.toHaveBeenCalled();
+      expect(mocks.getAccessibleProject).not.toHaveBeenCalled();
       expect(handler).not.toHaveBeenCalled();
     });
 

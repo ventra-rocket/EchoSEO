@@ -48,13 +48,11 @@ async function requireProjectAccess(
 
   await requireLiveOrgMembership(auth);
 
-  // Authorize the caller-supplied projectId against the token's organization.
+  // Authorize the caller-supplied projectId against the token's organization
+  // and, for a teammate limited to picked projects, against their picks.
   // Assert on the result instead of relying on the lookup throwing, so this
   // stays a hard gate even if the service's error behavior ever changes.
-  const project = await ProjectService.getProjectForOrganization(
-    auth.organizationId,
-    projectId,
-  );
+  const project = await ProjectService.getAccessibleProject(auth, projectId);
   if (!project) {
     throw new AppError("FORBIDDEN");
   }

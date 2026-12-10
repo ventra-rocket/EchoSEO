@@ -38,8 +38,18 @@ export const auditOps: Record<keyof typeof en, string> = {
   "audit.indexnow.returnedError": "IndexNow trả về {status}.",
   "audit.indexnow.genericError": "một lỗi",
   "audit.indexnow.submissionFailedError": "Gửi thất bại.",
-  "audit.indexnow.notReachableNotice":
-    "Chưa truy cập được file khóa — hãy đặt file tại host rồi kiểm tra lại.",
+  "audit.indexnow.keyFile.checking": "Đang kiểm tra file khóa…",
+  "audit.indexnow.keyFile.found": "Đã tìm thấy file khóa tại host.",
+  "audit.indexnow.keyFile.missing":
+    "Chưa có file khóa tại địa chỉ đó. Hãy tải file lên thư mục gốc của host.",
+  "audit.indexnow.keyFile.wrongContent":
+    "Địa chỉ đó đang trả về nội dung khác. File chỉ được chứa đúng khóa.",
+  "audit.indexnow.keyFile.redirects":
+    "Địa chỉ đó bị chuyển hướng. Công cụ tìm kiếm cần file nằm đúng tại host này, không qua chuyển hướng.",
+  "audit.indexnow.keyFile.unreachable":
+    "Host không phản hồi. Hãy kiểm tra trang đang hoạt động và truy cập công khai được.",
+  "audit.indexnow.keyFile.unknown":
+    "Chưa xác nhận được file khóa (chặn bot, lỗi máy chủ hoặc hết thời gian chờ). Hãy kiểm tra lại sau; việc gửi sẽ chờ đến khi xác nhận được.",
   "audit.indexnow.recentSubmissionsHeading": "Các lượt gửi gần đây",
   "audit.indexnow.actionSubmittedCount": "{count, plural, other {# URL}}",
   "audit.indexnow.action.succeeded": "thành công",

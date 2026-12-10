@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { ToolExtra } from "@/server/mcp/context";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +7,7 @@ import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 
 const mocks = vi.hoisted(() => ({
   createDataforseoClient: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -19,7 +20,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -59,8 +60,8 @@ describe("DataForSEO research MCP tools", () => {
   beforeEach(() => {
     vi.resetModules();
     mocks.createDataforseoClient.mockReset();
-    mocks.getProjectForOrganization.mockReset();
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockReset();
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   });
 
   it("searches local businesses without running rankings or Q&A", async () => {
@@ -408,5 +409,44 @@ describe("DataForSEO research MCP tools", () => {
       .passthrough()
       .parse(result.structuredContent).keywords;
     expect(rows[0]).not.toHaveProperty("monthly_searches");
+  });
+});
+
+describe("get_keyword_metrics keyword text", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mocks.createDataforseoClient.mockReset();
+    mocks.getAccessibleProject.mockReset();
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+  });
+
+  // DataForSEO has no data for decomposed accents, full-width letters, or
+  // "i̇stanbul" with a combining dot, so those keywords silently returned nothing.
+  it("sends keywords in the form DataForSEO has data for, deduped", async () => {
+    const keywordOverview = vi.fn().mockResolvedValue([]);
+    mocks.createDataforseoClient.mockReturnValue({
+      labs: { keywordOverview },
+    });
+    const { getKeywordMetricsTool } =
+      await import("./dataforseo-research-tools");
+
+    await getKeywordMetricsTool.handler(
+      {
+        projectId: "project_1",
+        keywords: [
+          "İstanbul otel",
+          "Istanbul otel",
+          "ca\u0300 phe\u0302",
+          "ｉｐｈｏｎｅ",
+        ],
+      },
+      toolExtra,
+    );
+
+    expect(keywordOverview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keywords: ["istanbul otel", "c\u00e0 ph\u00ea", "iphone"],
+      }),
+    );
   });
 });

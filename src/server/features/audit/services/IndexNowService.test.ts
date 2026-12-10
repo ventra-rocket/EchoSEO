@@ -35,8 +35,9 @@ const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
 vi.stubGlobal("fetch", fetchMock);
 
 const { IndexNowService } = await import("./IndexNowService");
-const { INDEXNOW_ENDPOINT } =
+const { INDEXNOW_ENDPOINTS } =
   await import("@/server/features/audit/indexnow/indexnow");
+const ENGINES: readonly string[] = INDEXNOW_ENDPOINTS;
 
 const ORG_ID = "org1";
 const PROJECT_ID = "proj1";
@@ -99,19 +100,24 @@ async function listActions() {
   return harness.db.select().from(auditActions);
 }
 
-/** Route the mocked fetch: key file GET vs the IndexNow POST. */
+/**
+ * Route the mocked fetch: key file GET vs the IndexNow POSTs. `indexNowStatus`
+ * answers every engine alike; `engineStatuses` answers them in order.
+ */
 function mockNetwork(input: {
   keyFileBody: string | null;
-  indexNowStatus: number | "throw";
+  indexNowStatus?: number | "throw";
+  engineStatuses?: (number | "throw")[];
 }) {
   fetchMock.mockImplementation((url: string) => {
-    if (url === INDEXNOW_ENDPOINT) {
-      if (input.indexNowStatus === "throw") {
+    const engine = ENGINES.indexOf(url);
+    if (engine !== -1) {
+      const status =
+        input.engineStatuses?.[engine] ?? input.indexNowStatus ?? "throw";
+      if (status === "throw") {
         return Promise.reject(new Error("network"));
       }
-      return Promise.resolve(
-        new Response(null, { status: input.indexNowStatus }),
-      );
+      return Promise.resolve(new Response(null, { status }));
     }
     // The key-file GET.
     if (input.keyFileBody === null) {
@@ -120,6 +126,11 @@ function mockNetwork(input: {
     return Promise.resolve(new Response(input.keyFileBody, { status: 200 }));
   });
 }
+
+const postedEngines = () =>
+  fetchMock.mock.calls
+    .map((call) => String(call[0]))
+    .filter((url) => ENGINES.includes(url));
 
 const submit = (authMode: "hosted" | "local_noauth" | "cloudflare_access") =>
   IndexNowService.submit({
@@ -166,10 +177,11 @@ describe("IndexNowService.submit", () => {
 
     const result = await submit("local_noauth");
 
-    expect(result).toEqual({ outcome: "not_verified" });
-    expect(
-      fetchMock.mock.calls.some((call) => call[0] === INDEXNOW_ENDPOINT),
-    ).toBe(false);
+    expect(result).toEqual({
+      outcome: "not_verified",
+      keyFileStatus: "wrong_content",
+    });
+    expect(postedEngines()).toEqual([]);
     expect(await listActions()).toHaveLength(0);
   });
 
@@ -197,7 +209,7 @@ describe("IndexNowService.submit", () => {
     });
   });
 
-  it("logs a failed action with a null status when the POST throws", async () => {
+  it("logs a failed action with a null status when every engine throws", async () => {
     await seedAudit();
     await seedTarget();
     await seedIndexablePage(`${ORIGIN}/a`);
@@ -214,5 +226,62 @@ describe("IndexNowService.submit", () => {
     const actions = await listActions();
     expect(actions).toHaveLength(1);
     expect(actions[0]?.status).toBe("failed");
+    // No engine answered, so each was tried once.
+    expect(postedEngines()).toEqual([...ENGINES]);
+  });
+
+  it("falls back to the next engine when one rate-limits or errors", async () => {
+    await seedAudit();
+    await seedTarget();
+    await seedIndexablePage(`${ORIGIN}/a`);
+    mockNetwork({ keyFileBody: KEY, engineStatuses: [429, 503, 202] });
+
+    const result = await submit("local_noauth");
+
+    expect(result).toEqual({
+      outcome: "submitted",
+      status: "succeeded",
+      submittedCount: 1,
+      httpStatus: 202,
+    });
+    expect(postedEngines()).toEqual([...ENGINES]);
+    const [action] = await listActions();
+    expect(action?.status).toBe("succeeded");
+  });
+
+  it("stops at the first engine that accepts", async () => {
+    await seedAudit();
+    await seedTarget();
+    await seedIndexablePage(`${ORIGIN}/a`);
+    mockNetwork({ keyFileBody: KEY, engineStatuses: [429, 200] });
+
+    await submit("local_noauth");
+
+    expect(postedEngines()).toEqual(ENGINES.slice(0, 2));
+  });
+
+  it("does not retry a rejection every engine would repeat", async () => {
+    await seedAudit();
+    await seedTarget();
+    await seedIndexablePage(`${ORIGIN}/a`);
+    mockNetwork({ keyFileBody: KEY, engineStatuses: [403, 200] });
+
+    const result = await submit("local_noauth");
+
+    expect(result).toMatchObject({ status: "failed", httpStatus: 403 });
+    expect(postedEngines()).toEqual(ENGINES.slice(0, 1));
+  });
+
+  it("reports a missing key file distinctly", async () => {
+    await seedAudit();
+    await seedTarget();
+    await seedIndexablePage(`${ORIGIN}/a`);
+    mockNetwork({ keyFileBody: null, indexNowStatus: 200 });
+
+    await expect(submit("local_noauth")).resolves.toEqual({
+      outcome: "not_verified",
+      keyFileStatus: "missing",
+    });
+    expect(postedEngines()).toEqual([]);
   });
 });

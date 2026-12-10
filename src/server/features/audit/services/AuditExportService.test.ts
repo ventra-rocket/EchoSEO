@@ -10,7 +10,8 @@ import {
   createFreeCheckTestDb,
   type FreeCheckTestDb,
 } from "@/server/services/seo-check/__tests__/free-check-test-db";
-import { organization } from "@/db/better-auth-schema";
+import { organization, user } from "@/db/better-auth-schema";
+import { memberProjectScopes } from "@/db/team-access.schema";
 import { projects } from "@/db/app.schema";
 import { audits, auditSnapshots, auditTargets } from "@/db/audit.schema";
 import { auditExportJobs } from "@/db/audit-export.schema";
@@ -198,6 +199,7 @@ describe("AuditExportService", () => {
 
       const resolved = await AuditExportService.resolveDownload({
         organizationId: ORG_ID,
+        userId: USER_ID,
         jobId: "job-ready",
       });
       expect(resolved).toEqual({
@@ -220,6 +222,7 @@ describe("AuditExportService", () => {
 
       const resolved = await AuditExportService.resolveDownload({
         organizationId: "other-org",
+        userId: USER_ID,
         jobId: "job-ready",
       });
       expect(resolved).toBeNull();
@@ -236,6 +239,7 @@ describe("AuditExportService", () => {
 
       const resolved = await AuditExportService.resolveDownload({
         organizationId: ORG_ID,
+        userId: USER_ID,
         jobId: "job-expired",
       });
       expect(resolved).toBeNull();
@@ -247,9 +251,44 @@ describe("AuditExportService", () => {
 
       const resolved = await AuditExportService.resolveDownload({
         organizationId: ORG_ID,
+        userId: USER_ID,
         jobId: "job-processing",
       });
       expect(resolved).toBeNull();
+    });
+
+    it("refuses a teammate whose project scope excludes the job's project", async () => {
+      await seedAudit();
+      await seedJob({
+        id: "job-ready",
+        status: "ready",
+        r2Key: "k",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      await harness.db.insert(user).values({
+        id: USER_ID,
+        name: "Limited",
+        email: "limited@example.com",
+        updatedAt: new Date(),
+      });
+      await harness.db.insert(memberProjectScopes).values({
+        organizationId: ORG_ID,
+        userId: USER_ID,
+        projectIds: ["some-other-project"],
+      });
+      const download = () =>
+        AuditExportService.resolveDownload({
+          organizationId: ORG_ID,
+          userId: USER_ID,
+          jobId: "job-ready",
+        });
+
+      await expect(download()).resolves.toBeNull();
+
+      await harness.db
+        .update(memberProjectScopes)
+        .set({ projectIds: [PROJECT_ID] });
+      await expect(download()).resolves.toMatchObject({ r2Key: "k" });
     });
   });
 

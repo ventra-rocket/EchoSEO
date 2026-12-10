@@ -15,6 +15,33 @@ export const members = {
   "members.invite.sent": "Invitation sent.",
   "members.invite.error": "We couldn't send that invitation.",
   "members.invite.cancelError": "We couldn't cancel that invitation.",
+  "members.invite.alreadyPending":
+    "This address already has a pending invitation. Cancel it first to change its role or projects.",
+
+  "members.org.title": "Workspace name",
+  "members.org.nameLabel": "Workspace name",
+  "members.org.save": "Save",
+  "members.org.saved": "Workspace renamed.",
+  "members.org.error": "We couldn't rename the workspace.",
+
+  "members.access.label": "Projects",
+  "members.access.all": "All projects",
+  "members.access.selected": "Only selected projects",
+  "members.access.count": "{count, plural, one {# project} other {# projects}}",
+  "members.access.none": "This workspace has no projects yet.",
+  "members.access.pickOne": "Pick at least one project.",
+  "members.access.adminNote": "Admins can open every project.",
+  "members.access.edit": "Edit project access",
+  "members.access.save": "Save access",
+  "members.access.cancel": "Cancel",
+  "members.access.saved": "Project access updated.",
+  "members.access.error": "We couldn't update project access.",
+
+  "members.transfer.label": "Make owner",
+  "members.transfer.confirm":
+    "Make {email} the owner of this workspace? You will stay on as an admin.",
+  "members.transfer.done": "Ownership transferred.",
+  "members.transfer.error": "We couldn't transfer ownership.",
 
   "members.list.title": "Members",
   "members.list.error": "We couldn't load the members.",
