@@ -7,7 +7,12 @@ import {
 import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
 import { AppError } from "@/server/lib/errors";
 import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
-import { safeHostname, safeHttpUrl } from "@/server/features/ai-search/safeUrl";
+import {
+  extractCitations,
+  extractLlmResponseText,
+  LLM_RESPONSE_MAX_OUTPUT_TOKENS,
+  LLM_RESPONSE_MODEL_NAMES,
+} from "@/server/features/ai-search/services/llmResponses";
 import {
   promptExplorerModelResultSchema,
   type PromptExplorerCitation,
@@ -30,14 +35,6 @@ import {
 
 /** LLM responses are stable enough for a 7-day cache. */
 const PROMPT_RESPONSE_TTL_SECONDS = 7 * 24 * 60 * 60;
-
-/**
- * Hard cap on response length. Set to the DataForSEO per-call maximum because
- * reasoning models (gpt-5, gemini-2.5-pro) count hidden chain-of-thought
- * tokens against this budget — at 1024 ChatGPT regularly burns the whole
- * budget on reasoning and returns a near-empty visible message.
- */
-const PROMPT_RESPONSE_MAX_TOKENS = 4096;
 
 export async function explorePrompt(
   input: PromptExplorerInput,
@@ -124,22 +121,14 @@ async function runModel(
   return reapplyHighlightBrand(shaped, args.highlightBrand);
 }
 
-// DataForSEO's Claude catalog caps at the 4.0 family (no Sonnet 4.5+ yet).
-const MODEL_NAMES: Record<PromptExplorerModel, string> = {
-  chat_gpt: "gpt-5",
-  claude: "claude-sonnet-4-0",
-  gemini: "gemini-2.5-pro",
-  perplexity: "sonar-reasoning-pro",
-};
-
 function fetchModelResponse(args: RunModelArgs): Promise<LlmResponseResult> {
   return args.dataforseo.aiSearch.llmResponse({
     modelSlug: args.model,
-    modelName: MODEL_NAMES[args.model],
+    modelName: LLM_RESPONSE_MODEL_NAMES[args.model],
     userPrompt: args.input.prompt,
     webSearch: args.input.webSearch,
     webSearchCountryCode: args.input.webSearchCountryCode,
-    maxOutputTokens: PROMPT_RESPONSE_MAX_TOKENS,
+    maxOutputTokens: LLM_RESPONSE_MAX_OUTPUT_TOKENS,
   });
 }
 
@@ -153,7 +142,7 @@ function shapeSuccess(
   model: PromptExplorerModel,
   response: LlmResponseResult,
 ): PromptExplorerModelResult {
-  const text = extractText(response);
+  const text = extractLlmResponseText(response);
   const citations = extractCitations(response);
   const fanOutQueries = (response.fan_out_queries ?? []).slice(0, 20);
 
@@ -191,49 +180,6 @@ function reapplyHighlightBrand(
       highlightBrand,
     ),
   };
-}
-
-function extractText(response: LlmResponseResult): string {
-  const textParts: string[] = [];
-  for (const item of response.items ?? []) {
-    if (item.type !== "message") continue;
-    for (const section of item.sections ?? []) {
-      if (typeof section.text === "string" && section.text.length > 0) {
-        textParts.push(section.text);
-      }
-    }
-  }
-  return textParts.join("\n\n").trim();
-}
-
-export function extractCitations(
-  response: LlmResponseResult,
-): PromptExplorerCitation[] {
-  const seen = new Set<string>();
-  const citations: PromptExplorerCitation[] = [];
-
-  for (const item of response.items ?? []) {
-    if (item.type !== "message") continue;
-    for (const section of item.sections ?? []) {
-      for (const annotation of section.annotations ?? []) {
-        // DataForSEO annotations are untyped `{ title, url }` reference
-        // objects (AnnotationInfo) — there is no citation-type discriminator
-        // to filter on. Guard on URL safety only: LLMs can be coaxed into
-        // emitting `javascript:` payloads, and we render these as <a href>.
-        const safeUrl = safeHttpUrl(annotation.url);
-        if (!safeUrl || seen.has(safeUrl)) continue;
-        seen.add(safeUrl);
-        citations.push({
-          url: safeUrl,
-          domain: safeHostname(safeUrl),
-          title: annotation.title ?? null,
-          matchedBrand: false,
-        });
-      }
-    }
-  }
-
-  return citations.slice(0, 25);
 }
 
 function computeBrandMentioned(

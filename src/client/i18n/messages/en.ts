@@ -27,11 +27,13 @@ import { backlinksTables } from "./en/backlinksTables";
 import { aiBrandLookup } from "./en/aiBrandLookup";
 import { aiCitations } from "./en/aiCitations";
 import { aiPromptExplorer } from "./en/aiPromptExplorer";
+import { aiVisibility } from "./en/aiVisibility";
 import { aiWorkspace } from "./en/aiWorkspace";
 import { projectsSettings } from "./en/projectsSettings";
 import { billingPlans } from "./en/billingPlans";
 import { lighthouseIssues } from "./en/lighthouseIssues";
 import { helpSupport } from "./en/helpSupport";
+import { localSeo } from "./en/localSeo";
 
 // English catalog — the source of truth for message IDs. Every other locale is
 // typed against this catalog's keys, so adding a key here forces every locale to
@@ -67,11 +69,13 @@ export const en = {
   ...aiBrandLookup,
   ...aiCitations,
   ...aiPromptExplorer,
+  ...aiVisibility,
   ...aiWorkspace,
   ...projectsSettings,
   ...billingPlans,
   ...lighthouseIssues,
   ...helpSupport,
+  ...localSeo,
 } as const;
 
 export type MessageId = keyof typeof en;

@@ -6,7 +6,9 @@ import {
   LayoutDashboard,
   Globe,
   Link2,
+  ListChecks,
   type LucideIcon,
+  MapPin,
   MessageSquare,
   Search,
   Sparkles,
@@ -53,6 +55,12 @@ const projectNavItems = [
     matchSegment: "/rank-tracking",
   },
   {
+    to: "/p/$projectId/local-seo",
+    labelId: "nav.localSeo",
+    icon: MapPin,
+    matchSegment: "/local-seo",
+  },
+  {
     to: "/p/$projectId/search-performance",
     labelId: "nav.searchPerformance",
     icon: BarChart3,
@@ -87,6 +95,12 @@ const projectNavItems = [
     labelId: "nav.promptExplorer",
     icon: MessageSquare,
     matchSegment: "/prompt-explorer",
+  },
+  {
+    to: "/p/$projectId/ai-visibility",
+    labelId: "nav.aiVisibility",
+    icon: ListChecks,
+    matchSegment: "/ai-visibility",
   },
   {
     to: "/p/$projectId/assistant",
@@ -131,11 +145,12 @@ export function getProjectNavGroups(projectId: string) {
       type: "group" as const,
       labelId: "nav.group.keywords" satisfies MessageId,
       icon: Search,
-      matchSegments: ["/keywords", "/saved", "/rank-tracking"],
+      matchSegments: ["/keywords", "/saved", "/rank-tracking", "/local-seo"],
       items: [
         bySegment("/keywords"),
         bySegment("/saved"),
         bySegment("/rank-tracking"),
+        bySegment("/local-seo"),
       ],
     },
     {
@@ -157,8 +172,12 @@ export function getProjectNavGroups(projectId: string) {
       type: "group" as const,
       labelId: "nav.group.aiVisibility" satisfies MessageId,
       icon: Sparkles,
-      matchSegments: ["/brand-lookup", "/prompt-explorer"],
-      items: [bySegment("/brand-lookup"), bySegment("/prompt-explorer")],
+      matchSegments: ["/ai-visibility", "/brand-lookup", "/prompt-explorer"],
+      items: [
+        bySegment("/ai-visibility"),
+        bySegment("/brand-lookup"),
+        bySegment("/prompt-explorer"),
+      ],
     },
     ...(isHostedClientAuthMode()
       ? []

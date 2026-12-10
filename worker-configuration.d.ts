@@ -23,6 +23,8 @@ interface __BaseEnv_Env {
 	RANK_CHECK_WORKFLOW: Workflow<Parameters<import("./src/server").RankCheckWorkflow['run']>[0]['payload']>;
 	DEEP_SEO_CHECK_WORKFLOW: Workflow<Parameters<import("./src/server").DeepSeoCheckWorkflow['run']>[0]['payload']>;
 	AUDIT_EXPORT_WORKFLOW: Workflow<Parameters<import("./src/server").AuditExportWorkflow['run']>[0]['payload']>;
+	AI_VISIBILITY_WORKFLOW: Workflow<Parameters<import("./src/server").AiVisibilityWorkflow['run']>[0]['payload']>;
+	LOCAL_RANK_WORKFLOW: Workflow<Parameters<import("./src/server").LocalRankWorkflow['run']>[0]['payload']>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

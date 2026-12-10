@@ -11,7 +11,7 @@ vi.mock("@/server/lib/r2-cache", () => ({
   setCached: vi.fn(),
 }));
 
-import { extractCitations } from "./promptExplorer";
+import { extractCitations } from "./llmResponses";
 
 // DataForSEO's LLM Responses payload nests references as untyped
 // `{ title, url }` objects under items[].sections[].annotations — mirroring the

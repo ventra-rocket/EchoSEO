@@ -89,6 +89,8 @@ const CONVERTED_DIRS = [
   // issues, and the AI page is the one that documents MCP tools to agents as
   // well as to people.
   "src/client/features/ai-search",
+  "src/client/features/ai-visibility",
+  "src/routes/_project/p/$projectId/ai-visibility.tsx",
   "src/client/features/assistant-workspace",
   "src/client/features/projects",
   "src/client/features/billing",
@@ -106,6 +108,11 @@ const CONVERTED_DIRS = [
   "src/routes/_app/support.tsx",
   "src/routes/_app/help/dataforseo-api-key.tsx",
   "src/routes/_authenticated.subscribe.tsx",
+  // Local rank grid: the feature directory and the route files that render
+  // its heading, list and detail page.
+  "src/client/features/local-seo",
+  "src/routes/_project/p/$projectId/local-seo.tsx",
+  "src/routes/_project/p/$projectId/local-seo",
 ];
 
 /**
