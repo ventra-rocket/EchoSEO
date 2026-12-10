@@ -9,6 +9,7 @@ import {
   devicesCount,
   isScheduledRankTrackingInterval,
 } from "@/shared/rank-tracking";
+import { scheduleTimeFromConfig } from "@/shared/rank-schedule";
 
 /**
  * Work admitted per tick, in task units (keywords × devices).
@@ -178,7 +179,13 @@ export async function runScheduledRankChecks(
       }
 
       const observedNextCheckAt = config.nextCheckAt;
-      const nextCheckAt = computeNextCheckAt(interval, observedNextCheckAt);
+      // A config with a chosen run time advances to that wall-clock time in
+      // its zone; the others keep stepping from their UTC anchor.
+      const nextCheckAt = computeNextCheckAt(
+        interval,
+        observedNextCheckAt,
+        scheduleTimeFromConfig(config),
+      );
 
       if (kwCount === 0) {
         const claimed = await RankTrackingRepository.claimDueConfig({

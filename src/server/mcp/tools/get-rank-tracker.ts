@@ -16,9 +16,41 @@ import {
 import { projectIdSchema } from "@/server/mcp/schemas";
 import { isProviderAuthFailureMessage } from "@/shared/provider-failure";
 import { isUnsupportedLocationRunError } from "@/shared/rank-tracking";
+import { scheduleTimeFromConfig } from "@/shared/rank-schedule";
+import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/** "weekly, Monday 09:00 (Asia/Ho_Chi_Minh)", or the bare interval. */
+function describeRankSchedule(config: RankTrackingConfig): string {
+  const time = scheduleTimeFromConfig(config);
+  if (!time || config.scheduleInterval === "manual") {
+    return config.scheduleInterval;
+  }
+  const clock = `${String(time.hour).padStart(2, "0")}:${String(time.minute).padStart(2, "0")}`;
+  const day =
+    config.scheduleInterval === "weekly" && time.weekday !== null
+      ? `${WEEKDAY_NAMES[time.weekday]} `
+      : config.scheduleInterval === "monthly"
+        ? "last day of the month "
+        : "";
+  return `${config.scheduleInterval}, ${day}${clock} (${time.timeZone})`;
+}
 
 const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
   { header: "keyword", value: (row) => readPath(row, "keyword") },
+  {
+    header: "pinned",
+    value: (row) => (readPath(row, "pinned") === true ? "yes" : "no"),
+  },
   { header: "desktop", value: (row) => readPath(row, "desktop", "position") },
   {
     header: "prev (desktop)",
@@ -82,7 +114,7 @@ export const getRankTrackerTool = {
   config: {
     title: "Get rank tracker",
     description:
-      "Read-only access to rank tracker configs and their latest results. With `trackerId`, returns config + latest snapshot per keyword (with `trackingKeywordId` for get_rank_history) and the latest run's status. Without it, lists all trackers in the project. A null position means the domain was not found in the results the check returned, which can be fewer than `serpDepth`, so it is not proof the site ranks below it. A `completed` latest run with an `errorMessage` was partial: some checks got no result, and those keywords show their previous position. Times are UTC. Uses no credits — reads from EchoSEO state, no DataForSEO call. For position history use get_rank_history; to trigger a new check, use the dashboard.",
+      "Read-only access to rank tracker configs and their latest results. With `trackerId`, returns config + latest snapshot per keyword (with `trackingKeywordId` for get_rank_history; `pinned` keywords are the ones the team pinned to the top and are listed first) and the latest run's status. Without it, lists all trackers in the project; a domain can have one tracker per country and language. A null position means the domain was not found in the results the check returned, which can be fewer than `serpDepth`, so it is not proof the site ranks below it. A `completed` latest run with an `errorMessage` was partial: some checks got no result, and those keywords show their previous position. Times are UTC unless a schedule names its timezone. Uses no credits — reads from EchoSEO state, no DataForSEO call. For position history use get_rank_history; to trigger a new check, use the dashboard.",
     inputSchema,
     outputSchema: z
       .object({
@@ -110,7 +142,7 @@ export const getRankTrackerTool = {
             configs
               .map(
                 (c) =>
-                  `- ${c.id}  ${c.domain}  loc:${c.locationCode}  schedule:${c.scheduleInterval}`,
+                  `- ${c.id}  ${c.domain}  loc:${c.locationCode}  lang:${c.languageCode}  schedule:${describeRankSchedule(c)}`,
               )
               .join("\n");
       return mcpResponse({
@@ -134,13 +166,21 @@ export const getRankTrackerTool = {
         meta: buildProjectMeta(context, args.projectId),
       });
     }
-    const [results, latestRun] = await Promise.all([
+    const [rawResults, latestRun] = await Promise.all([
       getLatestResults(args.trackerId, args.projectId),
       RankTrackingRepository.getLatestRunForConfig(args.trackerId),
     ]);
+    // Pinned keywords first, as in the app's keyword table.
+    const results = {
+      ...rawResults,
+      rows: [
+        ...rawResults.rows.filter((row) => row.pinned),
+        ...rawResults.rows.filter((row) => !row.pinned),
+      ],
+    };
     const text = [
-      `Tracker ${config.id} (${config.domain}):`,
-      `Schedule: ${config.scheduleInterval}, devices: ${config.devices}, depth: ${config.serpDepth}`,
+      `Tracker ${config.id} (${config.domain}, loc:${config.locationCode}, lang:${config.languageCode}):`,
+      `Schedule: ${describeRankSchedule(config)}, devices: ${config.devices}, depth: ${config.serpDepth}`,
       formatLatestRun(latestRun),
       `Latest result checked at: ${results.run?.lastCheckedAt ?? "never"}`,
       `Keywords (${results.rows.length}):`,

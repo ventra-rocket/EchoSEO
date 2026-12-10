@@ -93,13 +93,13 @@ function text(result: { content?: Array<{ type: string; text?: string }> }) {
   return first?.type === "text" ? (first.text ?? "") : "";
 }
 
-describe("MCP tool text output (service-backed tools)", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    for (const mock of Object.values(mocks)) mock.mockReset();
-    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
-  });
+beforeEach(() => {
+  vi.resetModules();
+  for (const mock of Object.values(mocks)) mock.mockReset();
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+});
 
+describe("MCP tool text output (service-backed tools)", () => {
   it("research_keywords renders every keyword row in the text table", async () => {
     mocks.research.mockResolvedValue({
       rows: [
@@ -241,11 +241,79 @@ describe("MCP tool text output (service-backed tools)", () => {
     expect(out).toContain("dofollow");
   });
 
-  it("get_rank_tracker renders every tracked-keyword row (detail view)", async () => {
+  it("get_ranked_keywords renders nested provider rows as a text table", async () => {
+    const rankedKeywords = vi.fn().mockResolvedValue({
+      items: [
+        {
+          keyword_data: {
+            keyword: "seo tools",
+            keyword_info: { search_volume: 1000, cpc: 3.2 },
+          },
+          ranked_serp_element: {
+            serp_item: { rank_absolute: 4, url: "https://example.com/tools" },
+          },
+        },
+      ],
+      totalCount: 1,
+    });
+    mocks.createDataforseoClient.mockReturnValue({
+      domain: { rankedKeywords },
+    });
+    const { getRankedKeywordsTool } =
+      await import("./dataforseo-research-tools");
+
+    const result = await getRankedKeywordsTool.handler(
+      { projectId: "project_1", target: "example.com" },
+      toolExtra,
+    );
+
+    const out = text(result);
+    expect(out).toContain("keyword | rank | volume | CPC | url");
+    expect(out).toContain(
+      "seo tools | 4 | 1000 | 3.20 | https://example.com/tools",
+    );
+  });
+
+  it("get_serp_results renders each query's items as a text table", async () => {
+    const live = vi.fn().mockResolvedValue([
+      {
+        type: "organic",
+        rank_absolute: 3,
+        rank_group: 1,
+        title: "Best SEO Tools",
+        url: "https://example.com/best",
+        domain: "example.com",
+        description: "desc",
+      },
+    ]);
+    mocks.createDataforseoClient.mockReturnValue({ serp: { live } });
+    const { getSerpResultsTool } = await import("./get-serp-results");
+
+    const result = await getSerpResultsTool.handler(
+      { projectId: "project_1", queries: [{ keyword: "seo tools" }] },
+      toolExtra,
+    );
+
+    const out = text(result);
+    expect(out).toContain("rank | organic rank | type | domain | title | url");
+    expect(out).toContain(
+      "3 | 1 | organic | example.com | Best SEO Tools | https://example.com/best",
+    );
+  });
+});
+
+describe("MCP tool text output (rank tracking tools)", () => {
+  it("get_rank_tracker renders every tracked-keyword row, pinned first (detail view)", async () => {
     mocks.getConfigById.mockResolvedValue({
       id: "tracker_1",
       domain: "example.com",
-      scheduleInterval: "daily",
+      locationCode: 2840,
+      languageCode: "es",
+      scheduleInterval: "weekly",
+      scheduleHour: 9,
+      scheduleMinute: 0,
+      scheduleWeekday: 1,
+      scheduleTimeZone: "America/New_York",
       devices: "desktop",
       serpDepth: 20,
     });
@@ -254,8 +322,15 @@ describe("MCP tool text output (service-backed tools)", () => {
       rows: [
         {
           keyword: "seo tools",
+          pinned: false,
           desktop: { position: 3, previousPosition: 5 },
           mobile: { position: 7, previousPosition: null },
+        },
+        {
+          keyword: "rank tracker",
+          pinned: true,
+          desktop: { position: 1, previousPosition: 1 },
+          mobile: { position: 2, previousPosition: 2 },
         },
       ],
     });
@@ -267,10 +342,15 @@ describe("MCP tool text output (service-backed tools)", () => {
     );
 
     const out = text(result);
+    expect(out).toContain("example.com, loc:2840, lang:es");
+    expect(out).toContain("Schedule: weekly, Monday 09:00 (America/New_York)");
     expect(out).toContain(
-      "keyword | desktop | prev (desktop) | mobile | prev (mobile)",
+      "keyword | pinned | desktop | prev (desktop) | mobile | prev (mobile)",
     );
-    expect(out).toContain("seo tools | 3 | 5 | 7 | —");
+    expect(out).toContain("seo tools | no | 3 | 5 | 7 | —");
+    expect(out.indexOf("rank tracker | yes")).toBeLessThan(
+      out.indexOf("seo tools | no"),
+    );
   });
 
   // A failed run's provider text can echo vendor internals; agents get the
@@ -383,65 +463,5 @@ describe("MCP tool text output (service-backed tools)", () => {
       ),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.getPositionMatrix).not.toHaveBeenCalled();
-  });
-
-  it("get_ranked_keywords renders nested provider rows as a text table", async () => {
-    const rankedKeywords = vi.fn().mockResolvedValue({
-      items: [
-        {
-          keyword_data: {
-            keyword: "seo tools",
-            keyword_info: { search_volume: 1000, cpc: 3.2 },
-          },
-          ranked_serp_element: {
-            serp_item: { rank_absolute: 4, url: "https://example.com/tools" },
-          },
-        },
-      ],
-      totalCount: 1,
-    });
-    mocks.createDataforseoClient.mockReturnValue({
-      domain: { rankedKeywords },
-    });
-    const { getRankedKeywordsTool } =
-      await import("./dataforseo-research-tools");
-
-    const result = await getRankedKeywordsTool.handler(
-      { projectId: "project_1", target: "example.com" },
-      toolExtra,
-    );
-
-    const out = text(result);
-    expect(out).toContain("keyword | rank | volume | CPC | url");
-    expect(out).toContain(
-      "seo tools | 4 | 1000 | 3.20 | https://example.com/tools",
-    );
-  });
-
-  it("get_serp_results renders each query's items as a text table", async () => {
-    const live = vi.fn().mockResolvedValue([
-      {
-        type: "organic",
-        rank_absolute: 3,
-        rank_group: 1,
-        title: "Best SEO Tools",
-        url: "https://example.com/best",
-        domain: "example.com",
-        description: "desc",
-      },
-    ]);
-    mocks.createDataforseoClient.mockReturnValue({ serp: { live } });
-    const { getSerpResultsTool } = await import("./get-serp-results");
-
-    const result = await getSerpResultsTool.handler(
-      { projectId: "project_1", queries: [{ keyword: "seo tools" }] },
-      toolExtra,
-    );
-
-    const out = text(result);
-    expect(out).toContain("rank | organic rank | type | domain | title | url");
-    expect(out).toContain(
-      "3 | 1 | organic | example.com | Best SEO Tools | https://example.com/best",
-    );
   });
 });

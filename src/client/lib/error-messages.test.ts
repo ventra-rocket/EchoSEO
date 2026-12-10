@@ -6,6 +6,7 @@ import {
 } from "@/client/lib/error-messages";
 import { en } from "@/client/i18n/messages/en";
 import { vi } from "@/client/i18n/messages/vi";
+import { AppError, toClientError } from "@/server/lib/errors";
 
 describe("getStandardErrorMessage", () => {
   it("maps known error codes to standard copy", () => {
@@ -59,5 +60,28 @@ describe("getStandardErrorMessage", () => {
         "fallback",
       ),
     ).toBe("Provider returned a custom message");
+  });
+
+  it("shows rank-tracker form refusals in the user's language", () => {
+    // The server's English text never reaches the browser: toClientError keeps
+    // only the code, so each refusal needs its own translated code.
+    const english = createIntl({ locale: "en", messages: en });
+    const vietnamese = createIntl({ locale: "vi", messages: vi });
+    const exists = toClientError(
+      new AppError("RANK_TRACKER_EXISTS", "already being tracked"),
+    );
+    const locked = toClientError(
+      new AppError("RANK_TRACKER_MARKET_LOCKED", "can't be changed"),
+    );
+
+    expect(getLocalizedErrorMessage(vietnamese, exists, "fallback")).toBe(
+      vi["common.error.code.rankTrackerExists"],
+    );
+    expect(getLocalizedErrorMessage(vietnamese, locked, "fallback")).toBe(
+      vi["common.error.code.rankTrackerMarketLocked"],
+    );
+    expect(getLocalizedErrorMessage(english, locked, "fallback")).toContain(
+      "Add location",
+    );
   });
 });

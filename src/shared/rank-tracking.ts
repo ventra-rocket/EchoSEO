@@ -4,6 +4,7 @@ import {
   roundUsdForBilling,
 } from "./billing";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import { nextScheduledRun, type RankScheduleTime } from "./rank-schedule";
 
 // ---------------------------------------------------------------------------
 // Cost constants
@@ -124,8 +125,12 @@ function endOfMonthWithTime(source: Date, monthOffset = 0): Date {
 /**
  * Compute the next check time for a scheduled config.
  *
- * If `previousNextCheckAt` is provided, advances from that anchor by the
- * interval until the result is in the future. This prevents schedule drift
+ * With a user-chosen wall-clock time (`scheduleTime`), the next run is the
+ * first occurrence of that time in its zone after now, so it never drifts and
+ * survives daylight-saving changes.
+ *
+ * Otherwise, if `previousNextCheckAt` is provided, advances from that anchor by
+ * the interval until the result is in the future. This prevents schedule drift
  * when runs are delayed (e.g., a weekly config due Monday that fires on
  * Wednesday will still schedule the next check for the following Monday).
  *
@@ -134,8 +139,14 @@ function endOfMonthWithTime(source: Date, monthOffset = 0): Date {
 export function computeNextCheckAt(
   interval: ScheduledRankTrackingInterval,
   previousNextCheckAt?: string | null,
+  scheduleTime?: RankScheduleTime | null,
 ): string {
   const now = Date.now();
+  if (scheduleTime) {
+    return new Date(
+      nextScheduledRun(interval, scheduleTime, now),
+    ).toISOString();
+  }
 
   if (interval === "monthly") {
     if (previousNextCheckAt) {

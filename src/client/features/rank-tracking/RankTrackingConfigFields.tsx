@@ -3,6 +3,8 @@ import { Info } from "lucide-react";
 import { depthToPages, pagesToDepth } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { ScheduledRunsField } from "./ScheduledRunsField";
+import { ScheduleTimeField } from "./ScheduleTimeField";
+import type { ScheduleDraft } from "./scheduleTime";
 
 /**
  * Three self-contained form-control blocks from RankTrackingConfigModal's
@@ -68,12 +70,16 @@ export function ScheduleFieldGroup({
   isEdit,
   scheduledEnabled,
   onScheduledEnabledChange,
+  scheduleDraft,
+  onScheduleDraftChange,
 }: {
   schedule: RankTrackingConfig["scheduleInterval"];
   onScheduleChange: (value: RankTrackingConfig["scheduleInterval"]) => void;
   isEdit: boolean;
   scheduledEnabled: boolean;
   onScheduledEnabledChange: (value: boolean) => void;
+  scheduleDraft: ScheduleDraft;
+  onScheduleDraftChange: (draft: ScheduleDraft) => void;
 }) {
   const intl = useIntl();
   return (
@@ -118,6 +124,13 @@ export function ScheduleFieldGroup({
             <FormattedMessage id="rank.config.form.scheduleDailyInfo" />
           </span>
         </div>
+      )}
+      {schedule !== "manual" && (
+        <ScheduleTimeField
+          schedule={schedule}
+          draft={scheduleDraft}
+          onChange={onScheduleDraftChange}
+        />
       )}
       <div className="mt-3">
         <ScheduledRunsField

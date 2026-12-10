@@ -61,6 +61,10 @@ export const common: Record<keyof typeof en, string> = {
   "common.error.code.targetBehindAuth":
     "Trang web này nằm sau bước đăng nhập hoặc cổng truy cập nên không thể kiểm tra các trang của nó.",
   "common.error.code.conflict": "Yêu cầu này xung đột với dữ liệu hiện có.",
+  "common.error.code.rankTrackerExists":
+    "Tên miền này đã được theo dõi ở quốc gia và ngôn ngữ đó. Nếu trình theo dõi đã được lưu trữ, hãy thêm lại với đúng quốc gia và ngôn ngữ để khôi phục.",
+  "common.error.code.rankTrackerMarketLocked":
+    "Không thể đổi quốc gia và ngôn ngữ của trình theo dõi đã có. Dùng “Thêm vị trí” để theo dõi thị trường khác.",
   "common.error.code.internal":
     "Đã xảy ra lỗi ngoài dự kiến. Vui lòng kiểm tra log máy chủ rồi thử lại.",
   "common.notFound.body": "Không tìm thấy trang bạn đang tìm.",

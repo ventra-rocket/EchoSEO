@@ -60,6 +60,10 @@ export const common = {
   "common.error.code.targetBehindAuth":
     "That site is behind a login or access gate, so its pages can't be checked.",
   "common.error.code.conflict": "This request conflicts with existing data.",
+  "common.error.code.rankTrackerExists":
+    "This domain is already tracked in that country and language. If it was archived, add it again with the same country and language to restore it.",
+  "common.error.code.rankTrackerMarketLocked":
+    "Country and language can't be changed on an existing tracker. Use “Add location” to track another market.",
   "common.error.code.internal":
     "An unexpected error occurred. Please check server logs and try again.",
   "common.notFound.body": "The page you are looking for does not exist.",

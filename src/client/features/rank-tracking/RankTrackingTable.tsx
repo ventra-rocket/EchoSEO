@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
 import { FileDown, Loader2, Sheet, Trash2 } from "lucide-react";
@@ -32,6 +33,18 @@ import {
 } from "./KeywordTrendModal";
 import { resetRankTrackingSearchActuals } from "./useRankTrackingSearchActuals";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
+import { TablePagination } from "@/client/components/table/TablePagination";
+import {
+  PINNED_COLUMN_ID,
+  sortingWithPinnedFirst,
+  sortingWithoutPinned,
+} from "./rankTrackingPins";
+import { useSetKeywordPinned } from "./useSetKeywordPinned";
+import {
+  RANK_TABLE_DEFAULT_PAGE_SIZE,
+  RANK_TABLE_PAGE_SIZES,
+  visibleRankTablePage,
+} from "./rankTablePaging";
 
 export function RankTrackingTable({
   totalCount,
@@ -47,6 +60,7 @@ export function RankTrackingTable({
   languageCode,
   serpDepth,
   gsc,
+  pageResetKey,
 }: {
   totalCount: number;
   rows: RankTrackingRow[];
@@ -62,6 +76,8 @@ export function RankTrackingTable({
   serpDepth: number;
   /** Null until the Search Console overlay resolves, or when it cannot. */
   gsc: RankTrackingGscExport | null;
+  /** Changes with the filters, which returns the table to its first page. */
+  pageResetKey: string;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -80,22 +96,51 @@ export function RankTrackingTable({
     [],
   );
 
+  const setKeywordPinned = useSetKeywordPinned(projectId, configId);
   const columns = useRankTrackingColumns({
     showDesktop,
     showMobile,
     domain,
     selectAnchorRef,
     onKeywordClick: handleKeywordClick,
+    onSetPinned: setKeywordPinned,
     gscComplete: gsc ? gsc.complete : null,
   });
+
+  // The user's sort; pinned keywords always come first on top of it.
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: defaultSortId, desc: false },
+  ]);
+  const tableSorting = useMemo(
+    () => sortingWithPinnedFirst(sorting),
+    [sorting],
+  );
+  const pageKey = `${JSON.stringify(sorting)}:${pageResetKey}`;
+  const [paging, setPaging] = useState({
+    page: 1,
+    pageSize: RANK_TABLE_DEFAULT_PAGE_SIZE,
+    key: pageKey,
+  });
+  const page = visibleRankTablePage(paging, pageKey, rows.length);
 
   const table = useAppTable({
     data: rows,
     columns,
-    initialState: {
-      sorting: [{ id: defaultSortId, desc: false }],
+    state: {
+      sorting: tableSorting,
+      columnVisibility: { [PINNED_COLUMN_ID]: false },
+      pagination: { pageIndex: page - 1, pageSize: paging.pageSize },
     },
+    onSortingChange: (updater) =>
+      setSorting(
+        sortingWithoutPinned(
+          typeof updater === "function" ? updater(tableSorting) : updater,
+        ),
+      ),
     withSorting: true,
+    withPagination: true,
+    // A refetch during a check replaces the rows; it must not change the page.
+    autoResetPageIndex: false,
     getRowId: (row) => row.trackingKeywordId,
     enableRowSelection: true,
   });
@@ -292,6 +337,22 @@ export function RankTrackingTable({
       )}
 
       <AppDataTable table={table} getCellClassName={() => "align-top"} />
+      {rows.length > RANK_TABLE_PAGE_SIZES[0] && (
+        <TablePagination
+          page={page}
+          pageSize={paging.pageSize}
+          pageSizes={RANK_TABLE_PAGE_SIZES}
+          totalCount={rows.length}
+          hasNextPage={page * paging.pageSize < rows.length}
+          isLoading={false}
+          onPageChange={(next) =>
+            setPaging({ ...paging, page: next, key: pageKey })
+          }
+          onPageSizeChange={(next) =>
+            setPaging({ page: 1, pageSize: next, key: pageKey })
+          }
+        />
+      )}
       <p className="text-xs text-base-content/60 pt-2">
         <FormattedMessage
           id="rank.table.footer.count"

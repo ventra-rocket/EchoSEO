@@ -27,6 +27,7 @@ function row(
     trackingKeywordId: crypto.randomUUID(),
     keyword: "kw",
     matchCase: false,
+    pinned: false,
     searchVolume,
     keywordDifficulty: null,
     cpc: null,

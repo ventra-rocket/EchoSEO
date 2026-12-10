@@ -31,6 +31,9 @@ import {
   type DomainListFilters,
 } from "./rankTrackingFilterTypes";
 import { parseRankTimestamp } from "./rankTimestamps";
+import { marketLabel } from "./RankTrackingMarketFields";
+import { needsLanguageLabel } from "./rankTrackingMarkets";
+import { ScheduleRunTimeSuffix } from "./ScheduleTimeField";
 
 type ConfigSummary = Awaited<
   ReturnType<typeof getRankTrackingConfigSummaries>
@@ -202,6 +205,7 @@ export function RankTrackingDomainList({
                 key={summary.id}
                 projectId={projectId}
                 summary={summary}
+                showLanguage={needsLanguageLabel(summary, allSummaries)}
                 onArchive={() => setArchiveTarget(summary)}
               />
             ))
@@ -248,10 +252,13 @@ export function RankTrackingDomainList({
 function DomainRow({
   projectId,
   summary,
+  showLanguage,
   onArchive,
 }: {
   projectId: string;
   summary: ConfigSummary;
+  /** Another tracker has this domain and country in another language. */
+  showLanguage: boolean;
   onArchive: () => void;
 }) {
   const intl = useIntl();
@@ -272,12 +279,16 @@ function DomainRow({
       <div className="min-w-0 flex-1 pointer-events-none">
         <p className="font-medium truncate">{summary.domain}</p>
         <p className="text-xs text-base-content/60">
-          {LOCATIONS[summary.locationCode] ?? "US"} &middot;{" "}
+          {showLanguage
+            ? marketLabel(summary)
+            : (LOCATIONS[summary.locationCode] ?? "US")}{" "}
+          &middot;{" "}
           {intl.formatMessage({ id: DEVICE_SUMMARY_IDS[summary.devices] })}{" "}
           &middot;{" "}
           {intl.formatMessage({
             id: SCHEDULE_SUMMARY_IDS[summary.scheduleInterval],
           })}
+          <ScheduleRunTimeSuffix config={summary} />
           {/* An interval alone doesn't run anything — the cron reads the
               separate opt-in. Say when the schedule is only a setting. */}
           {summary.scheduleInterval !== "manual" &&

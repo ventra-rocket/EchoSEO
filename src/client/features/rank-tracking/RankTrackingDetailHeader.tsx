@@ -1,13 +1,14 @@
 import { Monitor, Plus, Settings, Smartphone } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
-import { LOCATIONS } from "@/client/features/keywords/locations";
 import type { MessageId } from "@/client/i18n/messages";
 import type {
   ComparePeriod,
   RankTrackingConfig,
 } from "@/types/schemas/rank-tracking";
 import { parseRankTimestamp } from "./rankTimestamps";
+import { marketLabel } from "./RankTrackingMarketFields";
+import { ScheduleRunTimeSuffix } from "./ScheduleTimeField";
 
 const COMPARE_PERIODS: Record<string, true> = {
   "1d": true,
@@ -69,7 +70,7 @@ export function RankTrackingDetailHeader({
       <div>
         <h2 className="text-lg font-semibold">{config.domain}</h2>
         <p className="text-xs text-base-content/60">
-          {LOCATIONS[config.locationCode] ?? "US"} &middot;{" "}
+          {marketLabel(config)} &middot;{" "}
           {config.devices === "desktop" ? (
             intl.formatMessage({ id: DEVICE_SUMMARY_IDS[config.devices] })
           ) : (
@@ -88,6 +89,7 @@ export function RankTrackingDetailHeader({
           {intl.formatMessage({
             id: SCHEDULE_SUMMARY_IDS[config.scheduleInterval],
           })}
+          <ScheduleRunTimeSuffix config={config} />
           {/* An interval alone doesn't run anything — the cron reads the
               separate opt-in. Say when the schedule is only a setting. */}
           {config.scheduleInterval !== "manual" && !config.scheduledEnabled && (

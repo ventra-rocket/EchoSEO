@@ -47,7 +47,7 @@ async function seedArchivedConfig(harness: FreeCheckTestDb) {
     projectId: PROJECT_ID,
     domain: DOMAIN,
     locationCode: LOCATION_CODE,
-    languageCode: "cs",
+    languageCode: "en",
     devices: "desktop",
     serpDepth: 20,
     scheduleInterval: "daily",
@@ -134,7 +134,7 @@ describe("RankTrackingService.createConfig — re-adding an archived domain", ()
   it("applies the freshly chosen settings to the reactivated row", async () => {
     await seedArchivedConfig(harness);
 
-    await addDomain({ languageCode: "en" });
+    await addDomain();
 
     const config = await readConfig(harness, ARCHIVED_ID);
     expect(config?.isActive).toBe(true);
@@ -174,7 +174,9 @@ describe("RankTrackingService.createConfig — re-adding an archived domain", ()
       isActive: true,
     });
 
-    await expect(addDomain()).rejects.toThrow(/already being tracked/);
+    await expect(addDomain()).rejects.toMatchObject({
+      code: "RANK_TRACKER_EXISTS",
+    });
   });
 
   it("enforces the config cap on reactivation, not just on insert", async () => {
@@ -190,6 +192,8 @@ describe("RankTrackingService.createConfig — re-adding an archived domain", ()
     await seedArchivedConfig(harness);
     await seedActiveConfigs(harness, MAX_CONFIGS_PER_PROJECT - 1);
 
-    await expect(addDomain()).resolves.toEqual({ configId: ARCHIVED_ID });
+    await expect(addDomain()).resolves.toMatchObject({
+      configId: ARCHIVED_ID,
+    });
   });
 });

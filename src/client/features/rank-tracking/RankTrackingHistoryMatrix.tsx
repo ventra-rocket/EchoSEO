@@ -1,10 +1,16 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CircleSlash, Loader2 } from "lucide-react";
 import { useIntl } from "react-intl";
 import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
 import { formatDateTick } from "./RankTrackingTrendChart";
 import { parseRankTimestamp } from "./rankTimestamps";
 import { sort } from "remeda";
+import { TablePagination } from "@/client/components/table/TablePagination";
+import {
+  RANK_TABLE_DEFAULT_PAGE_SIZE,
+  RANK_TABLE_PAGE_SIZES,
+  visibleRankTablePage,
+} from "./rankTablePaging";
 
 /**
  * "By date" view: keyword rows × recent check columns, each cell the position
@@ -22,6 +28,14 @@ export function RankTrackingHistoryMatrix({
 }) {
   const intl = useIntl();
   const { runs, cellByKeyword } = useMemo(() => buildMatrix(cells), [cells]);
+  // A new keyword list (filters changed) starts again on the first page.
+  const pageKey = `${keywords.length}:${keywords[0]?.trackingKeywordId ?? ""}`;
+  const [paging, setPaging] = useState({
+    page: 1,
+    pageSize: RANK_TABLE_DEFAULT_PAGE_SIZE,
+    key: pageKey,
+  });
+  const page = visibleRankTablePage(paging, pageKey, keywords.length);
 
   if (isLoading) {
     return (
@@ -40,58 +54,81 @@ export function RankTrackingHistoryMatrix({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-base-300">
-      <table className="table table-sm">
-        <thead>
-          <tr>
-            {/* Unconstrained keyword column absorbs the slack when only a few
+    <div className="rounded-lg border border-base-300">
+      <div className="overflow-x-auto">
+        <table className="table table-sm">
+          <thead>
+            <tr>
+              {/* Unconstrained keyword column absorbs the slack when only a few
                 check columns exist, so sparse history doesn't stretch oddly. */}
-            <th className="sticky left-0 z-10 bg-base-100 w-full">
-              {intl.formatMessage({
-                id: "rank.charts.historyMatrix.keywordHeader",
-              })}
-            </th>
-            {runs.map((r) => (
-              <th
-                key={r.runId}
-                className="w-24 whitespace-nowrap text-right text-xs font-medium text-base-content/60"
-              >
-                {formatDateTick(intl, parseRankTimestamp(r.checkedAt))}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {keywords.map((kw) => {
-            const byRun = cellByKeyword.get(kw.trackingKeywordId);
-            return (
-              <tr key={kw.trackingKeywordId}>
-                <td className="sticky left-0 z-10 bg-base-100 whitespace-nowrap font-medium">
-                  {kw.keyword}
-                </td>
-                {runs.map((r, i) => {
-                  // No cell at all means the keyword wasn't tracked yet.
-                  const cell = byRun?.get(r.runId);
-                  const position = cell?.position ?? null;
-                  const previous =
-                    i > 0
-                      ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
-                      : undefined;
-                  return (
-                    <td key={r.runId} className="text-right">
-                      {cell?.checked === false ? (
-                        <NotCheckedCell />
-                      ) : (
-                        <MatrixCell position={position} previous={previous} />
-                      )}
-                    </td>
-                  );
+              <th className="sticky left-0 z-10 bg-base-100 w-full">
+                {intl.formatMessage({
+                  id: "rank.charts.historyMatrix.keywordHeader",
                 })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+              </th>
+              {runs.map((r) => (
+                <th
+                  key={r.runId}
+                  className="w-24 whitespace-nowrap text-right text-xs font-medium text-base-content/60"
+                >
+                  {formatDateTick(intl, parseRankTimestamp(r.checkedAt))}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {keywords
+              .slice((page - 1) * paging.pageSize, page * paging.pageSize)
+              .map((kw) => {
+                const byRun = cellByKeyword.get(kw.trackingKeywordId);
+                return (
+                  <tr key={kw.trackingKeywordId}>
+                    <td className="sticky left-0 z-10 bg-base-100 whitespace-nowrap font-medium">
+                      {kw.keyword}
+                    </td>
+                    {runs.map((r, i) => {
+                      // No cell at all means the keyword wasn't tracked yet.
+                      const cell = byRun?.get(r.runId);
+                      const position = cell?.position ?? null;
+                      const previous =
+                        i > 0
+                          ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
+                          : undefined;
+                      return (
+                        <td key={r.runId} className="text-right">
+                          {cell?.checked === false ? (
+                            <NotCheckedCell />
+                          ) : (
+                            <MatrixCell
+                              position={position}
+                              previous={previous}
+                            />
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+      </div>
+      {keywords.length > RANK_TABLE_PAGE_SIZES[0] && (
+        <TablePagination
+          page={page}
+          pageSize={paging.pageSize}
+          pageSizes={RANK_TABLE_PAGE_SIZES}
+          totalCount={keywords.length}
+          hasNextPage={page * paging.pageSize < keywords.length}
+          isLoading={false}
+          onPageChange={(next) =>
+            setPaging({ ...paging, page: next, key: pageKey })
+          }
+          onPageSizeChange={(next) =>
+            setPaging({ page: 1, pageSize: next, key: pageKey })
+          }
+        />
+      )}
     </div>
   );
 }

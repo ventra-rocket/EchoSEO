@@ -163,4 +163,7 @@ export const rankTable: Record<keyof typeof en, string> = {
   // Search Performance hint
   "rank.table.searchPerfHint.body":
     "Không có khóa API nhà cung cấp? Search Console đã cho biết site của bạn đang xếp hạng ra sao — <link>mở Hiệu suất tìm kiếm</link>.",
+  "rank.table.pin.pin": "Ghim “{keyword}” lên đầu",
+  "rank.table.pin.unpin": "Bỏ ghim “{keyword}”",
+  "rank.table.pin.errorDefault": "Không thể cập nhật ghim",
 };

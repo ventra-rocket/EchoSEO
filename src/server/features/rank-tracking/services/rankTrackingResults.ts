@@ -92,6 +92,7 @@ export async function getLatestResults(
         trackingKeywordId: keyword.id,
         keyword: keyword.keyword,
         matchCase: isMatchCaseKeyword(keyword.keyword, config.languageCode),
+        pinned: keyword.pinnedAt !== null,
         searchVolume: keyword.searchVolume,
         keywordDifficulty: keyword.keywordDifficulty,
         cpc: keyword.cpc,

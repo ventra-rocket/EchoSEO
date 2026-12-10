@@ -161,4 +161,8 @@ export const rankTable = {
   // Search Performance hint (RankTrackingSearchPerformanceHint.tsx)
   "rank.table.searchPerfHint.body":
     "No provider key? Search Console already shows how your site ranks — <link>open Search Performance</link>.",
+  // Pinning (rankTrackingPins.tsx)
+  "rank.table.pin.pin": "Pin “{keyword}” to top",
+  "rank.table.pin.unpin": "Unpin “{keyword}”",
+  "rank.table.pin.errorDefault": "Couldn't update the pin",
 } as const;

@@ -15,6 +15,11 @@ import {
   VolumeCell,
 } from "./RankTrackingTableParts";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
+import {
+  PinButton,
+  pinnedColumn,
+  type SetKeywordPinned,
+} from "./rankTrackingPins";
 
 /** Column id -> the message id for its header tooltip. Desktop and mobile
  *  position share one id: the position column's meaning does not change with
@@ -150,6 +155,7 @@ const cpcColumn: ColumnDef<RankTrackingRow> = {
 
 function makeKeywordColumn(
   onKeywordClick: (row: RankTrackingRow) => void,
+  onSetPinned: SetKeywordPinned,
 ): ColumnDef<RankTrackingRow> {
   return {
     id: "keyword",
@@ -168,6 +174,7 @@ function makeKeywordColumn(
       const intl = useIntl();
       return (
         <div className="flex items-center gap-1.5">
+          <PinButton row={row.original} onSetPinned={onSetPinned} />
           <button
             type="button"
             className="font-medium text-left link link-hover decoration-dotted underline-offset-2"
@@ -352,6 +359,7 @@ export function useRankTrackingColumns({
   domain,
   selectAnchorRef,
   onKeywordClick,
+  onSetPinned,
   gscComplete,
 }: {
   showDesktop: boolean;
@@ -359,13 +367,15 @@ export function useRankTrackingColumns({
   domain: string;
   selectAnchorRef: MutableRefObject<SelectionAnchor | null>;
   onKeywordClick: (row: RankTrackingRow) => void;
+  onSetPinned: SetKeywordPinned;
   /** Null while the Search Console overlay is unavailable: no columns at all. */
   gscComplete: boolean | null;
 }): ColumnDef<RankTrackingRow>[] {
   return useMemo(() => {
     const cols: ColumnDef<RankTrackingRow>[] = [
+      pinnedColumn,
       makeSelectionColumn<RankTrackingRow>(selectAnchorRef),
-      makeKeywordColumn(onKeywordClick),
+      makeKeywordColumn(onKeywordClick, onSetPinned),
     ];
     if (showDesktop) {
       cols.push(makeDeviceColumn("desktop"));
@@ -392,6 +402,7 @@ export function useRankTrackingColumns({
     domain,
     selectAnchorRef,
     onKeywordClick,
+    onSetPinned,
     gscComplete,
   ]);
 }
