@@ -86,6 +86,16 @@
       "binding": "AUDIT_EXPORT_WORKFLOW",
       "class_name": "AuditExportWorkflow",
     },
+    {
+      "name": "local-rank-workflow",
+      "binding": "LOCAL_RANK_WORKFLOW",
+      "class_name": "LocalRankWorkflow",
+    },
+    {
+      "name": "ai-visibility-workflow",
+      "binding": "AI_VISIBILITY_WORKFLOW",
+      "class_name": "AiVisibilityWorkflow",
+    },
   ],
   // Durable Objects: onboarding chat and the assisted workspace (Agents SDK
   // AIChatAgent), the per-target periodic-report scheduler (Agents SDK Agent,
@@ -133,8 +143,9 @@
     },
   ],
   "triggers": {
-    // */15 = due rank-tracking configs. 0 3 = the free checker's daily retention
-    // sweep. */5 = the free checker's report-email sweep (dedupe followers and
+    // */15 = due rank-tracking configs and local rank grids. 0 3 = the free
+    // checker's daily retention sweep. */5 = the free checker's report-email
+    // sweep (dedupe followers and
     // any send lost to a crash). The scheduled handler tells them apart by the
     // cron string, so FREE_CHECK_RETENTION_CRON (services/seo-check/retention.ts)
     // and FREE_CHECK_REPORT_EMAIL_CRON (services/seo-check/report-ready-email.ts)

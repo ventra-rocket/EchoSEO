@@ -7,6 +7,8 @@ import { env as workerEnv } from "cloudflare:workers";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { runScheduledRankChecks } from "@/server/features/rank-tracking/services/scheduledRankChecks";
+import { runScheduledLocalRankRuns } from "@/server/features/local-seo/scheduledLocalRankRuns";
+import { runScheduledAiVisibility } from "@/server/features/ai-visibility/scheduledAiVisibility";
 import { getOrCreateOrganizationCustomer } from "@/server/billing/subscription";
 import {
   isAutumnConfigured,
@@ -376,6 +378,8 @@ export { SiteAuditWorkflow } from "./server/workflows/SiteAuditWorkflow";
 export { RankCheckWorkflow } from "./server/workflows/RankCheckWorkflow";
 export { DeepSeoCheckWorkflow } from "./server/workflows/deep-seo-check-workflow";
 export { AuditExportWorkflow } from "./server/workflows/AuditExportWorkflow";
+export { LocalRankWorkflow } from "./server/workflows/LocalRankWorkflow";
+export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";
 // Durable Object class for the onboarding strategy chat (Agents SDK).
 export { OnboardingChatAgent } from "./server/features/onboarding/OnboardingChatAgent";
 export { AssistantWorkspaceAgent } from "./server/features/assistant-workspace/AssistantWorkspaceAgent";
@@ -418,6 +422,25 @@ export default {
       return;
     }
 
-    await runScheduledRankChecks(env);
+    // Each 15-minute job is caught on its own, so one failing never skips
+    // the others.
+    try {
+      await runScheduledRankChecks(env);
+    } catch (error) {
+      console.error("[cron] rank tracking tick failed", error);
+    }
+    // Local rank grids share the 15-minute tick. Caught on its own so a
+    // failure here never reads as a rank-tracking failure, nor the reverse.
+    try {
+      await runScheduledLocalRankRuns(env);
+    } catch (error) {
+      console.error("[cron] local rank grid tick failed", error);
+    }
+    // Opt-in weekly prompt tracking shares the tick, contained the same way.
+    try {
+      await runScheduledAiVisibility(env);
+    } catch (error) {
+      console.error("[cron] ai visibility tick failed", error);
+    }
   },
 };
