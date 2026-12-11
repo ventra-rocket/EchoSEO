@@ -18,12 +18,16 @@ import {
   type SortField,
 } from "@/client/features/keywords/components";
 import { DifficultyBadge } from "@/client/features/domain/components/DifficultyBadge";
+import {
+  mergePageSelection,
+  type KeywordResearchDisplayRow,
+} from "@/client/features/keywords/groupSharedVolumeRows";
 import type { KeywordResearchRow } from "@/types/keywords";
 import { EmptyFilterResults } from "./keywordResearchDesktopFilters";
 
 type Props = {
   activeFilterCount: number;
-  filteredRows: KeywordResearchRow[];
+  filteredRows: KeywordResearchDisplayRow[];
   overviewKeyword: KeywordResearchRow | null;
   selectedRows: Set<string>;
   setSelectedRows: (rows: Set<string>) => void;
@@ -34,7 +38,24 @@ type Props = {
   handleRowClick: (row: KeywordResearchRow) => void;
 };
 
-const keywordColumnHelper = createColumnHelper<KeywordResearchRow>();
+function SharedVolumeVariants({
+  variants,
+}: {
+  variants: KeywordResearchRow[];
+}) {
+  if (variants.length === 0) return null;
+  const keywords = variants.map((variant) => variant.keyword).join(", ");
+  return (
+    <span
+      className="block max-w-64 truncate text-xs font-normal text-base-content/50"
+      title={keywords}
+    >
+      {keywords}
+    </span>
+  );
+}
+
+const keywordColumnHelper = createColumnHelper<KeywordResearchDisplayRow>();
 
 export function KeywordResearchDesktopTable({
   activeFilterCount,
@@ -53,13 +74,20 @@ export function KeywordResearchDesktopTable({
   const rowSelection = useMemo<RowSelectionState>(
     () =>
       Object.fromEntries(
-        [...selectedRows].map((keyword) => [keyword, true]),
+        filteredRows
+          .filter((row) =>
+            [
+              row.keyword,
+              ...row.variants.map((variant) => variant.keyword),
+            ].every((keyword) => selectedRows.has(keyword)),
+          )
+          .map((row) => [row.keyword, true]),
       ) as RowSelectionState,
-    [selectedRows],
+    [filteredRows, selectedRows],
   );
-  const columns = useMemo<ColumnDef<KeywordResearchRow>[]>(
+  const columns = useMemo<ColumnDef<KeywordResearchDisplayRow>[]>(
     () => [
-      makeSelectionColumn<KeywordResearchRow>(selectAnchorRef),
+      makeSelectionColumn<KeywordResearchDisplayRow>(selectAnchorRef),
       keywordColumnHelper.accessor("keyword", {
         header: () => (
           <SortHeader
@@ -74,12 +102,15 @@ export function KeywordResearchDesktopTable({
           />
         ),
         cell: ({ row }) => (
-          <span
-            className="block min-w-48 whitespace-normal break-words font-medium md:min-w-0 md:truncate"
-            title={row.original.keyword}
-          >
-            {row.original.keyword}
-          </span>
+          <div className="min-w-48 md:min-w-0">
+            <span
+              className="block whitespace-normal break-words font-medium capitalize md:truncate"
+              title={row.original.keyword}
+            >
+              {row.original.keyword}
+            </span>
+            <SharedVolumeVariants variants={row.original.variants} />
+          </div>
         ),
         meta: {
           headerClassName: "min-w-48 md:min-w-0",
@@ -210,12 +241,13 @@ export function KeywordResearchDesktopTable({
     onRowSelectionChange: (updater) => {
       const next =
         typeof updater === "function" ? updater(rowSelection) : updater;
+      const selectedLeaders = new Set(
+        Object.entries(next)
+          .filter(([, selected]) => selected)
+          .map(([keyword]) => keyword),
+      );
       setSelectedRows(
-        new Set(
-          Object.entries(next)
-            .filter(([, selected]) => selected)
-            .map(([keyword]) => keyword),
-        ),
+        mergePageSelection(selectedRows, filteredRows, selectedLeaders),
       );
     },
     getRowId: (row) => row.keyword,

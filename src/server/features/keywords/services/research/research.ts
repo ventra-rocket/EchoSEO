@@ -20,15 +20,14 @@ import {
 } from "@/shared/keyword-wildcard";
 import { escapeLikeTerm, joinClauses } from "@/server/lib/dataforseo/filters";
 import type { EnrichedKeyword } from "./helpers";
+import { fetchAutoKeywordRows } from "./auto-research";
 import {
   fetchGoogleAdsResearchRows,
   fetchResearchRowsBySource,
 } from "./research-data";
 import {
-  AUTO_KEYWORD_SOURCES,
   MIN_NON_SEED_FOR_AUTO,
   countNonSeedKeywords,
-  hasSufficientCoverage,
   type KeywordMode,
   type KeywordSource,
   type ResearchSource,
@@ -85,7 +84,7 @@ const sourceAttemptSchema = z.object({
 
 const cachedResultSchema = z.object({
   rows: z.array(cachedKeywordRowSchema),
-  source: z.enum(["related", "suggestions", "ideas", "google_ads"]),
+  source: z.enum(["related", "suggestions", "ideas", "google_ads", "blended"]),
   usedFallback: z.boolean(),
   diagnostics: z.object({
     requestedMode: z.enum(["auto", "related", "suggestions", "ideas"]),
@@ -94,9 +93,9 @@ const cachedResultSchema = z.object({
   }),
 });
 
-// v3: research volumes are no longer clickstream-refined, and Google-Ads-only
-// locations route to keywords_for_keywords.
-const CACHE_VERSION = 3;
+// v4 invalidates auto-mode cache entries that were generated from one
+// sequential source instead of the suggestions-and-ideas blend.
+const CACHE_VERSION = 4;
 
 async function fetchRowsFromSource(
   source: KeywordSource,
@@ -118,68 +117,6 @@ async function fetchRowsFromSource(
     },
     billingCustomer,
   );
-}
-
-async function fetchAutoRows(
-  input: ResearchKeywordsInput,
-  seedKeyword: string,
-  billingCustomer: BillingCustomerContext,
-  creditFeature?: CreditFeature,
-): Promise<ResearchResult> {
-  const attempts: SourceAttempt[] = [];
-  let lastSource: KeywordSource = "related";
-  const accumulatedRows: EnrichedKeyword[] = [];
-  const seenKeywords = new Set<string>();
-
-  for (const source of AUTO_KEYWORD_SOURCES) {
-    const rows = await fetchRowsFromSource(
-      source,
-      input,
-      seedKeyword,
-      billingCustomer,
-      { creditFeature },
-    );
-    for (const row of rows) {
-      if (accumulatedRows.length >= input.resultLimit) break;
-      if (seenKeywords.has(row.keyword)) continue;
-      seenKeywords.add(row.keyword);
-      accumulatedRows.push(row);
-    }
-
-    attempts.push({
-      source,
-      rowCount: rows.length,
-      nonSeedCount: countNonSeedKeywords(rows, seedKeyword),
-    });
-
-    lastSource = source;
-
-    if (
-      hasSufficientCoverage(accumulatedRows, seedKeyword, MIN_NON_SEED_FOR_AUTO)
-    ) {
-      return {
-        rows: accumulatedRows,
-        source,
-        usedFallback: source !== AUTO_KEYWORD_SOURCES[0],
-        diagnostics: {
-          requestedMode: "auto",
-          threshold: MIN_NON_SEED_FOR_AUTO,
-          sourceAttempts: attempts,
-        },
-      };
-    }
-  }
-
-  return {
-    rows: accumulatedRows,
-    source: lastSource,
-    usedFallback: true,
-    diagnostics: {
-      requestedMode: "auto",
-      threshold: MIN_NON_SEED_FOR_AUTO,
-      sourceAttempts: attempts,
-    },
-  };
 }
 
 /**
@@ -415,7 +352,7 @@ export async function research(
           creditFeature,
         )
       : mode === "auto"
-        ? await fetchAutoRows(
+        ? await fetchAutoKeywordRows(
             effectiveInput,
             seedKeyword,
             billingCustomer,

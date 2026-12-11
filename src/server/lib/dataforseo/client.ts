@@ -238,7 +238,7 @@ async function prepareDataforseoCall<T>(
     );
   }
 
-  // Thread the organization's own key into the SDK fetch. Global credentials
+  // Thread the organization's own key into the DataForSEO fetch. Global credentials
   // deliberately set no ambient resolver, so core.ts reads the configured env
   // key in self-host and metered hosted modes.
   const run =

@@ -168,8 +168,8 @@ function getHostedSecret() {
 
 function getSocialProviders() {
   // Google social login is hosted-only. Self-hosted builds the auth instance
-  // solely for Search Console token ops, which use the genericOAuth provider
-  // (createBaseAuthConfig) with its own creds — so it must NOT require the
+  // solely for Search Console token encryption (features/gsc/gscGrantToken.ts
+  // refreshes grants with its own Google creds) — so it must NOT require the
   // social-login config here, otherwise getAuth() construction would be coupled
   // to GSC creds rather than just BETTER_AUTH_SECRET.
   if (!isHostedAuthMode(env.AUTH_MODE)) {

@@ -21,6 +21,7 @@ function row(
     trackingKeywordId: `kw-${keyword}`,
     keyword,
     matchCase: false,
+    pinned: false,
     searchVolume: 100,
     keywordDifficulty: 20,
     cpc: 1.5,

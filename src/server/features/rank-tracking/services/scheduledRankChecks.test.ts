@@ -77,7 +77,13 @@ const ENV: Pick<Env, "RANK_CHECK_WORKFLOW"> = {
   },
 };
 
-function dueConfig(overrides: { id: string; nextCheckAt?: string }) {
+function dueConfig(overrides: {
+  id: string;
+  nextCheckAt?: string;
+  scheduleHour?: number;
+  scheduleWeekday?: number;
+  scheduleTimeZone?: string;
+}) {
   return {
     id: overrides.id,
     projectId: "project-1",
@@ -88,6 +94,10 @@ function dueConfig(overrides: { id: string; nextCheckAt?: string }) {
     serpDepth: 40,
     scheduleInterval: "weekly" as const,
     nextCheckAt: overrides.nextCheckAt ?? "2026-08-23T00:00:00.000Z",
+    scheduleHour: overrides.scheduleHour ?? null,
+    scheduleMinute: overrides.scheduleHour === undefined ? null : 0,
+    scheduleWeekday: overrides.scheduleWeekday ?? null,
+    scheduleTimeZone: overrides.scheduleTimeZone ?? null,
     organizationId: "org-1",
   };
 }
@@ -162,6 +172,34 @@ describe("runScheduledRankChecks — admission control", () => {
 });
 
 describe("runScheduledRankChecks — schedule ownership", () => {
+  it("advances a chosen run time on the wall clock, across the DST change", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-26T13:05:00.000Z"));
+    try {
+      // Monday 09:00 in New York, last run on EDT.
+      mocks.getDueConfigsWithOrganization.mockResolvedValue([
+        dueConfig({
+          id: "c-1",
+          nextCheckAt: "2026-10-26T13:00:00.000Z",
+          scheduleHour: 9,
+          scheduleWeekday: 1,
+          scheduleTimeZone: "America/New_York",
+        }),
+      ]);
+      mocks.getKeywordCountsForConfigs.mockResolvedValue(
+        new Map([["c-1", 10]]),
+      );
+
+      await runScheduledRankChecks(ENV);
+
+      // Next Monday 09:00 is on EST: 14:00 UTC, not the anchor's 13:00.
+      const [[claim]] = mocks.claimDueConfig.mock.calls;
+      expect(claim.nextCheckAt).toBe("2026-11-02T14:00:00.000Z");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("restores the original due time when a run is already active", async () => {
     const config = dueConfig({ id: "c-1" });
     mocks.getDueConfigsWithOrganization.mockResolvedValue([config]);

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { env, waitUntil } from "cloudflare:workers";
 import { getAuthMode } from "@/lib/auth-mode";
 import { AuditService } from "@/server/features/audit/services/AuditService";
+import { AuditResultsService } from "@/server/features/audit/services/AuditResultsService";
 import { AuditVerificationService } from "@/server/features/audit/services/AuditVerificationService";
 import { IndexNowService } from "@/server/features/audit/services/IndexNowService";
 import { AuditIndexStatusService } from "@/server/features/audit/services/AuditIndexStatusService";
@@ -22,6 +23,7 @@ import {
   deleteAuditSchema,
   getAuditAccessSchema,
   getAuditHistorySchema,
+  getAuditPagesSchema,
   getAuditResultsSchema,
   getAuditIndexStatusSchema,
   getAuditStatusSchema,
@@ -125,7 +127,19 @@ export const getAuditResults = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .inputValidator((data: unknown) => getAuditResultsSchema.parse(data))
   .handler(async ({ data, context }) => {
-    return AuditService.getResults(data.auditId, context.projectId);
+    return AuditResultsService.getResults(data.auditId, context.projectId);
+  });
+
+export const getAuditPages = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .inputValidator((data: unknown) => getAuditPagesSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { projectId: _projectId, auditId, ...query } = data;
+    return AuditResultsService.getResultPages(
+      auditId,
+      context.projectId,
+      query,
+    );
   });
 
 export const getAuditHistory = createServerFn({ method: "POST" })

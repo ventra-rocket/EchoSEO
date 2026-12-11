@@ -22,7 +22,7 @@ function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
   return JSON.parse(body) as unknown;
 }
 
-describe("DataForSEO SDK-backed endpoints", () => {
+describe("DataForSEO section endpoints", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });

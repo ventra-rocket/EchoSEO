@@ -5,6 +5,8 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 
 import { fetchQuestionsAnswers } from "@/server/lib/dataforseo/business";
+import { fetchLlmResponse } from "@/server/lib/dataforseo/ai";
+import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { AppError } from "@/server/lib/errors";
 
 /** Issues one call through the shared authenticated fetch and returns the AppError it throws. */
@@ -135,7 +137,7 @@ describe("DataForSEO request deadline", () => {
   );
 
   // Headers can arrive in time and the deadline still fire while the body
-  // streams in; the SDK reads that body outside our fetch wrapper.
+  // streams in; the wrapper buffers the body inside the deadline.
   it("maps a timeout while reading the body to UPSTREAM_UNAVAILABLE", async () => {
     const body = new ReadableStream({
       start(controller) {
@@ -152,7 +154,7 @@ describe("DataForSEO request deadline", () => {
     });
   });
 
-  it("still hands a successful body to the SDK", async () => {
+  it("still hands a successful body to the section fetcher", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
         status_code: 20000,
@@ -170,5 +172,42 @@ describe("DataForSEO request deadline", () => {
     await expect(callThrough(fetchMock)).resolves.toMatchObject({
       billing: { costUsd: 0.01 },
     });
+  });
+});
+
+describe("DataForSEO billed non-idempotent calls", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // A 5xx does not prove DataForSEO skipped the charge; replaying Lighthouse
+  // could bill the user twice for one audit.
+  it("does not replay a Lighthouse call on 5xx", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("busy", { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      fetchLighthouseResult({ url: "https://example.com", strategy: "mobile" }),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  // Prompt Explorer and prompt tracking pay per live LLM answer.
+  it("does not replay an LLM Responses call on 5xx", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("busy", { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      fetchLlmResponse({
+        userPrompt: "best crm",
+        modelSlug: "chat_gpt",
+        modelName: "gpt-5",
+      }),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

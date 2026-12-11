@@ -1,8 +1,9 @@
 import {
+  AuthorizationError,
   OAuthProvider,
+  authorizationErrorRedirect,
   type AuthRequest,
   type OAuthHelpers,
-  type OAuthProviderOptions,
 } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
 import { getHostedBaseUrl } from "@/lib/auth";
@@ -42,9 +43,14 @@ const OAUTH_AUTHORIZATION_PARAM_NAMES = [
   "resource",
 ] as const;
 // Keep access tokens reasonably short-lived while allowing refresh tokens to
-// preserve MCP sessions across normal usage.
+// preserve MCP sessions across normal usage: a grant lives 30 days from its
+// last refresh, so an agent in regular use is never signed out, and one left
+// idle for 30 days has to be authorized again.
 const MCP_ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24;
 const MCP_REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
+// Dynamically registered clients expire this long after registration, renewed
+// by the provider while in use (the library default is 90 days).
+const MCP_CLIENT_REGISTRATION_TTL_SECONDS = 60 * 60 * 24 * 365;
 
 export type OpenSeoOAuthEnv = Env & {
   OAUTH_KV: KVNamespace;
@@ -75,7 +81,15 @@ function getOAuthHelpers(env: OpenSeoOAuthEnv) {
 }
 
 function getMcpResourceForRequest(request: Request) {
-  return getMcpResource(getPublicOrigin(request));
+  const publicOrigin = getPublicOrigin(request);
+  const url = new URL(publicOrigin);
+  // Portless exposes local development through a DNS-rebinding-safe
+  // `*.localhost` subdomain over http. Keep that request working while using
+  // the provider's loopback-only http allowance.
+  if (url.protocol === "http:" && url.hostname.endsWith(".localhost")) {
+    url.hostname = "localhost";
+  }
+  return getMcpResource(url.origin);
 }
 
 function getRelativeRequestTarget(request: Request) {
@@ -176,18 +190,7 @@ function buildAuthorizeRequestFromConsentQuery(
 
 function withDefaultMcpResource(authRequest: AuthRequest, request: Request) {
   const mcpResource = getMcpResourceForRequest(request);
-  if (!authRequest.resource) {
-    return {
-      ...authRequest,
-      resource: mcpResource,
-    };
-  }
-
-  const requestedResources = Array.isArray(authRequest.resource)
-    ? authRequest.resource
-    : [authRequest.resource];
-
-  if (requestedResources.some((resource) => resource !== mcpResource)) {
+  if (authRequest.resource && authRequest.resource !== mcpResource) {
     throw new Error(`OAuth resource must be ${mcpResource}`);
   }
 
@@ -212,17 +215,6 @@ function getGrantedMcpScopes(requestedScopes: string[]) {
   return granted;
 }
 
-function deniedRedirect(authRequest: AuthRequest) {
-  const redirectUrl = new URL(authRequest.redirectUri);
-  redirectUrl.searchParams.set("error", "access_denied");
-  redirectUrl.searchParams.set("error_description", "The user denied access");
-  if (authRequest.state) {
-    redirectUrl.searchParams.set("state", authRequest.state);
-  }
-
-  return redirectUrl.toString();
-}
-
 async function handleOAuthAuthorizeRequest(
   request: Request,
   env: OpenSeoOAuthEnv,
@@ -232,6 +224,11 @@ async function handleOAuthAuthorizeRequest(
   try {
     await oauth.parseAuthRequest(request);
   } catch (error) {
+    // A request from a known client with a valid redirect address is answered
+    // at that address (RFC 6749 §4.1.2.1); anything else is shown here.
+    if (error instanceof AuthorizationError && error.redirectTo) {
+      return Response.redirect(error.redirectTo, 302);
+    }
     return invalidOAuthRequestResponse(error);
   }
 
@@ -328,7 +325,13 @@ async function handleOAuthConsentResponse(
   }
 
   if (!body.data.accept) {
-    return jsonResponse({ redirectTo: deniedRedirect(authRequest) });
+    return jsonResponse({
+      redirectTo: authorizationErrorRedirect(
+        authRequest,
+        "access_denied",
+        "The user denied access",
+      ),
+    });
   }
 
   const context = await resolveContextForConsent(request);
@@ -427,8 +430,8 @@ const mcpApiHandler: ExportedHandlerWithFetch<OpenSeoOAuthEnv> = {
   },
 };
 
-export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
-  const options: OAuthProviderOptions<OpenSeoOAuthEnv> = {
+function createProvider(appFetch: AppFetch, resource: string) {
+  return new OAuthProvider<OpenSeoOAuthEnv>({
     apiRoute: MCP_ROUTE,
     apiHandler: mcpApiHandler,
     defaultHandler: createDefaultHandler(appFetch),
@@ -438,19 +441,41 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
     scopesSupported: [...MCP_OAUTH_SCOPES],
     accessTokenTTL: MCP_ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenTTL: MCP_REFRESH_TOKEN_TTL_SECONDS,
+    refreshTokenIdleTTL: MCP_REFRESH_TOKEN_TTL_SECONDS,
+    clientRegistrationTTL: MCP_CLIENT_REGISTRATION_TTL_SECONDS,
+    // Clients registered before the 1.x provider may list a native-app
+    // callback (com.example.app:/…) next to their https one; 0.x accepted it.
+    allowPrivateUseRedirectUris: true,
     resourceMetadata: {
-      scopes_supported: [...MCP_OAUTH_SCOPES],
+      resource,
       resource_name: "EchoSEO MCP",
     },
+    requiredScopes: [MCP_SCOPE],
     tokenExchangeCallback: ({ props, requestedScope }) => {
       const accessTokenProps = withWorkersOAuthMcpScopes(props, requestedScope);
 
       return accessTokenProps ? { accessTokenProps } : undefined;
     },
     onError: handleOAuthError,
-  };
+  });
+}
 
-  const provider = new OAuthProvider(options);
+export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
+  // One provider per public origin. The provider binds every token to one
+  // canonical resource, and the consent handler stamps each grant with
+  // `${public origin}/mcp` (withDefaultMcpResource), as the 0.x provider
+  // stored it, so grants issued before the upgrade keep refreshing. In
+  // production that is the one custom domain.
+  const providers = new Map<string, OAuthProvider<OpenSeoOAuthEnv>>();
+  const getProvider = (request: Request) => {
+    const resource = getMcpResourceForRequest(request);
+    let provider = providers.get(resource);
+    if (!provider) {
+      provider = createProvider(appFetch, resource);
+      providers.set(resource, provider);
+    }
+    return provider;
+  };
 
   return {
     async fetch(request: Request, env: OpenSeoOAuthEnv, ctx: ExecutionContext) {
@@ -464,7 +489,7 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
         request = await normalizeClientRegistrationRequest(request);
       }
 
-      return provider.fetch(request, env, ctx);
+      return getProvider(request).fetch(request, env, ctx);
     },
   };
 }

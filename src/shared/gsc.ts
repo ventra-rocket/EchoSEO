@@ -18,6 +18,9 @@ export const GSC_OAUTH_SCOPES = [
 export const GSC_BRANDED_CLASSIFICATIONS = ["BRANDED", "NON_BRANDED"] as const;
 export type GscBrandedClassification =
   (typeof GSC_BRANDED_CLASSIFICATIONS)[number];
+/** The performance scope selector supported by Search Analytics. */
+export const GSC_SEARCH_SCOPES = ["overall", "generativeAi"] as const;
+export type GscSearchScope = (typeof GSC_SEARCH_SCOPES)[number];
 
 /** Why a Search Console property listing came back with nothing to pick. Each
  *  value maps to a different user action, so the picker can stop telling people

@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useIntl } from "react-intl";
 import { useEffect, useMemo, useState } from "react";
-import type { KeywordResearchRow } from "@/types/keywords";
 
 const KEYWORD_RESEARCH_PAGE_SIZES = [50, 100, 300, 500] as const;
 const DEFAULT_KEYWORD_RESEARCH_PAGE_SIZE = 50;
@@ -100,7 +99,9 @@ function parseKeywordResearchPageSize(value: string): KeywordResearchPageSize {
   );
 }
 
-export function useKeywordResearchPagination(rows: KeywordResearchRow[]) {
+export function useKeywordResearchPagination<Row extends { keyword: string }>(
+  rows: Row[],
+) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<KeywordResearchPageSize>(() =>
     getStoredKeywordResearchPageSize(),

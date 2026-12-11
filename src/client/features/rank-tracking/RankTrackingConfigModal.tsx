@@ -25,10 +25,17 @@ import {
   ScheduleFieldGroup,
   DepthField,
 } from "./RankTrackingConfigFields";
+import { browserTimeZone, initialScheduleDraft } from "./scheduleTime";
+import {
+  CopyKeywordsField,
+  LockedMarketField,
+} from "./RankTrackingMarketFields";
 
 type Props = {
   projectId: string;
   existingConfig?: RankTrackingConfig | null;
+  /** Add another country or language for this tracker's domain. */
+  addLocationFrom?: { config: RankTrackingConfig; keywordCount: number };
   onClose: () => void;
   onSaved: (createdConfigId?: string) => void;
   onConfigCreated?: () => void;
@@ -37,31 +44,42 @@ type Props = {
 export function RankTrackingConfigModal({
   projectId,
   existingConfig,
+  addLocationFrom,
   onClose,
   onSaved,
   onConfigCreated,
 }: Props) {
   const intl = useIntl();
   const isEdit = !!existingConfig;
+  // Settings start from the tracker being edited, or the one a location is
+  // being added to.
+  const base = existingConfig ?? addLocationFrom?.config ?? null;
   const [step, setStep] = useState<"config" | "keywords">("config");
-  const [domain, setDomain] = useState(existingConfig?.domain ?? "");
+  const [domain, setDomain] = useState(base?.domain ?? "");
   const [devices, setDevices] = useState<"both" | "desktop" | "mobile">(
-    existingConfig?.devices ?? "mobile",
+    base?.devices ?? "mobile",
   );
   const [locationCode, setLocationCode] = useState(
-    existingConfig?.locationCode ?? DEFAULT_LOCATION_CODE,
+    base?.locationCode ?? DEFAULT_LOCATION_CODE,
   );
   const [languageCode, setLanguageCode] = useState(
-    existingConfig?.languageCode ??
-      getLanguageCode(existingConfig?.locationCode ?? DEFAULT_LOCATION_CODE),
+    base?.languageCode ??
+      getLanguageCode(base?.locationCode ?? DEFAULT_LOCATION_CODE),
   );
-  const [serpDepth, setSerpDepth] = useState(existingConfig?.serpDepth ?? 40);
+  const [serpDepth, setSerpDepth] = useState(base?.serpDepth ?? 40);
   const [schedule, setSchedule] = useState<
     RankTrackingConfig["scheduleInterval"]
-  >(existingConfig?.scheduleInterval ?? "weekly");
+  >(base?.scheduleInterval ?? "weekly");
   const [scheduledEnabled, setScheduledEnabled] = useState(
     existingConfig?.scheduledEnabled ?? false,
   );
+  const [scheduleDraft, setScheduleDraft] = useState(() =>
+    initialScheduleDraft(base, browserTimeZone(), Date.now()),
+  );
+  // An edit only sends the run time when it changed, so saving other settings
+  // leaves an older config on its current schedule.
+  const [scheduleTouched, setScheduleTouched] = useState(false);
+  const [copyKeywords, setCopyKeywords] = useState(true);
   const [createdConfigId, setCreatedConfigId] = useState<string | null>(null);
 
   const createMutation = useMutation({
@@ -75,15 +93,43 @@ export function RankTrackingConfigModal({
           locationCode,
           languageCode,
           scheduleInterval: schedule,
+          scheduleTime: schedule === "manual" ? undefined : scheduleDraft,
+          copyKeywordsFromConfigId:
+            addLocationFrom && copyKeywords
+              ? addLocationFrom.config.id
+              : undefined,
         },
       }),
     onSuccess: (result) => {
       captureClientEvent("rank_tracking:config_create");
       toast.success(
-        intl.formatMessage({ id: "rank.config.form.createSuccessToast" }),
+        result.copiedKeywords > 0
+          ? intl.formatMessage(
+              { id: "rank.config.addLocation.successWithKeywords" },
+              { count: result.copiedKeywords },
+            )
+          : intl.formatMessage({
+              id: addLocationFrom
+                ? "rank.config.addLocation.success"
+                : "rank.config.form.createSuccessToast",
+            }),
       );
-      setCreatedConfigId(result.configId);
+      if (result.keywordsNotCopied > 0) {
+        toast.warning(
+          intl.formatMessage(
+            { id: "rank.config.addLocation.notCopied" },
+            { count: result.keywordsNotCopied },
+          ),
+        );
+      }
       onConfigCreated?.();
+      // Copied keywords are already tracked (and being checked): nothing left
+      // for the keyword step to add.
+      if (result.copiedKeywords > 0) {
+        onSaved(result.configId);
+        return;
+      }
+      setCreatedConfigId(result.configId);
       setStep("keywords");
     },
     onError: (error) => {
@@ -106,9 +152,12 @@ export function RankTrackingConfigModal({
           domain: normalizedDomain,
           devices,
           serpDepth,
-          locationCode,
-          languageCode,
           scheduleInterval: schedule,
+          scheduleTime:
+            schedule !== "manual" &&
+            (scheduleTouched || schedule !== existingConfig?.scheduleInterval)
+              ? scheduleDraft
+              : undefined,
           // A manual config has no schedule for the cron to follow, so switching
           // to it retires the opt-in too. Leaving a stale `true` behind would let
           // a later switch back to an interval resume automatic spending without
@@ -202,7 +251,9 @@ export function RankTrackingConfigModal({
             id={
               isEdit
                 ? "rank.config.modal.editTitle"
-                : "rank.config.action.addDomain"
+                : addLocationFrom
+                  ? "rank.config.addLocation.title"
+                  : "rank.config.action.addDomain"
             }
           />
         </h2>
@@ -225,47 +276,66 @@ export function RankTrackingConfigModal({
             })}
             className="input input-bordered w-full"
             value={domain}
+            // A new location tracks the same domain as its source.
+            readOnly={!!addLocationFrom}
             onChange={(e) => setDomain(e.target.value)}
             onBlur={handleDomainBlur}
           />
         </div>
 
-        <div className="form-control">
-          <label className="label">
-            <span className="label-text font-medium">
-              <FormattedMessage id="rank.config.form.countryLabel" />
-            </span>
-          </label>
-          <LocationSelect
-            value={locationCode}
-            onChange={(newLocationCode) => {
-              setLocationCode(newLocationCode);
-              setLanguageCode(getLanguageCode(newLocationCode));
-            }}
-          />
-        </div>
+        {existingConfig ? (
+          <LockedMarketField config={existingConfig} />
+        ) : (
+          <>
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text font-medium">
+                  <FormattedMessage id="rank.config.form.countryLabel" />
+                </span>
+              </label>
+              <LocationSelect
+                value={locationCode}
+                onChange={(newLocationCode) => {
+                  setLocationCode(newLocationCode);
+                  setLanguageCode(getLanguageCode(newLocationCode));
+                }}
+              />
+            </div>
 
-        <div className="form-control">
-          <label className="label">
-            <span className="label-text font-medium">
-              <FormattedMessage id="rank.config.form.languageLabel" />
-            </span>
-          </label>
-          <select
-            className="select select-bordered w-full"
-            value={languageCode}
-            onChange={(e) => setLanguageCode(e.target.value)}
-          >
-            {SERP_LANGUAGE_OPTIONS.map((language) => (
-              <option key={language.code} value={language.code}>
-                {language.label}
-              </option>
-            ))}
-          </select>
-          <div className="mt-1.5 text-xs text-base-content/50">
-            <FormattedMessage id="rank.config.form.languageHint" />
-          </div>
-        </div>
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text font-medium">
+                  <FormattedMessage id="rank.config.form.languageLabel" />
+                </span>
+              </label>
+              <select
+                className="select select-bordered w-full"
+                value={languageCode}
+                onChange={(e) => setLanguageCode(e.target.value)}
+              >
+                {SERP_LANGUAGE_OPTIONS.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.label}
+                  </option>
+                ))}
+              </select>
+              <div className="mt-1.5 text-xs text-base-content/50">
+                <FormattedMessage id="rank.config.form.languageHint" />
+              </div>
+            </div>
+          </>
+        )}
+
+        {addLocationFrom && (
+          <CopyKeywordsField
+            source={addLocationFrom.config}
+            keywordCount={addLocationFrom.keywordCount}
+            checked={copyKeywords}
+            onChange={setCopyKeywords}
+            devices={devices}
+            serpDepth={serpDepth}
+          />
+        )}
 
         <DevicesField devices={devices} onChange={setDevices} />
 
@@ -275,6 +345,11 @@ export function RankTrackingConfigModal({
           isEdit={isEdit}
           scheduledEnabled={scheduledEnabled}
           onScheduledEnabledChange={setScheduledEnabled}
+          scheduleDraft={scheduleDraft}
+          onScheduleDraftChange={(draft) => {
+            setScheduleDraft(draft);
+            setScheduleTouched(true);
+          }}
         />
 
         <DepthField serpDepth={serpDepth} onChange={setSerpDepth} />
@@ -303,7 +378,9 @@ export function RankTrackingConfigModal({
               id={
                 isEdit
                   ? "rank.config.modal.saveChanges"
-                  : "rank.config.action.addDomain"
+                  : addLocationFrom
+                    ? "rank.config.addLocation.submit"
+                    : "rank.config.action.addDomain"
               }
             />
           </button>

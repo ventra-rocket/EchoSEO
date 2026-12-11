@@ -202,7 +202,9 @@ export const keywordMetrics = sqliteTable(
 // Rank Tracking tables
 // ============================================================================
 
-// One configuration per project+domain — defines what domain to track and how
+// One configuration per project+domain+country+language — defines what domain
+// to track and how. The same domain and country can be tracked in several
+// languages, each with its own keywords and history.
 export const rankTrackingConfigs = sqliteTable(
   "rank_tracking_configs",
   {
@@ -234,16 +236,24 @@ export const rankTrackingConfigs = sqliteTable(
     lastCheckedAt: text("last_checked_at"),
     nextCheckAt: text("next_check_at"),
     lastSkipReason: text("last_skip_reason"),
+    // The wall-clock time scheduled checks run at, in `scheduleTimeZone` (an
+    // IANA name). Each next run is computed from these in that zone, so a 09:00
+    // pick stays at 09:00 across daylight-saving changes. NULL hour means no
+    // pick: the schedule keeps advancing from its UTC `nextCheckAt` anchor,
+    // which is how every config created before this column behaves.
+    scheduleHour: integer("schedule_hour"),
+    scheduleMinute: integer("schedule_minute"),
+    // 0 = Sunday. Only read by weekly schedules.
+    scheduleWeekday: integer("schedule_weekday"),
+    scheduleTimeZone: text("schedule_time_zone"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),
   },
   (table) => [
-    uniqueIndex("rank_tracking_configs_project_domain_location_idx").on(
-      table.projectId,
-      table.domain,
-      table.locationCode,
-    ),
+    uniqueIndex(
+      "rank_tracking_configs_project_domain_location_language_idx",
+    ).on(table.projectId, table.domain, table.locationCode, table.languageCode),
     // listConfigsForProject filters (project_id, is_active) and orders by
     // created_at; the unique index above leads with project_id but then domain,
     // so it cannot serve the is_active predicate or the sort.
@@ -268,6 +278,9 @@ export const rankTrackingKeywords = sqliteTable(
     keywordDifficulty: integer("keyword_difficulty"),
     cpc: real("cpc"),
     metricsFetchedAt: text("metrics_fetched_at"),
+    // Set when someone pins the keyword to the top of the tracker's table.
+    // Pins are shared by everyone with access to the project.
+    pinnedAt: text("pinned_at"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),

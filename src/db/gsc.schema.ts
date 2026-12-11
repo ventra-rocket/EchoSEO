@@ -20,7 +20,7 @@ export const gscConnections = sqliteTable(
     // Stored verbatim from sites.list — "sc-domain:example.com" or
     // "https://example.com/". Never normalize; GSC matches it byte-for-byte.
     siteUrl: text("site_url").notNull(),
-    // Whose google-search-console grant getAccessToken should use.
+    // Whose google-search-console grant to call the GSC API with.
     connectedByUserId: text("connected_by_user_id").notNull(),
     connectedAccountEmail: text("connected_account_email"),
     createdAt: text("created_at")

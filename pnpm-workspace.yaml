@@ -14,20 +14,11 @@ minimumReleaseAgeExclude:
 #   puppeteer-cloudflare.js, which drives the Workers Browser Rendering binding
 #   and never imports the node launchers or @puppeteer/browsers, so no archive is
 #   ever extracted.
-# - GHSA-965c-763c-88jm, GHSA-r4xp-prcw-77qf, GHSA-q84f-53jg-9ppm: better-auth
-#   fixes released only on the 1.7 line, which replaces the generic-OAuth client
-#   and getAccessToken API the Search Console grant uses (a separate migration).
-#   Each needs a plugin we never enable (src/lib/auth-config.ts loads only
-#   organization and genericOAuth): Magic Link, OAuth Proxy, and Device
-#   Authorization respectively, so none of the vulnerable endpoints exist here.
 auditConfig:
   ignoreGhsas:
     - GHSA-67mh-4wv8-2f99
     - GHSA-7pqw-9j4j-h8q3
     - GHSA-jmr9-qjv8-65gv
-    - GHSA-965c-763c-88jm
-    - GHSA-r4xp-prcw-77qf
-    - GHSA-q84f-53jg-9ppm
 
 # Security floors for transitive dependencies with published advisories.
 # Overrides outside a parent's declared range are scoped and noted below. Ranges

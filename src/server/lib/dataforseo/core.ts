@@ -1,17 +1,13 @@
-import {
-  AiOptimizationApi,
-  BacklinksApi,
-  BusinessDataApi,
-  DataforseoLabsApi,
-  KeywordsDataApi,
-  OnPageApi,
-  SerpApi,
-} from "dataforseo-client";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { getDataforseoKeyResolver } from "@/server/lib/dataforseo/credential-context";
 import { getRequiredEnvValue } from "@/server/lib/runtime-env";
 import type { ErrorCode } from "@/shared/error-codes";
+// Type-only: erased at compile, so no runtime cycle with envelope.ts.
+import type {
+  DataforseoResponseLike,
+  DataforseoTaskLike,
+} from "@/server/lib/dataforseo/envelope";
 
 const API_BASE = "https://api.dataforseo.com";
 const MAX_DATAFORSEO_ERROR_PAYLOAD_LENGTH = 1600;
@@ -134,9 +130,8 @@ function asDataforseoTimeoutError(error: unknown, url: RequestInfo): unknown {
 
 /**
  * The deadline also covers the body: a slow response can send its headers in
- * time and still run out the clock while the body streams in. The SDK reads the
- * body itself, outside this wrapper, where the abort can no longer be named, so
- * buffer it here and hand the SDK an already-complete copy.
+ * time and still run out the clock while the body streams in. Buffer it here,
+ * where the abort can still be named, and hand back an already-complete copy.
  */
 async function withBufferedBody(
   response: Response,
@@ -156,12 +151,15 @@ async function withBufferedBody(
 }
 
 /**
- * The single authenticated `fetch` used by every DataForSEO SDK call. Throws on
- * non-2xx so the SDK's own `ApiException` path never fires; task-level failures
+ * The single authenticated `fetch` used by every DataForSEO call. Throws on
+ * non-2xx; task-level failures
  * (which return HTTP 200) are handled downstream by {@link assertOk}. An
  * optional classifier maps recognised HTTP failures to product errors.
  */
-function createAuthenticatedFetch(classify?: DataforseoErrorClassifier) {
+function createAuthenticatedFetch(
+  classify?: DataforseoErrorClassifier,
+  maxServerErrorRetries = DATAFORSEO_MAX_RETRIES,
+) {
   return async (url: RequestInfo, init?: RequestInit): Promise<Response> => {
     // Prefer the ambient per-organization key set by the metering chokepoint
     // (`runWithDataforseoKey`); fall back to the global operator key when no
@@ -190,7 +188,7 @@ function createAuthenticatedFetch(classify?: DataforseoErrorClassifier) {
       if (response.ok) return withBufferedBody(response, url);
 
       // Transient upstream 5xx on an idempotent read -> back off and retry.
-      if (response.status >= 500 && attempt < DATAFORSEO_MAX_RETRIES) {
+      if (response.status >= 500 && attempt < maxServerErrorRetries) {
         await new Promise((resolve) =>
           setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
         );
@@ -244,18 +242,64 @@ function createAuthenticatedFetch(classify?: DataforseoErrorClassifier) {
   };
 }
 
-function http(classify?: DataforseoErrorClassifier) {
-  return { fetch: createAuthenticatedFetch(classify) };
+type DataforseoRequestOptions = {
+  /** Maps a recognised access / billing HTTP failure to a product error. */
+  classify?: DataforseoErrorClassifier;
+  /**
+   * Set 0 for billed, non-idempotent calls (Lighthouse, task_post): a 5xx does
+   * not prove the provider skipped the charge, so those must never be
+   * replayed. Defaults to retrying idempotent reads on transient 5xx.
+   */
+  maxServerErrorRetries?: number;
+};
+
+async function requestDataforseo<TTask extends DataforseoTaskLike>(
+  method: "GET" | "POST",
+  path: string,
+  body: unknown,
+  options: DataforseoRequestOptions,
+): Promise<DataforseoResponseLike<TTask> | null> {
+  const doFetch = createAuthenticatedFetch(
+    options.classify,
+    options.maxServerErrorRetries,
+  );
+  const url = `${API_BASE}${path}`;
+  const response = await doFetch(url, {
+    method,
+    headers: {
+      Accept: "application/json",
+      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+    },
+    body: method === "POST" ? JSON.stringify(body) : undefined,
+  });
+  // The body was already buffered inside the deadline by the fetch wrapper.
+  const text = await response.text();
+  if (text === "") return null;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and fields we act on are validated downstream (envelope.ts + section Zod schemas)
+  return JSON.parse(text) as DataforseoResponseLike<TTask>;
 }
 
-// Per-section API factories. Each is created per-request so the auth secret is
-// read lazily (it lives in the Worker env, not in module scope).
-export const labsApi = () => new DataforseoLabsApi(API_BASE, http());
-export const keywordsDataApi = () => new KeywordsDataApi(API_BASE, http());
-export const serpApi = () => new SerpApi(API_BASE, http());
-export const businessDataApi = () => new BusinessDataApi(API_BASE, http());
-export const onPageApi = () => new OnPageApi(API_BASE, http());
-export const backlinksApi = (classify?: DataforseoErrorClassifier) =>
-  new BacklinksApi(API_BASE, http(classify));
-export const aiOptimizationApi = (classify?: DataforseoErrorClassifier) =>
-  new AiOptimizationApi(API_BASE, http(classify));
+/**
+ * POST `tasks` (DataForSEO's standard array-of-task-payloads body) to an
+ * endpoint and return the parsed response envelope. Auth is read per call from
+ * the ambient key resolver or the Worker env.
+ */
+export function dataforseoPost<
+  TTask extends DataforseoTaskLike = DataforseoTaskLike,
+>(
+  path: string,
+  tasks: unknown[],
+  options: DataforseoRequestOptions = {},
+): Promise<DataforseoResponseLike<TTask> | null> {
+  return requestDataforseo("POST", path, tasks, options);
+}
+
+/** GET a DataForSEO endpoint (task_get collection). */
+export function dataforseoGet<
+  TTask extends DataforseoTaskLike = DataforseoTaskLike,
+>(
+  path: string,
+  options: DataforseoRequestOptions = {},
+): Promise<DataforseoResponseLike<TTask> | null> {
+  return requestDataforseo("GET", path, undefined, options);
+}

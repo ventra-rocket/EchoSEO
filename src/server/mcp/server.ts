@@ -7,6 +7,8 @@ import { getDomainKeywordSuggestionsTool } from "@/server/mcp/tools/get-domain-k
 import { getDomainOverviewTool } from "@/server/mcp/tools/get-domain-overview";
 import { getRankTrackerTool } from "@/server/mcp/tools/get-rank-tracker";
 import { getRankHistoryTool } from "@/server/mcp/tools/get-rank-history";
+import { getAiVisibilityTool } from "@/server/mcp/tools/get-ai-visibility";
+import { getLocalRankGridTool } from "@/server/mcp/tools/get-local-rank-grid";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
 import { listProjectsTool } from "@/server/mcp/tools/list-projects";
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
@@ -169,6 +171,24 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       getRankHistoryTool.name,
       getRankHistoryTool.config.outputSchema,
       getRankHistoryTool.handler,
+    ),
+  );
+  server.registerTool(
+    getAiVisibilityTool.name,
+    getAiVisibilityTool.config,
+    instrumentMcpToolHandler(
+      getAiVisibilityTool.name,
+      getAiVisibilityTool.config.outputSchema,
+      getAiVisibilityTool.handler,
+    ),
+  );
+  server.registerTool(
+    getLocalRankGridTool.name,
+    getLocalRankGridTool.config,
+    instrumentMcpToolHandler(
+      getLocalRankGridTool.name,
+      getLocalRankGridTool.config.outputSchema,
+      getLocalRankGridTool.handler,
     ),
   );
   server.registerTool(

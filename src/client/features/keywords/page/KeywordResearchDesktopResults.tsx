@@ -35,6 +35,7 @@ import {
   TableBulkActionButton,
   TableBulkExportMenu,
 } from "@/client/components/table/TableBulkActionBar";
+import { ungroupRows } from "@/client/features/keywords/groupSharedVolumeRows";
 import { sort } from "remeda";
 
 function formatTrendRangeLabel(
@@ -74,15 +75,13 @@ function formatTrendRangeLabel(
       );
 }
 
-// `lastResultSource` is a KeywordSource ("related" | "suggestions" | "ideas")
-// or "google_ads" — the same values the search bar's mode <select> offers, so
-// the fallback-source note below reuses those labels instead of leaking the
-// raw enum value into a Vietnamese sentence.
+// These labels keep source names localized in the fallback notice.
 const SOURCE_LABEL_IDS: Record<ResearchSource, MessageId> = {
   related: "keywordResearch.mode.related",
   suggestions: "keywordResearch.mode.suggestions",
   ideas: "keywordResearch.mode.ideas",
   google_ads: "keywordResearch.mode.googleAds",
+  blended: "keywordResearch.mode.blended",
 };
 
 type Props = {
@@ -156,25 +155,27 @@ function DesktopTableCard({ controller }: Props) {
   const intl = useIntl();
   const { page, pageSize, pageRows, setPage, setPageSize } =
     useKeywordResearchPagination(filteredRows);
+  const allFilteredRows = ungroupRows(filteredRows);
+  const keywordCount = allFilteredRows.length;
 
   const keywordCountLabel =
     selectedRows.size > 0
       ? intl.formatMessage(
           { id: "keywordResearch.desktopResults.selectedOfTotal" },
-          { selected: selectedRows.size, total: filteredRows.length },
+          { selected: selectedRows.size, total: keywordCount },
         )
       : activeFilterCount > 0
         ? intl.formatMessage(
             { id: "keywordResearch.desktopResults.filteredOfTotal" },
-            { filtered: filteredRows.length, total: rows.length },
+            { filtered: keywordCount, total: rows.length },
           )
         : intl.formatMessage(
             { id: "keywordResearch.desktopResults.filteredCount" },
-            { count: filteredRows.length },
+            { count: keywordCount },
           );
 
   const canExport = filteredRows.length > 0;
-  const selectedExportRows = filteredRows
+  const selectedExportRows = allFilteredRows
     .filter((row) => selectedRows.has(row.keyword))
     .map(keywordResearchExportRow);
   const handleExportToSheets = () => {

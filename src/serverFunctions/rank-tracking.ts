@@ -6,7 +6,10 @@ import { getLatestResults } from "@/server/features/rank-tracking/services/rankT
 import { RankTrackingSearchActualsService } from "@/server/features/rank-tracking/services/RankTrackingSearchActualsService";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
-import { orgMayUsePaidFeatures } from "@/server/billing/subscription";
+import {
+  orgMayUsePaidFeatures,
+  type BillingCustomerContext,
+} from "@/server/billing/subscription";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
@@ -20,6 +23,7 @@ import {
   estimateCostSchema,
   addKeywordsSchema,
   removeKeywordsSchema,
+  setKeywordsPinnedSchema,
   refreshMetricsSchema,
   getKeywordHistorySchema,
   getConfigTrendSchema,
@@ -89,16 +93,23 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       devices: data.devices,
       serpDepth: data.serpDepth,
       scheduleInterval: data.scheduleInterval,
+      scheduleTime: data.scheduleTime,
+      copyKeywordsFromConfigId: data.copyKeywordsFromConfigId,
     });
 
-    // Re-adding an archived domain keeps its keywords, and the keyword step
-    // then adds nothing new — so this is the only place its check can start.
-    // A brand-new domain has no keywords yet and starts nothing here.
-    await runAutoCheck({
+    // Re-adding an archived domain keeps its keywords, and a new location can
+    // copy them; the keyword step then adds nothing new — so this is the only
+    // place their check can start. A brand-new domain has no keywords yet and
+    // starts nothing here.
+    const autoCheck = await runAutoCheck({
       configId: result.configId,
       projectId: context.projectId,
       billingCustomer: context,
     });
+    // Copied keywords start without metrics: volume and CPC are per country.
+    if (result.copiedKeywords > 0) {
+      await refreshMetricsAfterAdd(result.configId, context);
+    }
 
     waitUntil(
       captureServerEvent({
@@ -114,7 +125,12 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       }),
     );
 
-    return result;
+    return {
+      ...result,
+      checkTriggered: autoCheck?.ok ?? false,
+      checkScheduledSoon:
+        autoCheck?.ok === false && autoCheck.reason === "scheduled_soon",
+    };
   });
 
 export const updateRankTrackingConfig = createServerFn({ method: "POST" })
@@ -128,6 +144,7 @@ export const updateRankTrackingConfig = createServerFn({ method: "POST" })
       devices: data.devices,
       serpDepth: data.serpDepth,
       scheduleInterval: data.scheduleInterval,
+      scheduleTime: data.scheduleTime,
       isActive: data.isActive,
       scheduledEnabled: data.scheduledEnabled,
     });
@@ -266,22 +283,7 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
 
     // Fetch keyword metrics (awaited so they're in the DB before client re-fetches)
     if (result.added > 0) {
-      try {
-        await RankTrackingService.refreshKeywordMetrics(
-          data.configId,
-          context.projectId,
-          context,
-        );
-      } catch (err) {
-        const appErr = asAppError(err);
-        if (appErr?.code === "INSUFFICIENT_CREDITS") {
-          console.info(
-            "[rank-tracking] auto-metrics-refresh skipped: insufficient credits",
-          );
-        } else {
-          console.error("[rank-tracking] auto-metrics-refresh failed:", err);
-        }
-      }
+      await refreshMetricsAfterAdd(data.configId, context);
     }
 
     return {
@@ -290,6 +292,44 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       checkScheduledSoon:
         autoCheck?.ok === false && autoCheck.reason === "scheduled_soon",
     };
+  });
+
+/**
+ * Volume, difficulty and CPC for keywords just added. Never fails the add: the
+ * keywords are saved either way and the user can refresh metrics by hand.
+ */
+async function refreshMetricsAfterAdd(
+  configId: string,
+  context: BillingCustomerContext & { projectId: string },
+) {
+  try {
+    await RankTrackingService.refreshKeywordMetrics(
+      configId,
+      context.projectId,
+      context,
+    );
+  } catch (err) {
+    const appErr = asAppError(err);
+    if (appErr?.code === "INSUFFICIENT_CREDITS") {
+      console.info(
+        "[rank-tracking] auto-metrics-refresh skipped: insufficient credits",
+      );
+    } else {
+      console.error("[rank-tracking] auto-metrics-refresh failed:", err);
+    }
+  }
+}
+
+export const setTrackingKeywordsPinned = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .inputValidator((data: unknown) => setKeywordsPinnedSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    return RankTrackingService.setKeywordsPinned(
+      data.configId,
+      context.projectId,
+      data.keywordIds,
+      data.pinned,
+    );
   });
 
 export const removeTrackingKeywords = createServerFn({ method: "POST" })

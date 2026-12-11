@@ -6,6 +6,7 @@ import {
   isSupportedLanguageCode,
   isSupportedLocationCode,
 } from "@/shared/keyword-locations";
+import { isValidTimeZone } from "@/shared/rank-schedule";
 
 // ---------------------------------------------------------------------------
 // DB-derived types
@@ -52,6 +53,8 @@ export interface RankTrackingRow {
   searchVolume: number | null;
   /** Tracked exactly as typed rather than lowercased. */
   matchCase: boolean;
+  /** Pinned to the top of the tracker's table for everyone in the project. */
+  pinned: boolean;
   keywordDifficulty: number | null;
   cpc: number | null;
   desktop: RankTrackingDeviceResult;
@@ -84,6 +87,17 @@ const locationCodeField = z
   .int()
   .positive()
   .refine(isSupportedLocationCode, "Unsupported country");
+// The wall-clock time scheduled checks run at, in the chooser's own timezone.
+// Stored as picked, so each next run is computed in that zone.
+export const scheduleTimeSchema = z.object({
+  /** 0 = Sunday. Required for weekly schedules, ignored by the others. */
+  weekday: z.number().int().min(0).max(6).optional(),
+  hour: z.number().int().min(0).max(23),
+  minute: z.number().int().min(0).max(59),
+  timeZone: z.string().max(64).refine(isValidTimeZone, "Unknown timezone"),
+});
+export type RankCheckScheduleTime = z.infer<typeof scheduleTimeSchema>;
+
 export const getConfigsSchema = z.object({
   projectId: z.string().uuid(),
 });
@@ -96,6 +110,10 @@ export const createConfigSchema = z.object({
   devices: devicesEnum.optional(),
   serpDepth: z.number().int().min(10).max(100).multipleOf(10),
   scheduleInterval: scheduleEnum.optional(),
+  scheduleTime: scheduleTimeSchema.optional(),
+  // Start the new tracker with this tracker's keywords (and pins). Used when
+  // adding another country or language for a domain already tracked.
+  copyKeywordsFromConfigId: z.string().uuid().optional(),
 });
 
 export const updateConfigSchema = z.object({
@@ -107,6 +125,7 @@ export const updateConfigSchema = z.object({
   devices: devicesEnum.optional(),
   serpDepth: z.number().int().min(10).max(100).multipleOf(10).optional(),
   scheduleInterval: scheduleEnum.optional(),
+  scheduleTime: scheduleTimeSchema.optional(),
   isActive: z.boolean().optional(),
   // Opt this config into the scheduled cron (default off at creation).
   scheduledEnabled: z.boolean().optional(),
@@ -153,6 +172,13 @@ export const removeKeywordsSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
   keywordIds: z.array(z.string().uuid()).min(1).max(2000),
+});
+
+export const setKeywordsPinnedSchema = z.object({
+  projectId: z.string().uuid(),
+  configId: z.string().uuid(),
+  keywordIds: z.array(z.string().uuid()).min(1).max(2000),
+  pinned: z.boolean(),
 });
 
 export const refreshMetricsSchema = z.object({

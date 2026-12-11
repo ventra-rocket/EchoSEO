@@ -1,3 +1,4 @@
+export * from "./ai-visibility.schema";
 export * from "./app.schema";
 export * from "./audit.schema";
 export * from "./audit-action.schema";
@@ -7,6 +8,7 @@ export * from "./better-auth-schema";
 export * from "./billing.schema";
 export * from "./free-seo-check.schema";
 export * from "./gsc.schema";
+export * from "./local-seo.schema";
 export * from "./reddit-attribution.schema";
 export * from "./reports.schema";
 export * from "./seo-credential.schema";

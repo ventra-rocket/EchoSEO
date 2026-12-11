@@ -34,6 +34,7 @@ function makeRow(
     trackingKeywordId: keyword,
     keyword,
     matchCase: false,
+    pinned: false,
     searchVolume: metrics.searchVolume ?? null,
     keywordDifficulty: metrics.keywordDifficulty ?? null,
     cpc: metrics.cpc ?? null,

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { appendTabWithEviction, parseStoredState } from "./useSearchTabs";
-import type { SearchTab } from "./types";
+import {
+  appendTabWithEviction,
+  parseStoredState,
+  replaceTabInput,
+} from "./useSearchTabs";
+import type { KeywordSearchTabInput, SearchTab } from "./types";
 
 const LIMIT = 20;
 
@@ -126,5 +130,54 @@ describe("parseStoredState", () => {
     });
 
     expect(state.tabs.map((tab) => tab.id)).toEqual(["tab-0"]);
+  });
+});
+
+function keywordTab(
+  id: string,
+  groupKeywords: boolean,
+): SearchTab & { input: KeywordSearchTabInput } {
+  return {
+    id,
+    label: "seo",
+    createdAt: 1,
+    viewedAt: null,
+    input: {
+      type: "keyword",
+      keyword: "seo",
+      locationCode: 2840,
+      resultLimit: 150,
+      mode: "auto",
+      clickstream: false,
+      groupKeywords,
+    },
+  };
+}
+
+describe("replaceTabInput", () => {
+  it("regroups one search in place, keeping its tab and other searches", () => {
+    const other = searchTab(1);
+    const tab = keywordTab("kw", false);
+    const next = replaceTabInput(
+      { tabs: [tab, other], activeTabId: "kw" },
+      "kw",
+      { ...tab.input, groupKeywords: true },
+    );
+
+    expect(next.activeTabId).toBe("kw");
+    expect(next.tabs.map((t) => t.id)).toEqual(["kw", "tab-1"]);
+    expect(next.tabs[0]?.input).toMatchObject({ groupKeywords: true });
+    expect(next.tabs[1]).toBe(other);
+  });
+
+  it("switches to an existing tab instead of duplicating its input", () => {
+    const grouped = keywordTab("grouped", true);
+    const next = replaceTabInput(
+      { tabs: [keywordTab("flat", false), grouped], activeTabId: "flat" },
+      "flat",
+      grouped.input,
+    );
+
+    expect(next).toEqual({ tabs: [grouped], activeTabId: "grouped" });
   });
 });

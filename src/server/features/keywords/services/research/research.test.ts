@@ -98,3 +98,84 @@ it("rejects a seed that is only wildcards", async () => {
   ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   expect(mocks.fetchRows).not.toHaveBeenCalled();
 });
+const keywordRow = (keyword: string) => ({
+  keyword,
+  searchVolume: 100,
+  trend: [],
+  cpc: 1,
+  competition: 0.5,
+  keywordDifficulty: 10,
+  intent: "unknown" as const,
+});
+
+it("blends suggestions and ideas fairly before falling back to related terms", async () => {
+  const row = keywordRow;
+  const suggestions = [
+    row("seo"),
+    row("suggestion one"),
+    row("suggestion two"),
+  ];
+  const ideas = [
+    row("seo"),
+    row("idea one"),
+    row("idea two"),
+    row("idea three"),
+  ];
+  mocks.fetchRows.mockImplementation(async (params: { source: string }) =>
+    params.source === "suggestions"
+      ? suggestions
+      : params.source === "ideas"
+        ? ideas
+        : [],
+  );
+
+  const result = await research(baseInput, customer);
+
+  expect(result.rows.map((item) => item.keyword)).toEqual([
+    "seo",
+    "suggestion one",
+    "idea one",
+    "suggestion two",
+    "idea two",
+    "idea three",
+  ]);
+  expect(result.source).toBe("blended");
+  expect(result.usedFallback).toBe(false);
+  expect(mocks.fetchRows).toHaveBeenCalledTimes(2);
+  expect(mocks.fetchRows).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({ source: "suggestions", resultLimit: 75 }),
+    expect.anything(),
+  );
+  expect(mocks.fetchRows).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ source: "ideas", resultLimit: 75 }),
+    expect.anything(),
+  );
+});
+
+it("reports related as the source when the thin blend falls back to it", async () => {
+  mocks.fetchRows.mockImplementation(async (params: { source: string }) =>
+    params.source === "related"
+      ? [keywordRow("related one"), keywordRow("related two")]
+      : [keywordRow("seo")],
+  );
+
+  const result = await research(baseInput, customer);
+
+  expect(result.source).toBe("related");
+  expect(result.usedFallback).toBe(true);
+  expect(mocks.fetchRows).toHaveBeenCalledTimes(3);
+});
+
+it("waits for the sibling paid source call before returning a failed blend", async () => {
+  mocks.fetchRows.mockImplementation(async (params: { source: string }) => {
+    if (params.source === "suggestions") throw new Error("suggestions failed");
+    return [];
+  });
+
+  await expect(research(baseInput, customer)).rejects.toThrow(
+    "suggestions failed",
+  );
+  expect(mocks.fetchRows).toHaveBeenCalledTimes(2);
+});

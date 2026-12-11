@@ -376,6 +376,7 @@ function RankTrackingDomainDetailInner({
               languageCode={config.languageCode}
               serpDepth={config.serpDepth}
               gsc={gscExport}
+              pageResetKey={JSON.stringify(filters)}
             />
           )}
           {(rows?.length ?? 0) > 0 && effectiveViewMode === "table" && (

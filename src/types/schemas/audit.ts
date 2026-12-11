@@ -69,6 +69,47 @@ export const getAuditResultsSchema = z.object({
   auditId: z.string().min(1),
 });
 
+export const auditPagesSortFields = [
+  "url",
+  "statusCode",
+  "title",
+  "h1Count",
+  "wordCount",
+  "images",
+  "responseTimeMs",
+] as const;
+
+/**
+ * Big enough for an export to page through a 5,000-page crawl in a few
+ * requests, small enough that one request stays far below Worker memory.
+ */
+export const AUDIT_PAGES_MAX_PAGE_SIZE = 1_000;
+
+const optionalBound = z.number().finite().nullable().optional();
+
+export const getAuditPagesSchema = z.object({
+  projectId: z.string().min(1),
+  auditId: z.string().min(1),
+  page: z.number().int().positive().default(1),
+  pageSize: z.number().int().positive().max(AUDIT_PAGES_MAX_PAGE_SIZE),
+  sort: z.enum(auditPagesSortFields).default("statusCode"),
+  order: z.enum(["asc", "desc"]).default("desc"),
+  query: z.string().trim().max(200).optional(),
+  status: z
+    .enum(["all", "ok", "redirect", "error", "throttled", "missing"])
+    .default("all"),
+  minWords: optionalBound,
+  maxWords: optionalBound,
+  minResponseMs: optionalBound,
+  maxResponseMs: optionalBound,
+  missingAlt: z.enum(["all", "yes", "no"]).default("all"),
+});
+
+export type AuditPagesQuery = Omit<
+  z.output<typeof getAuditPagesSchema>,
+  "projectId" | "auditId"
+>;
+
 export const getAuditHistorySchema = z.object({
   projectId: z.string().min(1),
 });

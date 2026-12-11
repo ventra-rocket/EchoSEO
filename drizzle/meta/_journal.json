@@ -351,6 +351,27 @@
       "when": 1796919545368,
       "tag": "0049_workspace_member_project_scopes",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1796922824118,
+      "tag": "0050_rank_tracking_schedule_pins_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1796922841973,
+      "tag": "0051_ai_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1796922915171,
+      "tag": "0052_local_rank_grid",
+      "breakpoints": true
     }
   ]
 }

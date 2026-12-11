@@ -59,6 +59,8 @@ export const audit = {
 
   "audit.results.pagesTable.missingTitle": "missing",
   "audit.results.pagesTable.emptyFiltered": "No pages match these filters.",
+  "audit.results.pagesTable.loadError": "Couldn't load this page of results.",
+  "audit.results.export.failed": "Export failed. Please try again.",
 
   "audit.results.performanceTable.failed": "failed",
   "audit.results.performanceTable.ok": "ok",

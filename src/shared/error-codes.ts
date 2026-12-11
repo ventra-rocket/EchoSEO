@@ -21,6 +21,11 @@ const ERROR_CODES = [
   "UPSTREAM_UNAVAILABLE",
   "TARGET_BEHIND_AUTH",
   "CONFLICT",
+  // Rank tracking: the domain is already tracked in that country and language
+  // (active or archived), and an existing tracker's market can't be changed.
+  // Dedicated codes because only the code survives `toClientError`.
+  "RANK_TRACKER_EXISTS",
+  "RANK_TRACKER_MARKET_LOCKED",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -34,6 +39,9 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   "PAYMENT_REQUIRED",
   "INSUFFICIENT_CREDITS",
   "VALIDATION_ERROR",
+  // Expected form outcomes the dialog explains; nothing to investigate.
+  "RANK_TRACKER_EXISTS",
+  "RANK_TRACKER_MARKET_LOCKED",
   // The org simply hasn't connected a DataForSEO key yet — an expected
   // "not configured" state the UI turns into a setup CTA, not a fault to log.
   "DATAFORSEO_KEY_MISSING",

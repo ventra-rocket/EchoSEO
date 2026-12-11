@@ -174,9 +174,8 @@ export interface AuditPageFacts {
 /**
  * One filtered page of crawled-page facts, with the match count from SQL.
  *
- * Distinct from `getAuditResultsForDisplay`, which hands the browser the whole
- * crawl because the results view renders a virtualized table over it. A caller
- * that asks a *question* of the page set ("which URLs 404?", "which are
+ * Distinct from `listAuditResultPages`, which backs the results table's own
+ * filters and sort. A caller that asks a *question* of the page set ("which URLs 404?", "which are
  * noindex?") must not read the other 4,900 rows of a 5,000-page crawl to answer
  * it, so both the filter and the count run in SQL.
  *

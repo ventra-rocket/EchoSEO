@@ -189,4 +189,26 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.checkTrigger.started": "Đã bắt đầu kiểm tra thứ hạng",
   "rank.config.checkTrigger.errorDefault":
     "Không thể bắt đầu kiểm tra thứ hạng",
+  "rank.config.runTime.label": "Chạy lúc",
+  "rank.config.runTime.day": "Ngày trong tuần",
+  "rank.config.runTime.time": "Giờ trong ngày",
+  "rank.config.runTime.lastDayOfMonth": "vào ngày cuối tháng, lúc",
+  "rank.config.runTime.nextRun": "Lần kiểm tra theo lịch tiếp theo: {date}",
+  "rank.config.summary.runTime": " lúc {time}",
+  "rank.config.summary.runTimeWeekly": " vào {day} lúc {time}",
+  "rank.config.market.label": "Quốc gia và ngôn ngữ",
+  "rank.config.market.lockedHint":
+    "Lịch sử của một trình theo dõi gắn với một quốc gia và ngôn ngữ nên không thể đổi. Dùng “Thêm vị trí” trên trang trình theo dõi để theo dõi thị trường khác.",
+  "rank.config.addLocation.button": "Thêm vị trí",
+  "rank.config.addLocation.title": "Thêm vị trí",
+  "rank.config.addLocation.submit": "Thêm vị trí",
+  "rank.config.addLocation.copyKeywords":
+    "Sao chép {count, plural, other {# từ khóa}} đang theo dõi ở {market}",
+  "rank.config.addLocation.checkCost":
+    "Một lượt kiểm tra thứ hạng cho {count, plural, other {# từ khóa}} sẽ chạy ngay sau khi thêm vị trí (khoảng {amount} trên khóa DataForSEO của bạn).",
+  "rank.config.addLocation.success": "Đã thêm vị trí",
+  "rank.config.addLocation.successWithKeywords":
+    "Đã thêm vị trí cùng {count, plural, other {# từ khóa}}",
+  "rank.config.addLocation.notCopied":
+    "{count, plural, other {# từ khóa}} chưa được sao chép vì trình theo dõi đã đạt giới hạn từ khóa.",
 };

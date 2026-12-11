@@ -28,6 +28,11 @@ import {
   getPositionMatrix,
 } from "./snapshotQueries";
 import { getLatestRunsForConfigs } from "./runQueries";
+import {
+  createConfigWithKeywords,
+  reactivateConfigWithKeywords,
+  setKeywordsPinned,
+} from "./keywordQueries";
 
 const DB_BATCH_SIZE = 100;
 type BatchStatement = Parameters<typeof db.batch>[0][number];
@@ -94,10 +99,12 @@ async function getConfigById({
   return rows[0] ?? null;
 }
 
-async function getConfigByProjectDomainLocation(
+/** The tracker for one domain in one country and language, archived or not. */
+async function getConfigByProjectDomainMarket(
   projectId: string,
   domain: string,
   locationCode: number,
+  languageCode: string,
 ) {
   const rows = await db
     .select()
@@ -107,6 +114,7 @@ async function getConfigByProjectDomainLocation(
         eq(rankTrackingConfigs.projectId, projectId),
         eq(rankTrackingConfigs.domain, domain),
         eq(rankTrackingConfigs.locationCode, locationCode),
+        eq(rankTrackingConfigs.languageCode, languageCode),
       ),
     )
     .limit(1);
@@ -168,6 +176,10 @@ async function getDueConfigsWithOrganization(nowIso: string) {
         serpDepth: rankTrackingConfigs.serpDepth,
         scheduleInterval: rankTrackingConfigs.scheduleInterval,
         nextCheckAt: rankTrackingConfigs.nextCheckAt,
+        scheduleHour: rankTrackingConfigs.scheduleHour,
+        scheduleMinute: rankTrackingConfigs.scheduleMinute,
+        scheduleWeekday: rankTrackingConfigs.scheduleWeekday,
+        scheduleTimeZone: rankTrackingConfigs.scheduleTimeZone,
         organizationId: projects.organizationId,
       })
       .from(rankTrackingConfigs)
@@ -455,8 +467,10 @@ async function getKeywordCountForConfig(configId: string) {
 export const RankTrackingRepository = {
   getConfigsForProject,
   getConfigById,
-  getConfigByProjectDomainLocation,
+  getConfigByProjectDomainMarket,
   createConfig,
+  createConfigWithKeywords,
+  reactivateConfigWithKeywords,
   updateConfig,
   getDueConfigsWithOrganization,
   claimDueConfig,
@@ -471,6 +485,7 @@ export const RankTrackingRepository = {
   getKeywordsForConfig,
   addKeywordsToConfig,
   removeKeywordsFromConfig,
+  setKeywordsPinned,
   updateKeywordMetrics,
   getKeywordCountForConfig,
   getKeywordCountsForConfigs,

@@ -2,9 +2,13 @@ import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage } from "react-intl";
-import { getRankTrackingConfigs } from "@/serverFunctions/rank-tracking";
+import {
+  getRankTrackingConfigSummaries,
+  getRankTrackingConfigs,
+} from "@/serverFunctions/rank-tracking";
 import { RankTrackingDomainDetail } from "@/client/features/rank-tracking/RankTrackingDomainDetail";
 import { RankTrackingConfigModal } from "@/client/features/rank-tracking/RankTrackingConfigModal";
+import { RankTrackingLocationBar } from "@/client/features/rank-tracking/RankTrackingLocationBar";
 
 export const Route = createFileRoute(
   "/_project/p/$projectId/rank-tracking/$configId",
@@ -17,10 +21,18 @@ function RankTrackingConfigRoute() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showConfigModal, setShowConfigModal] = useState(false);
+  const [showAddLocation, setShowAddLocation] = useState(false);
 
   const { data: configs, isPending } = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
     queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
+  });
+  // Keyword counts for the add-location copy option; the domain list shares
+  // this query, so it is usually cached already.
+  const { data: summaries } = useQuery({
+    queryKey: ["rankTrackingConfigSummaries", projectId],
+    queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
+    enabled: showAddLocation,
   });
 
   const config = configs?.find((c) => c.id === configId) ?? null;
@@ -66,6 +78,12 @@ function RankTrackingConfigRoute() {
 
   return (
     <>
+      <RankTrackingLocationBar
+        config={config}
+        configs={configs ?? []}
+        projectId={projectId}
+        onAddLocation={() => setShowAddLocation(true)}
+      />
       <RankTrackingDomainDetail
         config={config}
         projectId={projectId}
@@ -81,6 +99,32 @@ function RankTrackingConfigRoute() {
           onSaved={() => {
             setShowConfigModal(false);
             invalidateConfigs();
+          }}
+        />
+      )}
+
+      {showAddLocation && summaries && (
+        <RankTrackingConfigModal
+          // A fresh form per source tracker.
+          key={config.id}
+          projectId={projectId}
+          addLocationFrom={{
+            config,
+            keywordCount:
+              summaries.find((summary) => summary.id === config.id)
+                ?.keywordCount ?? 0,
+          }}
+          onClose={() => setShowAddLocation(false)}
+          onConfigCreated={invalidateConfigs}
+          onSaved={(createdConfigId) => {
+            setShowAddLocation(false);
+            invalidateConfigs();
+            if (createdConfigId) {
+              void navigate({
+                to: "/p/$projectId/rank-tracking/$configId",
+                params: { projectId, configId: createdConfigId },
+              });
+            }
           }}
         />
       )}

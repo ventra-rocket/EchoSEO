@@ -4,8 +4,8 @@
  * Beside `AuditService` rather than inside it for the same reason
  * `audit-page-queries.ts` sits beside `AuditRepository`: that file is the shared
  * audit service and has a 400-line ceiling, so a read with a single caller lives
- * next to it. `AuditService.getResults` stays the whole-crawl read the results
- * view renders; this is the one that answers a question about the page set.
+ * next to it. The results view pages through `AuditResultsService`; this is
+ * the MCP read that answers a question about the page set.
  */
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import type { AuditPageFacts } from "@/server/features/audit/repositories/audit-page-queries";

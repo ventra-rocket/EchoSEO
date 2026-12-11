@@ -42,6 +42,10 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   TARGET_BEHIND_AUTH:
     "That site is behind a login or access gate, so its pages can't be checked.",
   CONFLICT: "This request conflicts with existing data.",
+  RANK_TRACKER_EXISTS:
+    "This domain is already tracked in that country and language. If it was archived, add it again with the same country and language to restore it.",
+  RANK_TRACKER_MARKET_LOCKED:
+    "Country and language can't be changed on an existing tracker. Use “Add location” to track another market.",
   INTERNAL_ERROR:
     "An unexpected error occurred. Please check server logs and try again.",
 };
@@ -66,6 +70,8 @@ const LOCALIZED_ERROR_MESSAGE_IDS: Record<ErrorCode, MessageId> = {
   RATE_LIMITED: "common.error.code.rateLimited",
   UPSTREAM_UNAVAILABLE: "common.error.code.upstreamUnavailable",
   TARGET_BEHIND_AUTH: "common.error.code.targetBehindAuth",
+  RANK_TRACKER_EXISTS: "common.error.code.rankTrackerExists",
+  RANK_TRACKER_MARKET_LOCKED: "common.error.code.rankTrackerMarketLocked",
   CONFLICT: "common.error.code.conflict",
   INTERNAL_ERROR: "common.error.code.internal",
 };

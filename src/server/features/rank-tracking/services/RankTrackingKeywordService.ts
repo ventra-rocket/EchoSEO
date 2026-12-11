@@ -9,9 +9,11 @@ import { AppError } from "@/server/lib/errors";
 import {
   estimateRankCheckCredits,
   devicesCount,
+  isMatchCaseKeyword,
   MAX_KEYWORDS_PER_CONFIG,
   lowercaseKeyword,
 } from "@/shared/rank-tracking";
+import type { CopiedKeywordRow } from "@/server/features/rank-tracking/repositories/keywordQueries";
 
 /**
  * The project-scoped config lookup every config-keyed operation starts with:
@@ -96,6 +98,76 @@ async function removeKeywords(
 ) {
   await getValidatedConfig(configId, projectId);
   await RankTrackingRepository.removeKeywordsFromConfig(keywordIds, configId);
+}
+
+/**
+ * Pin or unpin keywords of one tracker for everyone in the project. Ids that
+ * belong to another tracker are ignored.
+ */
+async function setKeywordsPinned(
+  configId: string,
+  projectId: string,
+  keywordIds: string[],
+  pinned: boolean,
+) {
+  await getValidatedConfig(configId, projectId);
+  const updatedIds = await RankTrackingRepository.setKeywordsPinned(
+    [...new Set(keywordIds)],
+    configId,
+    pinned,
+  );
+  return { updated: updatedIds.length, updatedIds };
+}
+
+/**
+ * The keyword rows a new tracker copies from another tracker in the same
+ * project: same keywords, same match-case choice and pins, lowercased with the
+ * new tracker's language. Search metrics are country-specific, so they are not
+ * copied. Keywords past the per-tracker cap are counted in `notCopied`.
+ */
+async function prepareCopiedKeywords(input: {
+  sourceConfigId: string;
+  projectId: string;
+  targetConfigId: string;
+  targetLanguageCode: string;
+  existingTargetKeywords: Array<{ keyword: string }>;
+}): Promise<{ rows: CopiedKeywordRow[]; notCopied: number }> {
+  // Project-scoped: another project's tracker reads as not found.
+  const source = await getValidatedConfig(
+    input.sourceConfigId,
+    input.projectId,
+  );
+  if (source.id === input.targetConfigId) return { rows: [], notCopied: 0 };
+  const sourceKeywords = await RankTrackingRepository.getKeywordsForConfig(
+    source.id,
+  );
+
+  const existing = new Set(
+    input.existingTargetKeywords.map((kw) => kw.keyword),
+  );
+  const seen = new Set<string>();
+  const candidates: CopiedKeywordRow[] = [];
+  for (const kw of sourceKeywords) {
+    const matchCase = isMatchCaseKeyword(kw.keyword, source.languageCode);
+    const keyword = matchCase
+      ? kw.keyword
+      : lowercaseKeyword(kw.keyword, input.targetLanguageCode);
+    if (seen.has(keyword) || existing.has(keyword)) continue;
+    seen.add(keyword);
+    candidates.push({
+      id: crypto.randomUUID(),
+      configId: input.targetConfigId,
+      keyword,
+      pinnedAt: kw.pinnedAt,
+    });
+  }
+
+  const available = Math.max(
+    0,
+    MAX_KEYWORDS_PER_CONFIG - input.existingTargetKeywords.length,
+  );
+  const rows = candidates.slice(0, available);
+  return { rows, notCopied: candidates.length - rows.length };
 }
 
 // ---------------------------------------------------------------------------
@@ -223,6 +295,8 @@ async function estimateCost(configId: string, projectId: string) {
 export const RankTrackingKeywordService = {
   addKeywords,
   removeKeywords,
+  setKeywordsPinned,
+  prepareCopiedKeywords,
   refreshKeywordMetrics,
   estimateCost,
 };

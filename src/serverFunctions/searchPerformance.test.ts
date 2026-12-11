@@ -9,8 +9,10 @@ import {
   GscApiError,
   type GscSearchAnalyticsRow,
 } from "@/server/lib/gscClient";
-import { searchPerformanceInputSchema } from "@/types/schemas/search-performance";
-
+import {
+  searchPerformanceInputSchema,
+  searchPerformanceTableInputSchema,
+} from "@/types/schemas/search-performance";
 const { getPerformance } = vi.hoisted(() => ({
   getPerformance:
     vi.fn<(input: Call) => Promise<{ rows: GscSearchAnalyticsRow[] }>>(),
@@ -22,8 +24,11 @@ vi.mock("@/server/features/gsc/services/GscService", () => ({
   isExpectedGrantFailure: (error: unknown) =>
     error instanceof Error && "status" in error && error.status === 403,
 }));
-// gscClient's real GscApiError (and its apiDisabled rule) is under test; only
-// the Worker-bound auth it imports is stubbed.
+// The API classifier is exercised against the real client; stub only the
+// token lookup and Worker-bound auth that do not belong to these report tests.
+vi.mock("@/server/features/gsc/gscGrantToken", () => ({
+  getGscAccessToken: vi.fn(),
+}));
 vi.mock("@/lib/auth", () => ({ getAuth: vi.fn() }));
 vi.mock("@/serverFunctions/middleware", () => ({ requireProjectContext: [] }));
 vi.mock("@tanstack/react-start", () => ({
@@ -66,10 +71,10 @@ const queryFilter = { operator: "equals" as const, expression: "EchoSEO" };
 const base = {
   projectId: "authorized-project",
   dateRange: "last_28_days" as const,
+  scope: "overall" as const,
   device: "MOBILE" as const,
   country: "VNM",
 };
-
 describe("Search Performance filters", () => {
   beforeEach(() => {
     getPerformance.mockReset();
@@ -214,6 +219,100 @@ describe("Search Performance filters", () => {
     await expect(getSearchPerformanceReport({ data: base })).resolves.toEqual({
       connected: false,
     });
+  });
+
+  it("runs generative AI scope as a page-only report without rank metrics", async () => {
+    const report = await getSearchPerformanceReport({
+      data: { ...base, scope: "generativeAi" },
+    });
+    expect(report).toMatchObject({
+      connected: true,
+      strikingDistance: [],
+      brandClassified: null,
+    });
+    expect(calls()).toHaveLength(3);
+    for (const call of calls()) {
+      expect(call.scope).toBe("generativeAi");
+      expect(call.dimensions).not.toContain("query");
+      expect(call.dimensions).not.toContain("brandedClassification");
+      expect(filterDimensions(call)).not.toContain("query");
+      expect(filterDimensions(call)).not.toContain("brandedClassification");
+    }
+
+    getPerformance.mockClear();
+    await getSearchPerformanceTable({
+      data: {
+        ...base,
+        scope: "generativeAi",
+        dimension: "page",
+        page: 1,
+      },
+    });
+    expect(calls()[0]).toMatchObject({
+      scope: "generativeAi",
+      dimensions: ["page"],
+    });
+  });
+
+  it("supports generative AI on web multimodal and rejects query-only options", async () => {
+    await getSearchPerformanceReport({
+      data: {
+        ...base,
+        searchType: "webMultimodal",
+        scope: "generativeAi",
+      },
+    });
+    expect(calls()).toHaveLength(3);
+    expect(calls().every((call) => call.type === "webMultimodal")).toBe(true);
+    expect(calls().every((call) => !call.dimensions?.includes("query"))).toBe(
+      true,
+    );
+    expect(
+      searchPerformanceInputSchema.safeParse({
+        ...base,
+        searchType: "webMultimodal",
+        queryFilter,
+      }).success,
+    ).toBe(false);
+    expect(
+      searchPerformanceTableInputSchema.safeParse({
+        ...base,
+        searchType: "webMultimodal",
+        dimension: "query",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects generative AI requests with unsupported properties or dimensions", () => {
+    expect(
+      searchPerformanceInputSchema.safeParse({
+        ...base,
+        scope: "generativeAi",
+        searchType: "googleNews",
+      }).success,
+    ).toBe(false);
+    expect(
+      searchPerformanceInputSchema.safeParse({
+        ...base,
+        scope: "generativeAi",
+        queryFilter,
+      }).success,
+    ).toBe(false);
+    expect(
+      searchPerformanceInputSchema.safeParse({
+        ...base,
+        scope: "generativeAi",
+        searchType: "discover",
+        device: "MOBILE",
+      }).success,
+    ).toBe(false);
+    expect(
+      searchPerformanceTableInputSchema.safeParse({
+        ...base,
+        scope: "generativeAi",
+        dimension: "query",
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects empty, overlong, and unsupported text filters", () => {

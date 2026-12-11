@@ -13,10 +13,20 @@ import {
   type SearchPerformanceDateRange,
   type SearchPerformanceDevice,
   type SearchPerformanceType,
+  SEARCH_PERFORMANCE_SCOPES,
+  searchSupportsQueries,
+  searchTypeSupportsGenerativeAi,
+  type SearchPerformanceScope,
 } from "@/types/schemas/search-performance";
+
+const SCOPE_MESSAGE_IDS: Record<SearchPerformanceScope, MessageId> = {
+  overall: "searchPerf.scope.overall",
+  generativeAi: "searchPerf.scope.generativeAi",
+};
 
 const TYPE_MESSAGE_IDS: Record<SearchPerformanceType, MessageId> = {
   web: "searchPerf.searchType.web",
+  webMultimodal: "searchPerf.searchType.webMultimodal",
   discover: "searchPerf.searchType.discover",
   googleNews: "searchPerf.searchType.googleNews",
 };
@@ -44,10 +54,9 @@ const ALL = "ALL";
 const SELECT_CLASS = "select select-bordered select-sm w-36";
 
 /**
- * Search type, device, country, brand, and date range selects of the table
- * toolbar. Google rejects a device filter on Discover, Discover and Google
- * News have no queries to filter or split by brand, and Google can't combine
- * the brand split with a query filter.
+ * Search type, scope, device, country, brand, and date range selects of the
+ * toolbar. Generative AI performance has no query/brand rows, Discover has no
+ * device filter, and Google News has no generative AI scope.
  */
 export function SearchPerformanceSelects({
   filters,
@@ -59,13 +68,17 @@ export function SearchPerformanceSelects({
   onChange: (update: Partial<FilterInput>) => void;
 }) {
   const intl = useIntl();
-  const isWeb = filters.searchType === "web";
+  const supportsQueries = searchSupportsQueries(
+    filters.searchType,
+    filters.scope,
+  );
   const hasQueryFilter = Boolean(filters.queryFilter);
   // Google doesn't split this property's queries by brand. A brand already
   // chosen stays visible so it can be cleared.
   const brandUnavailable =
     report.brandClassified === false && report.totals.impressions > 0;
-  const showBrand = isWeb && (Boolean(filters.brand) || !brandUnavailable);
+  const showBrand =
+    supportsQueries && (Boolean(filters.brand) || !brandUnavailable);
   const country = filters.country;
 
   return (
@@ -78,12 +91,16 @@ export function SearchPerformanceSelects({
             (type) => type === event.target.value,
           );
           if (!next) return;
+          const scope = searchTypeSupportsGenerativeAi(next)
+            ? filters.scope
+            : "overall";
           onChange({
             searchType: next,
-            // Only web has queries to filter or classify by brand.
-            ...(next === "web"
-              ? {}
-              : { queryFilter: undefined, brand: undefined }),
+            scope,
+            // Only overall Web has queries to filter or classify by brand.
+            ...(!searchSupportsQueries(next, scope)
+              ? { queryFilter: undefined, brand: undefined }
+              : {}),
             ...(next === "discover" ? { device: undefined } : {}),
           });
         }}
@@ -95,6 +112,32 @@ export function SearchPerformanceSelects({
           </option>
         ))}
       </select>
+      {searchTypeSupportsGenerativeAi(filters.searchType) ? (
+        <select
+          className={SELECT_CLASS}
+          value={filters.scope}
+          onChange={(event) => {
+            const next = SEARCH_PERFORMANCE_SCOPES.find(
+              (scope) => scope === event.target.value,
+            );
+            if (next) {
+              onChange({
+                scope: next,
+                ...(next === "generativeAi"
+                  ? { queryFilter: undefined, brand: undefined }
+                  : {}),
+              });
+            }
+          }}
+          aria-label={intl.formatMessage({ id: "searchPerf.filter.scope" })}
+        >
+          {SEARCH_PERFORMANCE_SCOPES.map((scope) => (
+            <option key={scope} value={scope}>
+              {intl.formatMessage({ id: SCOPE_MESSAGE_IDS[scope] })}
+            </option>
+          ))}
+        </select>
+      ) : null}
       {filters.searchType === "discover" ? null : (
         <select
           className={SELECT_CLASS}

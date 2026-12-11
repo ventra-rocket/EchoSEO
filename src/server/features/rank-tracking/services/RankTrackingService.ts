@@ -3,6 +3,7 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { AppError } from "@/server/lib/errors";
 import type {
+  RankCheckScheduleTime,
   RankTrackingConfig,
   RankCheckTriggerResult,
 } from "@/types/schemas/rank-tracking";
@@ -14,8 +15,8 @@ import {
   getValidatedConfig,
   RankTrackingKeywordService,
 } from "./RankTrackingKeywordService";
+import { scheduleForNewConfig, scheduleForUpdate } from "./configSchedule";
 import {
-  computeNextCheckAt,
   isScheduledRankTrackingInterval,
   MAX_CONFIGS_PER_PROJECT,
 } from "@/shared/rank-tracking";
@@ -32,30 +33,35 @@ async function createConfig(input: {
   devices?: RankTrackingConfig["devices"];
   serpDepth: number;
   scheduleInterval?: RankTrackingConfig["scheduleInterval"];
+  scheduleTime?: RankCheckScheduleTime;
+  /** Start with this tracker's keywords: adding a location for a domain. */
+  copyKeywordsFromConfigId?: string;
 }) {
   const normalizedDomain = normalizeDomain(input.domain);
 
   const locationCode = input.locationCode ?? 2840;
-  const scheduleInterval = input.scheduleInterval ?? "weekly";
-  const nextCheckAt = isScheduledRankTrackingInterval(scheduleInterval)
-    ? computeNextCheckAt(scheduleInterval)
-    : null;
+  const languageCode = input.languageCode ?? "en";
+  const schedule = scheduleForNewConfig(
+    input.scheduleInterval ?? "weekly",
+    input.scheduleTime,
+  );
 
-  const existing =
-    await RankTrackingRepository.getConfigByProjectDomainLocation(
-      input.projectId,
-      normalizedDomain,
-      locationCode,
-    );
+  const existing = await RankTrackingRepository.getConfigByProjectDomainMarket(
+    input.projectId,
+    normalizedDomain,
+    locationCode,
+    languageCode,
+  );
   // Archiving a domain only flips isActive to false, so the
-  // (project, domain, location) row survives and the unique index would reject
-  // a plain insert. Re-adding an archived domain therefore reactivates that row
-  // — keeping its keyword and ranking history — with the freshly chosen
-  // settings. Only an already-active row is a genuine duplicate.
+  // (project, domain, country, language) row survives and the unique index
+  // would reject a plain insert. Re-adding an archived domain therefore
+  // reactivates that row — keeping its keyword and ranking history — with the
+  // freshly chosen settings. Only an already-active row is a genuine duplicate.
+  // Another language for the same domain and country is a separate tracker.
   if (existing?.isActive) {
     throw new AppError(
-      "VALIDATION_ERROR",
-      "This domain + country combination is already being tracked",
+      "RANK_TRACKER_EXISTS",
+      "This domain + country + language combination is already being tracked",
     );
   }
 
@@ -72,14 +78,32 @@ async function createConfig(input: {
     );
   }
 
+  const configId = existing?.id ?? crypto.randomUUID();
+  // Prepared before anything is written, so a refused source (another
+  // project's tracker) leaves no half-made tracker behind.
+  const copied = input.copyKeywordsFromConfigId
+    ? await RankTrackingKeywordService.prepareCopiedKeywords({
+        sourceConfigId: input.copyKeywordsFromConfigId,
+        projectId: input.projectId,
+        targetConfigId: configId,
+        targetLanguageCode: languageCode,
+        existingTargetKeywords: existing
+          ? await RankTrackingRepository.getKeywordsForConfig(existing.id)
+          : [],
+      })
+    : { rows: [], notCopied: 0 };
+  const result = {
+    configId,
+    copiedKeywords: copied.rows.length,
+    keywordsNotCopied: copied.notCopied,
+  };
+
   if (existing) {
-    await RankTrackingRepository.updateConfig(existing.id, input.projectId, {
+    const updates = {
       isActive: true,
-      languageCode: input.languageCode ?? "en",
       devices: input.devices ?? "both",
       serpDepth: input.serpDepth,
-      scheduleInterval,
-      nextCheckAt,
+      ...schedule,
       // A reactivated config lands disarmed, exactly like a freshly created one:
       // the create path never sets scheduledEnabled, so inheriting a stale `true`
       // from before it was archived would resume unattended spending on the
@@ -88,26 +112,30 @@ async function createConfig(input: {
       // Drop any skip reason recorded before archiving so the re-added domain
       // doesn't surface an outdated warning.
       lastSkipReason: null,
-    });
-
-    return { configId: existing.id };
+    } as const;
+    await RankTrackingRepository.reactivateConfigWithKeywords(
+      existing.id,
+      input.projectId,
+      updates,
+      copied.rows,
+    );
+    return result;
   }
 
-  const configId = crypto.randomUUID();
-
-  await RankTrackingRepository.createConfig({
-    id: configId,
-    projectId: input.projectId,
-    domain: normalizedDomain,
-    locationCode,
-    languageCode: input.languageCode ?? "en",
-    devices: input.devices ?? "both",
-    serpDepth: input.serpDepth,
-    scheduleInterval,
-    nextCheckAt,
-  });
-
-  return { configId };
+  await RankTrackingRepository.createConfigWithKeywords(
+    {
+      id: configId,
+      projectId: input.projectId,
+      domain: normalizedDomain,
+      locationCode,
+      languageCode,
+      devices: input.devices ?? "both",
+      serpDepth: input.serpDepth,
+      ...schedule,
+    },
+    copied.rows,
+  );
+  return result;
 }
 
 async function updateConfig(
@@ -120,51 +148,72 @@ async function updateConfig(
     devices?: RankTrackingConfig["devices"];
     serpDepth?: number;
     scheduleInterval?: RankTrackingConfig["scheduleInterval"];
+    scheduleTime?: RankCheckScheduleTime;
     isActive?: boolean;
     scheduledEnabled?: boolean;
   },
 ) {
-  const updates: typeof input & { nextCheckAt?: string | null } = {};
+  const existing = await getValidatedConfig(configId, projectId);
 
-  if (input.domain !== undefined)
-    updates.domain = normalizeDomain(input.domain);
-  if (input.locationCode !== undefined)
-    updates.locationCode = input.locationCode;
-  if (input.languageCode !== undefined)
-    updates.languageCode = input.languageCode;
+  // A tracker's history belongs to one country and language: switching them
+  // would chart one market's positions straight into another's. Resending the
+  // current values is fine; tracking elsewhere means adding a location.
+  if (
+    (input.locationCode !== undefined &&
+      input.locationCode !== existing.locationCode) ||
+    (input.languageCode !== undefined &&
+      input.languageCode !== existing.languageCode)
+  ) {
+    throw new AppError(
+      "RANK_TRACKER_MARKET_LOCKED",
+      "Country and language can't be changed on an existing tracker. Add a location to track another market.",
+    );
+  }
+
+  const updates: Partial<RankTrackingConfig> = {};
+
+  if (input.domain !== undefined) {
+    const domain = normalizeDomain(input.domain);
+    if (domain !== existing.domain) {
+      const clash = await RankTrackingRepository.getConfigByProjectDomainMarket(
+        projectId,
+        domain,
+        existing.locationCode,
+        existing.languageCode,
+      );
+      if (clash) {
+        throw new AppError(
+          "RANK_TRACKER_EXISTS",
+          "This domain + country + language combination is already being tracked",
+        );
+      }
+    }
+    updates.domain = domain;
+  }
   if (input.devices !== undefined) updates.devices = input.devices;
   if (input.serpDepth !== undefined) updates.serpDepth = input.serpDepth;
   if (input.isActive !== undefined) updates.isActive = input.isActive;
   if (input.scheduledEnabled !== undefined)
     updates.scheduledEnabled = input.scheduledEnabled;
 
-  if (input.scheduleInterval !== undefined) {
-    updates.scheduleInterval = input.scheduleInterval;
-    if (input.scheduleInterval === "manual") {
-      updates.nextCheckAt = null;
-      // A manual config has no schedule for the cron to follow, so the opt-in
-      // retires with the interval. A flag left on would let a later switch back
-      // to an interval resume unattended spending on the organization's own key
-      // without anyone opting in again.
-      updates.scheduledEnabled = false;
-    } else {
-      updates.nextCheckAt = computeNextCheckAt(input.scheduleInterval);
-    }
-  }
+  const schedule = scheduleForUpdate(
+    existing,
+    input.scheduleInterval,
+    input.scheduleTime,
+  );
+  if (schedule) Object.assign(updates, schedule);
 
-  // Enabling scheduled runs must give the config a due time, or the cron's
-  // `nextCheckAt <= now` filter never selects it and the opt-in silently does
-  // nothing. Backfill from the effective interval when this call doesn't already
-  // set nextCheckAt.
-  if (updates.scheduledEnabled === true && updates.nextCheckAt === undefined) {
-    const config = await getValidatedConfig(configId, projectId);
-    const effectiveInterval = input.scheduleInterval ?? config.scheduleInterval;
-    if (!isScheduledRankTrackingInterval(effectiveInterval)) {
-      // Opting in a config that runs on no schedule stores a flag the cron can
-      // never honour, and would arm itself the moment someone picks an interval.
+  const effectiveInterval =
+    updates.scheduleInterval ?? existing.scheduleInterval;
+  if (!isScheduledRankTrackingInterval(effectiveInterval)) {
+    // A manual config has no schedule for the cron to follow, so the opt-in
+    // retires with the interval. A flag left on would let a later switch back
+    // to an interval resume unattended spending on the organization's own key
+    // without anyone opting in again; opting in a manual config stores a flag
+    // the cron can never honour.
+    updates.nextCheckAt = null;
+    if (updates.scheduledEnabled !== undefined || existing.scheduledEnabled) {
       updates.scheduledEnabled = false;
-    } else if (config.nextCheckAt == null) {
-      updates.nextCheckAt = computeNextCheckAt(effectiveInterval);
     }
   }
 
@@ -349,6 +398,7 @@ export const RankTrackingService = {
   updateConfig,
   addKeywords: RankTrackingKeywordService.addKeywords,
   removeKeywords: RankTrackingKeywordService.removeKeywords,
+  setKeywordsPinned: RankTrackingKeywordService.setKeywordsPinned,
   triggerCheck,
   getLatestRun,
   estimateCost: RankTrackingKeywordService.estimateCost,

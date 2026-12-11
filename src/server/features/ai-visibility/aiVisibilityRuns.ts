@@ -1,0 +1,240 @@
+import { NonRetryableError } from "cloudflare:workflows";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { AppError, asAppError } from "@/server/lib/errors";
+import { createSeoDataProvider } from "@/server/lib/seo-data";
+import {
+  LLM_RESPONSE_MAX_OUTPUT_TOKENS,
+  LLM_RESPONSE_MODEL_NAMES,
+} from "@/server/features/ai-search/services/llmResponses";
+import {
+  AI_VISIBILITY_ANSWERS_PER_STEP,
+  AI_VISIBILITY_ENGINE_CONCURRENCY,
+  AI_VISIBILITY_STALE_RUN_MS,
+  type AiVisibilityEngine,
+} from "@/shared/ai-visibility";
+import type { ErrorCode } from "@/shared/error-codes";
+import { parseAiVisibilityAnswer } from "./aiVisibilityMatching";
+import { trackerBrands } from "./aiVisibilityService";
+import { AiVisibilityTrackerRepository as trackers } from "./repositories/aiVisibilityTrackerRepository";
+import { AiVisibilityRunRepository as runs } from "./repositories/aiVisibilityRunRepository";
+
+export type AiVisibilityWorkflowParams = {
+  runId: string;
+  customer: BillingCustomerContext;
+};
+
+/** The one Workflows method starting a run needs. */
+export type AiVisibilityWorkflowStarter = Pick<
+  Workflow<AiVisibilityWorkflowParams>,
+  "create"
+>;
+
+type AiVisibilityStartResult =
+  | { ok: true; runId: string }
+  | { ok: false; reason: "already_running"; blockingRunId: string | null };
+
+export type AiVisibilityTask = {
+  answerId: string;
+  engine: AiVisibilityEngine;
+  prompt: string;
+};
+
+/**
+ * Failures that belong to the account, not the answer: every further call in
+ * the run would fail the same way, so the run stops instead of spending more
+ * calls on them.
+ */
+const ACCOUNT_LEVEL_CODES: Partial<Record<ErrorCode, true>> = {
+  INSUFFICIENT_CREDITS: true,
+  PAYMENT_REQUIRED: true,
+  AI_SEARCH_NOT_ENABLED: true,
+  AI_SEARCH_BILLING_ISSUE: true,
+  DATAFORSEO_AUTH_FAILED: true,
+  DATAFORSEO_KEY_MISSING: true,
+};
+
+/**
+ * Creates a run with one pending answer per prompt and engine, then starts its
+ * workflow (workflow id = run id). One active run per tracker: a second start
+ * reports the run already in flight, unless that run is older than any real
+ * run can be, in which case its workflow died and the run is failed so the
+ * tracker is not blocked forever.
+ */
+export async function startAiVisibilityRun(input: {
+  projectId: string;
+  trigger: "manual" | "scheduled";
+  workflow: AiVisibilityWorkflowStarter;
+  customer: BillingCustomerContext;
+}): Promise<AiVisibilityStartResult> {
+  const tracker = await trackers.getTracker(input.projectId);
+  if (!tracker) {
+    throw new AppError("VALIDATION_ERROR", "Save the brand settings first");
+  }
+  const prompts = await trackers.listActivePrompts(input.projectId);
+  if (prompts.length === 0) {
+    throw new AppError("VALIDATION_ERROR", "Add at least one prompt first");
+  }
+  const answers = prompts.flatMap((prompt) =>
+    tracker.engines.map((engine) => ({ promptId: prompt.id, engine })),
+  );
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const runId = crypto.randomUUID();
+    const created = await runs.tryCreateRun({
+      runId,
+      trackerId: tracker.id,
+      projectId: input.projectId,
+      trigger: input.trigger,
+      answers,
+    });
+    if (created) {
+      try {
+        await input.workflow.create({
+          id: runId,
+          params: { runId, customer: input.customer },
+        });
+      } catch (error) {
+        await runs.failRunIfActive(runId, "WORKFLOW_START_FAILED");
+        throw error;
+      }
+      return { ok: true, runId };
+    }
+
+    const blocker = await runs.getActiveRun(tracker.id);
+    if (!blocker) continue;
+    const ageMs = Date.now() - new Date(blocker.createdAt).getTime();
+    if (attempt === 0 && ageMs > AI_VISIBILITY_STALE_RUN_MS) {
+      await runs.failRunIfActive(blocker.id, "STALE_RUN");
+      continue;
+    }
+    return { ok: false, reason: "already_running", blockingRunId: blocker.id };
+  }
+  const blocker = await runs.getActiveRun(tracker.id);
+  return {
+    ok: false,
+    reason: "already_running",
+    blockingRunId: blocker?.id ?? null,
+  };
+}
+
+// Each function below is one workflow step body: inputs are its parameters and
+// the return value is what the workflow engine persists and replays.
+
+/** Marks the run running and splits its pending answers into step batches. */
+export async function prepareAiVisibilityRun(
+  runId: string,
+): Promise<AiVisibilityTask[][]> {
+  // A retried prepare finds the run already running and carries on. A run
+  // that a stale-run cleanup already closed is never resurrected.
+  if (!(await runs.markRunRunning(runId))) {
+    const run = await runs.getRun(runId);
+    if (run?.status !== "running") {
+      throw new NonRetryableError(
+        `AI visibility run ${runId} is ${run?.status ?? "missing"}`,
+      );
+    }
+  }
+  const pending = await runs.listPendingAnswers(runId);
+  const tasks = pending.map((row) => ({
+    answerId: row.id,
+    engine: row.engine,
+    prompt: row.prompt,
+  }));
+  const batches: AiVisibilityTask[][] = [];
+  for (let i = 0; i < tasks.length; i += AI_VISIBILITY_ANSWERS_PER_STEP) {
+    batches.push(tasks.slice(i, i + AI_VISIBILITY_ANSWERS_PER_STEP));
+  }
+  return batches;
+}
+
+/**
+ * Asks each task's engine once and saves the answer as soon as it arrives, so
+ * a step that times out keeps every answer already paid for. Calls run with at
+ * most AI_VISIBILITY_ENGINE_CONCURRENCY in flight per engine. A failed answer
+ * is recorded, never retried: a lost response can hide a charge. An
+ * account-level failure stops the batch and is returned so the workflow skips
+ * the remaining batches.
+ */
+export async function collectAiVisibilityBatch(
+  runId: string,
+  customer: BillingCustomerContext,
+  tasks: AiVisibilityTask[],
+): Promise<{ abortCode: ErrorCode | null }> {
+  const run = await runs.getRun(runId);
+  const tracker = run ? await trackers.getTracker(run.projectId) : null;
+  if (!run || !tracker || run.status !== "running") return { abortCode: null };
+  const { brand, competitors } = trackerBrands(tracker);
+  const brands = [brand, ...competitors];
+  const provider = createSeoDataProvider({
+    ...customer,
+    projectId: run.projectId,
+  });
+  let abortCode: ErrorCode | null = null;
+  // The engine can run a step again when its result was never recorded (an
+  // instance restart mid-step). Answers an earlier execution already saved
+  // or failed must not be bought twice, so only still-pending ones are asked.
+  const pendingIds = await runs.listPendingAnswerIds(runId);
+  const unanswered = tasks.filter((task) => pendingIds.has(task.answerId));
+
+  const askOne = async (task: AiVisibilityTask) => {
+    if (abortCode) {
+      await runs.failPendingAnswers(runId, abortCode, [task.answerId]);
+      return;
+    }
+    // Checked again right before paying: a concurrent execution of the same
+    // step may have saved this answer meanwhile.
+    if (!(await runs.isAnswerPending(task.answerId))) return;
+    try {
+      const response = await provider.aiSearch.llmResponse({
+        modelSlug: task.engine,
+        modelName: LLM_RESPONSE_MODEL_NAMES[task.engine],
+        userPrompt: task.prompt,
+        webSearch: true,
+        webSearchCountryCode: tracker.webSearchCountryCode ?? undefined,
+        maxOutputTokens: LLM_RESPONSE_MAX_OUTPUT_TOKENS,
+      });
+      const parsed = parseAiVisibilityAnswer(response, brands);
+      await runs.saveAnswer({ answerId: task.answerId, ...parsed });
+    } catch (error) {
+      const code = asAppError(error)?.code ?? "INTERNAL_ERROR";
+      console.warn(
+        `[ai-visibility] ${runId} answer ${task.answerId} (${task.engine}) failed:`,
+        error,
+      );
+      if (ACCOUNT_LEVEL_CODES[code]) abortCode = code;
+      await runs.failPendingAnswers(runId, code, [task.answerId]);
+    }
+  };
+
+  const byEngine = new Map<AiVisibilityEngine, AiVisibilityTask[]>();
+  for (const task of unanswered) {
+    const list = byEngine.get(task.engine) ?? [];
+    list.push(task);
+    byEngine.set(task.engine, list);
+  }
+  await Promise.all(
+    [...byEngine.values()].map((queue) =>
+      runPool(queue, AI_VISIBILITY_ENGINE_CONCURRENCY, askOne),
+    ),
+  );
+  return { abortCode };
+}
+
+/** Runs `work` over `items` with at most `limit` in flight. */
+async function runPool<T>(
+  items: T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
+) {
+  let next = 0;
+  const workers = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (next < items.length) {
+        const item = items[next++];
+        await work(item);
+      }
+    },
+  );
+  await Promise.all(workers);
+}

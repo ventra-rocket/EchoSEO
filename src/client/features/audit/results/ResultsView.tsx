@@ -1,9 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
 import { StatCard } from "@/client/features/audit/shared";
 import {
   exportPages,
   exportPerformance,
+  fetchAllAuditPages,
 } from "@/client/features/audit/results/export";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { isLighthouseFailure } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
@@ -20,7 +22,6 @@ import type { IssueFilters } from "@/client/features/audit/issues/issue-filters"
 import type { AuditTab } from "@/types/schemas/audit";
 import { AlertTriangle } from "lucide-react";
 import { CrawlScopeNotice } from "@/client/features/audit/results/CrawlScopeNotice";
-import { classifyPageStatus } from "@/shared/http-status";
 
 type ResultsTab = AuditTab;
 
@@ -39,8 +40,9 @@ export function ResultsView({
   issueFilters: IssueFilters;
   onIssueFiltersChange: (filters: Partial<IssueFilters>) => void;
 }) {
-  const { audit, pages, lighthouse } = data;
-  const stats = useResultStats(pages, lighthouse);
+  const { audit, pageCount, lighthouse } = data;
+  const stats = useResultStats(data);
+  const [isExporting, setIsExporting] = useState(false);
   const intl = useIntl();
 
   // Which tabs this audit can actually back with data. Performance disappears
@@ -52,7 +54,7 @@ export function ResultsView({
       tab: "pages",
       label: intl.formatMessage(
         { id: "audit.results.tab.pages" },
-        { count: pages.length },
+        { count: pageCount },
       ),
     },
     ...(lighthouse.length > 0
@@ -87,7 +89,7 @@ export function ResultsView({
     <>
       <StatsGrid
         pagesCrawled={audit.pagesCrawled}
-        totalPages={pages.length}
+        totalPages={pageCount}
         totalLighthouse={lighthouse.length}
         averageResponseMs={stats.averageResponseMs}
         lighthouseSummary={stats.lighthouseSummary}
@@ -111,22 +113,35 @@ export function ResultsView({
             tabs={availableTabs}
             activeTab={activeTab}
             onTabChange={onTabChange}
-            // Only the two client-held tables export. Issues page through the
-            // server and Search is live GSC data — neither has a full set here.
+            // Pages and Performance export their full sets. Issues have their
+            // own export flow and Search is live GSC data.
             showExport={activeTab === "pages" || activeTab === "performance"}
+            isExporting={isExporting}
             onExport={(format) => {
               if (activeTab === "performance") {
-                exportPerformance(lighthouse, pages, format);
+                exportPerformance(lighthouse, format);
                 return;
               }
-              exportPages(pages, format);
+              setIsExporting(true);
+              fetchAllAuditPages(projectId, audit.id)
+                .then((pages) => exportPages(pages, format))
+                .catch(() =>
+                  toast.error(
+                    intl.formatMessage({ id: "audit.results.export.failed" }),
+                  ),
+                )
+                .finally(() => setIsExporting(false));
             }}
           />
 
           {activeTab === "pages" && (
             <div className="space-y-3">
               <PageChangesPanel auditId={audit.id} projectId={projectId} />
-              <PagesTable pages={pages} />
+              <PagesTable
+                projectId={projectId}
+                auditId={audit.id}
+                totalPages={pageCount}
+              />
             </div>
           )}
           {activeTab === "performance" && lighthouse.length > 0 && (
@@ -134,7 +149,6 @@ export function ResultsView({
               auditId={audit.id}
               projectId={projectId}
               lighthouse={lighthouse}
-              pages={pages}
             />
           )}
           {activeTab === "issues" && (
@@ -225,9 +239,9 @@ function TruncatedCrawlNotice({
 /**
  * Says out loud that part of the crawl never happened, and whose fault that is.
  *
- * Rendered from the rows themselves rather than a stored counter: the snapshot has
- * no `pages_throttled` column, and deriving it here means the notice can never
- * disagree with the `Throttled` filter beside it.
+ * Counted in SQL from the rows rather than a stored counter: the snapshot has no
+ * `pages_throttled` column, and the count uses the same 429 rule as the
+ * `Throttled` filter beside it, so the two can never disagree.
  */
 function ThrottledCrawlNotice({ throttledCount }: { throttledCount: number }) {
   return (
@@ -257,29 +271,8 @@ function ThrottledCrawlNotice({ throttledCount }: { throttledCount: number }) {
   );
 }
 
-function useResultStats(
-  pages: AuditResultsData["pages"],
-  lighthouse: AuditResultsData["lighthouse"],
-) {
-  const averageResponseMs = useMemo(() => {
-    if (pages.length === 0) return 0;
-    const total = pages.reduce(
-      (sum: number, page: AuditResultsData["pages"][number]) =>
-        sum + (page.responseTimeMs ?? 0),
-      0,
-    );
-    return Math.round(total / pages.length);
-  }, [pages]);
-
-  const throttledCount = useMemo(
-    () =>
-      pages.filter(
-        (page: AuditResultsData["pages"][number]) =>
-          classifyPageStatus(page.statusCode) === "throttled",
-      ).length,
-    [pages],
-  );
-
+function useResultStats(data: AuditResultsData) {
+  const { averageResponseMs, throttledCount, lighthouse } = data;
   const lighthouseSummary = useMemo(() => {
     const failed = lighthouse.filter(
       (row: AuditResultsData["lighthouse"][number]) => isLighthouseFailure(row),
@@ -315,12 +308,14 @@ function ResultsHeader({
   activeTab,
   onTabChange,
   showExport,
+  isExporting,
   onExport,
 }: {
   tabs: Array<{ tab: ResultsTab; label: string }>;
   activeTab: string;
   onTabChange: (tab: ResultsTab) => void;
   showExport: boolean;
+  isExporting: boolean;
   onExport: (format: "csv" | "json" | "sheets") => void;
 }) {
   return (
@@ -344,7 +339,12 @@ function ResultsHeader({
         })}
       </div>
 
-      {showExport && <ExportDropdown onExport={onExport} />}
+      {showExport &&
+        (isExporting ? (
+          <span className="loading loading-spinner loading-sm" />
+        ) : (
+          <ExportDropdown onExport={onExport} />
+        ))}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { genericOAuth, organization } from "better-auth/plugins";
+import { organization } from "better-auth/plugins";
 import { baseAuthOptions } from "@/lib/auth-options";
 import { roles } from "@/lib/auth-access-control";
 import {
@@ -15,11 +15,8 @@ import {
   roleOpensEveryProject,
 } from "@/server/auth/team-access";
 import { sendHostedInvitationEmail } from "@/server/email/loops";
-import { GSC_OAUTH_PROVIDER_ID, GSC_OAUTH_SCOPES } from "@/shared/gsc";
 
 export function createBaseAuthConfig() {
-  const googleOAuthConfig = getGoogleOAuthConfig();
-
   return {
     ...baseAuthOptions,
     // These list a workspace's invitations, with the ids that accept them, to
@@ -33,16 +30,6 @@ export function createBaseAuthConfig() {
       "/organization/get-full-organization",
       "/organization/list-invitations",
       "/organization/list-user-invitations",
-      // The Search Console grant is linked by our own OAuth flow
-      // (features/gsc/gscOAuth.ts); the genericOAuth plugin below stays only so
-      // auth.api.getAccessToken can refresh it. Its HTTP routes are closed:
-      // through them Better Auth treats a linked Google account as a login
-      // identity — whoever controls a Google account linked for Search Console
-      // could sign in to the EchoSEO user who linked it — and its link flow
-      // refuses a Google account another EchoSEO user already linked.
-      "/sign-in/oauth2",
-      "/oauth2/link",
-      `/oauth2/callback/${GSC_OAUTH_PROVIDER_ID}`,
     ],
     advanced: {
       // Better Auth writes the OAuth state verification row with a 10-minute
@@ -228,28 +215,6 @@ export function createBaseAuthConfig() {
           }
         },
       }),
-      ...(googleOAuthConfig
-        ? [genericOAuth({ config: [googleOAuthConfig] })]
-        : []),
     ],
-  };
-}
-
-function getGoogleOAuthConfig() {
-  const clientId = env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
-
-  if (!clientId || !clientSecret) return null;
-
-  // Used only to refresh stored Search Console grants (see disabledPaths).
-  return {
-    providerId: GSC_OAUTH_PROVIDER_ID,
-    clientId,
-    clientSecret,
-    discoveryUrl:
-      "https://accounts.google.com/.well-known/openid-configuration",
-    scopes: [...GSC_OAUTH_SCOPES],
-    accessType: "offline" as const,
-    pkce: true,
   };
 }

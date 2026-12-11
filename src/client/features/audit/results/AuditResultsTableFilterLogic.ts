@@ -1,10 +1,17 @@
-import type { AuditResultsData } from "@/client/features/audit/results/types";
-import { classifyPageStatus, type PageStatusClass } from "@/shared/http-status";
+import type { SortingState } from "@tanstack/react-table";
+import type {
+  AuditPagesPage,
+  AuditResultsData,
+} from "@/client/features/audit/results/types";
+import type { PageStatusClass } from "@/shared/http-status";
+import {
+  auditPagesSortFields,
+  type AuditPagesQuery,
+} from "@/types/schemas/audit";
 
-export type PageRow = AuditResultsData["pages"][number];
+export type PageRow = AuditPagesPage["rows"][number];
 type PerformanceResultRow = AuditResultsData["lighthouse"][number];
 export type PerformanceRowData = PerformanceResultRow & {
-  pageUrl: string | null;
   pagePath: string | null;
 };
 
@@ -71,37 +78,40 @@ export function isLighthouseFailure(row: LighthouseFailureFields) {
   return !!row.errorMessage || hasMissingLighthouseScores(row);
 }
 
-export function filterPages(rows: PageRow[], filters: PagesFilters) {
-  const query = filters.query.trim().toLowerCase();
-  return rows.filter((row) => {
-    if (query) {
-      const haystack = [row.url, row.title, row.metaDescription]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(query)) return false;
-    }
-    if (!matchesStatus(row.statusCode, filters.status)) return false;
-    if (!matchesRange(row.wordCount, filters.minWords, filters.maxWords)) {
-      return false;
-    }
-    if (
-      !matchesRange(
-        row.responseTimeMs,
-        filters.minResponseMs,
-        filters.maxResponseMs,
-      )
-    ) {
-      return false;
-    }
-    if (filters.missingAlt === "yes" && row.imagesMissingAlt <= 0) {
-      return false;
-    }
-    if (filters.missingAlt === "no" && row.imagesMissingAlt > 0) {
-      return false;
-    }
-    return true;
-  });
+/**
+ * The pages table filters and sort as the server query. The filtering itself
+ * runs in SQL (`audit-results-queries.ts`) so a 5,000-page crawl never ships
+ * every row to the browser.
+ */
+export function toAuditPagesQuery(
+  filters: PagesFilters,
+  sorting: SortingState,
+): Pick<
+  AuditPagesQuery,
+  | "query"
+  | "status"
+  | "minWords"
+  | "maxWords"
+  | "minResponseMs"
+  | "maxResponseMs"
+  | "missingAlt"
+  | "sort"
+  | "order"
+> {
+  const [first] = sorting;
+  const sort = auditPagesSortFields.find((field) => field === first?.id);
+  const query = filters.query.trim();
+  return {
+    query: query || undefined,
+    status: filters.status,
+    minWords: parseFilterNumber(filters.minWords),
+    maxWords: parseFilterNumber(filters.maxWords),
+    minResponseMs: parseFilterNumber(filters.minResponseMs),
+    maxResponseMs: parseFilterNumber(filters.maxResponseMs),
+    missingAlt: filters.missingAlt,
+    sort: sort ?? "statusCode",
+    order: sort && first && !first.desc ? "asc" : "desc",
+  };
 }
 
 export function filterPerformanceRows(
@@ -134,16 +144,6 @@ export function filterPerformanceRows(
     }
     return true;
   });
-}
-
-function matchesStatus(
-  statusCode: number | null,
-  status: PagesFilters["status"],
-) {
-  if (status === "all") return true;
-  // Shared with the crawl summary's redirect/broken counters, so the card and
-  // this table can never disagree about what a redirect is.
-  return classifyPageStatus(statusCode) === status;
 }
 
 function matchesRange(value: number | null, minRaw: string, maxRaw: string) {

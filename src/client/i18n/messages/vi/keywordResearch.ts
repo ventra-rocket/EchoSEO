@@ -27,6 +27,7 @@ export const keywordResearch: Record<keyof typeof en, string> = {
     "Google gộp chung một lượng tìm kiếm cho các từ khóa tương tự (vd: 'seo tool' và 'seo tools'). Bật tùy chọn này để ước tính lượng tìm kiếm riêng cho từng từ khóa. Tốn gấp 2 lần tín dụng.",
   "keywordResearch.searchBar.googleAdsNotice":
     "Dữ liệu từ khóa cho quốc gia này lấy từ Google Ads — có lượng tìm kiếm, CPC và xu hướng, nhưng không có độ khó và ý định tìm kiếm.",
+  "keywordResearch.searchBar.groupKeywords": "Gộp từ khóa gần giống",
 
   // Search mode (KeywordResearchSearchBar.tsx select) — the same source labels
   // back KeywordResearchDesktopResults' "Source: {source} fallback." note, since
@@ -36,6 +37,7 @@ export const keywordResearch: Record<keyof typeof en, string> = {
   "keywordResearch.mode.suggestions": "Gợi ý",
   "keywordResearch.mode.ideas": "Ý tưởng",
   "keywordResearch.mode.googleAds": "Google Ads",
+  "keywordResearch.mode.blended": "Gợi ý + ý tưởng",
 
   // Filter primitives shared by the desktop filter panel and the results table's
   // empty-after-filtering state (keywordResearchDesktopFilters.tsx).

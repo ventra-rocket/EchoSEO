@@ -5,6 +5,7 @@ import {
   type KeywordControlsValues,
 } from "@/client/features/keywords/hooks/useKeywordControlsForm";
 import { useKeywordFiltering } from "@/client/features/keywords/hooks/useKeywordFiltering";
+import { usePreferredKeywordGrouping } from "@/client/features/keywords/hooks/usePreferredKeywordGrouping";
 import { useLocalKeywordFilters } from "@/client/features/keywords/hooks/useLocalKeywordFilters";
 import { useKeywordResearchData } from "@/client/features/keywords/hooks/useKeywordResearchData";
 import { useKeywordSelection } from "@/client/features/keywords/hooks/useKeywordSelection";
@@ -15,6 +16,8 @@ import {
   type KeywordMode,
   type ResultLimit,
 } from "@/client/features/keywords/keywordResearchTypes";
+import { useKeywordOverviewState } from "./useKeywordOverviewState";
+import { ungroupRows } from "@/client/features/keywords/groupSharedVolumeRows";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
 import {
@@ -28,8 +31,6 @@ import {
   useKeywordUiState,
   useResolvedKeywordLocation,
 } from "./keywordControllerInternals";
-import { useKeywordOverviewState } from "./useKeywordOverviewState";
-
 export type KeywordResearchControllerInput = {
   projectId: string;
   keywordInput: string;
@@ -38,15 +39,21 @@ export type KeywordResearchControllerInput = {
   resultLimit: ResultLimit;
   keywordMode: KeywordMode;
   clickstream: boolean;
+  groupKeywords: boolean;
   sortField: SortField;
   sortDir: SortDir;
 
   /**
    * Called when the user submits the search form. Lets the caller decide
-   * whether the submission opens tabs or just rewrites the URL — the
-   * controller stays agnostic.
+   * whether the submission opens tabs or just rewrites the URL.
    */
-  onFormSubmit: (value: KeywordControlsValues) => void;
+  onFormSubmit: (value: KeywordSubmitValues) => void;
+  /** Regroup the current search's results; no new research request. */
+  onGroupKeywordsChange: (groupKeywords: boolean) => void;
+};
+
+export type KeywordSubmitValues = KeywordControlsValues & {
+  groupKeywords: boolean;
 };
 
 export function useKeywordResearchController(
@@ -54,6 +61,10 @@ export function useKeywordResearchController(
 ) {
   const { locationCode, setPreferredLocationCode } =
     useResolvedKeywordLocation(input);
+  const {
+    groupKeywords: preferredGroupKeywords,
+    setGroupKeywords: setPreferredGroupKeywords,
+  } = usePreferredKeywordGrouping(input.projectId);
   const {
     filtersForm,
     values: filterValues,
@@ -128,6 +139,7 @@ export function useKeywordResearchController(
         resultLimit: input.resultLimit,
         mode: input.keywordMode,
         clickstream: input.clickstream,
+        groupKeywords: input.groupKeywords,
       })
     : null;
 
@@ -149,7 +161,7 @@ export function useKeywordResearchController(
     },
     (value) => {
       setPreferredLocationCode(value.locationCode);
-      onFormSubmit(value);
+      onFormSubmit({ ...value, groupKeywords: preferredGroupKeywords });
     },
   );
 
@@ -190,6 +202,8 @@ export function useKeywordResearchController(
     filters: filterValues,
     sortField: input.sortField,
     sortDir: input.sortDir,
+    searchedKeyword,
+    groupKeywords: input.groupKeywords,
   });
 
   const { showApproximateMatchNotice, overviewKeyword } =
@@ -233,7 +247,8 @@ export function useKeywordResearchController(
     });
 
   const handleToggleAllRows = () => {
-    toggleAllRows(filteredRows.map((row) => row.keyword));
+    const keywords = ungroupRows(filteredRows).map((row) => row.keyword);
+    toggleAllRows(keywords);
   };
 
   const handleRowClick = (row: KeywordResearchRow) => {
@@ -243,7 +258,24 @@ export function useKeywordResearchController(
     setSerpPage(0);
   };
 
+  const hasActiveSearch = input.keywordInput.trim() !== "";
+  // The switch shows the current search's grouping (from its URL or tab);
+  // before any search it shows the saved default the next search will use.
+  const groupKeywords = hasActiveSearch
+    ? input.groupKeywords
+    : preferredGroupKeywords;
+  const onGroupKeywordsChange = input.onGroupKeywordsChange;
+  const setGroupKeywords = useCallback(
+    (next: boolean) => {
+      setPreferredGroupKeywords(next);
+      if (hasActiveSearch) onGroupKeywordsChange(next);
+    },
+    [hasActiveSearch, onGroupKeywordsChange, setPreferredGroupKeywords],
+  );
+
   return {
+    groupKeywords,
+    setGroupKeywords,
     activeFilterCount,
     activeSerpKeyword,
     confirmSave,

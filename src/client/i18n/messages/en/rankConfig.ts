@@ -217,4 +217,29 @@ export const rankConfig = {
   "rank.config.checkTrigger.alreadyRunning": "A rank check is already running",
   "rank.config.checkTrigger.started": "Rank check started",
   "rank.config.checkTrigger.errorDefault": "Failed to start rank check",
+  // Run time for scheduled checks (ScheduleTimeField.tsx)
+  "rank.config.runTime.label": "Runs at",
+  "rank.config.runTime.day": "Day of the week",
+  "rank.config.runTime.time": "Time of day",
+  "rank.config.runTime.lastDayOfMonth": "on the last day of the month, at",
+  "rank.config.runTime.nextRun": "Next scheduled check: {date}",
+  "rank.config.summary.runTime": " at {time}",
+  "rank.config.summary.runTimeWeekly": " on {day} at {time}",
+  // Country + language of a tracker (RankTrackingMarketFields.tsx)
+  "rank.config.market.label": "Country and language",
+  "rank.config.market.lockedHint":
+    "A tracker's history belongs to one country and language, so they can't be changed. Use “Add location” on the tracker page to track another market.",
+  // Add-location flow (RankTrackingLocationBar.tsx, RankTrackingConfigModal.tsx)
+  "rank.config.addLocation.button": "Add location",
+  "rank.config.addLocation.title": "Add location",
+  "rank.config.addLocation.submit": "Add location",
+  "rank.config.addLocation.copyKeywords":
+    "Copy the {count, plural, one {# keyword} other {# keywords}} tracked in {market}",
+  "rank.config.addLocation.checkCost":
+    "A rank check of {count, plural, one {# keyword} other {# keywords}} starts right after the location is added (about {amount} on your DataForSEO key).",
+  "rank.config.addLocation.success": "Location added",
+  "rank.config.addLocation.successWithKeywords":
+    "Location added with {count, plural, one {# keyword} other {# keywords}}",
+  "rank.config.addLocation.notCopied":
+    "{count, plural, one {# keyword wasn't} other {# keywords weren't}} copied: the tracker reached its keyword limit.",
 } as const;

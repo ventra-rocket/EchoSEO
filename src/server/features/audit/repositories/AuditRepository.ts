@@ -390,29 +390,6 @@ async function getAuditResultsForProject(auditId: string, projectId: string) {
  * Only the rule engine needs those; on a 5,000-page crawl the image lists alone
  * run to megabytes, and this read builds the whole page set in one isolate.
  */
-async function getAuditResultsForDisplay(auditId: string, projectId: string) {
-  const audit = await getAuditForProject(auditId, projectId);
-  if (!audit) {
-    return { audit: null, pages: [], lighthouse: [] };
-  }
-
-  const [pages, lighthouse] = await Promise.all([
-    db.query.auditPages.findMany({
-      where: eq(auditPages.auditId, auditId),
-      columns: {
-        imagesJson: false,
-        headingOrderJson: false,
-        hreflangTagsJson: false,
-      },
-    }),
-    db.query.auditLighthouseResults.findMany({
-      where: eq(auditLighthouseResults.auditId, auditId),
-    }),
-  ]);
-
-  return { audit, pages, lighthouse };
-}
-
 async function getLighthouseResultById(input: {
   lighthouseResultId: string;
   projectId: string;
@@ -474,7 +451,6 @@ export const AuditRepository = {
   getLatestCompletedAuditByProject,
   getAuditCapacityUsageForUser,
   getAuditResultsForProject,
-  getAuditResultsForDisplay,
   getLighthouseResultById,
   deleteAuditForProject,
 } as const;
