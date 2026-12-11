@@ -11,8 +11,8 @@
     "dev:agents": "mkdir -p .logs && portless run vite dev 2>&1 | tee .logs/dev-server.log",
     "dev:agents:force": "mkdir -p .logs && portless --force run vite dev 2>&1 | tee .logs/dev-server.log",
     "build": "vite build && tsc --noEmit",
-    "lint": "oxlint . --type-aware",
-    "lint:fix": "oxlint . --type-aware --fix",
+    "lint": "GOMAXPROCS=1 oxlint . --type-aware",
+    "lint:fix": "GOMAXPROCS=1 oxlint . --type-aware --fix",
     "preview": "npm run build && vite preview --port 3001",
     "deploy:preflight": "node scripts/deploy-preflight.mjs",
     "deploy": "npm run deploy:preflight && npm run db:migrate:prod && npm run build && wrangler deploy",
@@ -39,7 +39,7 @@
     "cleanup:default-projects:d1": "tsx scripts/d1-default-project-cleanup.ts",
     "seed:rank-tracking": "tsx scripts/seed-rank-tracking.ts",
     "deps:check": "pnpm install --frozen-lockfile --lockfile-only",
-    "ci:check": "pnpm run deps:check && prettier --check . && knip && tsc --noEmit && oxlint . --type-aware",
+    "ci:check": "pnpm run deps:check && prettier --check . && knip && tsc --noEmit && GOMAXPROCS=1 oxlint . --type-aware",
     "email:preview": "tsx scripts/preview-weekly-email.ts"
   },
   "cloudflare": {
