@@ -8,13 +8,27 @@
 > Durable Object alarm disarms itself on the next wake. The `echoseo-landing`
 > Worker was deleted. D1, R2, and both KV namespaces are untouched.
 >
-> To resume, re-upgrade the account to Workers Paid FIRST. Workers Free caps a
-> D1 database at 500 MB and this one is 655 MB, so while the account sits on
-> Free every write is rejected with `Exceeded maximum DB size [code: 7500]` —
-> a resume attempt on 2026-12-11 died on the first migration, before any
-> schema change was applied. Deleting rows does not help: D1 has no `VACUUM`,
-> so the file does not shrink. Durable Objects and Workflows need the paid
-> plan anyway.
+> To resume, re-upgrade the account to Workers Paid FIRST. A
+> [D1 database is capped at 500 MB on Workers Free](https://developers.cloudflare.com/d1/platform/limits/)
+> and this one is 655 MB, so every write is rejected with `Exceeded maximum DB
+size [code: 7500]`: the resume attempt on 2026-12-11 died on the first
+> migration, before any schema change was applied. That rejection is also how
+> the plan was determined — a deploy token cannot read billing (the
+> subscriptions API answers `9106 Authentication failed`), but only a Free
+> account enforces 500 MB.
+>
+> Deleting rows is not a way back under the cap: D1 exposes no `VACUUM` or any
+> other compaction command, so there is no supported way to make the file
+> smaller.
+>
+> The other bindings are not what blocks a Free deploy, contrary to what this
+> note claimed before. Durable Objects do run on Free, and all four classes
+> here are SQLite-backed (`new_sqlite_classes`, the only backend Free allows).
+> Workflows run on Free too — but with
+> [10 ms of compute per step](https://developers.cloudflare.com/workflows/reference/limits/)
+> against 30 s on Paid, which the audit, rank-check, AI-visibility and
+> local-rank workflows would blow through on real work. Free also shortens D1
+> Time Travel from 30 days to 7.
 >
 > Then: run `pnpm run deploy` (migrates D1, restores the custom domain and
 > crons from `wrangler.jsonc`, and creates the `ai-visibility-workflow` and
