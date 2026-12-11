@@ -1,5 +1,27 @@
 # Cloudflare Self-Hosting
 
+> **Production paused since 2026-10-25.** The `open-seo` Worker is kept
+> dormant so its secrets and Durable Object storage survive: the
+> `app.echoseo.ventrarocket.vn` custom domain and all cron triggers were
+> removed, and the single weekly report subscription
+> (`b0ff5e4c-3f28-446f-880e-d0c0d427b4e2`) was set to `enabled = 0` so its
+> Durable Object alarm disarms itself on the next wake. The `echoseo-landing`
+> Worker was deleted. D1, R2, and both KV namespaces are untouched.
+>
+> To resume, re-upgrade the account to Workers Paid FIRST. Workers Free caps a
+> D1 database at 500 MB and this one is 655 MB, so while the account sits on
+> Free every write is rejected with `Exceeded maximum DB size [code: 7500]` —
+> a resume attempt on 2026-12-11 died on the first migration, before any
+> schema change was applied. Deleting rows does not help: D1 has no `VACUUM`,
+> so the file does not shrink. Durable Objects and Workflows need the paid
+> plan anyway.
+>
+> Then: run `pnpm run deploy` (migrates D1, restores the custom domain and
+> crons from `wrangler.jsonc`, and creates the `ai-visibility-workflow` and
+> `local-rank-workflow` Workflows), run `pnpm run deploy` in `web/` to bring
+> back the apex and `www`, then turn the weekly report back on from the report
+> settings UI so its alarm is re-armed.
+
 ## Which path
 
 **Use [Manual deploy with Wrangler](#manual-deploy-with-wrangler).** It is the
