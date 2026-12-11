@@ -29,6 +29,7 @@
  */
 import type { Issue } from "@/server/lib/seo-rules";
 import { buildPageMatches, type PageMatch } from "./page-matching";
+import { sort } from "remeda";
 
 /** Pages compared per competitor per run. */
 const COMPARISON_PAGES_PER_COMPETITOR = 5;
@@ -140,8 +141,8 @@ export function compareIssues(
     ...new Set([...Object.keys(ourById), ...Object.keys(theirById)]),
   ];
 
-  return ruleIds
-    .map((ruleId) => {
+  return sort(
+    ruleIds.map((ruleId) => {
       const ours = ourById[ruleId] ?? null;
       const theirs = theirById[ruleId] ?? null;
       const ourStatus = ours?.status ?? null;
@@ -156,8 +157,9 @@ export function compareIssues(
         weLose: measuredBoth && !isPass(ourStatus) && isPass(theirStatus),
         weWin: measuredBoth && isPass(ourStatus) && !isPass(theirStatus),
       };
-    })
-    .toSorted(compareByInterest);
+    }),
+    compareByInterest,
+  );
 }
 
 const SEVERITY_ORDER: Record<string, number> = {

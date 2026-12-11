@@ -8,6 +8,87 @@ minimumReleaseAgeExclude:
 #   esbuild@0.18.20 (a dev-time CLI path); drizzle-kit never starts esbuild's
 #   serve mode, so the vulnerable path cannot execute. drizzle-kit's own direct
 #   esbuild is already 0.25.x.
+# - GHSA-7pqw-9j4j-h8q3, GHSA-jmr9-qjv8-65gv: extract-zip <=2.0.1 symlink path
+#   traversal; no patched release exists. Only reachable via @cloudflare/puppeteer
+#   -> @puppeteer/browsers, the Node browser downloader. Our import resolves to
+#   puppeteer-cloudflare.js, which drives the Workers Browser Rendering binding
+#   and never imports the node launchers or @puppeteer/browsers, so no archive is
+#   ever extracted.
+# - GHSA-965c-763c-88jm, GHSA-r4xp-prcw-77qf, GHSA-q84f-53jg-9ppm: better-auth
+#   fixes released only on the 1.7 line, which replaces the generic-OAuth client
+#   and getAccessToken API the Search Console grant uses (a separate migration).
+#   Each needs a plugin we never enable (src/lib/auth-config.ts loads only
+#   organization and genericOAuth): Magic Link, OAuth Proxy, and Device
+#   Authorization respectively, so none of the vulnerable endpoints exist here.
 auditConfig:
   ignoreGhsas:
     - GHSA-67mh-4wv8-2f99
+    - GHSA-7pqw-9j4j-h8q3
+    - GHSA-jmr9-qjv8-65gv
+    - GHSA-965c-763c-88jm
+    - GHSA-r4xp-prcw-77qf
+    - GHSA-q84f-53jg-9ppm
+
+# Security floors for transitive dependencies with published advisories.
+# Overrides outside a parent's declared range are scoped and noted below. Ranges
+# are major-bounded (^, or a name@major selector) on purpose: an override
+# REPLACES the parent's range, so an open-ended >= floor would let a future
+# major get forced onto a parent that only supports the current one.
+#
+# To prune once a parent catches up: delete the line, run `pnpm install`, and
+# keep it deleted if `pnpm audit` stays clean.
+overrides:
+  # GHSA-f897-62hf-6gxq, GHSA-6qxp-vccf-f47h, GHSA-22jm-h49p-29qw, GHSA-46jr-4wx8-v453 —
+  # agents 0.15 pins 1.29.0; one patched copy, same as our direct pin (outside agents' range).
+  "agents>@modelcontextprotocol/sdk": "1.32.2"
+  # GHSA-27r3-jxmh-p828 — waiting on @modelcontextprotocol/sdk (express 5)
+  "body-parser@2": "^2.4.0"
+  # GHSA-73wf-gq98-2v4g, GHSA-c83g-rgw3-j3cx — waiting on @babel/helper-compilation-targets
+  browserslist: "^4.28.7"
+  # GHSA-3jxr-9vmj-r5cp, GHSA-mh99-v99m-4gvg, GHSA-qhr7-859c-m2p7 and more — waiting on agents (just-bash)
+  "brace-expansion@5": "^5.0.12"
+  # GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh — waiting on @modelcontextprotocol/sdk
+  "cross-spawn@7": "^7.1.1"
+  # GHSA-qr28-fpjm-wq7f — autumn-js uses query-string 9, which supports the patched ESM decoder.
+  "query-string>decode-uri-component": "^0.5.1"
+  # GHSA-737v-mqg7-c878 — waiting on better-auth
+  defu: "^6.1.5"
+  # GHSA-hrxw-jjj6-2g2j plus earlier XSS advisories — waiting on posthog-js
+  dompurify: "^3.5.0"
+  # GHSA-qw65-cvwx-89v3, GHSA-v2hh-gcrm-f6hx and 5 more — waiting on @modelcontextprotocol/sdk (ajv)
+  fast-uri: "^3.1.7"
+  # GHSA-hmw2-7cc7-3qxx — waiting on cloudflare (@types/node-fetch)
+  "form-data@4": "^4.0.6"
+  # GHSA-c475-qrg2-pj4r — get-uri 6 (via @cloudflare/puppeteer) declares ^5; 6.0 only
+  # disables separate FTP transfer hosts by default (outside get-uri's range).
+  "get-uri>basic-ftp": "^6.2.6"
+  # GHSA-88fw-hqm2-52qc (CORS) plus later advisories — waiting on @modelcontextprotocol/sdk
+  hono: "^4.13.5"
+  # GHSA-mwp4-54f8-5fhr — waiting on @cloudflare/puppeteer (socks)
+  ip-address: "^10.7.1"
+  # GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh — waiting on knip
+  "js-yaml@4": "^4.3.2"
+  # GHSA-587h-7wmj-h5pm — waiting on @tanstack/devtools-vite
+  launch-editor: "^2.14.2"
+  # GHSA-xwg4-73v4-xw9w, GHSA-28wg-ghj8-5hjv, GHSA-2v37-7h3g-55p8 — waiting on postcss / @cloudflare/ai-chat
+  "nanoid@3": "^3.3.18"
+  "nanoid@5": "^5.1.16"
+  # GHSA-6g55-p6wh-862q, GHSA-r28c-9q8g-f849 — waiting on vite
+  postcss: "^8.5.23"
+  # GHSA-jqcg-44mw-7w3h — waiting on @modelcontextprotocol/sdk (express 5)
+  proxy-addr: "^2.0.8"
+  # GHSA-w7jw-789q-3m8p, GHSA-395f-4hp3-45gv — waiting on @tanstack/devtools-vite (launch-editor)
+  shell-quote: "^1.9.0"
+  # GHSA-v3rj-xjv7-4jmq, GHSA-7w5x-hrqm-74c2 — waiting on knip
+  smol-toml: "^1.7.1"
+  # GHSA-68fv-2mgg-jv7q — waiting on @tailwindcss/node
+  source-map-js: "^1.2.2"
+  # GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr — vitest 3 declares ^1; tinypool 2.0 only
+  # drops Node 18 (outside vitest's range).
+  "vitest>tinypool": "^2.1.2"
+  # GHSA-2m5v-pch6-74hx, GHSA-xjj6-f33q-929c and 8 more — waiting on miniflare (undici 8 is fine)
+  "undici@7": "^7.30.1"
+  # GHSA-rgj7-g3m4-5g8c, GHSA-wq5f-xc86-pv6w — Miniflare 4 pins 0.34.5; 0.35.5+ fixes bundled libheif.
+  "miniflare>sharp": "^0.35.5"
+  # GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr — waiting on @cloudflare/vite-plugin
+  "ws@8": "^8.23.0"

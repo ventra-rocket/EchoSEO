@@ -21,7 +21,7 @@ import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 // while this module is evaluated, which is before any test body reaches its
 // dynamic import of the module under test.
 export const mocks = {
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   startAudit: vi.fn(),
   getStatus: vi.fn(),
   getCrawlProgress: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("cloudflare:workers", () => ({ env: {} }));
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -113,7 +113,7 @@ export function text(result: {
 export function resetAuditToolMocks() {
   vi.resetModules();
   for (const mock of Object.values(mocks)) mock.mockReset();
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getServerAuthMode.mockResolvedValue("hosted");
   mocks.orgMayUseManagedFeatures.mockResolvedValue(true);
   mocks.getCommandCenterAudits.mockResolvedValue({

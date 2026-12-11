@@ -7,8 +7,10 @@ import { NonRetryableError } from "cloudflare:workflows";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { failRunIfActive } from "@/server/features/rank-tracking/services/rankCheckRunGuards";
-import { resolveRankCheckRunStatus } from "@/server/features/rank-tracking/services/rankCheckRunStatus";
+import { describeRankRunOutcome } from "@/server/features/rank-tracking/services/rankCheckRunStatus";
 import {
+  deviceList,
+  recheckMisses,
   runLiveCheck,
   runQueuedCheck,
   type QueuedCheckStats,
@@ -137,8 +139,11 @@ async function finalizeRankCheckRun(input: {
   projectId: string;
   billingCustomer: BillingCustomerContext;
   trigger: RankCheckParams["trigger"];
+  devices: RankCheckParams["devices"];
+  keywords: Array<{ id: string; keyword: string }>;
   batchError: string | null;
   queueStats: QueuedCheckStats | null;
+  recheckStats: { rechecked: number; found: number } | null;
 }) {
   // If stale-cleanup already marked our run failed, don't overwrite that
   // decision with a completed status — a replacement run may already be
@@ -153,44 +158,40 @@ async function finalizeRankCheckRun(input: {
 
   const nowIso = new Date().toISOString();
 
-  // Snapshots were written incrementally by each batch step.
-  // Count from DB to get the authoritative keyword count.
+  // Snapshots were written incrementally by each batch step. Count from the DB
+  // rather than trusting step return values. See resolveRankCheckRunStatus for
+  // why a total loss must not be recorded as a completion, and
+  // describeRankRunOutcome for why a run missing one device is partial.
   const snapshots = await RankTrackingRepository.getSnapshotsForRun(
     input.runId,
   );
-  const keywordsChecked = new Set(snapshots.map((s) => s.trackingKeywordId))
-    .size;
-
-  const keywordsTotal = run.keywordsTotal || keywordsChecked;
-  const incompleteCount = keywordsTotal - keywordsChecked;
-
-  let errorMessage: string | undefined;
-  if (input.batchError) {
-    errorMessage = `Completed ${keywordsChecked} of ${keywordsTotal} keyword(s). Error: ${input.batchError}`;
-  } else if (incompleteCount > 0) {
-    errorMessage = `${incompleteCount} keyword(s) could not be checked`;
-  }
-
-  // Flipping status away from 'pending'/'running' is what releases the
-  // partial-index slot for the next run. See resolveRankCheckRunStatus for why
-  // a total loss must not be recorded as a completion.
-  const runStatus = resolveRankCheckRunStatus({
+  const {
+    status: runStatus,
     keywordsChecked,
     keywordsTotal,
+    errorMessage,
+  } = describeRankRunOutcome({
+    keywords: input.keywords,
+    devices: deviceList(input.devices),
+    snapshots,
+    failureReason: input.batchError,
   });
 
+  // Flipping status away from 'pending'/'running' is what releases the
+  // partial-index slot for the next run.
   await RankTrackingRepository.updateRun(input.runId, {
     status: runStatus,
     keywordsChecked,
     completedAt: nowIso,
-    ...(errorMessage ? { errorMessage } : {}),
+    errorMessage,
   });
 
-  // Clear any previous skip reason on success.
+  // Clear any previous skip reason, so an old one cannot mask this run's own
+  // outcome. A failed run does not advance lastCheckedAt: nothing was checked.
   // Note: nextCheckAt is NOT set here — the cron handler advances it eagerly
   // before starting the workflow to prevent retry storms.
   await RankTrackingRepository.updateConfig(input.configId, input.projectId, {
-    lastCheckedAt: nowIso,
+    ...(runStatus === "completed" ? { lastCheckedAt: nowIso } : {}),
     lastSkipReason: null,
   });
 
@@ -199,12 +200,15 @@ async function finalizeRankCheckRun(input: {
   const queueSummary = input.queueStats
     ? ` queue_tasks=${input.queueStats.queueTasks} queue_collected=${input.queueStats.queueCollected} fallback_tasks=${input.queueStats.fallbackTasks} fallback_checked=${input.queueStats.fallbackChecked}`
     : "";
+  const recheckSummary = input.recheckStats
+    ? ` rechecked=${input.recheckStats.rechecked} recheck_found=${input.recheckStats.found}`
+    : "";
   // Error text can echo vendor/user content — keep it one line and bounded.
   const errorSummary = errorMessage
     ? ` error="${errorMessage.replace(/\s+/g, " ").slice(0, 200)}"`
     : "";
   console.log(
-    `[rank-check] ${input.runId} ${runStatus} org=${input.billingCustomer.organizationId} project=${input.projectId} trigger=${input.trigger} keywords=${keywordsChecked}/${keywordsTotal}${queueSummary}${errorSummary}`,
+    `[rank-check] ${input.runId} ${runStatus} org=${input.billingCustomer.organizationId} project=${input.projectId} trigger=${input.trigger} keywords=${keywordsChecked}/${keywordsTotal}${queueSummary}${recheckSummary}${errorSummary}`,
   );
 
   await captureServerEvent({
@@ -325,18 +329,19 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
 
       let batchError: string | null = null;
       let queueStats: QueuedCheckStats | null = null;
+      let recheckStats: { rechecked: number; found: number } | null = null;
+      const checkContext = {
+        client,
+        keywords,
+        devices,
+        serpDepth,
+        domain,
+        locationCode,
+        languageCode,
+        runId,
+      };
 
       try {
-        const checkContext = {
-          client,
-          keywords,
-          devices,
-          serpDepth,
-          domain,
-          locationCode,
-          languageCode,
-          runId,
-        };
         // Scheduled checks use DataForSEO's task queue (~30% of live cost);
         // manual checks stay on the live endpoint for instant results.
         if (trigger === "scheduled") {
@@ -356,6 +361,17 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         console.warn(`[rank-check] ${runId} partial failure: ${batchError}`);
       }
 
+      // A second read of suspect misses. Its failure leaves the first read's
+      // results standing, so it never fails the run.
+      try {
+        recheckStats = await recheckMisses(step, checkContext, {
+          configId,
+          trigger,
+        });
+      } catch (error) {
+        console.warn(`[rank-check] ${runId} recheck failed:`, error);
+      }
+
       await step.do("finalize", SINGLE_ATTEMPT_STEP_CONFIG, async () =>
         finalizeRankCheckRun({
           runId,
@@ -363,8 +379,11 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           projectId,
           billingCustomer,
           trigger,
+          devices,
+          keywords,
           batchError,
           queueStats,
+          recheckStats,
         }),
       );
     } catch (error) {

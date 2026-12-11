@@ -4,6 +4,7 @@
 import robotsParser from "robots-parser";
 import { XMLParser } from "fast-xml-parser";
 import { isSameOrigin, normalizeUrl } from "./url-utils";
+import { classifySitemapForPathPrefix } from "@/shared/audit-scope";
 
 const SITEMAP_FETCH_TIMEOUT_MS = 15_000;
 const MAX_SITEMAP_DEPTH = 3;
@@ -255,10 +256,20 @@ async function fetchSitemapDocumentWithRetry(sitemapUrl: string): Promise<{
  *
  * `stats` is reported rather than logged so the UI can say what discovery did
  * during the seconds it takes on a large site.
+ *
+ * A scoped audit (`scope.inScope`) keeps only the URLs it may crawl, so the cap
+ * is spent on its own section rather than on the rest of a large site. With a
+ * subfolder it also tries `${pathPrefix}/sitemap.xml`, and reads sitemaps that
+ * can list the folder's pages before ones in sibling directories, which on a
+ * multisite install would otherwise use up the document budget first.
  */
 export async function discoverUrls(
   origin: string,
   maxPages = 50,
+  scope: {
+    pathPrefix?: string;
+    inScope?: ((url: string) => boolean) | null;
+  } = {},
 ): Promise<{
   urls: string[];
   robots: RobotsResult;
@@ -273,23 +284,42 @@ export async function discoverUrls(
   // Collect sitemap URLs: from robots.txt + default location
   const sitemapSources = new Set(robots.sitemapUrls);
   sitemapSources.add(`${origin}/sitemap.xml`);
+  const { pathPrefix, inScope } = scope;
+  if (pathPrefix) sitemapSources.add(`${origin}${pathPrefix}/sitemap.xml`);
 
   const maxDiscoveredUrls = Math.min(Math.max(maxPages * 20, 500), 50_000);
   const allUrls = new Set<string>();
 
-  const queue: Array<{ url: string; depth: number }> = Array.from(
-    sitemapSources,
-  )
-    .map((url) => normalizeUrl(url, origin))
-    .filter((url): url is string => url !== null)
-    .filter((url) => isSameOrigin(url, origin))
-    .map((url) => ({ url, depth: MAX_SITEMAP_DEPTH }));
+  const queue: Array<{ url: string; depth: number }> = [];
+  // Sitemaps in a sibling directory of the scoped subfolder: read only once
+  // everything that can list the folder's own pages has been.
+  const deferred: Array<{ url: string; depth: number }> = [];
+  const enqueue = (entry: { url: string; depth: number }) => {
+    if (
+      pathPrefix &&
+      classifySitemapForPathPrefix(entry.url, pathPrefix) === "outside"
+    ) {
+      deferred.push(entry);
+    } else {
+      queue.push(entry);
+    }
+  };
+  for (const source of sitemapSources) {
+    const url = normalizeUrl(source, origin);
+    if (url && isSameOrigin(url, origin)) {
+      enqueue({ url, depth: MAX_SITEMAP_DEPTH });
+    }
+  }
   const seenSitemapDocs = new Set<string>();
   let fetchedDocs = 0;
   let failedDocs = 0;
   let timedOutDocs = 0;
 
-  while (queue.length > 0 && allUrls.size < maxDiscoveredUrls) {
+  while (
+    (queue.length > 0 || deferred.length > 0) &&
+    allUrls.size < maxDiscoveredUrls
+  ) {
+    if (queue.length === 0) queue.push(...deferred.splice(0));
     if (fetchedDocs >= MAX_SITEMAP_DOCS) {
       break;
     }
@@ -323,6 +353,7 @@ export async function discoverUrls(
 
         for (const pageUrl of result.pageUrls) {
           if (!isSameOrigin(pageUrl, origin)) continue;
+          if (inScope && !inScope(pageUrl)) continue;
           if (allUrls.size >= maxDiscoveredUrls) break;
           allUrls.add(pageUrl);
         }
@@ -332,7 +363,7 @@ export async function discoverUrls(
         for (const nestedUrl of result.nestedSitemaps) {
           if (!isSameOrigin(nestedUrl, origin)) continue;
           if (!seenSitemapDocs.has(nestedUrl)) {
-            queue.push({ url: nestedUrl, depth: depth - 1 });
+            enqueue({ url: nestedUrl, depth: depth - 1 });
           }
         }
       }),

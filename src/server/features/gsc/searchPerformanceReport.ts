@@ -1,4 +1,5 @@
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
+import { sort } from "remeda";
 
 /**
  * Pure shaping helpers for the Search Performance page. Kept separate from the
@@ -43,16 +44,23 @@ export function sumSearchTotals(
   let clicks = 0;
   let impressions = 0;
   let weightedPosition = 0;
+  // Discover and Google News rows carry no position; averaging them in as 0
+  // (or NaN) would corrupt the figure, so only ranked impressions weigh it.
+  let positionedImpressions = 0;
   for (const row of rows) {
     clicks += row.clicks;
     impressions += row.impressions;
-    weightedPosition += row.position * row.impressions;
+    if (typeof row.position === "number") {
+      weightedPosition += row.position * row.impressions;
+      positionedImpressions += row.impressions;
+    }
   }
   return {
     clicks,
     impressions,
     ctr: impressions > 0 ? clicks / impressions : 0,
-    position: impressions > 0 ? weightedPosition / impressions : 0,
+    position:
+      positionedImpressions > 0 ? weightedPosition / positionedImpressions : 0,
   };
 }
 
@@ -69,7 +77,8 @@ export function toDimensionRows(
       clicks: row.clicks,
       impressions: row.impressions,
       ctr: row.ctr,
-      position: row.position,
+      // 0 = "no position", the same reading sumSearchTotals gives it.
+      position: row.position ?? 0,
     });
   }
   return output;
@@ -92,14 +101,14 @@ export function buildStrikingDistanceRows(
   for (const row of rows) {
     const query = row.keys?.[0];
     const page = row.keys?.[1];
-    if (!query || !page) continue;
+    const position = row.position;
+    if (!query || !page || position === undefined) continue;
 
     const current = topPageByQuery.get(query);
     const isBetter =
       !current ||
-      row.position < current.position ||
-      (row.position === current.position &&
-        row.impressions > current.impressions);
+      position < current.position ||
+      (position === current.position && row.impressions > current.impressions);
     if (!isBetter) continue;
 
     topPageByQuery.set(query, {
@@ -107,18 +116,18 @@ export function buildStrikingDistanceRows(
       page,
       clicks: row.clicks,
       impressions: row.impressions,
-      position: row.position,
+      position,
     });
   }
 
-  return Array.from(topPageByQuery.values())
-    .filter(
+  return sort(
+    Array.from(topPageByQuery.values()).filter(
       (row) =>
         row.position >= STRIKING_DISTANCE_MIN_POSITION &&
         row.position <= STRIKING_DISTANCE_MAX_POSITION,
-    )
-    .toSorted((a, b) => b.impressions - a.impressions)
-    .slice(0, limit);
+    ),
+    (a, b) => b.impressions - a.impressions,
+  ).slice(0, limit);
 }
 
 /** The same-length period immediately before [startDate, endDate], for the

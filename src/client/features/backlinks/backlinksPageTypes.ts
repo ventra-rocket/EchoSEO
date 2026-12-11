@@ -38,6 +38,8 @@ export type BacklinksSearchState = {
   order?: BacklinksSortOrder;
   /** Backlinks tab only: "all" lists every link; default is one per domain. */
   view?: "all";
+  /** Backlinks tab only: show links scored as likely spam (hidden by default). */
+  includeSpam?: boolean;
 };
 
 export type BacklinksNavigate = (args: {

@@ -24,6 +24,7 @@ import { getIssueFixText } from "@/server/features/audit/issues/issue-fix-text";
 import type { ExportOccurrence } from "@/server/features/audit/exports/audit-export-build";
 import type { ReportLocale } from "@/shared/audit-export-format";
 import { REPORT_COPY } from "@/server/features/audit/exports/report-copy";
+import { sort } from "remeda";
 
 /**
  * Worst first. Only the values the rule catalogues actually emit — `warn` is a
@@ -94,7 +95,8 @@ function groupFindings(occurrences: ExportOccurrence[]): ReportFinding[] {
       urls: [occurrence.url],
     });
   }
-  return [...byRule.values()].toSorted(
+  return sort(
+    [...byRule.values()],
     (a, b) =>
       severityRank(a.severity) - severityRank(b.severity) ||
       b.urls.length - a.urls.length,
@@ -144,8 +146,10 @@ function summaryTable(
   // Ordered from the counts, not by filtering the known list: a severity the
   // catalogue starts emitting tomorrow must not vanish from the summary while
   // still appearing in the findings below.
-  const rows = [...counts.keys()]
-    .toSorted((a, b) => severityRank(a) - severityRank(b))
+  const rows = sort(
+    [...counts.keys()],
+    (a, b) => severityRank(a) - severityRank(b),
+  )
     .map(
       (severity) =>
         `<tr><td>${severityBadge(severity)}</td><td class="num">${counts

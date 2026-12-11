@@ -166,7 +166,7 @@ describe("orphan detection is switched off when it cannot be trusted", () => {
         pageRow({ id: "p3", url: "https://example.com/b" }),
       ],
       startUrl: HOME,
-      crawlWasTruncated: true,
+      linkGraphIsPartial: true,
     });
 
     expect(occurrences.filter((o) => o.ruleId === "audit-orphan-page")).toEqual(

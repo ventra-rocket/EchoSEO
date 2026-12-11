@@ -105,13 +105,56 @@ it("profiles only the summary and history for the overview and reuses cache on r
   );
 
   expect(first.overview.summary.backlinks).toBe(1200);
-  expect(first.overview.trends).toHaveLength(1);
+  // Monthly history, then the current summary as today's point so the growth
+  // chart doesn't stop at last month's end.
+  expect(first.overview.trends).toHaveLength(2);
+  expect(first.overview.trends.at(-1)).toMatchObject({
+    date: first.overview.fetchedAt.slice(0, 10),
+    backlinks: 1200,
+    referringDomains: 320,
+    rank: 42,
+  });
   expect(backlinksRowsMock).not.toHaveBeenCalled();
   expect(referringDomainsMock).not.toHaveBeenCalled();
   expect(domainPagesMock).not.toHaveBeenCalled();
   expect(backlinksSummaryMock).toHaveBeenCalledOnce();
   expect(backlinksHistoryMock).toHaveBeenCalledOnce();
   expect(second).toEqual(first);
+});
+
+// History fails for some subdomains whose summary loads fine; the overview
+// used to fail outright and show nothing.
+it("shows a subdomain's summary without trends when its history fails", async () => {
+  vi.mocked(normalizeBacklinksTarget).mockReturnValue({
+    apiTarget: "health.oregonstate.edu",
+    displayTarget: "health.oregonstate.edu",
+    scope: "domain",
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  backlinksSummaryMock.mockResolvedValue({ backlinks: 50 });
+  backlinksHistoryMock.mockRejectedValue(new Error("history failed"));
+
+  const { overview } = await service.profileOverview(
+    { target: "health.oregonstate.edu" },
+    billingCustomer,
+  );
+
+  expect(overview.summary.backlinks).toBe(50);
+  expect(overview.trends).toEqual([]);
+});
+
+it("still fails when a registrable domain's history fails", async () => {
+  vi.mocked(normalizeBacklinksTarget).mockReturnValue({
+    apiTarget: "oregonstate.edu",
+    displayTarget: "oregonstate.edu",
+    scope: "domain",
+  });
+  backlinksSummaryMock.mockResolvedValue({ backlinks: 50 });
+  backlinksHistoryMock.mockRejectedValue(new Error("history failed"));
+
+  await expect(
+    service.profileOverview({ target: "oregonstate.edu" }, billingCustomer),
+  ).rejects.toThrow("history failed");
 });
 
 it("profiles backlink rows per page with offset and total count", async () => {

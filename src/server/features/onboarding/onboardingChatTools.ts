@@ -15,6 +15,7 @@ import {
 import { marketTools } from "@/server/features/onboarding/onboardingMarketTools";
 import { isLabsLocationCode, LOCATIONS } from "@/shared/keyword-locations";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { sort } from "remeda";
 
 // Just the project fields the tools read; the caller passes the full project row.
 type OnboardingProject = {
@@ -240,17 +241,18 @@ function coreSiteTools(ctx: ToolContext): ToolSet {
             "onboarding",
           );
 
-          const keywords = researchResult.rows
-            // Keep only keywords with a real volume — the strategy table shows
-            // volume + KD, so a null-volume row can't be grounded.
-            .filter((row) => row.searchVolume != null)
-            .toSorted((a, b) => (b.searchVolume ?? 0) - (a.searchVolume ?? 0))
-            .map((row) => ({
-              keyword: row.keyword,
-              searchVolume: row.searchVolume,
-              keywordDifficulty: row.keywordDifficulty,
-              intent: row.intent,
-            }));
+          const keywords = sort(
+            researchResult.rows
+              // Keep only keywords with a real volume — the strategy table shows
+              // volume + KD, so a null-volume row can't be grounded.
+              .filter((row) => row.searchVolume != null),
+            (a, b) => (b.searchVolume ?? 0) - (a.searchVolume ?? 0),
+          ).map((row) => ({
+            keyword: row.keyword,
+            searchVolume: row.searchVolume,
+            keywordDifficulty: row.keywordDifficulty,
+            intent: row.intent,
+          }));
 
           return { available: keywords.length > 0, keywords };
         } catch (error) {

@@ -10,6 +10,7 @@
  * - a property switched mid-read cannot mislabel another site's numbers.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { identity, sortBy } from "remeda";
 
 const getConfigById = vi.fn();
 const getKeywordsForConfig = vi.fn();
@@ -143,10 +144,12 @@ describe("RankTrackingSearchActualsService.getActuals", () => {
     const result = await RankTrackingSearchActualsService.getActuals(INPUT);
 
     if (result.state !== "ready") throw new Error("expected ready");
-    expect(result.rows.map((row) => row.trackingKeywordId).toSorted()).toEqual([
-      "kw1",
-      "kw2",
-    ]);
+    expect(
+      sortBy(
+        result.rows.map((row) => row.trackingKeywordId),
+        identity(),
+      ),
+    ).toEqual(["kw1", "kw2"]);
   });
 
   it("reports a complete read when the query set ended — an absent keyword there is Google reporting nothing, not a proven zero", async () => {

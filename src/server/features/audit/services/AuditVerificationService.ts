@@ -86,7 +86,7 @@ async function resolveVerificationOutcome(input: {
     await Promise.all([
       AuditIssueRepository.getOccurrenceKeysForAudit(baselineAuditId),
       AuditIssueRepository.getOccurrenceKeysForAudit(input.auditId),
-      AuditRepository.getAuditResultsForProject(input.auditId, input.projectId),
+      AuditRepository.getAuditResultsForDisplay(input.auditId, input.projectId),
     ]);
 
   const urlByPageId = new Map(

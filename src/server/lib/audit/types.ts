@@ -11,6 +11,13 @@ export type LighthouseStrategy = "auto" | "all" | "manual" | "none";
 export interface AuditConfig {
   maxPages: number;
   lighthouseStrategy: LighthouseStrategy;
+  /**
+   * The subfolder the crawl stays inside (`/blog`), absent for a whole-host
+   * crawl. See `@/shared/audit-scope`.
+   */
+  pathPrefix?: string;
+  /** Path patterns the crawl skips; absent when none were given. */
+  excludePaths?: string[];
 }
 
 // Bounds a STORED config, so the lower bound is the shared minimum but the upper
@@ -22,6 +29,10 @@ export interface AuditConfig {
 const auditConfigSchema = z.object({
   maxPages: z.number().int().min(AUDIT_MIN_PAGES).max(10_000),
   lighthouseStrategy: z.enum(["auto", "all", "manual", "none"]),
+  // `.catch`: a malformed scope on one stored row must not make that report
+  // unviewable — it reads as a whole-host crawl instead.
+  pathPrefix: z.string().optional().catch(undefined),
+  excludePaths: z.array(z.string()).optional().catch(undefined),
 });
 
 const auditConfigCodec = jsonCodec(auditConfigSchema);
@@ -163,4 +174,11 @@ export interface StepPageResult {
    * loop must be able to back off without being told.
    */
   retryAfterMs?: number | null;
+  /**
+   * The response was a bot check standing in for the page (see
+   * `bot-challenge.ts`), so every fact on this row is a placeholder. Transient
+   * like `analysis`: read by callers that explain why a page could not be
+   * scored, never written to `audit_pages`.
+   */
+  botChallenge?: true;
 }

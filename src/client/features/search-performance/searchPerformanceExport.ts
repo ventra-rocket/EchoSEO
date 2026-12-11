@@ -30,6 +30,7 @@ function dimensionExportTable(
   dimension: SearchPerformanceTableDimension,
   rows: SearchPerformanceTableRow[],
   stamp: string,
+  showPosition: boolean,
 ): ExportTable {
   const isPage = dimension === "page";
   return {
@@ -39,14 +40,14 @@ function dimensionExportTable(
       "Clicks",
       "Impressions",
       "CTR",
-      "Position",
+      ...(showPosition ? ["Position"] : []),
     ],
     rows: rows.map((row) => [
       row.key,
       row.clicks,
       row.impressions,
       row.ctr,
-      row.position,
+      ...(showPosition ? [row.position] : []),
     ]),
   };
 }
@@ -72,13 +73,15 @@ export function exportStriking(report: Report, target: ExportTarget): void {
 }
 
 /** Export the full queries/pages dataset (fetched separately, not the visible
- *  page) so pagination never truncates a download. */
+ *  page) so pagination never truncates a download. Discover and Google News
+ *  report no position, so that column is left out there. */
 export function exportDimensionRows(
   dimension: SearchPerformanceTableDimension,
   rows: SearchPerformanceTableRow[],
   range: Report["range"],
   target: ExportTarget,
+  showPosition: boolean,
 ): void {
   const stamp = `${range.startDate}-to-${range.endDate}`;
-  runExport(dimensionExportTable(dimension, rows, stamp), target);
+  runExport(dimensionExportTable(dimension, rows, stamp, showPosition), target);
 }

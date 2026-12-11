@@ -19,6 +19,7 @@ import {
   canInvestigate,
   resolveWorkspaceRole,
 } from "@/server/features/audit/authz/workspace-role";
+import { isProjectInScope } from "@/server/auth/team-access";
 import { AppError } from "@/server/lib/errors";
 import type { AuditExportFormat } from "@/shared/audit-export-format";
 import type { ReportLocale } from "@/shared/audit-export-format";
@@ -178,12 +179,13 @@ interface ResolvedDownload {
 
 /**
  * The download endpoint's authorization + state check. Returns the R2 key only
- * when the caller's organization owns the job and the artifact is still
- * downloadable; every other case returns null so the route answers 404 without
- * disclosing why.
+ * when the caller's organization owns the job, the job's project is inside the
+ * caller's project scope, and the artifact is still downloadable; every other
+ * case returns null so the route answers 404 without disclosing why.
  */
 async function resolveDownload(input: {
   organizationId: string;
+  userId: string;
   jobId: string;
 }): Promise<ResolvedDownload | null> {
   const job = await AuditExportRepository.getJobForOrganization(
@@ -192,6 +194,7 @@ async function resolveDownload(input: {
   );
   if (!job || job.status !== "ready" || !job.r2Key) return null;
   if (isExpired(job, new Date())) return null;
+  if (!(await isProjectInScope(input, job.projectId))) return null;
   return { r2Key: job.r2Key, auditId: job.auditId, format: job.format };
 }
 

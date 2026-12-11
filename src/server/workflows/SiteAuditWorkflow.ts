@@ -54,15 +54,20 @@ export class SiteAuditWorkflow extends WorkflowEntrypoint<Env, AuditParams> {
     } catch (error) {
       console.error(`Audit ${auditId} failed:`, error);
       await step.do("mark-failed", async () => {
+        const runningAudit = await AuditRepository.getAuditForWorkflow(
+          auditId,
+          event.instanceId,
+        );
+        // Finalize marks the audit completed before the steps that follow it
+        // (issue materialization, report notification). A throw from one of
+        // those must not overwrite a sealed, completed crawl as failed — or
+        // report a failure for it.
+        if (runningAudit?.status !== "running") return;
+
         await AuditRepository.failAudit(
           auditId,
           event.instanceId,
           describeAuditFailure(error),
-        );
-
-        const latestAudit = await AuditRepository.getAuditForWorkflow(
-          auditId,
-          event.instanceId,
         );
 
         await captureServerEvent({
@@ -72,8 +77,8 @@ export class SiteAuditWorkflow extends WorkflowEntrypoint<Env, AuditParams> {
           properties: {
             project_id: projectId,
             status: "failed",
-            pages_crawled: latestAudit?.pagesCrawled,
-            pages_total: latestAudit?.pagesTotal,
+            pages_crawled: runningAudit.pagesCrawled,
+            pages_total: runningAudit.pagesTotal,
             run_lighthouse: config.lighthouseStrategy !== "none",
           },
         });

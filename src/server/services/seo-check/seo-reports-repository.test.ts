@@ -12,6 +12,7 @@ import {
   createFreeCheckTestDb,
   type FreeCheckTestDb,
 } from "./__tests__/free-check-test-db";
+import { identity, sortBy } from "remeda";
 
 const { testDb } = vi.hoisted(() => ({
   testDb: { current: null } as { current: unknown },
@@ -176,9 +177,12 @@ describe("findReportsAwaitingEmail", () => {
     const rows = await findReportsAwaitingEmail(10);
 
     // Both: the canonical is done, and the follower rides its result.
-    expect(rows.map((row) => row.report.id).toSorted()).toEqual(
-      [canonical.reportId, follower.reportId].toSorted(),
-    );
+    expect(
+      sortBy(
+        rows.map((row) => row.report.id),
+        identity(),
+      ),
+    ).toEqual(sortBy([canonical.reportId, follower.reportId], identity()));
   });
 
   it("skips a lead that never confirmed", async () => {

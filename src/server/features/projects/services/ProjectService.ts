@@ -1,7 +1,7 @@
 import {
   archiveProject,
   createProject,
-  getProjectForOrganization,
+  getAccessibleProject,
   listArchivedProjects,
   listProjects,
   listProjectsEnsuringOne,
@@ -17,5 +17,5 @@ export const ProjectService = {
   archiveProject,
   restoreProject,
   listArchivedProjects,
-  getProjectForOrganization,
+  getAccessibleProject,
 } as const;

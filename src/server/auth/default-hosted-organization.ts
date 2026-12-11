@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { member, session, user as authUser } from "@/db/better-auth-schema";
-import { slugify, toHex } from "./org-slug";
+import { toHex } from "./org-slug";
 
 type HostedUser = {
   id: string;
@@ -24,11 +24,13 @@ function getDefaultHostedOrganizationName(user: HostedUser) {
   return `${name}'s workspace`;
 }
 
+// Keyed on the user id alone, never the editable display name: the slug is
+// unique, so a second default workspace for the same user fails instead of
+// being created. Keyed on the name, a user who hands their workspace to
+// someone else and leaves would get a fresh workspace (and, where billing is
+// on, a fresh onboarding credit grant) on every sign-in after a rename.
 function getDefaultHostedOrganizationSlug(user: HostedUser) {
-  const slugSource =
-    user.name?.trim() || user.email.split("@")[0] || "workspace";
-  const suffix = toHex(user.id).slice(0, 12);
-  return `${slugify(slugSource)}-${suffix}`;
+  return `workspace-${toHex(user.id)}`;
 }
 
 /**

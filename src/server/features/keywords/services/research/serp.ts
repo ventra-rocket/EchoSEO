@@ -5,7 +5,7 @@ import type { SerpResultItem } from "@/types/keywords";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createSeoDataProvider } from "@/server/lib/seo-data";
-import { normalizeKeyword } from "./helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
 
 const SERP_CACHE_TTL_SECONDS = 12 * 60 * 60;
 
@@ -14,6 +14,8 @@ type SerpAnalysisReason = "no_organic_results";
 type SerpAnalysisResult = {
   requestedKeyword: string;
   items: SerpResultItem[];
+  /** SERP depth this snapshot was crawled at — how deep the results go. */
+  depth: number;
   reason?: SerpAnalysisReason;
 };
 
@@ -34,6 +36,8 @@ const serpResultItemSchema = z.object({
 const serpCacheSchema = z.object({
   requestedKeyword: z.string(),
   items: z.array(serpResultItemSchema),
+  // Entries written before depth was tracked were all crawled 100 deep.
+  depth: z.number().int().default(100),
   reason: z.enum(["no_organic_results"]).optional(),
 });
 
@@ -64,10 +68,12 @@ async function getSerpLiveAnalysis(
     keyword: string;
     locationCode: number;
     languageCode: string;
+    depth: number;
   },
   billingCustomer: BillingCustomerContext,
 ): Promise<SerpAnalysisResult> {
   const keyword = normalizeKeyword(input.keyword);
+  const { depth } = input;
 
   const cacheKey = await buildCacheKey("serp:analysis", {
     organizationId: billingCustomer.organizationId,
@@ -77,9 +83,13 @@ async function getSerpLiveAnalysis(
     languageCode: input.languageCode,
   });
 
+  // Depth lives in the cached value, not the key: DataForSEO has no offset, so
+  // a deeper crawl re-fetches the head too. A depth-100 snapshot therefore also
+  // answers depth-20 requests, and a deeper request replaces the entry rather
+  // than appending to it.
   const cachedRaw = await getCached(cacheKey);
   const cached = serpCacheSchema.safeParse(cachedRaw);
-  if (cached.success) {
+  if (cached.success && cached.data.depth >= depth) {
     return cached.data;
   }
 
@@ -87,12 +97,26 @@ async function getSerpLiveAnalysis(
     keyword,
     locationCode: input.locationCode,
     languageCode: input.languageCode,
+    depth,
   });
 
   const items = mapOrganicSerpItems(liveItems);
-  const result: SerpAnalysisResult = { requestedKeyword: keyword, items };
+  const result: SerpAnalysisResult = {
+    requestedKeyword: keyword,
+    items,
+    depth,
+  };
   if (items.length === 0) {
     result.reason = "no_organic_results";
+  }
+
+  // DataForSEO reports "no results" transiently, and a deeper crawl overwrites
+  // the same key. An empty re-crawl must neither evict a good shallow snapshot
+  // (it would then answer every later request with nothing for the TTL) nor
+  // replace it on screen: keep showing the cached results, at their own depth,
+  // so "Load top 100" stays available as an explicit retry.
+  if (items.length === 0 && cached.success && cached.data.items.length > 0) {
+    return cached.data;
   }
 
   // waitUntil, not void: workerd cancels unregistered pending I/O once the

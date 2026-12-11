@@ -32,10 +32,10 @@ async function handleDownload(request: Request): Promise<Response> {
   const jobId = new URL(request.url).searchParams.get("jobId");
   if (!jobId) return notFound();
 
-  let organizationId: string;
+  let access: { organizationId: string; userId: string };
   try {
     const context = await resolveUserContextFromHeaders(request.headers);
-    organizationId = context.organizationId;
+    access = { organizationId: context.organizationId, userId: context.userId };
   } catch {
     // No resolvable session → treat as not found rather than leaking a 401.
     return notFound();
@@ -43,7 +43,7 @@ async function handleDownload(request: Request): Promise<Response> {
 
   try {
     const resolved = await AuditExportService.resolveDownload({
-      organizationId,
+      ...access,
       jobId,
     });
     if (!resolved) return notFound();

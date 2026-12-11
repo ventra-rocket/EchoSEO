@@ -1,16 +1,38 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, exists, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { member } from "@/db/better-auth-schema";
 import { gscConnections } from "@/db/schema";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 
 export type GscConnection = typeof gscConnections.$inferSelect;
 
+/**
+ * The project's connection, while the member who made it still belongs to the
+ * workspace. A connection reads Search Console through its connector's own
+ * Google grant, so once that member is removed the workspace they left must
+ * stop reading their account. Only hosted mode has member rows; the delegated
+ * single-user modes have nobody to leave, so they filter nothing.
+ */
 async function getByProjectId(
   projectId: string,
 ): Promise<GscConnection | null> {
+  const connectorIsMember = (await isHostedServerAuthMode())
+    ? exists(
+        db
+          .select({ id: member.id })
+          .from(member)
+          .where(
+            and(
+              eq(member.userId, gscConnections.connectedByUserId),
+              eq(member.organizationId, gscConnections.organizationId),
+            ),
+          ),
+      )
+    : undefined;
   const rows = await db
     .select()
     .from(gscConnections)
-    .where(eq(gscConnections.projectId, projectId))
+    .where(and(eq(gscConnections.projectId, projectId), connectorIsMember))
     .limit(1);
   return rows[0] ?? null;
 }

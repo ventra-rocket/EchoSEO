@@ -96,6 +96,20 @@ export function BacklinksPage({
     [navigate],
   );
 
+  const handleIncludeSpamChange = useCallback(
+    (includeSpam: boolean) => {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          includeSpam: includeSpam ? true : undefined,
+          page: undefined,
+        }),
+        replace: true,
+      });
+    },
+    [navigate],
+  );
+
   const domainExpansion = useBacklinksDomainExpansion({
     projectId,
     searchState,
@@ -235,6 +249,7 @@ export function BacklinksPage({
           onSortingChange={handleSortingChange}
           onTabChange={handleResultTabChange}
           onViewChange={handleViewChange}
+          onIncludeSpamChange={handleIncludeSpamChange}
           searchTabs={
             searchState.target
               ? {

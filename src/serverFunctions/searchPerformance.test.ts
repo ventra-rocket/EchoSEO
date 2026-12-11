@@ -1,0 +1,235 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  exportSearchPerformanceTable,
+  getSearchPerformanceReport,
+  getSearchPerformanceTable,
+} from "./searchPerformance";
+import type { GscPerformanceInput } from "@/server/features/gsc/searchAnalytics";
+import {
+  GscApiError,
+  type GscSearchAnalyticsRow,
+} from "@/server/lib/gscClient";
+import { searchPerformanceInputSchema } from "@/types/schemas/search-performance";
+
+const { getPerformance } = vi.hoisted(() => ({
+  getPerformance:
+    vi.fn<(input: Call) => Promise<{ rows: GscSearchAnalyticsRow[] }>>(),
+}));
+vi.mock("@/server/features/gsc/services/GscService", () => ({
+  GscService: { getPerformance },
+  GscNotConnectedError: class extends Error {},
+  // Mirrors the real classifier: every 403 counts as a grant failure.
+  isExpectedGrantFailure: (error: unknown) =>
+    error instanceof Error && "status" in error && error.status === 403,
+}));
+// gscClient's real GscApiError (and its apiDisabled rule) is under test; only
+// the Worker-bound auth it imports is stubbed.
+vi.mock("@/lib/auth", () => ({ getAuth: vi.fn() }));
+vi.mock("@/serverFunctions/middleware", () => ({ requireProjectContext: [] }));
+vi.mock("@tanstack/react-start", () => ({
+  createServerFn: () => ({
+    middleware: () => ({
+      inputValidator: (parse: (data: unknown) => unknown) => ({
+        handler:
+          (
+            handler: (input: {
+              data: unknown;
+              context: { projectId: string };
+            }) => unknown,
+          ) =>
+          ({ data }: { data: unknown }) =>
+            handler({
+              data: parse(data),
+              context: { projectId: "authorized-project" },
+            }),
+      }),
+    }),
+  }),
+}));
+
+type Call = GscPerformanceInput;
+
+function calls(): Call[] {
+  return getPerformance.mock.calls.map(([input]) => input);
+}
+
+function filterDimensions(call: Call | undefined): string[] {
+  return (call?.filters ?? []).map((filter) => filter.dimension);
+}
+
+function callFor(dimension: string): Call | undefined {
+  return calls().find((call) => call.dimensions?.join() === dimension);
+}
+
+const pageFilter = { operator: "contains" as const, expression: "/blog/" };
+const queryFilter = { operator: "equals" as const, expression: "EchoSEO" };
+const base = {
+  projectId: "authorized-project",
+  dateRange: "last_28_days" as const,
+  device: "MOBILE" as const,
+  country: "VNM",
+};
+
+describe("Search Performance filters", () => {
+  beforeEach(() => {
+    getPerformance.mockReset();
+    getPerformance.mockResolvedValue({ rows: [] });
+  });
+
+  it("reads Google's largest page for striking distance", async () => {
+    await getSearchPerformanceReport({ data: base });
+    expect(callFor("query,page")).toMatchObject({ rowLimit: 25000 });
+  });
+
+  it("applies page and query filters to every call; the country breakdown omits only country", async () => {
+    await getSearchPerformanceReport({
+      data: { ...base, pageFilter, queryFilter },
+    });
+    const full = [
+      { dimension: "device", operator: "equals", expression: "MOBILE" },
+      { dimension: "page", ...pageFilter },
+      { dimension: "query", ...queryFilter },
+      { dimension: "country", operator: "equals", expression: "vnm" },
+    ];
+    const reportCalls = calls();
+    // Two totals periods, striking distance, countries; no brand split under
+    // a query filter.
+    expect(reportCalls).toHaveLength(4);
+    for (const call of reportCalls) {
+      expect(call.filters).toEqual(
+        call.dimensions?.join() === "country" ? full.slice(0, 3) : full,
+      );
+    }
+
+    getPerformance.mockClear();
+    await getSearchPerformanceTable({
+      data: { ...base, pageFilter, queryFilter, dimension: "page", page: 2 },
+    });
+    await exportSearchPerformanceTable({
+      data: { ...base, pageFilter, queryFilter, dimension: "query" },
+    });
+    expect(calls()[0]).toMatchObject({ filters: full, startRow: 25 });
+    expect(calls()[1]).toMatchObject({ filters: full });
+  });
+
+  it("never sends a device filter with Discover", async () => {
+    await getSearchPerformanceReport({
+      data: { ...base, searchType: "discover" },
+    });
+    await getSearchPerformanceTable({
+      data: { ...base, searchType: "discover", dimension: "page" },
+    });
+    await exportSearchPerformanceTable({
+      data: { ...base, searchType: "discover", dimension: "page" },
+    });
+    expect(calls().length).toBeGreaterThan(0);
+    for (const call of calls()) {
+      expect(call.type).toBe("discover");
+      expect(filterDimensions(call)).not.toContain("device");
+    }
+  });
+
+  it.each(["discover", "googleNews"] as const)(
+    "%s skips striking distance, the brand split, and query filters",
+    async (searchType) => {
+      const result = await getSearchPerformanceReport({
+        data: { ...base, searchType, queryFilter, brand: "BRANDED" },
+      });
+      expect(callFor("query,page")).toBeUndefined();
+      expect(callFor("brandedClassification")).toBeUndefined();
+      for (const call of calls()) {
+        expect(filterDimensions(call)).not.toContain("query");
+        expect(filterDimensions(call)).not.toContain("brandedClassification");
+      }
+      expect(result).toMatchObject({
+        connected: true,
+        strikingDistance: [],
+        brandClassified: null,
+      });
+    },
+  );
+
+  it("drops the brand filter when a query filter is set", async () => {
+    await getSearchPerformanceReport({
+      data: { ...base, brand: "NON_BRANDED", queryFilter },
+    });
+    for (const call of calls()) {
+      expect(filterDimensions(call)).not.toContain("brandedClassification");
+      expect(filterDimensions(call)).toContain("query");
+    }
+  });
+
+  it("applies the brand filter and reports whether Google classifies the property", async () => {
+    getPerformance.mockImplementation(({ dimensions }) =>
+      Promise.resolve({
+        rows:
+          dimensions?.join() === "brandedClassification"
+            ? [
+                {
+                  keys: ["BRANDED"],
+                  clicks: 1,
+                  impressions: 2,
+                  ctr: 0.5,
+                  position: 3,
+                },
+              ]
+            : [],
+      }),
+    );
+    const result = await getSearchPerformanceReport({
+      data: { ...base, brand: "BRANDED" },
+    });
+    expect(filterDimensions(callFor("date"))).toContain(
+      "brandedClassification",
+    );
+    // The split itself is read without its own filter.
+    expect(filterDimensions(callFor("brandedClassification"))).not.toContain(
+      "brandedClassification",
+    );
+    expect(result).toMatchObject({ connected: true, brandClassified: true });
+
+    getPerformance.mockResolvedValue({ rows: [] });
+    await expect(
+      getSearchPerformanceReport({ data: base }),
+    ).resolves.toMatchObject({ brandClassified: false });
+  });
+
+  it("returns the apiDisabled state when the Search Console API is off", async () => {
+    getPerformance.mockRejectedValue(
+      new GscApiError(
+        403,
+        "Search Console API has not been used",
+        '{"error":{"status":"PERMISSION_DENIED","details":[{"reason":"SERVICE_DISABLED"}]}}',
+      ),
+    );
+    await expect(getSearchPerformanceReport({ data: base })).resolves.toEqual({
+      connected: false,
+      apiDisabled: true,
+    });
+    await expect(
+      getSearchPerformanceTable({ data: { ...base, dimension: "query" } }),
+    ).resolves.toEqual({ connected: false, apiDisabled: true });
+
+    getPerformance.mockRejectedValue(new GscApiError(403, "Forbidden", ""));
+    await expect(getSearchPerformanceReport({ data: base })).resolves.toEqual({
+      connected: false,
+    });
+  });
+
+  it("rejects empty, overlong, and unsupported text filters", () => {
+    for (const filter of [
+      { operator: "contains", expression: "   " },
+      { operator: "startsWith", expression: "/blog/" },
+      { operator: "contains", expression: "a".repeat(4097) },
+    ]) {
+      expect(
+        searchPerformanceInputSchema.safeParse({ ...base, pageFilter: filter })
+          .success,
+      ).toBe(false);
+      expect(
+        searchPerformanceInputSchema.safeParse({ ...base, queryFilter: filter })
+          .success,
+      ).toBe(false);
+    }
+  });
+});

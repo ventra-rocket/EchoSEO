@@ -8,6 +8,7 @@
  * are what let a reader see the shape of the result before reading any of it.
  */
 import type { IssueStatus } from "@/server/lib/seo-rules/types";
+import { sort } from "remeda";
 
 /** Worst first. Ties keep the catalog's own order, which groups by category. */
 const STATUS_RANK = { fail: 0, warn: 1, pass: 2 } as const;
@@ -33,9 +34,10 @@ export function triageSignals<T extends { status: IssueStatus }>(
 
   // `toSorted`, not `sort`: React hands the same array on every render, and
   // sorting in place would reorder the report under the component.
-  const actionable = signals
-    .filter((signal) => signal.status !== "pass")
-    .toSorted((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
+  const actionable = sort(
+    signals.filter((signal) => signal.status !== "pass"),
+    (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status],
+  );
 
   return {
     actionable,

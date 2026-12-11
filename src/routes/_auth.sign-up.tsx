@@ -12,7 +12,11 @@ import {
 import { getFieldError, getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
-import { getSignInSearch, getVerifyEmailSearch } from "@/lib/auth-redirect";
+import {
+  getSignInSearch,
+  getVerifyEmailSearch,
+  toAuthCallbackURL,
+} from "@/lib/auth-redirect";
 import { LEGAL_PRIVACY_PATH, LEGAL_TERMS_PATH } from "@/shared/legal";
 import {
   HOSTED_PASSWORD_MAX_LENGTH,
@@ -156,8 +160,8 @@ function SignUpPage() {
       });
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: redirectTo,
-        newUserCallbackURL: postSignupRedirect,
+        callbackURL: toAuthCallbackURL(redirectTo),
+        newUserCallbackURL: toAuthCallbackURL(postSignupRedirect),
         requestSignUp: true,
       });
 

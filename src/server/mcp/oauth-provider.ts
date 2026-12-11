@@ -17,9 +17,13 @@ import {
   MCP_ROUTE,
   withWorkersOAuthMcpScopes,
 } from "@/server/mcp/context";
+import {
+  handleOAuthConnectionsRequest,
+  isOAuthConnectionsPath,
+} from "@/server/mcp/oauth-connections";
+import { handleOAuthError } from "@/server/mcp/oauth-errors";
 import { normalizeClientRegistrationRequest } from "@/server/mcp/oauth-registration";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
-import { handleAuthenticatedOpenSeoMcpRequest } from "@/server/mcp/transport";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
 
 const OAUTH_AUTHORIZE_PATH = "/api/auth/oauth2/authorize";
@@ -27,7 +31,6 @@ const OAUTH_TOKEN_PATH = "/api/auth/oauth2/token";
 const OAUTH_REGISTER_PATH = "/api/auth/oauth2/register";
 
 const OAUTH_CONSENT_RESPONSE_PATH = "/api/oauth/consent";
-const WWW_AUTHENTICATE_HEADER = "WWW-Authenticate";
 const OAUTH_AUTHORIZATION_PARAM_NAMES = [
   "response_type",
   "client_id",
@@ -101,32 +104,6 @@ function jsonResponse(body: unknown, init?: ResponseInit) {
     ...init,
     headers,
   });
-}
-
-function oauthErrorResponse(error: {
-  code: string;
-  description: string;
-  status: number;
-  headers: Record<string, string>;
-}) {
-  console.warn(`[oauth] ${error.status} ${error.code}: ${error.description}`);
-
-  const headers = new Headers(error.headers);
-  headers.set("Content-Type", "application/json");
-  if (headers.has(WWW_AUTHENTICATE_HEADER)) {
-    headers.set("Access-Control-Expose-Headers", WWW_AUTHENTICATE_HEADER);
-  }
-
-  return new Response(
-    JSON.stringify({
-      error: error.code,
-      error_description: error.description,
-    }),
-    {
-      status: error.status,
-      headers,
-    },
-  );
 }
 
 function csrfProtected(request: Request) {
@@ -264,10 +241,53 @@ async function handleOAuthAuthorizeRequest(
   return Response.redirect(buildConsentUrl(request).toString(), 302);
 }
 
+// What the consent screen shows about the request it approves: the client's
+// registered name and where the approval is sent. Parsing validates the client
+// and its redirect address exactly as approving does, so the screen never
+// names an address the approval would refuse.
+async function handleOAuthConsentDetailsRequest(
+  request: Request,
+  env: OpenSeoOAuthEnv,
+) {
+  const context = await resolveContextForConsent(request);
+  if (!context) {
+    return jsonResponse({ error: "Sign in required" }, { status: 401 });
+  }
+
+  const oauth = getOAuthHelpers(env);
+  let authRequest: AuthRequest;
+  try {
+    authRequest = await oauth.parseAuthRequest(
+      buildAuthorizeRequestFromConsentQuery(
+        request,
+        new URL(request.url).search,
+      ),
+    );
+  } catch (error) {
+    return jsonResponse(
+      {
+        error: error instanceof Error ? error.message : "Invalid OAuth request",
+      },
+      { status: 400 },
+    );
+  }
+
+  const client = await oauth.lookupClient(authRequest.clientId);
+  return jsonResponse({
+    // Self-reported at registration, and optional there.
+    clientName: client?.clientName?.trim() || null,
+    redirectUri: authRequest.redirectUri,
+  });
+}
+
 async function handleOAuthConsentResponse(
   request: Request,
   env: OpenSeoOAuthEnv,
 ) {
+  if (request.method === "GET") {
+    return handleOAuthConsentDetailsRequest(request, env);
+  }
+
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
@@ -349,6 +369,13 @@ async function handleOAuthConsentResponse(
     },
     scope: scopes,
     props,
+    // One client id can serve several installs for one EchoSEO user: ChatGPT
+    // reuses the client it registered for an app, and Claude can hold one for
+    // a directory entry. The library default revokes the user's other grants
+    // for the client, which signed the earlier install out on every new
+    // connect. Each grant still expires with its refresh token and is listed,
+    // with a Disconnect action, under Connected agents on the AI & MCP page.
+    revokeExistingGrants: false,
   });
 
   return jsonResponse({ redirectTo });
@@ -369,6 +396,15 @@ function createDefaultHandler(
         return handleOAuthConsentResponse(request, env);
       }
 
+      if (isOAuthConnectionsPath(url.pathname)) {
+        return handleOAuthConnectionsRequest(request, {
+          oauth: getOAuthHelpers(env),
+          isSameOrigin: csrfProtected(request),
+          resolveUserId: async () =>
+            (await resolveContextForConsent(request))?.userId ?? null,
+        });
+      }
+
       return appFetch(request);
     },
   };
@@ -376,6 +412,12 @@ function createDefaultHandler(
 
 const mcpApiHandler: ExportedHandlerWithFetch<OpenSeoOAuthEnv> = {
   async fetch(request, env, ctx) {
+    // Loaded on the first /mcp call rather than at worker startup: the MCP
+    // stack (the SDK, every tool and its zod schemas) is built at module
+    // scope, and evaluating it eagerly counts against the startup CPU limit
+    // of every isolate, including the ones that never serve /mcp.
+    const { handleAuthenticatedOpenSeoMcpRequest } =
+      await import("@/server/mcp/transport");
     return handleAuthenticatedOpenSeoMcpRequest(
       request,
       (ctx as OAuthExecutionContext).props,
@@ -405,7 +447,7 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
 
       return accessTokenProps ? { accessTokenProps } : undefined;
     },
-    onError: oauthErrorResponse,
+    onError: handleOAuthError,
   };
 
   const provider = new OAuthProvider(options);

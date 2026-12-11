@@ -9,6 +9,27 @@ export const savedModals: Record<keyof typeof en, string> = {
   "saved.header.actionsMenu.updateStats": "Cập nhật số liệu từ khóa",
   "saved.header.actionsMenu.updateStatsHint": "Lượng tìm kiếm, độ khó & CPC",
 
+  "saved.importModal.trigger": "Nhập từ khóa",
+  "saved.importModal.title": "Nhập danh sách từ khóa",
+  "saved.importModal.subtitle":
+    "Dán mỗi dòng một từ khóa, hoặc một file CSV có từ khóa ở cột đầu tiên.",
+  "saved.importModal.keywordsLabel": "Từ khóa",
+  "saved.importModal.keywordsPlaceholder":
+    "giày chạy bộ tốt nhất\ngiày chạy bộ cho bàn chân bẹt",
+  "saved.importModal.count": "{count, plural, other {# từ khóa}} sẽ được nhập",
+  "saved.importModal.tooMany":
+    "{count, number} từ khóa. Mỗi lần chỉ nhập tối đa {max, number} từ khóa.",
+  "saved.importModal.countryLabel": "Quốc gia",
+  "saved.importModal.tagLabel": "Thẻ (không bắt buộc)",
+  "saved.importModal.tagPlaceholder": "VD: Danh sách khách hàng",
+  "saved.importModal.fetchStats":
+    "Lấy lượng tìm kiếm, độ khó và CPC ngay. Mỗi từ khóa là một lượt tra cứu DataForSEO có tính phí.",
+  "saved.importModal.cancel": "Hủy",
+  "saved.importModal.submit": "Nhập",
+  "saved.importModal.importing": "Đang nhập...",
+  "saved.importModal.success": "{count, plural, other {Đã nhập # từ khóa}}",
+  "saved.importModal.errorDefault": "Nhập từ khóa thất bại.",
+
   "saved.bulkTagsModal.title": "Cập nhật thẻ",
   "saved.bulkTagsModal.subtitle":
     "Áp dụng hoặc gỡ thẻ trên {count, plural, other {# từ khóa đã chọn}}.",

@@ -12,14 +12,12 @@ type NormalizeBacklinksTargetOptions = {
   scope?: BacklinksLookupInput["scope"];
 };
 
+// DataForSEO matches page URLs exactly, so /post/ and /post are different
+// pages: keep the path as typed (only the hostname is normalized). Query
+// strings and fragments are rejected before this point.
 function normalizePageTargetUrl(url: URL, hostname: string): string {
   const normalizedUrl = new URL(url.toString());
   normalizedUrl.hostname = hostname;
-
-  if (normalizedUrl.pathname.length > 1) {
-    normalizedUrl.pathname = normalizedUrl.pathname.replace(/\/+$/, "");
-  }
-
   return normalizedUrl.toString();
 }
 

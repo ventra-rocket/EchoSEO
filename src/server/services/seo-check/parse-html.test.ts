@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLitePage } from "./parse-html";
+import { identity, sortBy } from "remeda";
 
 describe("parseLitePage", () => {
   it("extracts on-page signals from a well-formed page", () => {
@@ -48,7 +49,7 @@ describe("parseLitePage", () => {
 
     const page = parseLitePage(html, "https://example.test/page", 200, 10);
 
-    expect(page.schemaTypes.toSorted()).toEqual([
+    expect(sortBy(page.schemaTypes, identity())).toEqual([
       "Article",
       "NewsArticle",
       "Organization",

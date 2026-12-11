@@ -59,16 +59,24 @@ the registered redirect URI must exactly match:
 https://app.echoseo.ventrarocket.vn/api/auth/callback/google
 ```
 
-Connecting Search Console goes through a second provider, so its callback has to
-be registered as well:
+Connecting Search Console uses EchoSEO's own OAuth flow (the same one
+self-hosted deployments use), so its callback has to be registered on the same
+OAuth client as well:
 
 ```text
-https://app.echoseo.ventrarocket.vn/api/auth/oauth2/callback/google-search-console
+https://app.echoseo.ventrarocket.vn/api/gsc/oauth/callback
 ```
+
+The older Better Auth callback
+(`/api/auth/oauth2/callback/google-search-console`) is no longer served; it can
+stay registered in Google Cloud but nothing uses it. Add the new URI **before**
+deploying a build that includes this change, or every Search Console connect
+fails with `redirect_uri_mismatch`. Existing connections keep working: stored
+grants are refreshed the same way as before.
 
 Both must sit on the same host as `BETTER_AUTH_URL`, which is the origin Better
 Auth trusts and builds its callbacks from. Move the app to another hostname and
-these three change together, or sign-in fails with `Invalid origin` and Search
+these change together, or sign-in fails with `Invalid origin` and Search
 Console with `redirect_uri_mismatch`.
 
 The Google button on the sign-in page is a separate matter: it is compiled in

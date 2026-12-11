@@ -105,6 +105,57 @@ function formatDataforseoRequestPath(url: RequestInfo): string {
 }
 
 /**
+ * A request-deadline abort as UPSTREAM_UNAVAILABLE; any other error as is.
+ * Both abort flavours mean "we ran out of time": the shared budget rejects with
+ * TimeoutError, a caller-supplied signal with AbortError. Unclassified they
+ * escaped as an anonymous INTERNAL_ERROR ("an unexpected error occurred").
+ */
+function asDataforseoTimeoutError(error: unknown, url: RequestInfo): unknown {
+  if (
+    !(error instanceof Error) ||
+    (error.name !== "TimeoutError" && error.name !== "AbortError")
+  ) {
+    return error;
+  }
+  const path = formatDataforseoRequestPath(url);
+  const timeoutError = new AppError(
+    "UPSTREAM_UNAVAILABLE",
+    `DataForSEO request timed out on ${path}`,
+    { provider: "dataforseo", providerPath: path },
+  );
+  timeoutError.name = "DataForSEOTimeoutError";
+  // Non-reportable, so the error handlers won't log it; keep it visible.
+  console.warn("dataforseo.upstream-timeout", {
+    event: "dataforseo.upstream-timeout",
+    path,
+  });
+  return timeoutError;
+}
+
+/**
+ * The deadline also covers the body: a slow response can send its headers in
+ * time and still run out the clock while the body streams in. The SDK reads the
+ * body itself, outside this wrapper, where the abort can no longer be named, so
+ * buffer it here and hand the SDK an already-complete copy.
+ */
+async function withBufferedBody(
+  response: Response,
+  url: RequestInfo,
+): Promise<Response> {
+  let body: ArrayBuffer;
+  try {
+    body = await response.arrayBuffer();
+  } catch (error) {
+    throw asDataforseoTimeoutError(error, url);
+  }
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+/**
  * The single authenticated `fetch` used by every DataForSEO SDK call. Throws on
  * non-2xx so the SDK's own `ApiException` path never fires; task-level failures
  * (which return HTTP 200) are handled downstream by {@link assertOk}. An
@@ -128,8 +179,15 @@ function createAuthenticatedFetch(classify?: DataforseoErrorClassifier) {
       init?.signal ?? AbortSignal.timeout(DATAFORSEO_REQUEST_TIMEOUT_MS);
 
     for (let attempt = 0; ; attempt++) {
-      const response = await fetch(url, { ...init, headers, signal });
-      if (response.ok) return response;
+      let response: Response;
+      try {
+        response = await fetch(url, { ...init, headers, signal });
+      } catch (error) {
+        // Deliberately not retried: a call that ran past the deadline may
+        // already be billed by DataForSEO, so replaying it could pay twice.
+        throw asDataforseoTimeoutError(error, url);
+      }
+      if (response.ok) return withBufferedBody(response, url);
 
       // Transient upstream 5xx on an idempotent read -> back off and retry.
       if (response.status >= 500 && attempt < DATAFORSEO_MAX_RETRIES) {
@@ -139,7 +197,12 @@ function createAuthenticatedFetch(classify?: DataforseoErrorClassifier) {
         continue;
       }
 
-      const rawText = await response.text();
+      let rawText: string;
+      try {
+        rawText = await response.text();
+      } catch (error) {
+        throw asDataforseoTimeoutError(error, url);
+      }
       const path = formatDataforseoRequestPath(url);
       const classified = classify?.(response.status, rawText, path);
       if (classified) throw classified;
@@ -169,6 +232,13 @@ function createAuthenticatedFetch(classify?: DataforseoErrorClassifier) {
         },
       );
       error.name = "DataForSEOHttpError";
+      if (code === "UPSTREAM_UNAVAILABLE") {
+        console.warn("dataforseo.upstream-http-failed", {
+          event: "dataforseo.upstream-http-failed",
+          path,
+          status: response.status,
+        });
+      }
       throw error;
     }
   };

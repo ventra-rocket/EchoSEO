@@ -52,6 +52,7 @@ import { AppError } from "@/server/lib/errors";
 import { getOrigin } from "@/server/lib/audit/url-utils";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { crawlPage } from "@/server/workflows/site-audit-workflow-helpers";
+import { sort } from "remeda";
 
 type ActorContext = {
   projectId: string;
@@ -154,8 +155,11 @@ async function crawlAndScore(
       issues: null,
       statusCode: result.statusCode === 0 ? null : result.statusCode,
       title: null,
-      failureReason:
-        result.statusCode === 0
+      // A bot check answers 200 too, so "answered 200" would read as a page we
+      // chose not to score.
+      failureReason: result.botChallenge
+        ? "Their site served a bot check instead of the page, so there was nothing to score."
+        : result.statusCode === 0
           ? "We could not fetch their page."
           : `Their page answered ${result.statusCode}.`,
     };
@@ -359,8 +363,8 @@ async function get(input: ActorContext): Promise<CompetitorComparisonView[]> {
       unpairedOurUrls: ourComparableUrls.filter(
         (url) => !pairedOurUrls.has(url),
       ),
-      pairs: competitorPairs
-        .map((pair) => {
+      pairs: sort(
+        competitorPairs.map((pair) => {
           const theirIssues = parseStoredIssues(pair.theirIssuesJson);
           const ourIssues = ourIssuesByUrl[pair.ourUrl] ?? null;
           const rules =
@@ -378,13 +382,12 @@ async function get(input: ActorContext): Promise<CompetitorComparisonView[]> {
             rules,
             deficit: rules ? countDeficit(rules) : 0,
           };
-        })
-        // Worst first: a reader opens this to find what to fix.
-        .toSorted((a, b) =>
+        }),
+        (a, b) =>
           b.deficit !== a.deficit
             ? b.deficit - a.deficit
             : a.ourUrl.localeCompare(b.ourUrl),
-        ),
+      ),
     };
   });
 }

@@ -47,7 +47,7 @@ function signalsFor(input: {
     pages: PAGES,
     graph,
     startUrl: HOME,
-    crawlWasTruncated: false,
+    linkGraphIsPartial: false,
   }).map(({ page, signals }) => ({
     url: page.url,
     inbound: signals.inboundInternalLinks,

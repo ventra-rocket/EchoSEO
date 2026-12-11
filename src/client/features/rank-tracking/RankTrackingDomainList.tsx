@@ -30,6 +30,7 @@ import {
   EMPTY_DOMAIN_LIST_FILTERS,
   type DomainListFilters,
 } from "./rankTrackingFilterTypes";
+import { parseRankTimestamp } from "./rankTimestamps";
 
 type ConfigSummary = Awaited<
   ReturnType<typeof getRankTrackingConfigSummaries>
@@ -75,27 +76,6 @@ const SKIP_REASON_IDS: Record<RankTrackingSkipReason, MessageId> = {
 // no longer covers reads as "nothing to show" rather than crashing a row.
 const SKIP_REASON_ID_BY_VALUE: Record<string, MessageId | undefined> =
   SKIP_REASON_IDS;
-
-/**
- * `completed_at` is written by app code as `new Date().toISOString()` (see
- * RankCheckWorkflow / rankCheckRunGuards) — properly zoned, in principle.
- * But this column has no D1 `current_timestamp` default of its own, so
- * nothing stops a different write path (a seed script, a backfill, a future
- * migration) from writing the same zone-less `"YYYY-MM-DD HH:MM:SS"` shape
- * D1 itself defaults `started_at`/`checked_at` to — confirmed against this
- * project's own local seed data, where `completed_at` carries exactly that
- * shape. Parsing defensively here, the same way `parseAuditTimestamp`
- * (src/client/features/audit/shared.tsx) does for audit timestamps, costs
- * nothing for an already-zoned string and fixes the case where it isn't —
- * cheaper than trusting one write path forever.
- */
-function parseRankCheckTimestamp(dateStr: string): Date {
-  const hasZoneDesignator = /(?:Z|[+-]\d{2}:\d{2})$/.test(dateStr);
-  if (hasZoneDesignator) {
-    return new Date(dateStr);
-  }
-  return new Date(dateStr.replace(" ", "T") + "Z");
-}
 
 export function RankTrackingDomainList({
   projectId,
@@ -309,7 +289,7 @@ function DomainRow({
               id="rank.config.summary.lastRunSuffix"
               values={{
                 date: intl.formatDate(
-                  parseRankCheckTimestamp(summary.lastRunCompletedAt),
+                  parseRankTimestamp(summary.lastRunCompletedAt),
                   { dateStyle: "medium" },
                 ),
               }}

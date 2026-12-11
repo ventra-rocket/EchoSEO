@@ -33,6 +33,7 @@ function makeRow(
   return {
     trackingKeywordId: keyword,
     keyword,
+    matchCase: false,
     searchVolume: metrics.searchVolume ?? null,
     keywordDifficulty: metrics.keywordDifficulty ?? null,
     cpc: metrics.cpc ?? null,
@@ -41,12 +42,14 @@ function makeRow(
       previousPosition: null,
       rankingUrl: null,
       serpFeatures: [],
+      checkedAt: null,
     },
     mobile: {
       position: mobilePosition,
       previousPosition: null,
       rankingUrl: null,
       serpFeatures: [],
+      checkedAt: null,
     },
   };
 }

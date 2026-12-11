@@ -121,4 +121,57 @@ describe("gscClient", () => {
       createGscClient({ userId: "u1" }).listSites(),
     ).rejects.toBeInstanceOf(GscTokenError);
   });
+
+  it("reports a stuck token endpoint as an outage, not a revoked grant", async () => {
+    // A GscTokenError here would make the site picker unlink a healthy grant.
+    vi.useFakeTimers();
+    try {
+      mocks.getAccessToken.mockReturnValue(new Promise(() => {}));
+      const { createGscClient } = await import("./gscClient");
+      const listing = createGscClient({ userId: "u1" }).listSites();
+      const outcome = expect(listing).rejects.toMatchObject({
+        name: "GscApiError",
+        status: 504,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await outcome;
+      expect(mocks.fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a Search Console call that times out as a retryable outage", async () => {
+    mocks.fetch.mockRejectedValue(
+      new DOMException("timed out", "TimeoutError"),
+    );
+    const { createGscClient } = await import("./gscClient");
+    await expect(
+      createGscClient({ userId: "u1" }).listSites(),
+    ).rejects.toMatchObject({ name: "GscApiError", status: 504 });
+  });
+
+  it("flags only a SERVICE_DISABLED 403 as a disabled API", async () => {
+    const { GscApiError } = await import("./gscClient");
+    expect(
+      new GscApiError(403, "x", '{"reason":"SERVICE_DISABLED"}').apiDisabled,
+    ).toBe(true);
+    expect(
+      new GscApiError(403, "x", '{"reason":"forbidden"}').apiDisabled,
+    ).toBe(false);
+    expect(new GscApiError(429, "x", "SERVICE_DISABLED").apiDisabled).toBe(
+      false,
+    );
+  });
+
+  it("mints one token for concurrent calls on the same client", async () => {
+    mocks.fetch.mockImplementation(async () => jsonResponse({}));
+    const { createGscClient } = await import("./gscClient");
+    const client = createGscClient({ userId: "u1" });
+    await Promise.all([
+      client.inspectUrl("sc-domain:x.com", "https://x.com/a"),
+      client.inspectUrl("sc-domain:x.com", "https://x.com/b"),
+    ]);
+    expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
+  });
 });

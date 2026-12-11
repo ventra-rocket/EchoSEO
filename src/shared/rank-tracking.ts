@@ -199,3 +199,55 @@ export function scheduleLabel(
 export function devicesCount(devices: RankTrackingConfig["devices"]): number {
   return devices === "both" ? 2 : 1;
 }
+
+// ---------------------------------------------------------------------------
+// Tracked keyword case
+// ---------------------------------------------------------------------------
+
+/**
+ * A keyword lowercased the way its tracker's language does it. Turkish needs
+ * this: `"İstanbul".toLowerCase()` keeps a combining dot ("i̇stanbul") and
+ * `"KIRMIZI".toLowerCase()` gives "kirmizi", a different word from "kırmızı".
+ * A language tag the runtime rejects falls back to the locale-free form.
+ */
+export function lowercaseKeyword(
+  keyword: string,
+  languageCode: string,
+): string {
+  try {
+    return keyword.toLocaleLowerCase(languageCode);
+  } catch {
+    return keyword.toLowerCase();
+  }
+}
+
+/**
+ * Whether a stored keyword is tracked with its own capitalization. Keywords are
+ * stored lowercased unless the user asked to match case, so a stored keyword
+ * that still differs from its lowercase form was kept as typed. Derived rather
+ * than stored: a match-case keyword typed all lowercase is the same search
+ * either way.
+ */
+export function isMatchCaseKeyword(
+  keyword: string,
+  languageCode: string,
+): boolean {
+  return keyword !== lowercaseKeyword(keyword, languageCode);
+}
+
+// ---------------------------------------------------------------------------
+// Run outcome
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether a failed run's stored error says the provider has no Google results
+ * for the tracker's location (DataForSEO answers every task of such a check
+ * with "Invalid Field: 'location_code'."). Fail-open text matching, like
+ * isProviderAuthFailureMessage: a changed wording loses the specific advice,
+ * never shows a wrong one.
+ */
+export function isUnsupportedLocationRunError(
+  errorMessage: string | null | undefined,
+): boolean {
+  return /invalid field:?\s*'?location_(code|name)/i.test(errorMessage ?? "");
+}

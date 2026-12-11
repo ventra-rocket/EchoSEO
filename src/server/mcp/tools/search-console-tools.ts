@@ -14,16 +14,23 @@ import {
   GscService,
 } from "@/server/features/gsc/services/GscService";
 import {
+  GSC_API_MAX_ROW_LIMIT,
   GSC_DATE_RANGES,
-  GSC_DEFAULT_ROW_LIMIT,
   GSC_DIMENSIONS,
   GSC_FILTER_OPERATORS,
   GSC_MAX_ROW_LIMIT,
   GSC_SEARCH_TYPES,
   type GscPerformanceInput,
 } from "@/server/features/gsc/searchAnalytics";
-import { GscApiError, GscTokenError } from "@/server/lib/gscClient";
-import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
+import {
+  GSC_API_DISABLED_MESSAGE,
+  GscApiError,
+  GscTokenError,
+} from "@/server/lib/gscClient";
+import {
+  GSC_BRANDED_CLASSIFICATIONS,
+  GSC_SELF_HOSTED_SETUP_DOCS_URL,
+} from "@/shared/gsc";
 
 const TEXT_SUMMARY_ROWS = 15;
 
@@ -32,7 +39,8 @@ type GscPerfRow = {
   clicks: number;
   impressions: number;
   ctr: number;
-  position: number;
+  /** Omitted by Google for type discover and googleNews. */
+  position?: number;
 };
 
 const GSC_PERF_COLUMNS: McpTableColumn<GscPerfRow>[] = [
@@ -105,14 +113,107 @@ function describeGscError(error: unknown): string {
     return "The Search Console connection has expired or was revoked. Reconnect it to continue.";
   }
   if (error instanceof GscApiError) {
-    return error.message;
+    return error.apiDisabled
+      ? `${GSC_API_DISABLED_MESSAGE} Setup docs: ${GSC_SELF_HOSTED_SETUP_DOCS_URL}`
+      : error.message;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Shared failure answer for both tools. A disabled API gets no reconnect
+ *  link: only the deployment's operator can fix it, and pointing the agent at
+ *  a reconnect would send the user through a consent screen that can't help. */
+function gscErrorResponse(
+  error: unknown,
+  meta: ReturnType<typeof buildProjectMeta>,
+  connectUrl: string,
+) {
+  const isNotConnected = error instanceof GscNotConnectedError;
+  const apiDisabled = error instanceof GscApiError && error.apiDisabled;
+  const hint = isNotConnected
+    ? ` Connect it here: ${connectUrl}`
+    : apiDisabled
+      ? ""
+      : ` (reconnect at ${connectUrl})`;
+  return mcpResponse({
+    text: `${describeGscError(error)}${hint}`,
+    meta,
+    structuredContent: {
+      ok: false,
+      reason: isNotConnected
+        ? "not_connected"
+        : apiDisabled
+          ? "gsc_api_disabled"
+          : "api_error",
+      ...(apiDisabled
+        ? { setupDocsUrl: GSC_SELF_HOSTED_SETUP_DOCS_URL }
+        : { connectUrl }),
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
 // get_search_console_performance
 // ---------------------------------------------------------------------------
+
+// 250 rows fits comfortably inside one tool result; the agent opts into more
+// with `rowLimit` or paginates with `startRow`. The dashboard keeps its own
+// default (GSC_DEFAULT_ROW_LIMIT).
+const MCP_DEFAULT_ROW_LIMIT = 250;
+
+type MetricFilter = {
+  minPosition?: number;
+  maxPosition?: number;
+  minImpressions?: number;
+};
+
+function pickMetricFilter(args: MetricFilter): MetricFilter | null {
+  const { minPosition, maxPosition, minImpressions } = args;
+  if (
+    minPosition === undefined &&
+    maxPosition === undefined &&
+    minImpressions === undefined
+  ) {
+    return null;
+  }
+  return { minPosition, maxPosition, minImpressions };
+}
+
+function matchesMetricFilter(row: GscPerfRow, filter: MetricFilter): boolean {
+  if (
+    filter.minImpressions !== undefined &&
+    row.impressions < filter.minImpressions
+  ) {
+    return false;
+  }
+  // A row Google reports without a position (Discover, Google News) can't
+  // satisfy a position bound.
+  if (
+    filter.minPosition !== undefined &&
+    (row.position === undefined || row.position < filter.minPosition)
+  ) {
+    return false;
+  }
+  if (
+    filter.maxPosition !== undefined &&
+    (row.position === undefined || row.position > filter.maxPosition)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+// Google returns full-precision floats (0.041237113402061855); four decimals of
+// CTR and one of position is all anyone reads, and trims ~40 bytes per row.
+function roundMetrics<T extends GscPerfRow>(row: T): T {
+  return {
+    ...row,
+    ctr: Math.round(row.ctr * 10_000) / 10_000,
+    ...(row.position === undefined
+      ? {}
+      : { position: Math.round(row.position * 10) / 10 }),
+  };
+}
 
 const filterSchema = z.object({
   dimension: z.enum(GSC_DIMENSIONS),
@@ -128,7 +229,7 @@ const perfInputSchema = {
     .max(4)
     .optional()
     .describe(
-      "Group rows by these dimensions. Default ['query']. Use ['page'] for top pages, ['query','page'] to map queries to pages / spot cannibalization, ['date'] for a time series.",
+      "Group rows by these dimensions. Default ['query']. Use ['page'] for top pages, ['query','page'] to map queries to pages / spot cannibalization, ['date'] for a time series, ['brandedClassification'] for Google's branded vs non-branded split.",
     ),
   dateRange: z
     .enum(GSC_DATE_RANGES)
@@ -151,7 +252,7 @@ const perfInputSchema = {
     .max(5)
     .optional()
     .describe(
-      "AND-combined filters. To get the queries for one page: [{dimension:'page',operator:'equals',expression:'https://example.com/post'}] with dimensions ['query'].",
+      "AND-combined filters. To get the queries for one page: [{dimension:'page',operator:'equals',expression:'https://example.com/post'}] with dimensions ['query']. For branded or non-branded queries only: {dimension:'brandedClassification',operator:'equals',expression:'BRANDED' or 'NON_BRANDED'}; Google can't combine that with a query filter.",
     ),
   rowLimit: z
     .number()
@@ -160,13 +261,33 @@ const perfInputSchema = {
     .max(GSC_MAX_ROW_LIMIT)
     .optional()
     .describe(
-      "Rows per call (default 1000, max 1000). GSC sorts by clicks desc and can't filter by position — filter 'striking distance' positions client-side, and paginate with startRow when hasMore is true.",
+      `Rows per call (default ${MCP_DEFAULT_ROW_LIMIT}, max ${GSC_MAX_ROW_LIMIT}). GSC sorts by clicks desc; paginate with startRow when hasMore is true.`,
     ),
   startRow: z.number().int().min(0).optional().describe("Pagination offset."),
+  minPosition: z
+    .number()
+    .min(1)
+    .optional()
+    .describe(
+      "Keep rows with average position >= this. For 'striking distance' queries use minPosition 5, maxPosition 20, minImpressions 50.",
+    ),
+  maxPosition: z
+    .number()
+    .min(1)
+    .optional()
+    .describe("Keep rows with average position <= this."),
+  minImpressions: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe("Keep rows with at least this many impressions."),
   type: z
     .enum(GSC_SEARCH_TYPES)
     .optional()
-    .describe("Search type (default web)."),
+    .describe(
+      "Search type (default web). discover and googleNews report no position and no query dimension.",
+    ),
   dataState: z
     .enum(["all", "final"])
     .optional()
@@ -179,8 +300,7 @@ export const getSearchConsolePerformanceTool = {
   name: "get_search_console_performance",
   config: {
     title: "Get Google Search Console performance",
-    description:
-      "Query the connected Search Console property's Search Analytics: clicks, impressions, CTR, and average position by query/page/country/device/date. First-party data — use it for what already ranks, near-ranking queries, and pages with real demand. ctr is a 0-1 fraction; position is a 1-based average; dates are Pacific Time; the last ~3 days may be incomplete. Read-only; uses no credits.",
+    description: `Query the connected Search Console property's Search Analytics: clicks, impressions, CTR, and average position by query/page/country/device/date/brandedClassification. First-party data — use it for what already ranks, near-ranking queries, and pages with real demand. Google sorts by clicks and can't filter by position, so minPosition/maxPosition/minImpressions are applied server-side over the top ${GSC_API_MAX_ROW_LIMIT} rows of the window — use them instead of fetching everything. ctr is a 0-1 fraction; position is a 1-based average, omitted for type discover/googleNews; dates are Pacific Time; the last ~3 days may be incomplete. Read-only; uses no credits.`,
     inputSchema: perfInputSchema,
     outputSchema: {
       ok: z.boolean(),
@@ -200,7 +320,7 @@ export const getSearchConsolePerformanceTool = {
               clicks: z.number(),
               impressions: z.number(),
               ctr: z.number(),
-              position: z.number(),
+              position: z.number().optional(),
             })
             .passthrough(),
         )
@@ -247,22 +367,80 @@ export const getSearchConsolePerformanceTool = {
         "Provide both startDate and endDate, or neither (use dateRange instead).",
       );
     }
+    const brandFilters =
+      args.filters?.filter(
+        (filter) => filter.dimension === "brandedClassification",
+      ) ?? [];
+    if (
+      brandFilters.some(
+        (filter) =>
+          filter.operator !== "equals" ||
+          !GSC_BRANDED_CLASSIFICATIONS.some(
+            (value) => value === filter.expression,
+          ),
+      )
+    ) {
+      return invalidRequest(
+        meta,
+        "Filter brandedClassification with operator 'equals' and expression 'BRANDED' or 'NON_BRANDED'.",
+      );
+    }
+    if (
+      (brandFilters.length > 0 ||
+        args.dimensions?.includes("brandedClassification")) &&
+      args.filters?.some((filter) => filter.dimension === "query")
+    ) {
+      return invalidRequest(
+        meta,
+        "Google can't combine brandedClassification with a query filter in one request. Drop one of them.",
+      );
+    }
 
     try {
-      const result = await GscService.getPerformance(
-        args satisfies GscPerformanceInput,
-      );
+      const requestedLimit = args.rowLimit ?? MCP_DEFAULT_ROW_LIMIT;
+      const metricFilter = pickMetricFilter(args);
+      // Google can't filter by position or impressions and sorts by clicks, so
+      // with a metric filter we fetch its largest page (where the low-click
+      // matches live) and filter here; fetched == returned otherwise.
+      const fetchLimit = metricFilter ? GSC_API_MAX_ROW_LIMIT : requestedLimit;
+      const result = await GscService.getPerformance({
+        projectId: args.projectId,
+        dimensions: args.dimensions,
+        dateRange: args.dateRange,
+        startDate: args.startDate,
+        endDate: args.endDate,
+        filters: args.filters,
+        rowLimit: fetchLimit,
+        startRow: args.startRow,
+        type: args.type,
+        dataState: args.dataState,
+      } satisfies GscPerformanceInput);
       const dimensions = result.request.dimensions ?? ["query"];
-      // rowLimit is clamped to the agent cap in buildSearchAnalyticsRequest, so
-      // result.rows is already <= the cap — every count below reflects what we return.
-      const rows = result.rows;
-      const requestedLimit = result.request.rowLimit ?? GSC_DEFAULT_ROW_LIMIT;
-      const hasMore = rows.length >= requestedLimit;
-      const nextStartRow = (result.request.startRow ?? 0) + rows.length;
+      const startRow = result.request.startRow ?? 0;
+      // Without a metric filter rowLimit is the agent's own (<= the schema
+      // cap), so fetched == returned.
+      const fetched = result.rows;
+      const kept = metricFilter
+        ? fetched.filter((row) => matchesMetricFilter(row, metricFilter))
+        : fetched;
+      const rows = kept.slice(0, requestedLimit).map(roundMetrics);
+      // Pagination stays in Google's row space: the next page starts right
+      // after the last row returned, which can be well past rows.length when a
+      // metric filter dropped rows before it.
+      const lastReturned = kept[rows.length - 1];
+      const truncated = kept.length > rows.length;
+      const hasMore = truncated || fetched.length >= fetchLimit;
+      const nextStartRow =
+        truncated && lastReturned
+          ? startRow + fetched.indexOf(lastReturned) + 1
+          : startRow + fetched.length;
 
+      const filterText = metricFilter
+        ? ` · filtered ${fetched.length} rows → ${kept.length}`
+        : "";
       const header =
         `${result.siteUrl} · ${dimensions.join("+")} · ${result.request.startDate}→${result.request.endDate} · ` +
-        `${rows.length} row${rows.length === 1 ? "" : "s"}${hasMore ? " (more available — paginate with startRow)" : ""}`;
+        `${rows.length} row${rows.length === 1 ? "" : "s"}${filterText}${hasMore ? " (more available — paginate with startRow)" : ""}`;
       const text =
         rows.length > 0
           ? `${header}\n${formatMcpTable(rows, GSC_PERF_COLUMNS)}`
@@ -284,16 +462,7 @@ export const getSearchConsolePerformanceTool = {
         },
       });
     } catch (error) {
-      const isNotConnected = error instanceof GscNotConnectedError;
-      return mcpResponse({
-        text: `${describeGscError(error)}${isNotConnected ? ` Connect it here: ${connectUrl}` : ` (reconnect at ${connectUrl})`}`,
-        meta,
-        structuredContent: {
-          ok: false,
-          reason: isNotConnected ? "not_connected" : "api_error",
-          connectUrl,
-        },
-      });
+      return gscErrorResponse(error, meta, connectUrl);
     }
   }),
 };
@@ -392,16 +561,7 @@ export const inspectUrlsTool = {
         structuredContent: { ok: true, siteUrl, results },
       });
     } catch (error) {
-      const isNotConnected = error instanceof GscNotConnectedError;
-      return mcpResponse({
-        text: `${describeGscError(error)}${isNotConnected ? ` Connect it here: ${connectUrl}` : ` (reconnect at ${connectUrl})`}`,
-        meta,
-        structuredContent: {
-          ok: false,
-          reason: isNotConnected ? "not_connected" : "api_error",
-          connectUrl,
-        },
-      });
+      return gscErrorResponse(error, meta, connectUrl);
     }
   }),
 };

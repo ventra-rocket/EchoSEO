@@ -4,8 +4,10 @@ import { FormattedMessage } from "react-intl";
 import { AiSetupGuides } from "@/client/features/ai-mcp/AiSetupGuides";
 import { AiSkillsSection } from "@/client/features/ai-mcp/AiSkillsSection";
 import { AvailableTools } from "@/client/features/ai-mcp/AvailableTools";
+import { ConnectedAgents } from "@/client/features/ai-mcp/ConnectedAgents";
 import { CopyButton } from "@/client/features/ai-mcp/SetupControls";
 import type { MessageId } from "@/client/i18n/messages";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
 const SUPPORT_EMAIL = "ventrarocket.work@gmail.com";
@@ -65,6 +67,10 @@ function AiPage() {
         </section>
 
         <AiSetupGuides mcpUrl={mcpUrl} />
+
+        {/* OAuth grants exist only where the hosted OAuth provider issues
+            them; self-hosted MCP authenticates through Access or not at all. */}
+        {isHostedClientAuthMode() ? <ConnectedAgents /> : null}
 
         <AiSkillsSection />
 

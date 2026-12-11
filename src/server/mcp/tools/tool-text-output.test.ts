@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ToolExtra } from "@/server/mcp/context";
@@ -9,7 +10,7 @@ import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 // the wrong field, which would render a table of only "—".
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   createDataforseoClient: vi.fn(),
   research: vi.fn(),
   profileOverview: vi.fn(),
@@ -19,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   getConfigById: vi.fn(),
   getConfigsForProject: vi.fn(),
   getLatestResults: vi.fn(),
+  getLatestRunForConfig: vi.fn(),
+  getKeywordsForConfig: vi.fn(),
+  getPositionMatrix: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -27,7 +31,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/keywords/services/KeywordResearchService", () => ({
@@ -49,6 +53,9 @@ vi.mock(
     RankTrackingRepository: {
       getConfigById: mocks.getConfigById,
       getConfigsForProject: mocks.getConfigsForProject,
+      getLatestRunForConfig: mocks.getLatestRunForConfig,
+      getKeywordsForConfig: mocks.getKeywordsForConfig,
+      getPositionMatrix: mocks.getPositionMatrix,
     },
   }),
 );
@@ -90,7 +97,7 @@ describe("MCP tool text output (service-backed tools)", () => {
   beforeEach(() => {
     vi.resetModules();
     for (const mock of Object.values(mocks)) mock.mockReset();
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   });
 
   it("research_keywords renders every keyword row in the text table", async () => {
@@ -266,6 +273,118 @@ describe("MCP tool text output (service-backed tools)", () => {
     expect(out).toContain("seo tools | 3 | 5 | 7 | —");
   });
 
+  // A failed run's provider text can echo vendor internals; agents get the
+  // cause they can act on. A partial run's stored summary names the misses.
+  it("get_rank_tracker states the latest run without raw provider errors", async () => {
+    mocks.getConfigById.mockResolvedValue({
+      id: "tracker_1",
+      domain: "example.com",
+      scheduleInterval: "daily",
+      devices: "desktop",
+      serpDepth: 20,
+    });
+    mocks.getLatestResults.mockResolvedValue({ run: null, rows: [] });
+    const { getRankTrackerTool } = await import("./get-rank-tracker");
+    const run = (status: string, errorMessage: string | null) =>
+      mocks.getLatestRunForConfig.mockResolvedValue({
+        status,
+        errorMessage,
+        completedAt: "2026-10-30T10:00:00.000Z",
+      });
+    const read = async () =>
+      text(
+        await getRankTrackerTool.handler(
+          { projectId: "project_1", trackerId: "tracker_1" },
+          toolExtra,
+        ),
+      );
+
+    run("failed", "40101 Internal SE Server Error.");
+    const failed = await read();
+    expect(failed).toContain(
+      "Latest run: failed — the search data provider didn't return results.",
+    );
+    expect(failed).not.toContain("40101");
+
+    run("failed", "Invalid Field: 'location_code'.");
+    expect(await read()).toContain(
+      "aren't available for this tracker's country",
+    );
+
+    run("completed", 'Checked 1 of 2 keyword(s). Not checked: "b".');
+    expect(await read()).toContain(
+      'Latest run: partial (2026-10-30T10:00:00.000Z) — Checked 1 of 2 keyword(s). Not checked: "b". Keywords without a result',
+    );
+  });
+
+  it("get_rank_history tells not found from not checked, newest check first", async () => {
+    mocks.getConfigById.mockResolvedValue({
+      id: "tracker_1",
+      domain: "example.com",
+      devices: "both",
+    });
+    mocks.getKeywordsForConfig.mockResolvedValue([
+      { id: "kw_old", keyword: "seo tools" },
+      { id: "kw_new", keyword: "audit" },
+    ]);
+    mocks.getPositionMatrix.mockResolvedValue([
+      {
+        runId: "run_1",
+        checkedAt: "2026-10-01 08:00:00",
+        trackingKeywordId: "kw_old",
+        position: 9,
+        checked: true,
+      },
+      {
+        runId: "run_2",
+        checkedAt: "2026-10-08 08:00:00",
+        trackingKeywordId: "kw_old",
+        position: null,
+        checked: true,
+      },
+      {
+        runId: "run_2",
+        checkedAt: "2026-10-08 08:00:00",
+        trackingKeywordId: "kw_new",
+        position: null,
+        checked: false,
+      },
+    ]);
+    const { getRankHistoryTool } = await import("./get-rank-history");
+
+    const result = await getRankHistoryTool.handler(
+      {
+        projectId: "11111111-1111-4111-8111-111111111111",
+        trackerId: "22222222-2222-4222-8222-222222222222",
+      },
+      toolExtra,
+    );
+
+    const out = text(result);
+    expect(out).toContain(
+      "trackingKeywordId | keyword | 2026-10-08 08:00 | 2026-10-01 08:00",
+    );
+    // kw_new was added after run_1 started, so that cell is blank.
+    expect(out).toContain("kw_new | audit | not checked | ");
+    expect(out).toContain("kw_old | seo tools | — | 9");
+  });
+
+  it("get_rank_history reads nothing for a tracker outside the project", async () => {
+    mocks.getConfigById.mockResolvedValue(null);
+    const { getRankHistoryTool } = await import("./get-rank-history");
+
+    await expect(
+      getRankHistoryTool.handler(
+        {
+          projectId: "11111111-1111-4111-8111-111111111111",
+          trackerId: "22222222-2222-4222-8222-222222222222",
+        },
+        toolExtra,
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(mocks.getPositionMatrix).not.toHaveBeenCalled();
+  });
+
   it("get_ranked_keywords renders nested provider rows as a text table", async () => {
     const rankedKeywords = vi.fn().mockResolvedValue({
       items: [
@@ -303,7 +422,8 @@ describe("MCP tool text output (service-backed tools)", () => {
     const live = vi.fn().mockResolvedValue([
       {
         type: "organic",
-        rank_absolute: 1,
+        rank_absolute: 3,
+        rank_group: 1,
         title: "Best SEO Tools",
         url: "https://example.com/best",
         domain: "example.com",
@@ -319,9 +439,9 @@ describe("MCP tool text output (service-backed tools)", () => {
     );
 
     const out = text(result);
-    expect(out).toContain("rank | domain | title | url");
+    expect(out).toContain("rank | organic rank | type | domain | title | url");
     expect(out).toContain(
-      "1 | example.com | Best SEO Tools | https://example.com/best",
+      "3 | 1 | organic | example.com | Best SEO Tools | https://example.com/best",
     );
   });
 });

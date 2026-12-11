@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type FormEvent } from "react";
+import { hasKeywordWildcard } from "@/shared/keyword-wildcard";
 import {
   useKeywordControlsForm,
   type KeywordControlsValues,
@@ -77,6 +78,10 @@ export function useKeywordResearchController(
     serpResults,
     activeSerpKeyword,
     serpLoading,
+    serpLoadingMore,
+    canLoadMoreSerp,
+    deepFetchFailed,
+    retrySerp,
     serpError,
   } = useKeywordSerpAnalysis(input.projectId, locationCode);
 
@@ -164,12 +169,17 @@ export function useKeywordResearchController(
     if (handledSerpSearchKeyRef.current === activeSearchKey) return;
 
     handledSerpSearchKeyRef.current = activeSearchKey;
-    setSerpKeyword(rows.length > 0 ? searchedKeyword : null);
+    // A wildcard pattern isn't a real query; show the top match's SERP.
+    const firstRow = rows.at(0);
+    if (!firstRow) setSerpKeyword(null);
+    else if (hasKeywordWildcard(searchedKeyword)) {
+      setSerpKeyword(firstRow.keyword);
+    } else setSerpKeyword(searchedKeyword);
     setSerpPage(0);
   }, [
     activeSearchKey,
     researchQuery.isSuccess,
-    rows.length,
+    rows,
     searchedKeyword,
     setSerpKeyword,
     setSerpPage,
@@ -267,6 +277,10 @@ export function useKeywordResearchController(
     seoKeyMissing,
     serpError,
     serpLoading,
+    serpLoadingMore,
+    canLoadMoreSerp,
+    deepFetchFailed,
+    retrySerp,
     serpPage,
     serpQuery,
     serpResults,

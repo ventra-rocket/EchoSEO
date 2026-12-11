@@ -4,6 +4,7 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  ScriptOnce,
   createRootRoute,
   useRouterState,
 } from "@tanstack/react-router";
@@ -42,6 +43,13 @@ import { Toaster } from "sonner";
 import { queryClient } from "@/client/tanstack-db";
 import { getActiveOrganizationId } from "@/lib/auth-session";
 import { captureRedditConversionEvent } from "@/serverFunctions/redditConversions";
+import {
+  captureGscLinkError,
+  GscLinkErrorToast,
+} from "@/client/features/gsc/gscLinkError";
+
+// Before the router starts, so a loader redirect can't drop the marker.
+captureGscLinkError();
 
 export const Route = createRootRoute({
   head: () => ({
@@ -169,6 +177,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
           {children}
           <ExportToSheetsModal />
           <Toaster position="bottom-right" mobileOffset={{ bottom: 100 }} />
+          <GscLinkErrorToast />
           {showDevtools ? (
             <TanStackDevtools
               config={{ position: "bottom-right" }}
@@ -272,9 +281,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{ __html: themePreferenceInitScript }}
-        />
+        {/* ScriptOnce carries the response's CSP nonce (router.tsx). */}
+        <ScriptOnce>{themePreferenceInitScript}</ScriptOnce>
+        {/* Zod speeds up object parsing with `new Function`, after probing
+            whether the page allows it. A policy without 'unsafe-eval' refuses
+            the probe and reports it on every page load, so the browser is
+            told not to try; Zod reads this global when it loads. */}
+        <ScriptOnce>
+          {"globalThis.__zod_globalConfig={jitless:true}"}
+        </ScriptOnce>
         <HeadContent />
       </head>
       <body>

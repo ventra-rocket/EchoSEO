@@ -5,12 +5,13 @@ import {
   memberAc,
 } from "better-auth/plugins/organization/access";
 import { roles } from "./auth-access-control";
+import { identity, sortBy } from "remeda";
 
 describe("organization roles", () => {
   it("makes owner/admin/member/editor/viewer assignable", () => {
     // Better Auth can only assign a role that is defined here; dropping editor or
     // viewer would silently make the read-only seat uninvitable.
-    expect(Object.keys(roles).toSorted()).toEqual([
+    expect(sortBy(Object.keys(roles), identity())).toEqual([
       "admin",
       "editor",
       "member",

@@ -13,6 +13,32 @@ import { headingText, visibleText } from "./text-extract";
 import type { PageAnalysis } from "./types";
 
 /**
+ * Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces
+ * between words, so a whitespace split counts a whole paragraph as one word and
+ * flags every such page as thin content. Tokens in those scripts take their
+ * words from `Intl.Segmenter`; every other token still counts as one word, so
+ * counts for space-separated languages (Vietnamese included) are unchanged.
+ */
+const SPACELESS_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+
+function countWords(text: string): number {
+  let count = 0;
+  for (const token of text.split(" ")) {
+    if (!token) continue;
+    if (!SPACELESS_SCRIPT.test(token)) {
+      count += 1;
+      continue;
+    }
+    for (const segment of wordSegmenter.segment(token)) {
+      if (segment.isWordLike) count += 1;
+    }
+  }
+  return count;
+}
+
+/**
  * Analyze an HTML string and extract all SEO-relevant data.
  */
 export function analyzeHtml(
@@ -48,12 +74,15 @@ export function analyzeDocument(
   // need separating — unlike the headings below. See `text-extract.ts`.
   const title = $("title").first().text().trim();
 
+  // HTML meta names are ASCII case-insensitive — `name="Description"` and
+  // `NAME="ROBOTS"` are valid — but a CSS attribute selector matches values
+  // case-sensitively unless told otherwise.
   const metaDescription =
-    $('meta[name="description"]').first().attr("content")?.trim() ?? "";
+    $('meta[name="description" i]').first().attr("content")?.trim() ?? "";
 
   const canonical = $('link[rel="canonical"]').first().attr("href") ?? null;
 
-  const robotsMeta = $('meta[name="robots"]').first().attr("content") ?? null;
+  const robotsMeta = $('meta[name="robots" i]').first().attr("content") ?? null;
 
   // --- Open Graph ---
   const ogTitle =
@@ -86,7 +115,7 @@ export function analyzeDocument(
   // no defensive clone — cloning a 118 KB DOM cost more than the whole analysis.
   const body = $("body").get(0);
   const bodyText = body ? visibleText(body) : "";
-  const wordCount = bodyText ? bodyText.split(" ").length : 0;
+  const wordCount = bodyText ? countWords(bodyText) : 0;
 
   const images: Array<{ src: string | null; alt: string | null }> = [];
   $("img").each((_, el) => {

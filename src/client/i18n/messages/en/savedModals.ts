@@ -15,6 +15,31 @@ export const savedModals = {
   "saved.header.actionsMenu.updateStats": "Update keyword stats",
   "saved.header.actionsMenu.updateStatsHint": "Volume, difficulty & CPC",
 
+  // Import dialog (ImportKeywordsDialog.tsx) — paste a list or CSV, save it
+  // for one country, optionally tag it and fetch its stats.
+  "saved.importModal.trigger": "Import keywords",
+  "saved.importModal.title": "Import keywords",
+  "saved.importModal.subtitle":
+    "Paste one keyword per line, or a CSV with keywords in the first column.",
+  "saved.importModal.keywordsLabel": "Keywords",
+  "saved.importModal.keywordsPlaceholder":
+    "best running shoes\nrunning shoes for flat feet",
+  "saved.importModal.count":
+    "{count, plural, one {# keyword} other {# keywords}} to import",
+  "saved.importModal.tooMany":
+    "{count, number} keywords. Import up to {max, number} at a time.",
+  "saved.importModal.countryLabel": "Country",
+  "saved.importModal.tagLabel": "Tag (optional)",
+  "saved.importModal.tagPlaceholder": "e.g. Client list",
+  "saved.importModal.fetchStats":
+    "Fetch volume, difficulty, and CPC now. Each keyword is a paid DataForSEO lookup.",
+  "saved.importModal.cancel": "Cancel",
+  "saved.importModal.submit": "Import",
+  "saved.importModal.importing": "Importing...",
+  "saved.importModal.success":
+    "{count, plural, one {Imported # keyword} other {Imported # keywords}}",
+  "saved.importModal.errorDefault": "Import failed.",
+
   // Bulk tags modal (SavedKeywordsBulkTagsModal.tsx) — apply or remove tags
   // across the selected rows.
   "saved.bulkTagsModal.title": "Update tags",

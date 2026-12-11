@@ -1,3 +1,4 @@
+import { getDomain } from "tldts";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
@@ -10,12 +11,13 @@ import {
   type ReferringDomainItem,
 } from "@/server/lib/dataforseo";
 import { createSeoDataProvider } from "@/server/lib/seo-data";
-import type {
-  BacklinksLookupInput,
-  BacklinksRowsPageInput,
-  BacklinksSpamFilterOptions,
-  ReferringDomainsPageInput,
-  TopPagesPageInput,
+import {
+  BACKLINKS_SPAM_FILTER_CONDITIONS,
+  type BacklinksLookupInput,
+  type BacklinksRowsPageInput,
+  type BacklinksSpamFilterOptions,
+  type ReferringDomainsPageInput,
+  type TopPagesPageInput,
 } from "@/types/schemas/backlinks";
 
 import {
@@ -100,11 +102,28 @@ export async function profileBacklinksOverview(
       creditFeature,
     }),
     normalizedTarget.scope === "domain"
-      ? dataforseo.backlinks.history({
-          target: normalizedTarget.apiTarget,
-          ...dateRange,
-          creditFeature,
-        })
+      ? dataforseo.backlinks
+          .history({
+            target: normalizedTarget.apiTarget,
+            ...dateRange,
+            creditFeature,
+          })
+          .catch((error: unknown) => {
+            // History fails for some subdomains (health.oregonstate.edu) whose
+            // summary loads fine; show the summary without trends. A
+            // registrable domain's failure is real and still surfaces.
+            if (
+              getDomain(normalizedTarget.apiTarget) ===
+              normalizedTarget.apiTarget
+            ) {
+              throw error;
+            }
+            console.warn(
+              `[backlinks] history unavailable for ${normalizedTarget.apiTarget}:`,
+              error,
+            );
+            return [];
+          })
       : Promise.resolve([]),
   ]);
 
@@ -140,7 +159,11 @@ export async function profileBacklinksRowsPage(
 
   const dataforseo = createSeoDataProvider(billingCustomer);
   const offset = (input.page - 1) * input.pageSize;
-  const filters = buildBacklinksRowsApiFilters(input.filters);
+  // The default spam cutoff spends conditions from the same DataForSEO cap.
+  const filters = buildBacklinksRowsApiFilters(
+    input.filters,
+    (spamOptions?.hideSpam ?? true) ? BACKLINKS_SPAM_FILTER_CONDITIONS : 0,
+  );
 
   const response = await dataforseo.backlinks.rows({
     target: normalizeBacklinksTarget(input.target, { scope: input.scope })
@@ -178,7 +201,10 @@ export async function profileReferringDomainsPage(
 
   const dataforseo = createSeoDataProvider(billingCustomer);
   const offset = (input.page - 1) * input.pageSize;
-  const filters = buildReferringDomainsApiFilters(input.filters);
+  const filters = buildReferringDomainsApiFilters(
+    input.filters,
+    (spamOptions?.hideSpam ?? true) ? 1 : 0,
+  );
 
   const response = await dataforseo.backlinks.referringDomains({
     target: normalizeBacklinksTarget(input.target, { scope: input.scope })
@@ -319,12 +345,27 @@ function buildOverviewResult(args: {
         args.summary.lost_reffering_domains ??
         null,
     },
-    trends: historyRows.map((item) => ({
-      date: item.date,
-      backlinks: item.backlinks,
-      referringDomains: item.referringDomains,
-      rank: item.rank,
-    })),
+    trends: [
+      ...historyRows.map((item) => ({
+        date: item.date,
+        backlinks: item.backlinks,
+        referringDomains: item.referringDomains,
+        rank: item.rank,
+      })),
+      // History has one snapshot per finished month, so the chart would stop
+      // at last month's end. The summary is current (and, like history,
+      // subdomain-inclusive); plot it as today's point.
+      ...(historyRows.length > 0
+        ? [
+            {
+              date: args.now.toISOString().slice(0, 10),
+              backlinks: args.summary.backlinks ?? null,
+              referringDomains: args.summary.referring_domains ?? null,
+              rank: args.summary.rank ?? null,
+            },
+          ]
+        : []),
+    ],
     newLostTrends: historyRows.map((item) => ({
       date: item.date,
       newBacklinks: item.newBacklinks,

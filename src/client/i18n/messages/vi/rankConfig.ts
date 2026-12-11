@@ -57,7 +57,15 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.detail.staleRunAlert":
     "Lượt chạy này có thể đang treo và sẽ được tự động dọn dẹp.",
   "rank.config.detail.lastCheckFailed":
-    "Lượt kiểm tra gần nhất thất bại: {error}",
+    "Chưa hoàn tất lượt kiểm tra gần nhất: nhà cung cấp dữ liệu tìm kiếm không trả về kết quả. Thứ hạng bên dưới lấy từ lượt kiểm tra hoàn tất gần nhất. Hãy thử lại sau.",
+  "rank.config.detail.lastCheckFailedProvider":
+    "Lượt kiểm tra gần nhất không chạy được: API key DataForSEO chưa có hoặc bị từ chối. Hãy kiểm tra key trong Settings.",
+  "rank.config.detail.lastCheckFailedLocation":
+    "Lượt kiểm tra gần nhất không chạy được: Google không có dữ liệu thứ hạng cho quốc gia của tên miền này. Vào Cấu hình để chọn quốc gia khác.",
+  "rank.config.detail.partialCheckAlert":
+    "Một số từ khóa chưa kiểm tra được trong lượt gần nhất. Các từ khóa này giữ thứ hạng đã biết gần nhất cho tới lượt kiểm tra sau.",
+  "rank.config.detail.mobileDeviceHint":
+    "Kết quả trên mobile thường khác desktop. Search Console lấy trung bình cả hai nên thứ hạng ở đó có thể không khớp.",
   "rank.config.detail.comparePeriod.title": "Khoảng so sánh",
   "rank.config.detail.comparePeriod.1d": "so với hôm qua",
   "rank.config.detail.comparePeriod.7d": "so với tuần trước",
@@ -73,6 +81,8 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.detail.keywordsCopiedToast": "Đã sao chép từ khóa vào clipboard",
   "rank.config.detail.keywordsAddedToast":
     "{count, plural, other {Đã thêm # từ khóa}}",
+  "rank.config.detail.checkScheduledSoonToast":
+    "Lượt kiểm tra định kỳ trong vòng một giờ tới sẽ kiểm tra các từ khóa này",
 
   "rank.config.modal.editTitle": "Sửa cấu hình tên miền",
   "rank.config.modal.saveChanges": "Lưu thay đổi",
@@ -131,6 +141,9 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.addKeywords.placeholder": "Nhập từ khóa, mỗi dòng một từ",
   "rank.config.addKeywords.add": "Thêm",
   "rank.config.addKeywords.errorDefault": "Không thể thêm từ khóa",
+  "rank.config.addKeywords.matchCase": "Giữ nguyên chữ hoa",
+  "rank.config.addKeywords.matchCaseHint":
+    "Theo dõi từ khóa đúng như đã nhập thay vì chuyển sang chữ thường. Google có thể trả kết quả khác cho tên thương hiệu viết hoa, và từ khóa giữ chữ hoa được kiểm tra (và tính phí) riêng.",
   "rank.config.addKeywords.skippedToast":
     "{skipped, plural, other {# từ khóa không được thêm — đã theo dõi hoặc vượt giới hạn}}",
   "rank.config.keywordSuggestions.column.keyword": "Từ khóa",

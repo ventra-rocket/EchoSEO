@@ -26,6 +26,7 @@ import {
 } from "@/server/features/audit/authz/workspace-role";
 import { AuditService } from "@/server/features/audit/services/AuditService";
 import { AuditTargetRepository } from "@/server/features/audit/repositories/AuditTargetRepository";
+import { isLimitedToPickedProjects } from "@/server/auth/team-access";
 import {
   isPathScopedGscProperty,
   planGscSiteTarget,
@@ -74,6 +75,8 @@ type GscImportCandidateList = {
   candidates: GscImportCandidate[];
   /** The stored grant cannot currently reach Search Console: offer a relink. */
   requiresReconnect: boolean;
+  /** The deployment's Search Console API is disabled: a relink can't help. */
+  apiDisabled: boolean;
 };
 
 type GscImportOutcome = "created" | "skipped_duplicate" | "failed";
@@ -113,15 +116,23 @@ type ManageInput = {
 
 /**
  * The import creates workspace state and can spend crawl capacity, so it sits
- * behind the same gate as launching an audit rather than a looser one.
+ * behind the same gate as launching an audit rather than a looser one. It also
+ * creates projects, which a teammate limited to picked projects cannot do (and
+ * the candidate list names the workspace's other projects).
  */
 async function assertMayImport(input: ManageInput): Promise<void> {
-  const role = await resolveWorkspaceRole({
-    userId: input.actorUserId,
-    organizationId: input.organizationId,
-    authMode: input.authMode,
-  });
-  if (!canInvestigate(role)) {
+  const [role, limited] = await Promise.all([
+    resolveWorkspaceRole({
+      userId: input.actorUserId,
+      organizationId: input.organizationId,
+      authMode: input.authMode,
+    }),
+    isLimitedToPickedProjects({
+      organizationId: input.organizationId,
+      userId: input.actorUserId,
+    }),
+  ]);
+  if (!canInvestigate(role) || limited) {
     throw new AppError(
       "FORBIDDEN",
       "You cannot import Search Console properties in this workspace",
@@ -185,7 +196,12 @@ async function listCandidates(
     };
   });
 
-  return { candidates, requiresReconnect: siteList.failure !== null };
+  const apiDisabled = siteList.failure?.reason === "api_disabled";
+  return {
+    candidates,
+    requiresReconnect: siteList.failure !== null && !apiDisabled,
+    apiDisabled,
+  };
 }
 
 /**

@@ -7,6 +7,25 @@ import {
 } from "@/server/features/gsc/searchPerformanceReport";
 
 describe("sumSearchTotals", () => {
+  it("averages position over ranked rows only, so Discover rows can't make it NaN", () => {
+    // Google omits position for Discover and Google News rows.
+    const totals = sumSearchTotals([
+      { clicks: 12, impressions: 200, ctr: 0.06 },
+      { clicks: 8, impressions: 300, ctr: 0.0267 },
+    ]);
+    expect(totals).toEqual({
+      clicks: 20,
+      impressions: 500,
+      ctr: 0.04,
+      position: 0,
+    });
+    expect(
+      buildStrikingDistanceRows([
+        { keys: ["q", "https://x.co/"], clicks: 1, impressions: 50, ctr: 0.02 },
+      ]),
+    ).toEqual([]);
+  });
+
   it("sums clicks/impressions and impression-weights position", () => {
     const totals = sumSearchTotals([
       { clicks: 10, impressions: 100, ctr: 0.1, position: 2 },

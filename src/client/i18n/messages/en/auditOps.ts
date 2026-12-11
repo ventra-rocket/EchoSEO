@@ -40,8 +40,18 @@ export const auditOps = {
   "audit.indexnow.returnedError": "IndexNow returned {status}.",
   "audit.indexnow.genericError": "an error",
   "audit.indexnow.submissionFailedError": "Submission failed.",
-  "audit.indexnow.notReachableNotice":
-    "Key file not reachable yet — place it at the host and re-check.",
+  "audit.indexnow.keyFile.checking": "Checking the key file…",
+  "audit.indexnow.keyFile.found": "Key file found at the host.",
+  "audit.indexnow.keyFile.missing":
+    "No key file at that address yet. Upload it to the root of the host.",
+  "audit.indexnow.keyFile.wrongContent":
+    "Something else is served at that address. The file must contain only the key.",
+  "audit.indexnow.keyFile.redirects":
+    "That address redirects. Engines need the file served at this exact host, without a redirect.",
+  "audit.indexnow.keyFile.unreachable":
+    "The host didn't answer. Check that the site is online and public.",
+  "audit.indexnow.keyFile.unknown":
+    "We couldn't confirm the key file (bot protection, a server error or a timeout). Check again later; submitting waits until it's confirmed.",
   "audit.indexnow.recentSubmissionsHeading": "Recent submissions",
   "audit.indexnow.actionSubmittedCount":
     "{count, plural, one {# URL} other {# URLs}}",

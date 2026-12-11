@@ -11,6 +11,7 @@ import {
   type ResultLimit,
 } from "@/client/features/keywords/keywordResearchTypes";
 import { parseKeywordInput } from "@/client/features/keywords/state/keywordControllerActions";
+import { keywordWildcardProblem } from "@/shared/keyword-wildcard";
 
 type UseKeywordControlsFormInput = {
   keywordInput: string;
@@ -56,6 +57,22 @@ function getKeywordSearchValidationErrors(
           { id: "keywordUi.controlsForm.tooManyKeywords" },
           { max: MAX_KEYWORDS_PER_SUBMIT },
         ),
+      },
+    });
+  }
+
+  const wildcardProblem = keywords
+    .map((keyword) => keywordWildcardProblem(keyword, value.locationCode))
+    .find(Boolean);
+  if (wildcardProblem) {
+    return createFormValidationErrors({
+      fields: {
+        keyword: intl.formatMessage({
+          id:
+            wildcardProblem === "missing_anchor"
+              ? "keywordUi.controlsForm.wildcardMissingAnchor"
+              : "keywordUi.controlsForm.wildcardUnsupportedLocation",
+        }),
       },
     });
   }

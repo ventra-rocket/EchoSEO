@@ -68,7 +68,18 @@ export const rankConfig = {
     "Last scheduled check was skipped because this domain has no tracked keywords. Add keywords to resume automatic tracking.",
   "rank.config.detail.staleRunAlert":
     "This run may be unresponsive and will be cleaned up automatically.",
-  "rank.config.detail.lastCheckFailed": "Last check failed: {error}",
+  // Failed-run alerts never show the provider's raw text — see
+  // RankTrackingRunAlerts.
+  "rank.config.detail.lastCheckFailed":
+    "We couldn't finish your last check: the search data provider didn't return results. Positions below are from the last completed check. Try again later.",
+  "rank.config.detail.lastCheckFailedProvider":
+    "Your last check didn't run: the DataForSEO key is missing or was refused. Check the key in Settings.",
+  "rank.config.detail.lastCheckFailedLocation":
+    "Your last check didn't run: Google rankings aren't available for this domain's country. Use Configure to choose another country.",
+  "rank.config.detail.partialCheckAlert":
+    "Some keywords couldn't be checked in the last run. They keep their last known position until the next check.",
+  "rank.config.detail.mobileDeviceHint":
+    "Mobile results often differ from desktop. Search Console averages both, so its positions may not match.",
   "rank.config.detail.comparePeriod.title": "Comparison period",
   "rank.config.detail.comparePeriod.1d": "vs yesterday",
   "rank.config.detail.comparePeriod.7d": "vs last week",
@@ -84,6 +95,8 @@ export const rankConfig = {
   "rank.config.detail.keywordsCopiedToast": "Keywords copied to clipboard",
   "rank.config.detail.keywordsAddedToast":
     "{count, plural, one {# keyword added} other {# keywords added}}",
+  "rank.config.detail.checkScheduledSoonToast":
+    "The scheduled check within the hour covers these keywords",
 
   // Rank tracking — config modal (RankTrackingConfigModal.tsx,
   // ScheduledRunsField.tsx)
@@ -149,6 +162,9 @@ export const rankConfig = {
   "rank.config.addKeywords.placeholder": "Enter keywords, one per line",
   "rank.config.addKeywords.add": "Add",
   "rank.config.addKeywords.errorDefault": "Failed to add keywords",
+  "rank.config.addKeywords.matchCase": "Match case",
+  "rank.config.addKeywords.matchCaseHint":
+    "Track these keywords exactly as typed instead of lowercasing them. Google can return different results for a capitalized brand name, and a cased keyword is checked (and billed) separately.",
   // Covers duplicate-of-existing, duplicate-within-paste, and over-the-limit
   // alike: the server collapses all three into one silently-dropped count, so
   // this can't claim more precision than that without a server change.

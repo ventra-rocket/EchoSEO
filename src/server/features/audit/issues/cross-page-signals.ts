@@ -126,8 +126,11 @@ export function buildCrossPageSignals(input: {
   pages: AuditPageRow[];
   graph: LinkGraph;
   startUrl: string;
-  /** The crawl stopped because it hit its page cap, so the graph is partial. */
-  crawlWasTruncated: boolean;
+  /**
+   * Pages that could link to the crawled ones were never read: the crawl hit
+   * its page cap, or the launch scoped it to a subfolder or excluded paths.
+   */
+  linkGraphIsPartial: boolean;
 }): CrossPageSignalsForPage[] {
   const { pageByKey, inboundByKey, brokenBySourceKey } = input.graph;
 
@@ -136,7 +139,7 @@ export function buildCrossPageSignals(input: {
   // the key cannot follow, so the graph has no known root and the real entry
   // page would be reported as an orphan.
   const entryPointFound = startKey !== null && pageByKey.has(startKey);
-  const orphanDetectionReliable = !input.crawlWasTruncated && entryPointFound;
+  const orphanDetectionReliable = !input.linkGraphIsPartial && entryPointFound;
   const sitemapAvailable = input.pages.some((page) => page.inSitemap);
 
   return input.pages.map((page) => {

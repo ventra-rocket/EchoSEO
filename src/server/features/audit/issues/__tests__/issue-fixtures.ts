@@ -84,7 +84,7 @@ export function occurrencesFor(input: {
   lighthouse?: LighthouseRow[];
   edges?: ReturnType<typeof edge>[];
   startUrl?: string;
-  crawlWasTruncated?: boolean;
+  linkGraphIsPartial?: boolean;
 }) {
   // Derives the aggregates the way the two SQL queries do, so these tests keep
   // exercising the production contract rather than a friendlier one: inbound is
@@ -124,6 +124,6 @@ export function occurrencesFor(input: {
     lighthouse: input.lighthouse ?? [],
     graph,
     startUrl: input.startUrl ?? "https://example.com/",
-    crawlWasTruncated: input.crawlWasTruncated ?? false,
+    linkGraphIsPartial: input.linkGraphIsPartial ?? false,
   });
 }

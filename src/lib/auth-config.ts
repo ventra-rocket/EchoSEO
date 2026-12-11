@@ -8,6 +8,12 @@ import {
   assertNotLastOwnerRemoval,
   repairOrphanedOwnership,
 } from "@/lib/auth-organization-hooks";
+import {
+  applyInvitationProjectScope,
+  clearInvitationProjectScope,
+  clearMemberProjectScope,
+  roleOpensEveryProject,
+} from "@/server/auth/team-access";
 import { sendHostedInvitationEmail } from "@/server/email/loops";
 import { GSC_OAUTH_PROVIDER_ID, GSC_OAUTH_SCOPES } from "@/shared/gsc";
 
@@ -16,13 +22,44 @@ export function createBaseAuthConfig() {
 
   return {
     ...baseAuthOptions,
+    // These list a workspace's invitations, with the ids that accept them, to
+    // any member (viewer included) or to anyone signed in with an invited
+    // address — and where sign-up skips email verification
+    // (BYPASS_EMAIL_VERIFICATION) someone could register as an invitee and
+    // accept an admin seat. The members screen reads invitations through
+    // listWorkspaceInvitations, which shows them only to owners and admins;
+    // server-side auth.api calls don't go through these routes.
+    disabledPaths: [
+      "/organization/get-full-organization",
+      "/organization/list-invitations",
+      "/organization/list-user-invitations",
+      // The Search Console grant is linked by our own OAuth flow
+      // (features/gsc/gscOAuth.ts); the genericOAuth plugin below stays only so
+      // auth.api.getAccessToken can refresh it. Its HTTP routes are closed:
+      // through them Better Auth treats a linked Google account as a login
+      // identity — whoever controls a Google account linked for Search Console
+      // could sign in to the EchoSEO user who linked it — and its link flow
+      // refuses a Google account another EchoSEO user already linked.
+      "/sign-in/oauth2",
+      "/oauth2/link",
+      `/oauth2/callback/${GSC_OAUTH_PROVIDER_ID}`,
+    ],
+    advanced: {
+      // Better Auth writes the OAuth state verification row with a 10-minute
+      // expiry but sets the matching signed cookie with maxAge 300, and checks
+      // the cookie first — so the intended 10-minute window is unreachable for
+      // a Google sign-in that takes over 5 minutes, which fails with "State
+      // mismatch". The row's expiry still enforces the real 10-minute window
+      // and the state stays single-use.
+      cookies: { state: { attributes: { maxAge: 600 } } },
+    },
     account: {
       // Encrypt OAuth access/refresh tokens at rest in D1. Also covers the
       // google social-login tokens; the key derives from BETTER_AUTH_SECRET.
       encryptOAuthTokens: true,
       accountLinking: {
-        // Allow connecting a Google account whose email differs from the
-        // logged-in user's (agency/freelancer managing a client's property).
+        // Preserve linking a Google sign-in account whose email differs from
+        // the logged-in user's. Search Console grants use their own flow.
         allowDifferentEmails: true,
       },
     },
@@ -84,14 +121,56 @@ export function createBaseAuthConfig() {
               organizationId: org.id,
             });
           },
+          // A limited invitation's project scope is copied onto the user
+          // before Better Auth creates their member row, so the acceptance
+          // fails (rather than yielding an unscoped member) if this write does.
+          beforeAcceptInvitation: async ({
+            invitation,
+            user,
+          }: {
+            invitation: {
+              organizationId: string;
+              email: string;
+              role: string | null;
+            };
+            user: { id: string };
+          }) => {
+            await applyInvitationProjectScope({
+              organizationId: invitation.organizationId,
+              email: invitation.email,
+              userId: user.id,
+              role: invitation.role,
+            });
+          },
+          // Housekeeping only: the staged scope was already applied above.
+          afterAcceptInvitation: async ({
+            invitation,
+          }: {
+            invitation: { organizationId: string; email: string };
+          }) => {
+            try {
+              await clearInvitationProjectScope(
+                invitation.organizationId,
+                invitation.email,
+              );
+            } catch (error) {
+              console.error("[team-access] staged scope cleanup failed", error);
+            }
+          },
           // The before-guards can't be atomic against Better Auth's write, so a
           // concurrent double removal/demotion could still strand an org with no
           // owner. These repair that rare slip after the fact. Best-effort: the
           // mutation already committed, so a repair failure must not fail the
           // response — the next mutation on this org re-runs the repair.
+          // They also drop a project scope that no longer applies: a removed
+          // member's scope (re-applied from any later invitation anyway), and
+          // the scope of a teammate promoted to admin or owner, who open every
+          // project. A failed scope clear errs toward less access, never more.
           afterRemoveMember: async ({
+            member,
             organization: org,
           }: {
+            member: { userId: string };
             organization: { id: string };
           }) => {
             try {
@@ -99,16 +178,29 @@ export function createBaseAuthConfig() {
             } catch (error) {
               console.error("[org-integrity] repair failed", error);
             }
+            try {
+              await clearMemberProjectScope(org.id, member.userId);
+            } catch (error) {
+              console.error("[team-access] scope cleanup failed", error);
+            }
           },
           afterUpdateMemberRole: async ({
+            member,
             organization: org,
           }: {
+            member: { userId: string; role: string };
             organization: { id: string };
           }) => {
             try {
               await repairOrphanedOwnership(org.id);
             } catch (error) {
               console.error("[org-integrity] repair failed", error);
+            }
+            if (!roleOpensEveryProject(member.role)) return;
+            try {
+              await clearMemberProjectScope(org.id, member.userId);
+            } catch (error) {
+              console.error("[team-access] scope cleanup failed", error);
             }
           },
         },
@@ -149,6 +241,7 @@ function getGoogleOAuthConfig() {
 
   if (!clientId || !clientSecret) return null;
 
+  // Used only to refresh stored Search Console grants (see disabledPaths).
   return {
     providerId: GSC_OAUTH_PROVIDER_ID,
     clientId,
@@ -157,7 +250,6 @@ function getGoogleOAuthConfig() {
       "https://accounts.google.com/.well-known/openid-configuration",
     scopes: [...GSC_OAUTH_SCOPES],
     accessType: "offline" as const,
-    prompt: "consent" as const,
     pkce: true,
   };
 }

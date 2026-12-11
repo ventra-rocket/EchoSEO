@@ -7,6 +7,7 @@ import {
   getSignInHref,
   getVerifyEmailSearch,
   normalizeAuthRedirect,
+  toAuthCallbackURL,
 } from "./auth-redirect";
 
 const oauthSearch = new URLSearchParams({
@@ -100,5 +101,22 @@ describe("auth redirect helpers", () => {
     expect(getAuthRedirectFromSearch(oauthSearch, "/app")).toBe(
       `/api/auth/oauth2/authorize?${oauthSearch}`,
     );
+  });
+
+  it("turns an MCP authorize continuation into a same-origin absolute callback", () => {
+    // Unencoded `:` and `/` are legal in a query string and some MCP clients
+    // send redirect_uri that way; Better Auth's relative-callback pattern
+    // rejects them, so the callback must be absolute.
+    const continuation =
+      "/api/auth/oauth2/authorize?client_id=c&redirect_uri=http://localhost:3334/callback&state=a~b#frag";
+    expect(toAuthCallbackURL(continuation, "https://app.echoseo.test")).toBe(
+      `https://app.echoseo.test${continuation}`,
+    );
+  });
+
+  it("never resolves a callback to another origin", () => {
+    expect(
+      toAuthCallbackURL("/\\evil.example/x", "https://app.echoseo.test"),
+    ).toBe("https://app.echoseo.test/");
   });
 });

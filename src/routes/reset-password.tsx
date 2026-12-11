@@ -175,7 +175,10 @@ function ResetPasswordPage() {
           formApi.setErrorMap({
             onSubmit: {
               form: intl.formatMessage({
-                id: "authRecovery.resetPassword.submitError",
+                id:
+                  result.error.status === 429
+                    ? "common.error.code.rateLimited"
+                    : "authRecovery.resetPassword.submitError",
               }),
               fields: {},
             },

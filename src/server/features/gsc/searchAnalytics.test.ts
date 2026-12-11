@@ -12,12 +12,23 @@ describe("resolveDateRange", () => {
     expect(endDate).toBe("2026-05-25");
   });
 
-  it("computes a 28-day window from the lagged end", () => {
+  it("computes an exactly-28-day window (both ends inclusive) from the lagged end", () => {
     const { startDate, endDate } = resolveDateRange(
       { dateRange: "last_28_days" },
       TODAY,
     );
-    expect(startDate).toBe("2026-04-27");
+    // GSC counts both startDate and endDate: 04-28..05-25 is 28 days, where
+    // 04-27 would ask for 29.
+    expect(startDate).toBe("2026-04-28");
+    expect(endDate).toBe("2026-05-25");
+  });
+
+  it("computes an exactly-7-day window (both ends inclusive)", () => {
+    const { startDate, endDate } = resolveDateRange(
+      { dateRange: "last_7_days" },
+      TODAY,
+    );
+    expect(startDate).toBe("2026-05-19");
     expect(endDate).toBe("2026-05-25");
   });
 
@@ -122,11 +133,11 @@ describe("buildSearchAnalyticsRequest", () => {
     expect(request.rowLimit).toBe(1000);
   });
 
-  it("clamps rowLimit to the 1000 ceiling", () => {
+  it("clamps rowLimit to Google's 25000-row page", () => {
     expect(
       buildSearchAnalyticsRequest({ projectId: "p1", rowLimit: 99999 }, TODAY)
         .rowLimit,
-    ).toBe(1000);
+    ).toBe(25000);
     expect(
       buildSearchAnalyticsRequest({ projectId: "p1", rowLimit: 0 }, TODAY)
         .rowLimit,

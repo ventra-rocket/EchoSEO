@@ -5,8 +5,53 @@
  * root; a submission receipt is acceptance, never an indexing guarantee.
  */
 
-/** The public IndexNow aggregator; it fans a submission out to every engine. */
-export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+/**
+ * IndexNow engines share every accepted submission with each other, so one
+ * accepted request reaches all of them; the protocol asks for one submission,
+ * not one per engine. The public aggregator goes first. Bing-operated endpoints
+ * (the aggregator included) rate-limit shared hosting networks such as
+ * Cloudflare Workers' egress regardless of the site, so a rate limit, server
+ * error or no answer moves on to the next engine.
+ */
+export const INDEXNOW_ENDPOINTS = [
+  "https://api.indexnow.org/indexnow",
+  "https://yandex.com/indexnow",
+  "https://indexnow.yep.com/indexnow",
+] as const;
+
+/**
+ * Whether an engine's answer is worth retrying on the next engine: no answer,
+ * a rate limit, or a server error. A rejected key or bad request (4xx) would be
+ * rejected the same way by every engine, so it stops the fallback.
+ */
+export function shouldTryNextEngine(httpStatus: number | null): boolean {
+  return httpStatus === null || httpStatus === 429 || httpStatus >= 500;
+}
+
+/**
+ * What a check of the key file found:
+ * - `found`: the file serves exactly the key.
+ * - `missing`: 404/410 — the file is not uploaded.
+ * - `wrong_content`: something else is served there (e.g. an HTML page).
+ * - `redirects`: engines want the file itself at the exact host, not a redirect.
+ * - `unreachable`: the host doesn't answer or isn't a public address.
+ * - `unknown`: a bot wall, server error, timeout or stalled body — the file may
+ *   be fine, but this check couldn't confirm it.
+ */
+export type KeyFileStatus =
+  | "found"
+  | "missing"
+  | "wrong_content"
+  | "redirects"
+  | "unreachable"
+  | "unknown";
+
+/** Classify a non-2xx key-file response by its status code. */
+export function keyFileStatusForHttpError(httpStatus: number): KeyFileStatus {
+  if (httpStatus === 404 || httpStatus === 410) return "missing";
+  if (httpStatus >= 300 && httpStatus < 400) return "redirects";
+  return "unknown";
+}
 
 /** IndexNow accepts at most 10 000 URLs per request. */
 const INDEXNOW_MAX_URLS = 10_000;

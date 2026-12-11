@@ -1,10 +1,11 @@
+/* eslint-disable max-lines */
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ToolExtra } from "@/server/mcp/context";
 import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   isHostedServerAuthMode: vi.fn(),
   hasSelfHostedGscConfig: vi.fn(),
   GscService: {
@@ -23,9 +24,14 @@ class GscApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly body?: string,
   ) {
     super(message);
     this.name = "GscApiError";
+  }
+
+  get apiDisabled(): boolean {
+    return this.status === 403 && !!this.body?.includes("SERVICE_DISABLED");
   }
 }
 class GscTokenError extends Error {}
@@ -45,14 +51,18 @@ vi.mock("@/server/features/gsc/oauth-config", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: mocks.GscService,
   GscNotConnectedError,
 }));
-vi.mock("@/server/lib/gscClient", () => ({ GscApiError, GscTokenError }));
+vi.mock("@/server/lib/gscClient", () => ({
+  GscApiError,
+  GscTokenError,
+  GSC_API_DISABLED_MESSAGE: "The Search Console API isn't enabled.",
+}));
 
 const authContext = {
   userId: "user_123",
@@ -79,17 +89,29 @@ const toolExtra: ToolExtra = {
   } satisfies AuthInfo,
 };
 
+function perfRow(query: string, position: number, impressions: number) {
+  return {
+    keys: [query],
+    clicks: 1,
+    impressions,
+    ctr: 0.041237113402061855,
+    position,
+  };
+}
+
+function resetMocks() {
+  mocks.getAccessibleProject.mockReset();
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+  mocks.isHostedServerAuthMode.mockReset();
+  mocks.isHostedServerAuthMode.mockResolvedValue(true);
+  mocks.hasSelfHostedGscConfig.mockReset();
+  mocks.hasSelfHostedGscConfig.mockResolvedValue(false);
+  mocks.GscService.getPerformance.mockReset();
+  mocks.GscService.inspectUrls.mockReset();
+}
+
 describe("search console MCP tools", () => {
-  beforeEach(() => {
-    mocks.getProjectForOrganization.mockReset();
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
-    mocks.isHostedServerAuthMode.mockReset();
-    mocks.isHostedServerAuthMode.mockResolvedValue(true);
-    mocks.hasSelfHostedGscConfig.mockReset();
-    mocks.hasSelfHostedGscConfig.mockResolvedValue(false);
-    mocks.GscService.getPerformance.mockReset();
-    mocks.GscService.inspectUrls.mockReset();
-  });
+  beforeEach(resetMocks);
 
   it("returns performance rows on success and passes filters through", async () => {
     mocks.GscService.getPerformance.mockResolvedValue({
@@ -154,6 +176,60 @@ describe("search console MCP tools", () => {
     expect(text?.type === "text" && text.text).toContain("4.0%");
   });
 
+  it("filters striking-distance rows server-side and pages in Google's row space", async () => {
+    mocks.GscService.getPerformance.mockResolvedValue({
+      siteUrl: "https://example.com/",
+      connectedBy: "alice@example.com",
+      request: {
+        dimensions: ["query"],
+        startDate: "2026-04-27",
+        endDate: "2026-05-25",
+        startRow: 100,
+      },
+      rows: [
+        perfRow("top", 2, 900),
+        perfRow("near a", 8.04, 400),
+        perfRow("too few", 9, 10),
+        perfRow("near b", 12, 120),
+        perfRow("near c", 15, 80),
+      ],
+    });
+    const { getSearchConsolePerformanceTool } =
+      await import("./search-console-tools");
+
+    const result = await getSearchConsolePerformanceTool.handler(
+      {
+        projectId: "project_1",
+        startRow: 100,
+        rowLimit: 2,
+        minPosition: 5,
+        maxPosition: 20,
+        minImpressions: 50,
+      },
+      toolExtra,
+    );
+
+    // A metric filter must widen the fetch to Google's largest page: Google
+    // can't filter by position and sorts by clicks, so low-click near-ranking
+    // rows sit far past the first 1,000.
+    expect(mocks.GscService.getPerformance).toHaveBeenCalledTimes(1);
+    expect(mocks.GscService.getPerformance).toHaveBeenCalledWith(
+      expect.objectContaining({ rowLimit: 25000, startRow: 100 }),
+    );
+    expect(result.structuredContent).toMatchObject({
+      ok: true,
+      rowCount: 2,
+      rows: [
+        { keys: ["near a"], ctr: 0.0412, position: 8 },
+        { keys: ["near b"] },
+      ],
+      hasMore: true,
+      // "near b" is the 4th fetched row (index 3), so the next page is 100+4,
+      // not 100+2.
+      nextStartRow: 104,
+    });
+  });
+
   it("surfaces a not-connected message with a connect URL", async () => {
     mocks.GscService.getPerformance.mockRejectedValue(
       new GscNotConnectedError("project_1"),
@@ -198,6 +274,104 @@ describe("search console MCP tools", () => {
       "/p/project_1/settings",
     );
   });
+
+  it("points at setup instead of a reconnect when the Search Console API is disabled", async () => {
+    mocks.GscService.getPerformance.mockRejectedValue(
+      new GscApiError(403, "denied", '{"reason":"SERVICE_DISABLED"}'),
+    );
+    const { getSearchConsolePerformanceTool } =
+      await import("./search-console-tools");
+
+    const result = await getSearchConsolePerformanceTool.handler(
+      { projectId: "project_1" },
+      toolExtra,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      ok: false,
+      reason: "gsc_api_disabled",
+    });
+    const first = result.content[0];
+    expect(first.type === "text" && first.text).toContain("isn't enabled");
+    expect(first.type === "text" && first.text).not.toContain("reconnect");
+  });
+
+  it("returns Discover rows, which carry no position, without inventing one", async () => {
+    const discoverRow = {
+      keys: ["https://example.com/a"],
+      clicks: 5,
+      impressions: 90,
+      ctr: 0.0555,
+    };
+    mocks.GscService.getPerformance.mockResolvedValue({
+      siteUrl: "https://example.com/",
+      connectedBy: null,
+      request: {
+        dimensions: ["page"],
+        startDate: "2026-04-28",
+        endDate: "2026-05-25",
+        rowLimit: 250,
+      },
+      rows: [discoverRow],
+    });
+    const { getSearchConsolePerformanceTool } =
+      await import("./search-console-tools");
+
+    const result = await getSearchConsolePerformanceTool.handler(
+      { projectId: "project_1", dimensions: ["page"], type: "discover" },
+      toolExtra,
+    );
+
+    expect(result.structuredContent).toEqual(
+      expect.objectContaining({ ok: true, rows: [discoverRow] }),
+    );
+  });
+
+  it.each([
+    [
+      "a brand filter with a query filter",
+      [
+        {
+          dimension: "brandedClassification" as const,
+          operator: "equals" as const,
+          expression: "BRANDED",
+        },
+        {
+          dimension: "query" as const,
+          operator: "contains" as const,
+          expression: "shoes",
+        },
+      ],
+    ],
+    [
+      "an unknown brand class",
+      [
+        {
+          dimension: "brandedClassification" as const,
+          operator: "equals" as const,
+          expression: "branded",
+        },
+      ],
+    ],
+  ])("rejects %s before calling Google", async (_label, filters) => {
+    const { getSearchConsolePerformanceTool } =
+      await import("./search-console-tools");
+
+    const result = await getSearchConsolePerformanceTool.handler(
+      { projectId: "project_1", filters },
+      toolExtra,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      ok: false,
+      reason: "invalid_request",
+    });
+    expect(mocks.GscService.getPerformance).not.toHaveBeenCalled();
+  });
+});
+
+describe("search console MCP tools: request validation and inspection", () => {
+  beforeEach(resetMocks);
 
   it("rejects searchAppearance combined with another dimension", async () => {
     const { getSearchConsolePerformanceTool } =

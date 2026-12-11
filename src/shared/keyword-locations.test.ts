@@ -10,6 +10,7 @@ import {
   isSupportedLocationCode,
   resolveKeywordDataLanguage,
 } from "./keyword-locations";
+import { sort } from "remeda";
 
 describe("keyword locations", () => {
   it("routes Labs-supported countries to labs", () => {
@@ -45,7 +46,7 @@ describe("keyword locations", () => {
 
   it("keeps the picker sorted alphabetically with unique codes", () => {
     const labels = LOCATION_OPTIONS.map((option) => option.label);
-    expect(labels).toEqual(labels.toSorted((a, b) => a.localeCompare(b)));
+    expect(labels).toEqual(sort(labels, (a, b) => a.localeCompare(b)));
     const codes = LOCATION_OPTIONS.map((option) => option.code);
     expect(new Set(codes).size).toBe(codes.length);
   });

@@ -179,3 +179,90 @@ describe("crawlPage does not mistake a refusal for the page", () => {
     expect(page?.retryAfterMs).toBe(60_000);
   });
 });
+
+describe("crawlPage does not audit a bot check as the page", () => {
+  const HTML = { "content-type": "text/html; charset=utf-8" };
+
+  it.each([
+    "Just a moment...",
+    "One moment, please...",
+    "Checking your browser",
+  ])('keeps a placeholder for a 200 "%s" interstitial', async (title) => {
+    const url = stubResponse(
+      200,
+      `<!doctype html><html><head><title>${title}</title></head><body><p>Please wait while we verify you are human, a few words here.</p><a href="/cdn-cgi/challenge">x</a></body></html>`,
+      HTML,
+    );
+
+    const page = await crawlPage(url, "https://example.com");
+
+    // The status stays what the server sent; nothing of the interstitial is
+    // recorded as the URL's own facts, and none of its links join the crawl.
+    expect(page).toMatchObject({
+      statusCode: 200,
+      title: "",
+      wordCount: 0,
+      isHtml: false,
+      internalLinks: [],
+    });
+  });
+
+  it("treats a 202 as a challenge whatever its body says", async () => {
+    // SiteGround and AWS WAF answer bots with 202 and a script page.
+    const url = stubResponse(
+      202,
+      "<html><head><title>Example Store</title></head><body><p>words</p></body></html>",
+      HTML,
+    );
+
+    const page = await crawlPage(url, "https://example.com");
+
+    expect(page).toMatchObject({ statusCode: 202, title: "", isHtml: false });
+  });
+
+  it("reads Cloudflare's cf-mitigated header on any status", async () => {
+    const url = stubResponse(
+      403,
+      "<html><head><title>Attention Required! | Cloudflare</title></head><body><a href='/x'>x</a></body></html>",
+      { ...HTML, "cf-mitigated": "challenge" },
+    );
+
+    const page = await crawlPage(url, "https://example.com");
+
+    expect(page).toMatchObject({
+      statusCode: 403,
+      title: "",
+      internalLinks: [],
+    });
+  });
+
+  it("still audits a real page that mentions a challenge in its text", async () => {
+    const url = stubResponse(
+      200,
+      "<html><head><title>Why sites say Just a moment...</title></head><body><p>An article.</p></body></html>",
+      HTML,
+    );
+
+    const page = await crawlPage(url, "https://example.com");
+
+    expect(page).toMatchObject({
+      title: "Why sites say Just a moment...",
+      isHtml: true,
+    });
+  });
+});
+
+it("marks a challenged page so callers can say why it was not scored", async () => {
+  const url = stubResponse(
+    200,
+    "<html><head><title>Just a moment...</title></head><body></body></html>",
+    { "content-type": "text/html" },
+  );
+
+  const page = await crawlPage(url, "https://example.com", {
+    includeAnalysis: true,
+  });
+
+  expect(page?.botChallenge).toBe(true);
+  expect(page?.analysis).toBeUndefined();
+});

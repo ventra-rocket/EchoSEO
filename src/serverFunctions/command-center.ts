@@ -61,8 +61,8 @@ export const getProjectCommandCenter = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => inputSchema.parse(data))
   .handler(async ({ context }) => {
     const authMode = getAuthMode(env.AUTH_MODE);
-    const project = await ProjectService.getProjectForOrganization(
-      context.organizationId,
+    const project = await ProjectService.getAccessibleProject(
+      context,
       context.projectId,
     );
 

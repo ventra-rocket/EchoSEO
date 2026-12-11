@@ -145,6 +145,7 @@ function RankTrackingDomainDetailInner({
   const handleKeywordsAdded = (result: {
     added: number;
     checkTriggered: boolean;
+    checkScheduledSoon: boolean;
   }) => {
     void queryClient.invalidateQueries({
       queryKey: ["rankTrackingCostEstimate", projectId, config.id],
@@ -167,7 +168,13 @@ function RankTrackingDomainDetailInner({
         { count: result.added },
       ),
     );
-    if (!result.checkTriggered && result.added > 0) {
+    if (result.checkScheduledSoon) {
+      toast.info(
+        intl.formatMessage({
+          id: "rank.config.detail.checkScheduledSoonToast",
+        }),
+      );
+    } else if (!result.checkTriggered && result.added > 0) {
       toast.info(
         intl.formatMessage({ id: "rank.config.detail.checkNowUseMenuToast" }),
       );
@@ -366,6 +373,7 @@ function RankTrackingDomainDetailInner({
               configId={config.id}
               projectId={projectId}
               locationCode={config.locationCode}
+              languageCode={config.languageCode}
               serpDepth={config.serpDepth}
               gsc={gscExport}
             />

@@ -13,6 +13,7 @@ import { discoverUrls } from "@/server/lib/audit/discovery";
 import { putDiscoveredUrls } from "@/server/lib/audit/discovered-urls-store";
 import { AuditProgressKV } from "@/server/lib/audit/progress-kv";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
+import type { AuditConfig } from "@/server/lib/audit/types";
 
 /**
  * The slice of `WorkflowStep` this phase uses, so a test can pass a plain fake —
@@ -29,9 +30,14 @@ export async function runDiscoveryPhase(
     workflowInstanceId: string;
     origin: string;
     maxPages: number;
+    /** The launch's subfolder; discovery reads its sitemaps first. */
+    pathPrefix?: AuditConfig["pathPrefix"];
+    /** The launch's crawl scope; null keeps every same-origin sitemap URL. */
+    inScope?: ((url: string) => boolean) | null;
   },
 ): Promise<{ discoveredCount: number }> {
-  const { auditId, workflowInstanceId, origin, maxPages } = params;
+  const { auditId, workflowInstanceId, origin, maxPages, pathPrefix, inScope } =
+    params;
 
   return step.do("discover-urls", async () => {
     // Published before the fetches, not after: on a large site this step runs for
@@ -39,7 +45,10 @@ export async function runDiscoveryPhase(
     // working crawl from a hung one.
     await AuditProgressKV.setPhase(auditId, { stage: "discovering" });
 
-    const result = await discoverUrls(origin, maxPages);
+    const result = await discoverUrls(origin, maxPages, {
+      pathPrefix,
+      inScope,
+    });
     await putDiscoveredUrls(auditId, result.urls);
 
     await AuditProgressKV.setPhase(auditId, {

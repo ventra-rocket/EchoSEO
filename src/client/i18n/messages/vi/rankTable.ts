@@ -67,6 +67,9 @@ export const rankTable: Record<keyof typeof en, string> = {
 
   // Position cell
   "rank.table.rank.lost": "mất hạng",
+  "rank.table.matchCaseBadge": "Aa",
+  "rank.table.matchCaseBadgeHint":
+    "Theo dõi đúng như đã nhập, không chuyển sang chữ thường",
 
   // GSC absent-cell tooltips — preserve the "unknown vs Google-reported-nothing"
   // distinction; never flatten either branch into a generic "no data" line.

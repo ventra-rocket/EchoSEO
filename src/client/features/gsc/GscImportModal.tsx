@@ -108,6 +108,10 @@ export function GscImportModal({ onClose }: { onClose: () => void }) {
           <div className="flex justify-center py-8">
             <span className="loading loading-spinner loading-md" />
           </div>
+        ) : candidatesQuery.data?.apiDisabled ? (
+          <p className="rounded-box border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+            {intl.formatMessage({ id: "gsc.failure.apiDisabled" })}
+          </p>
         ) : requiresReconnect ? (
           <ReconnectPrompt />
         ) : candidatesQuery.isError ? (

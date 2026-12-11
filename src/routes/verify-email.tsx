@@ -205,10 +205,12 @@ function VerifyEmailPage() {
       });
       if (result.error) {
         toast.error(
-          result.error.message ||
-            intl.formatMessage({
-              id: "authRecovery.verifyEmail.resendErrorFallback",
-            }),
+          result.error.status === 429
+            ? intl.formatMessage({ id: "common.error.code.rateLimited" })
+            : result.error.message ||
+                intl.formatMessage({
+                  id: "authRecovery.verifyEmail.resendErrorFallback",
+                }),
         );
         return;
       }

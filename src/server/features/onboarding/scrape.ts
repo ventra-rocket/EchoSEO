@@ -7,6 +7,9 @@
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 
 export const MAX_PAGES = 5;
+// A sitemap index can list hundreds of child sitemaps; the first few are enough
+// to find a site's representative pages.
+const MAX_CHILD_SITEMAPS = 3;
 const PER_PAGE_CHAR_LIMIT = 4000;
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 2_000_000;
@@ -86,24 +89,58 @@ async function fetchText(url: string): Promise<string | null> {
 }
 
 /**
- * Pulls page URLs from a sitemap body. Resolves relative/protocol-relative
- * <loc> entries against the origin and keeps same-origin HTML pages only. Nested
- * sitemap files (a sitemap index) are skipped rather than fetched as pages —
- * good enough for v1; we fall back to the homepage if nothing usable is found.
+ * Pulls the <loc> entries from a sitemap body: page URLs from a urlset, child
+ * sitemap URLs from a sitemap index. Resolves relative/protocol-relative entries
+ * against the origin and keeps same-origin ones only — compared by origin, since
+ * a string prefix lets `https://example.com.evil.test` pass for
+ * `https://example.com`.
  */
-function parseSitemapUrls(xml: string, origin: string): string[] {
+function parseSitemapLocs(xml: string, origin: string): string[] {
   const urls: string[] = [];
   const regex = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(xml)) !== null) {
-    let resolved: string;
+    let resolved: URL;
     try {
-      resolved = new URL(match[1], origin).toString();
+      resolved = new URL(match[1], origin);
     } catch {
       continue;
     }
-    if (resolved.startsWith(origin) && !resolved.endsWith(".xml")) {
-      urls.push(resolved);
+    if (resolved.origin === origin) {
+      urls.push(resolved.toString());
+    }
+  }
+  return urls;
+}
+
+const SITEMAP_INDEX_ROOT = /<sitemapindex\b/i;
+
+/**
+ * Page URLs from the site's /sitemap.xml. When that is a sitemap index — the
+ * default shape for WordPress/Yoast and most large sites — reads its first few
+ * same-origin child sitemaps (not nested indexes) until `limit` pages are found.
+ * Treating the index's <loc> entries as pages read sitemap files instead.
+ */
+async function discoverSitemapUrls(
+  origin: string,
+  limit: number,
+): Promise<string[]> {
+  const sitemap = await fetchText(`${origin}/sitemap.xml`);
+  if (!sitemap) return [];
+  if (!SITEMAP_INDEX_ROOT.test(sitemap)) {
+    return parseSitemapLocs(sitemap, origin);
+  }
+
+  const urls: string[] = [];
+  const children = parseSitemapLocs(sitemap, origin).slice(
+    0,
+    MAX_CHILD_SITEMAPS,
+  );
+  for (const child of children) {
+    if (urls.length >= limit) break;
+    const childSitemap = await fetchText(child);
+    if (childSitemap && !SITEMAP_INDEX_ROOT.test(childSitemap)) {
+      urls.push(...parseSitemapLocs(childSitemap, origin));
     }
   }
   return urls;
@@ -192,7 +229,6 @@ export async function readSite(domain: string): Promise<SiteReadResult> {
   const origin = new URL(rootUrl).origin;
 
   // Prefer the sitemap for representative URLs; always include the homepage.
-  const sitemap = await fetchText(`${origin}/sitemap.xml`);
-  const discovered = sitemap ? parseSitemapUrls(sitemap, origin) : [];
+  const discovered = await discoverSitemapUrls(origin, MAX_PAGES);
   return readPages([rootUrl, ...discovered.filter((url) => url !== rootUrl)]);
 }

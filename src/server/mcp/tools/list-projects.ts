@@ -40,7 +40,9 @@ export const listProjectsTool = {
     // Same revocation gate as project-scoped tools: a removed member must not
     // enumerate the org they were dropped from via a still-live token.
     await requireLiveOrgMembership(auth);
-    const projects = await ProjectService.listProjects(auth.organizationId);
+    // Only the projects this user may open: a teammate limited to picked
+    // projects must not enumerate the rest of the workspace.
+    const projects = await ProjectService.listProjects(auth);
     const lines =
       projects.length === 0
         ? ["No projects yet. Create one in the dashboard."]

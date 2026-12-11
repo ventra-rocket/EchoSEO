@@ -27,6 +27,7 @@ import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { SEARCH_PERFORMANCE_PAGE_SIZES } from "@/types/schemas/search-performance";
 import { saveKeywords } from "@/serverFunctions/keywords";
+import { TrackRankingsMenu } from "@/client/features/search-performance/TrackRankingsMenu";
 
 export type Tab = "striking" | "queries" | "pages";
 
@@ -90,7 +91,14 @@ function positionDelta(
   };
 }
 
-export function TotalsCards({ report }: { report: Report }) {
+/** Discover and Google News report no position, so it is left out there. */
+export function TotalsCards({
+  report,
+  showPosition,
+}: {
+  report: Report;
+  showPosition: boolean;
+}) {
   const intl = useIntl();
   const { totals, prevTotals, range } = report;
   // range.prevStartDate/prevEndDate are calendar-day strings (YYYY-MM-DD), not
@@ -110,7 +118,9 @@ export function TotalsCards({ report }: { report: Report }) {
     },
   );
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div
+      className={`grid grid-cols-2 gap-3 ${showPosition ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+    >
       <TotalCard
         label={intl.formatMessage({ id: "searchPerf.metric.clicks" })}
         value={formatCount(intl, totals.clicks)}
@@ -129,12 +139,14 @@ export function TotalsCards({ report }: { report: Report }) {
         delta={percentDelta(intl, totals.ctr, prevTotals.ctr)}
         deltaTitle={deltaTitle}
       />
-      <TotalCard
-        label={intl.formatMessage({ id: "searchPerf.metric.avgPosition" })}
-        value={formatPosition(intl, totals.position)}
-        delta={positionDelta(intl, totals.position, prevTotals.position)}
-        deltaTitle={deltaTitle}
-      />
+      {showPosition ? (
+        <TotalCard
+          label={intl.formatMessage({ id: "searchPerf.metric.avgPosition" })}
+          value={formatPosition(intl, totals.position)}
+          delta={positionDelta(intl, totals.position, prevTotals.position)}
+          deltaTitle={deltaTitle}
+        />
+      ) : null}
     </div>
   );
 }
@@ -173,14 +185,16 @@ function TotalCard({
 export function DimensionTable({
   rows,
   keyLabel,
+  showPosition,
 }: {
   rows: SearchPerformanceTableRow[];
   keyLabel: string;
+  showPosition: boolean;
 }) {
   const intl = useIntl();
   const columns = useMemo(
-    () => buildDimensionColumns(intl, keyLabel),
-    [intl, keyLabel],
+    () => buildDimensionColumns(intl, keyLabel, showPosition),
+    [intl, keyLabel, showPosition],
   );
   const table = useAppTable({
     data: rows,
@@ -344,6 +358,11 @@ export function StrikingDistanceTable({
             >
               <FormattedMessage id="searchPerf.striking.saveAsKeywords" />
             </TableBulkActionButton>
+            <TrackRankingsMenu
+              projectId={projectId}
+              queries={selectedQueries}
+              onAdded={() => setRowSelection({})}
+            />
           </div>
         }
       />

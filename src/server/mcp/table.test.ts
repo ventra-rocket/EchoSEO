@@ -34,6 +34,13 @@ describe("formatMcpCell", () => {
     expect(formatMcpCell({ a: 1 })).toBe('{"a":1}');
     expect(formatMcpCell([1, 2])).toBe("[1,2]");
   });
+
+  it("keeps a pipe inside provider text from splitting the cell", () => {
+    expect(formatMcpCell("Best Software | Brand")).toBe(
+      "Best Software ¦ Brand",
+    );
+    expect(formatMcpCell({ title: "a|b" })).toBe('{"title":"a¦b"}');
+  });
 });
 
 describe("formatMcpTable", () => {
@@ -74,6 +81,33 @@ describe("formatMcpTable", () => {
       ],
     );
     expect(table).toBe(["keyword | CTR", "x | 4.0%"].join("\n"));
+  });
+
+  it("stops at the budget on a whole row and says how many rows are left", () => {
+    const rows = Array.from({ length: 5 }, (_, index) => ({
+      keyword: `keyword ${index}`,
+      volume: index,
+    }));
+    const lines = formatMcpTable(rows, columns, 45).split("\n");
+    expect(lines.slice(0, 3)).toEqual([
+      "keyword | volume",
+      "keyword 0 | 0",
+      "keyword 1 | 1",
+    ]);
+    expect(lines[3]).toMatch(/^…3 more rows are in structuredContent/);
+    expect(lines).toHaveLength(4);
+  });
+
+  it("always renders the first row even when it alone exceeds the budget", () => {
+    const table = formatMcpTable(
+      [{ keyword: "x".repeat(100), volume: 1 }],
+      columns,
+      10,
+    );
+    expect(table.split("\n")).toEqual([
+      "keyword | volume",
+      `${"x".repeat(100)} | 1`,
+    ]);
   });
 });
 

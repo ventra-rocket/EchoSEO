@@ -88,6 +88,9 @@ export const authRecovery: Record<keyof typeof en, string> = {
 
   // _authenticated.oauth-consent.tsx
   "authRecovery.oauthConsent.title": "Cấp quyền truy cập MCP",
+  "authRecovery.oauthConsent.titleWithClient":
+    "Cho phép {clientName} truy cập workspace EchoSEO của bạn?",
+  "authRecovery.oauthConsent.redirectsTo": "Chuyển hướng đến",
   "authRecovery.oauthConsent.subtitle":
     "Một ứng dụng đang yêu cầu quyền truy cập vào workspace EchoSEO của bạn.",
   "authRecovery.oauthConsent.signedInAs": "Đã đăng nhập với",
@@ -108,9 +111,16 @@ export const authRecovery: Record<keyof typeof en, string> = {
   "authRecovery.oauthConsent.approve": "Cấp quyền",
   "authRecovery.oauthConsent.approving": "Đang cấp quyền…",
   "authRecovery.oauthConsent.revokeNotice":
-    "Bạn có thể thu hồi quyền truy cập bất cứ lúc nào trong phần Cài đặt.",
+    "Bạn có thể ngắt kết nối bất cứ lúc nào tại mục Agent đã kết nối trên trang AI & MCP.",
+  "authRecovery.oauthConsent.appHandoff":
+    "Đang mở ứng dụng của bạn… Chưa thấy mở?",
+  "authRecovery.oauthConsent.openApp": "Mở ứng dụng",
   "authRecovery.oauthConsent.error.generic":
     "Không thể hoàn tất việc cấp quyền.",
   "authRecovery.oauthConsent.error.missingRedirect":
     "Phản hồi cấp quyền không có URL chuyển hướng.",
+  "authRecovery.oauthConsent.error.loadRequest":
+    "Không tải được yêu cầu cấp quyền này. Hãy bắt đầu kết nối lại từ agent của bạn.",
+  "authRecovery.oauthConsent.error.network":
+    "Không kết nối được tới EchoSEO. Vui lòng thử lại.",
 };

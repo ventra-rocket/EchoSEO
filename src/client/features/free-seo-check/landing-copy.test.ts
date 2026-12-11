@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/client/i18n/config";
 import { LANDING_COPY } from "./landing-copy";
+import { identity, sortBy } from "remeda";
 
 describe("landing copy", () => {
   it("provides copy for every supported locale", () => {
@@ -13,11 +14,11 @@ describe("landing copy", () => {
     // The submit handler falls back to `errorDefault` for unknown server codes,
     // but a locale silently missing a KNOWN code would degrade only that language
     // with no type error. Pin parity so a dropped key fails a test instead.
-    const enKeys = Object.keys(LANDING_COPY.en.errors).toSorted();
+    const enKeys = sortBy(Object.keys(LANDING_COPY.en.errors), identity());
     for (const locale of SUPPORTED_LOCALES) {
-      expect(Object.keys(LANDING_COPY[locale].errors).toSorted()).toEqual(
-        enKeys,
-      );
+      expect(
+        sortBy(Object.keys(LANDING_COPY[locale].errors), identity()),
+      ).toEqual(enKeys);
     }
   });
 

@@ -255,3 +255,51 @@ describe("DomainPagesTable", () => {
     },
   );
 });
+
+// The searched domain is the root; a result on a subdomain linked by its path
+// alone resolved against that root and opened a page that doesn't exist.
+describe("domain result links", () => {
+  const subdomainUrl = "https://blog.example.com/pounds-to-ounces/";
+
+  it("links a Top Pages row to its original subdomain URL", () => {
+    const { markup } = renderWithIntl(
+      "en",
+      createElement(DomainPagesTable, {
+        domain: "example.com",
+        rows: [
+          {
+            ...PAGE_ROW,
+            page: subdomainUrl,
+            relativePath: "/pounds-to-ounces/",
+          },
+        ],
+        sortMode: "traffic",
+        currentSortOrder: "desc",
+        onSortClick: () => {},
+      }),
+    );
+    expect(markup).toContain(`href="${subdomainUrl}"`);
+  });
+
+  it("links a keyword row to its original subdomain URL", () => {
+    const row: KeywordRow = {
+      ...KEYWORD_ROW,
+      url: subdomainUrl,
+      relativeUrl: "/pounds-to-ounces/",
+    };
+    const { markup } = renderWithIntl(
+      "en",
+      createElement(DomainKeywordsTable, {
+        domain: "example.com",
+        rows: [row],
+        selectedKeywords: new Set<string>(),
+        visibleKeywords: [row.keyword],
+        sortMode: "rank",
+        currentSortOrder: "asc",
+        onSortClick: () => {},
+        onToggleKeyword: () => {},
+      }),
+    );
+    expect(markup).toContain(`href="${subdomainUrl}"`);
+  });
+});

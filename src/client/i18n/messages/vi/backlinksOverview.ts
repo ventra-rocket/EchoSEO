@@ -16,6 +16,8 @@ export const backlinksOverview: Record<keyof typeof en, string> = {
   "backlinksOverview.search.submitting": "Đang tải…",
   "backlinksOverview.search.validation.targetRequired":
     "Nhập tên miền hoặc URL để phân tích.",
+  "backlinksOverview.search.validation.pageQueryOrFragment":
+    "Hãy bỏ phần truy vấn hoặc neo (? hoặc #) để tra cứu chính xác một trang.",
 
   "backlinksOverview.scope.domain": "Toàn site",
   "backlinksOverview.scope.page": "Đúng trang",

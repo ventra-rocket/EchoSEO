@@ -142,7 +142,9 @@ function DomainKeywordsTableComponent({
           intl.formatMessage({ id: "domainTables.keywords.column.url" }),
         cell: ({ row }) => (
           <ExternalUrlCell
-            value={row.original.relativeUrl ?? row.original.url}
+            // The full URL keeps the subdomain; the path alone would resolve
+            // against the searched root domain and open the wrong page.
+            value={row.original.url || row.original.relativeUrl}
             label={row.original.relativeUrl ?? row.original.url ?? ""}
             baseDomain={domain}
           />

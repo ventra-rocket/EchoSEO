@@ -14,6 +14,8 @@ import {
   type McpTableColumn,
 } from "@/server/mcp/table";
 import { projectIdSchema } from "@/server/mcp/schemas";
+import { isProviderAuthFailureMessage } from "@/shared/provider-failure";
+import { isUnsupportedLocationRunError } from "@/shared/rank-tracking";
 
 const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
   { header: "keyword", value: (row) => readPath(row, "keyword") },
@@ -28,6 +30,40 @@ const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
     value: (row) => readPath(row, "mobile", "previousPosition"),
   },
 ];
+
+type LatestRun = {
+  status: "pending" | "running" | "completed" | "failed";
+  errorMessage: string | null;
+  completedAt: string | null;
+} | null;
+
+/**
+ * The latest run in one line an agent can act on. A failed run gets a cause
+ * the agent can do something about, never the provider's raw text; a partial
+ * run keeps its stored summary, which names the keywords that got no result.
+ */
+function formatLatestRun(run: LatestRun): string {
+  if (!run) return "Latest run: never";
+  if (run.status === "pending" || run.status === "running") {
+    return `Latest run: ${run.status}. Positions below are from the last completed check until it finishes.`;
+  }
+  if (run.status === "failed") {
+    if (isUnsupportedLocationRunError(run.errorMessage)) {
+      return "Latest run: failed — Google rankings aren't available for this tracker's country. Edit the tracker in the dashboard and choose another country.";
+    }
+    if (isProviderAuthFailureMessage(run.errorMessage)) {
+      return "Latest run: failed — the DataForSEO key is missing or was refused. Check the key in the dashboard settings. Positions below are from the last completed check.";
+    }
+    return "Latest run: failed — the search data provider didn't return results. Positions below are from the last completed check.";
+  }
+  const finishedAt = run.completedAt ? ` (${run.completedAt})` : "";
+  // A completed run carries an error message only when some keyword/device
+  // checks got no result; those keywords keep their previous position.
+  if (run.errorMessage) {
+    return `Latest run: partial${finishedAt} — ${run.errorMessage.replace(/\.$/, "")}. Keywords without a result in this run show their previous position.`;
+  }
+  return `Latest run: completed${finishedAt}`;
+}
 
 const inputSchema = {
   projectId: projectIdSchema,
@@ -46,7 +82,7 @@ export const getRankTrackerTool = {
   config: {
     title: "Get rank tracker",
     description:
-      "Read-only access to rank tracker configs and their latest results. With `trackerId`, returns config + latest snapshot per keyword. Without it, lists all trackers in the project. Uses no credits — reads from EchoSEO state, no DataForSEO call. To trigger a new check, use the dashboard.",
+      "Read-only access to rank tracker configs and their latest results. With `trackerId`, returns config + latest snapshot per keyword (with `trackingKeywordId` for get_rank_history) and the latest run's status. Without it, lists all trackers in the project. A null position means the domain was not found in the results the check returned, which can be fewer than `serpDepth`, so it is not proof the site ranks below it. A `completed` latest run with an `errorMessage` was partial: some checks got no result, and those keywords show their previous position. Times are UTC. Uses no credits — reads from EchoSEO state, no DataForSEO call. For position history use get_rank_history; to trigger a new check, use the dashboard.",
     inputSchema,
     outputSchema: z
       .object({
@@ -98,11 +134,15 @@ export const getRankTrackerTool = {
         meta: buildProjectMeta(context, args.projectId),
       });
     }
-    const results = await getLatestResults(args.trackerId, args.projectId);
+    const [results, latestRun] = await Promise.all([
+      getLatestResults(args.trackerId, args.projectId),
+      RankTrackingRepository.getLatestRunForConfig(args.trackerId),
+    ]);
     const text = [
       `Tracker ${config.id} (${config.domain}):`,
       `Schedule: ${config.scheduleInterval}, devices: ${config.devices}, depth: ${config.serpDepth}`,
-      `Latest run: ${results.run?.lastCheckedAt ?? "never"}`,
+      formatLatestRun(latestRun),
+      `Latest result checked at: ${results.run?.lastCheckedAt ?? "never"}`,
       `Keywords (${results.rows.length}):`,
       results.rows.length === 0
         ? "No keywords tracked yet."
@@ -115,7 +155,7 @@ export const getRankTrackerTool = {
         args.projectId,
         `/p/${args.projectId}/rank-tracking/${args.trackerId}`,
       ),
-      structuredContent: { config, results },
+      structuredContent: { config, results, latestRun },
     });
   }),
 };

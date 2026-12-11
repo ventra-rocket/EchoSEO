@@ -10,6 +10,7 @@ describe("shouldCaptureAppErrorCode", () => {
     "RATE_LIMITED",
     "TARGET_BEHIND_AUTH",
     "AUDIT_VERIFICATION_REQUIRED",
+    "UPSTREAM_UNAVAILABLE",
   ] as const)("skips expected %s errors", (code) => {
     expect(shouldCaptureAppErrorCode(code)).toBe(false);
   });

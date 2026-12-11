@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LIGHTHOUSE_CATEGORIES } from "@/shared/lighthouse";
+import { isRecord } from "@/server/lib/dataforseo/envelope";
 
 export type RawLighthouseAudit = {
   title?: string;
@@ -11,7 +12,8 @@ export type RawLighthouseAudit = {
   details?: {
     overallSavingsMs?: number;
     overallSavingsBytes?: number;
-    items?: Array<Record<string, unknown>>;
+    /** Newer "insight" audits report a single object instead of a list. */
+    items?: Array<Record<string, unknown>> | Record<string, unknown>;
   };
 };
 
@@ -83,10 +85,12 @@ export type StoredLighthousePayload = z.infer<
   typeof storedLighthousePayloadSchema
 >;
 
+// The raw report reaches these readers unvalidated (see
+// `parseDataforseoLighthousePayload`), so each one checks the shape it reads.
 export function scoreToPercent(
   score: number | null | undefined,
 ): number | null {
-  if (score == null || Number.isNaN(score)) return null;
+  if (typeof score !== "number" || Number.isNaN(score)) return null;
   return Math.round(score * 100);
 }
 
@@ -173,17 +177,19 @@ export function buildStoredLighthouseIssues(input: {
   audits: Record<string, RawLighthouseAudit>;
   categories: Record<string, RawLighthouseCategory>;
 }) {
-  const hasIssueDetails = LIGHTHOUSE_CATEGORIES.some(
-    (category) => (input.categories[category]?.auditRefs?.length ?? 0) > 0,
-  );
+  const hasIssueDetails = LIGHTHOUSE_CATEGORIES.some((category) => {
+    const refs = input.categories[category]?.auditRefs;
+    return Array.isArray(refs) && refs.length > 0;
+  });
 
   const issues: StoredLighthouseIssue[] = [];
 
   for (const category of LIGHTHOUSE_CATEGORIES) {
-    const refs = input.categories[category]?.auditRefs ?? [];
+    const rawRefs = input.categories[category]?.auditRefs;
+    const refs = Array.isArray(rawRefs) ? rawRefs : [];
     for (const ref of refs) {
-      const auditKey = ref.id;
-      if (!auditKey) continue;
+      const auditKey = ref?.id;
+      if (typeof auditKey !== "string" || !auditKey) continue;
 
       const audit = input.audits[auditKey];
       if (!audit) continue;
@@ -212,9 +218,13 @@ export function buildStoredLighthouseIssues(input: {
         typeof audit.details?.overallSavingsBytes === "number"
           ? audit.details.overallSavingsBytes
           : null;
-      const items = Array.isArray(audit.details?.items)
-        ? audit.details.items.slice(0, 10).map(compactItem)
-        : [];
+      const rawItems = audit.details?.items;
+      const itemList = Array.isArray(rawItems)
+        ? rawItems
+        : isRecord(rawItems)
+          ? [rawItems]
+          : [];
+      const items = itemList.filter(isRecord).slice(0, 10).map(compactItem);
 
       issues.push({
         category,

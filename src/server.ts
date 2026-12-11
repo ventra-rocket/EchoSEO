@@ -3,6 +3,7 @@ import {
   defaultStreamHandler,
 } from "@tanstack/react-start/server";
 import { routeAgentRequest } from "agents";
+import { env as workerEnv } from "cloudflare:workers";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { runScheduledRankChecks } from "@/server/features/rank-tracking/services/scheduledRankChecks";
@@ -18,7 +19,6 @@ import {
 } from "@/server/mcp/oauth-provider";
 import { requestWithPublicOrigin } from "@/server/mcp/public-origin";
 import { MCP_ROUTE } from "@/server/mcp/context";
-import { handleSelfHostedOpenSeoMcpRequest } from "@/server/mcp/transport";
 import {
   AUTUMN_WEBHOOK_PATH,
   handleAutumnWebhookRequest,
@@ -65,8 +65,26 @@ import {
   WEEKLY_REPORT_AGENT_ROUTE_PREFIX,
 } from "@/shared/reports";
 import { handleReportUnsubscribeRequest } from "@/server/features/reports/unsubscribe-route";
+import { CSP_REPORT_PATH, handleCspReport } from "@/server/lib/csp";
+import { createDurableRateLimiter } from "@/server/lib/keyed-rate-limit";
+import { withSecurityHeaders } from "@/server/lib/security-headers";
 
-const appFetch = createStartHandler(defaultStreamHandler);
+const startHandler = createStartHandler(defaultStreamHandler);
+
+// Every app response gets the security headers here, rather than per call
+// site, so the OAuth-provider path — which serves app documents through this
+// same function — is covered too. The nonce reaches the document's inline
+// scripts through the router (router.tsx).
+async function appFetch(request: Request): Promise<Response> {
+  const cspNonce = crypto.randomUUID();
+  const response = await startHandler(request, { context: { cspNonce } });
+  return withSecurityHeaders(request, response, {
+    cspNonce,
+    reportOnly: isHostedAuthMode(workerEnv.AUTH_MODE),
+    posthogHost: workerEnv.POSTHOG_HOST,
+  });
+}
+
 const openSeoOAuthProvider = createOpenSeoOAuthProvider(appFetch);
 
 // Authorize an onboarding-chat connection in the Worker, before it reaches the
@@ -83,9 +101,9 @@ async function authorizeOnboardingChat(
   } catch {
     return new Response("Unauthorized", { status: 401 });
   }
-  const project = await ProjectRepository.getProjectForOrganization(
+  const project = await ProjectRepository.getAccessibleProject(
     projectId,
-    context.organizationId,
+    context,
   );
   if (!project) {
     return new Response("Forbidden", { status: 403 });
@@ -120,9 +138,9 @@ async function authorizeAssistantWorkspace(
   if (context.userId !== identity.userId) {
     return new Response("Forbidden", { status: 403 });
   }
-  const project = await ProjectRepository.getProjectForOrganization(
+  const project = await ProjectRepository.getAccessibleProject(
     identity.projectId,
-    context.organizationId,
+    context,
   );
   return project ? undefined : new Response("Forbidden", { status: 403 });
 }
@@ -251,6 +269,24 @@ function fetch(
     return routeOnboardingChatAgent(publicRequest, env);
   }
 
+  // Only hosted deployments send the report-only policy, so only they take
+  // reports. A page that trips the policy posts a handful at once.
+  if (
+    pathname === CSP_REPORT_PATH &&
+    request.method === "POST" &&
+    isHostedAuthMode(authMode)
+  ) {
+    return handleCspReport(
+      publicRequest,
+      createDurableRateLimiter(env.RATE_LIMIT_DO, {
+        limit: 30,
+        windowMs: 60 * 1000,
+        label: "csp-report",
+      }),
+      workerEnv.POSTHOG_HOST,
+    );
+  }
+
   // Public in every AUTH_MODE — bypasses the TanStack Start server-function
   // pipeline (and its global auth middleware) entirely. See
   // shared/free-seo-check.ts for why this can't be a createServerFn.
@@ -324,7 +360,12 @@ function fetch(
     (authMode === "cloudflare_access" || authMode === "local_noauth") &&
     pathname === MCP_ROUTE
   ) {
-    return handleSelfHostedOpenSeoMcpRequest(publicRequest, authMode, env, ctx);
+    // Lazy for the same reason as oauth-provider.ts's apiHandler: the MCP
+    // stack is too heavy to evaluate at every isolate's startup.
+    return import("@/server/mcp/transport").then(
+      ({ handleSelfHostedOpenSeoMcpRequest }) =>
+        handleSelfHostedOpenSeoMcpRequest(publicRequest, authMode, env, ctx),
+    );
   }
 
   return appFetch(request);

@@ -55,6 +55,14 @@ describe("GSC_FAILURE_COPY", () => {
     expect(en[messageId]).toMatch(/admin/i);
   });
 
+  it("never offers a reconnect when the deployment's Search Console API is disabled", () => {
+    const { messageId, action } = GSC_FAILURE_COPY.api_disabled;
+
+    expect(action).toBe("retry");
+    expect(en[messageId]).not.toMatch(/reconnect/i);
+    expect(renderFailure("api_disabled")).not.toContain("Reconnect");
+  });
+
   it("keeps the expiry copy for a spent grant only", () => {
     expect(GSC_FAILURE_COPY.grant_expired).toEqual({
       messageId: "gsc.failure.grantExpired",

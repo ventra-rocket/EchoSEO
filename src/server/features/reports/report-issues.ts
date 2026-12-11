@@ -26,6 +26,7 @@ import type {
   ReportSnapshotRef,
   WeeklyIssueReport,
 } from "./report-types";
+import { sort } from "remeda";
 
 /**
  * How many issues one list in the email may carry.
@@ -152,8 +153,7 @@ function toIssueList(
   locale: Locale,
   cache: FixTextCache,
 ): ReportIssue[] {
-  return occurrences
-    .toSorted(compareOccurrences)
+  return sort(occurrences, compareOccurrences)
     .slice(0, REPORT_ISSUE_LIST_LIMIT)
     .map((occurrence) => ({
       ruleId: occurrence.ruleId,
@@ -186,19 +186,17 @@ function summarizeFixedRules(
     counts.set(occurrence.ruleId, (counts.get(occurrence.ruleId) ?? 0) + 1);
   }
 
-  return [...counts.entries()]
-    .map(([ruleId, resolvedCount]) => ({
+  return sort(
+    [...counts.entries()].map(([ruleId, resolvedCount]) => ({
       ruleId,
       label: resolveFixText(ruleId, locale, cache).label,
       resolvedCount,
-    }))
-    .toSorted(
-      (a, b) =>
-        // Biggest win first; the rule id only breaks ties, so the list is stable
-        // rather than dependent on Map insertion order.
-        b.resolvedCount - a.resolvedCount || compareText(a.ruleId, b.ruleId),
-    )
-    .slice(0, FIXED_RULE_LIMIT);
+    })),
+    (a, b) =>
+      // Biggest win first; the rule id only breaks ties, so the list is stable
+      // rather than dependent on Map insertion order.
+      b.resolvedCount - a.resolvedCount || compareText(a.ruleId, b.ruleId),
+  ).slice(0, FIXED_RULE_LIMIT);
 }
 
 /**

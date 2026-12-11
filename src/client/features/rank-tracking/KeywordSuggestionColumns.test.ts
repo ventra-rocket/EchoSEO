@@ -14,6 +14,7 @@ import {
 } from "./KeywordSuggestionColumns";
 import { en } from "@/client/i18n/messages/en";
 import { vi } from "@/client/i18n/messages/vi";
+import { identity, sortBy } from "remeda";
 
 /**
  * Why this asserts on errors and not on text.
@@ -119,7 +120,7 @@ describe("suggested keyword rows", () => {
     ).map((col) => col.id);
 
     expect(ids).toEqual(["keyword", "position", "searchVolume", "traffic"]);
-    expect(Object.keys(row).toSorted()).toEqual([
+    expect(sortBy(Object.keys(row), identity())).toEqual([
       "keyword",
       "position",
       "searchVolume",

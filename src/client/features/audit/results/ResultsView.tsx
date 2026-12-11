@@ -19,6 +19,7 @@ import { AuditReferringDomainsPanel } from "@/client/features/audit/search/Audit
 import type { IssueFilters } from "@/client/features/audit/issues/issue-filters";
 import type { AuditTab } from "@/types/schemas/audit";
 import { AlertTriangle } from "lucide-react";
+import { CrawlScopeNotice } from "@/client/features/audit/results/CrawlScopeNotice";
 import { classifyPageStatus } from "@/shared/http-status";
 
 type ResultsTab = AuditTab;
@@ -102,6 +103,7 @@ export function ResultsView({
           startUrl={audit.startUrl}
         />
       )}
+      <CrawlScopeNotice config={audit.config} />
 
       <div className="card bg-base-100 border border-base-300">
         <div className="card-body gap-3">

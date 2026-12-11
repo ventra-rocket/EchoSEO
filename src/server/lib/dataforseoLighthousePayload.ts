@@ -6,6 +6,7 @@ import {
   type RawLighthouseCategory,
   scoreToPercent,
   type StoredLighthousePayload,
+  storedLighthousePayloadSchema,
 } from "@/server/lib/lighthouseStoredPayload";
 
 export const requestCategories = [
@@ -17,77 +18,33 @@ export const requestCategories = [
 
 export type LighthouseStrategy = "mobile" | "desktop";
 
-const lighthouseAuditItemsSchema = z
-  .union([
-    z.array(z.record(z.string(), z.unknown())),
-    z.record(z.string(), z.unknown()),
-  ])
-  .transform((items) => (Array.isArray(items) ? items : [items]));
+const lighthouseResponseSchema = z.object({
+  requestedUrl: z.string().optional(),
+  finalUrl: z.string().optional(),
+  lighthouseVersion: z.string().optional(),
+  // Only the key maps are copied here, so the multi-megabyte category and audit
+  // bodies stay the provider's own objects. Deep-parsing them (with
+  // passthrough) cloned the whole report a second time on every Lighthouse
+  // run; the compact payload built from them is validated in full below.
+  categories: z
+    .record(z.string(), z.custom<RawLighthouseCategory>())
+    .optional(),
+  audits: z.record(z.string(), z.custom<RawLighthouseAudit>()).optional(),
+});
 
-const lighthouseAuditSchema = z
-  .object({
-    score: z.number().nullable().optional(),
-    displayValue: z.string().optional(),
-    numericValue: z.number().optional(),
-    title: z.string().optional(),
-    description: z.string().optional(),
-    scoreDisplayMode: z.string().optional(),
-    details: z
-      .object({
-        overallSavingsMs: z.number().optional(),
-        overallSavingsBytes: z.number().optional(),
-        items: lighthouseAuditItemsSchema.optional(),
-      })
-      .passthrough()
-      .optional(),
-  })
-  .passthrough();
+const dataforseoTaskSchema = z.object({
+  id: z.string().optional(),
+  cost: z.number().optional(),
+  status_code: z.number().optional(),
+  status_message: z.string().optional(),
+  result: z.array(lighthouseResponseSchema).optional(),
+});
 
-const lighthouseCategorySchema = z
-  .object({
-    score: z.number().nullable().optional(),
-    auditRefs: z
-      .array(
-        z
-          .object({
-            id: z.string().optional(),
-          })
-          .passthrough(),
-      )
-      .optional(),
-  })
-  .passthrough();
-
-const lighthouseResponseSchema = z
-  .object({
-    requestedUrl: z.string().optional(),
-    finalUrl: z.string().optional(),
-    lighthouseVersion: z.string().optional(),
-    categories: z
-      .record(z.string(), lighthouseCategorySchema)
-      .optional()
-      .default({}),
-    audits: z.record(z.string(), lighthouseAuditSchema).optional().default({}),
-  })
-  .passthrough();
-
-const dataforseoTaskSchema = z
-  .object({
-    id: z.string().optional(),
-    cost: z.number().optional(),
-    status_code: z.number().optional(),
-    status_message: z.string().optional(),
-    result: z.array(lighthouseResponseSchema).optional(),
-  })
-  .passthrough();
-
-const dataforseoLighthouseResponseSchema = z
-  .object({
-    status_code: z.number().optional(),
-    status_message: z.string().optional(),
-    tasks: z.array(dataforseoTaskSchema).optional(),
-  })
-  .passthrough();
+const dataforseoLighthouseResponseSchema = z.object({
+  status_code: z.number().optional(),
+  status_message: z.string().optional(),
+  tasks: z.array(dataforseoTaskSchema).optional(),
+});
 
 function summarizeZodIssues(error: z.ZodError, maxIssues = 3): string {
   return error.issues
@@ -165,6 +122,17 @@ export function parseDataforseoLighthousePayload(
   if (allScoresMissing) {
     throw new Error(
       `DataForSEO Lighthouse returned no category scores for ${storedPayload.metadata.finalUrl}`,
+    );
+  }
+
+  // The report above was read without being deep-validated, so the compact
+  // payload is: an off-spec provider field (a numeric audit title, say) would
+  // otherwise be stored and then fail to parse on read, silently blanking the
+  // page's whole Lighthouse view instead of failing this check.
+  const validated = storedLighthousePayloadSchema.safeParse(storedPayload);
+  if (!validated.success) {
+    throw new Error(
+      `DataForSEO Lighthouse returned an invalid report: ${summarizeZodIssues(validated.error)}`,
     );
   }
 

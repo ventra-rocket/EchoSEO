@@ -39,6 +39,8 @@ interface RankConfigTrendPoint {
   top4to10: number;
   top11to20: number;
   notRanking: number;
+  /** Keywords the run set out to check that got no result on this device. */
+  notChecked: number;
 }
 
 export interface RankPositionMatrixCell {
@@ -46,6 +48,8 @@ export interface RankPositionMatrixCell {
   checkedAt: string;
   trackingKeywordId: string;
   position: number | null;
+  /** False when the keyword was tracked but this run got no result for it. */
+  checked: boolean;
 }
 
 async function requireConfig(configId: string, projectId: string) {
@@ -85,6 +89,15 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       devices: data.devices,
       serpDepth: data.serpDepth,
       scheduleInterval: data.scheduleInterval,
+    });
+
+    // Re-adding an archived domain keeps its keywords, and the keyword step
+    // then adds nothing new — so this is the only place its check can start.
+    // A brand-new domain has no keywords yet and starts nothing here.
+    await runAutoCheck({
+      configId: result.configId,
+      projectId: context.projectId,
+      billingCustomer: context,
     });
 
     waitUntil(
@@ -198,6 +211,38 @@ export const estimateRankCheckCost = createServerFn({ method: "POST" })
     return RankTrackingService.estimateCost(data.configId, context.projectId);
   });
 
+/**
+ * The check that follows adding a domain or keywords. Skipped on a hosted free
+ * plan, and never allowed to fail the add itself: the keywords are saved
+ * either way, and the user can still start a check by hand.
+ */
+async function runAutoCheck(
+  input: Parameters<typeof RankTrackingService.triggerAutoCheck>[0],
+) {
+  const isHosted = await isHostedServerAuthMode();
+  if (
+    isHosted &&
+    !(await orgMayUsePaidFeatures(input.billingCustomer.organizationId))
+  ) {
+    return null;
+  }
+  try {
+    const result = await RankTrackingService.triggerAutoCheck(input);
+    if (!result.ok && result.reason !== "no_keywords") {
+      console.info("[rank-tracking] auto-check skipped: %s", result.reason);
+    }
+    return result;
+  } catch (err) {
+    const appErr = asAppError(err);
+    if (appErr?.code === "INSUFFICIENT_CREDITS") {
+      console.info("[rank-tracking] auto-check skipped: insufficient credits");
+    } else {
+      console.error("[rank-tracking] auto-check failed:", err);
+    }
+    return null;
+  }
+}
+
 export const addTrackingKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .inputValidator((data: unknown) => addKeywordsSchema.parse(data))
@@ -206,44 +251,18 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       data.configId,
       context.projectId,
       data.keywords,
+      data.matchCase,
     );
 
-    let checkTriggered = false;
-    if (result.addedIds.length > 0) {
-      const isHosted = await isHostedServerAuthMode();
-      const hasPaidPlan =
-        !isHosted || (await orgMayUsePaidFeatures(context.organizationId));
-
-      if (hasPaidPlan) {
-        try {
-          const triggerResult = await RankTrackingService.triggerCheck({
+    const autoCheck =
+      result.addedIds.length > 0
+        ? await runAutoCheck({
             configId: data.configId,
             projectId: context.projectId,
             billingCustomer: context,
             keywordIds: result.addedIds,
-          });
-          checkTriggered = triggerResult.ok;
-          if (!triggerResult.ok) {
-            console.info(
-              "[rank-tracking] auto-check skipped: %s",
-              triggerResult.reason,
-            );
-          }
-        } catch (err) {
-          const appErr = asAppError(err);
-          if (appErr?.code === "INSUFFICIENT_CREDITS") {
-            console.info(
-              "[rank-tracking] auto-check skipped: insufficient credits",
-            );
-          } else {
-            console.error(
-              "[rank-tracking] auto-check after keyword add failed:",
-              err,
-            );
-          }
-        }
-      }
-    }
+          })
+        : null;
 
     // Fetch keyword metrics (awaited so they're in the DB before client re-fetches)
     if (result.added > 0) {
@@ -265,7 +284,12 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       }
     }
 
-    return { ...result, checkTriggered };
+    return {
+      ...result,
+      checkTriggered: autoCheck?.ok ?? false,
+      checkScheduledSoon:
+        autoCheck?.ok === false && autoCheck.reason === "scheduled_soon",
+    };
   });
 
 export const removeTrackingKeywords = createServerFn({ method: "POST" })
@@ -342,6 +366,7 @@ export const getRankConfigTrend = createServerFn({ method: "POST" })
         top4to10,
         top11to20,
         notRanking: Math.max(0, total - top3 - top4to10 - top11to20),
+        notChecked: Math.max(0, (Number(row.keywordsTotal) || 0) - total),
       };
     });
   });

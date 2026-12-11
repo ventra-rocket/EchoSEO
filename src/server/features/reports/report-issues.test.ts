@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OccurrenceKey } from "@/server/features/audit/history/issue-delta";
+import { identity, sortBy } from "remeda";
 
 const listSealedSnapshotsForTarget = vi.fn();
 const getOccurrenceKeysForAudit =
@@ -301,9 +302,10 @@ describe("buildWeeklyIssueReport", () => {
     if (result.state !== "ok") return;
     expect(result.criticalCount).toBe(2);
     expect(
-      newCriticalIssues(result)
-        .map((issue) => issue.url)
-        .toSorted(),
+      sortBy(
+        newCriticalIssues(result).map((issue) => issue.url),
+        identity(),
+      ),
     ).toEqual(["https://x/fresh", "https://x/returning"]);
   });
 

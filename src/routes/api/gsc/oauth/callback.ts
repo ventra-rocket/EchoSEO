@@ -1,36 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { env } from "cloudflare:workers";
-import { getAuthMode, isHostedAuthMode } from "@/lib/auth-mode";
-import { resolveCloudflareAccessContext } from "@/middleware/ensure-user/cloudflareAccess";
-import { resolveLocalNoAuthContext } from "@/middleware/ensure-user/delegated";
+import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
+import {
+  gscLinkErrorRedirect,
+  handleGscOAuthCallback,
+} from "@/server/features/gsc/gscOAuth";
+import { AppError } from "@/server/lib/errors";
 import { responseForAppError } from "@/server/lib/http-errors";
-import { handleSelfHostedGscOAuthCallback } from "@/server/features/gsc/selfHostedOAuth";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
-
-async function resolveSelfHostedContext(request: Request) {
-  const authMode = getAuthMode(env.AUTH_MODE);
-
-  if (isHostedAuthMode(authMode)) return null;
-
-  return authMode === "local_noauth"
-    ? resolveLocalNoAuthContext()
-    : resolveCloudflareAccessContext(request.headers);
-}
 
 async function handleCallbackRequest(request: Request) {
   try {
-    const context = await resolveSelfHostedContext(request);
-    if (!context) return new Response("Not found", { status: 404 });
-
-    return await handleSelfHostedGscOAuthCallback({
+    const context = await resolveUserContextFromHeaders(request.headers);
+    return await handleGscOAuthCallback({
       request,
-      user: {
-        userId: context.userId,
-        userEmail: context.userEmail,
-      },
+      userId: context.userId,
       publicOrigin: getPublicOrigin(request),
     });
   } catch (error) {
+    // The browser is mid-redirect from Google: an expired session or a missing
+    // config should land back in the app with an explanation, not on a bare
+    // status body.
+    if (error instanceof AppError) {
+      return gscLinkErrorRedirect("/", "oauth_failed");
+    }
     return responseForAppError(error, "Search Console OAuth failed");
   }
 }

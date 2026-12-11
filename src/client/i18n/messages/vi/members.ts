@@ -18,6 +18,33 @@ export const members: Record<keyof typeof en, string> = {
   "members.invite.sent": "Đã gửi lời mời.",
   "members.invite.error": "Không thể gửi lời mời đó.",
   "members.invite.cancelError": "Không thể huỷ lời mời đó.",
+  "members.invite.alreadyPending":
+    "Địa chỉ này đã có lời mời đang chờ. Hãy huỷ lời mời đó trước nếu muốn đổi vai trò hoặc dự án.",
+
+  "members.org.title": "Tên workspace",
+  "members.org.nameLabel": "Tên workspace",
+  "members.org.save": "Lưu",
+  "members.org.saved": "Đã đổi tên workspace.",
+  "members.org.error": "Không thể đổi tên workspace.",
+
+  "members.access.label": "Dự án",
+  "members.access.all": "Tất cả dự án",
+  "members.access.selected": "Chỉ các dự án được chọn",
+  "members.access.count": "{count, plural, other {# dự án}}",
+  "members.access.none": "Workspace này chưa có dự án nào.",
+  "members.access.pickOne": "Hãy chọn ít nhất một dự án.",
+  "members.access.adminNote": "Quản trị viên được mở mọi dự án.",
+  "members.access.edit": "Sửa quyền truy cập dự án",
+  "members.access.save": "Lưu quyền truy cập",
+  "members.access.cancel": "Huỷ",
+  "members.access.saved": "Đã cập nhật quyền truy cập dự án.",
+  "members.access.error": "Không thể cập nhật quyền truy cập dự án.",
+
+  "members.transfer.label": "Chuyển quyền sở hữu",
+  "members.transfer.confirm":
+    "Chuyển quyền sở hữu workspace này cho {email}? Bạn sẽ ở lại với vai trò quản trị viên.",
+  "members.transfer.done": "Đã chuyển quyền sở hữu.",
+  "members.transfer.error": "Không thể chuyển quyền sở hữu.",
 
   "members.list.title": "Thành viên",
   "members.list.error": "Không thể tải danh sách thành viên.",

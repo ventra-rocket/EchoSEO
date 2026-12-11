@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Copy, Download, Loader2 } from "lucide-react";
+import { Copy, Download, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -7,9 +7,16 @@ import { Modal } from "@/client/components/Modal";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
-import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
+import {
+  buildChartData,
+  buildHistoryRows,
+  deriveDevices,
+  slugify,
+} from "./keywordTrendData";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
+import { googleSerpUrl } from "./googleSerpUrl";
+import { formatExportTimestamp, parseRankTimestamp } from "./rankTimestamps";
 import {
   RankTrendChart,
   TrendRangeToggle,
@@ -41,6 +48,7 @@ export function KeywordTrendModal({
   configId,
   domain,
   locationCode,
+  languageCode,
   serpDepth,
   onClose,
 }: {
@@ -49,6 +57,7 @@ export function KeywordTrendModal({
   configId: string;
   domain: string;
   locationCode: number;
+  languageCode: string;
   serpDepth: number;
   onClose: () => void;
 }) {
@@ -103,13 +112,13 @@ export function KeywordTrendModal({
   );
 
   // Keys ("<ts>:<device>") whose plotted point sits in the bottom band because
-  // the real position was null — so the tooltip can say "Not in top N"
+  // the real position was null — so the tooltip can say "Not found"
   // unambiguously even when a genuine position equals serpDepth.
   const bottomBandKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const p of points) {
       if (p.position === null) {
-        keys.add(`${new Date(p.checkedAt).getTime()}:${p.device}`);
+        keys.add(`${parseRankTimestamp(p.checkedAt).getTime()}:${p.device}`);
       }
     }
     return keys;
@@ -119,7 +128,7 @@ export function KeywordTrendModal({
 
   const exportRows = () =>
     historyRows.map((r) => [
-      new Date(r.checkedAt).toISOString(),
+      formatExportTimestamp(r.checkedAt),
       intl.formatMessage({ id: DEVICE_STYLE[r.device].messageId }),
       r.position ?? "",
       csvChange(r.position, r.previousPosition),
@@ -127,7 +136,7 @@ export function KeywordTrendModal({
 
   const handleCopy = () => {
     const headers = [
-      intl.formatMessage({ id: "rank.charts.trendModal.colDate" }),
+      intl.formatMessage({ id: "rank.charts.trendModal.colDateUtc" }),
       intl.formatMessage({ id: "rank.charts.trendModal.colDevice" }),
       intl.formatMessage({ id: "rank.charts.trendModal.colPosition" }),
       intl.formatMessage({ id: "rank.charts.trendModal.colChangeFull" }),
@@ -141,7 +150,7 @@ export function KeywordTrendModal({
 
   const handleExport = () => {
     const headers = [
-      intl.formatMessage({ id: "rank.charts.trendModal.colDate" }),
+      intl.formatMessage({ id: "rank.charts.trendModal.colDateUtc" }),
       intl.formatMessage({ id: "rank.charts.trendModal.colDevice" }),
       intl.formatMessage({ id: "rank.charts.trendModal.colPosition" }),
       intl.formatMessage({ id: "rank.charts.trendModal.colChangeFull" }),
@@ -171,7 +180,21 @@ export function KeywordTrendModal({
             )}
           </p>
         </div>
-        <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
+        <div className="flex items-center gap-2">
+          <a
+            className="btn btn-outline btn-xs gap-1"
+            href={googleSerpUrl(target.keyword, { locationCode, languageCode })}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={intl.formatMessage({
+              id: "rank.charts.trendModal.openOnGoogleHint",
+            })}
+          >
+            <ExternalLink className="size-3" />
+            {intl.formatMessage({ id: "rank.charts.trendModal.openOnGoogle" })}
+          </a>
+          <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
+        </div>
       </div>
 
       {isLoading ? (
@@ -191,7 +214,6 @@ export function KeywordTrendModal({
               <ChartTooltip
                 label={label}
                 entries={entries}
-                serpDepth={serpDepth}
                 bottomBandKeys={bottomBandKeys}
               />
             )}
@@ -250,7 +272,9 @@ export function KeywordTrendModal({
                   return (
                     <tr key={`${r.device}-${r.checkedAt}-${idx}`}>
                       <td className="whitespace-nowrap text-xs">
-                        {intl.formatDate(r.checkedAt, { dateStyle: "medium" })}
+                        {intl.formatDate(parseRankTimestamp(r.checkedAt), {
+                          dateStyle: "medium",
+                        })}
                       </td>
                       {devices.length > 1 && (
                         <td className="text-xs">
@@ -261,11 +285,13 @@ export function KeywordTrendModal({
                       )}
                       <td>
                         {r.position === null ? (
-                          <span className="text-base-content/40 text-xs">
-                            {intl.formatMessage(
-                              { id: "rank.charts.notInTopN" },
-                              { depth: serpDepth },
-                            )}
+                          <span
+                            className="text-base-content/40 text-xs cursor-help underline decoration-dotted underline-offset-2"
+                            title={intl.formatMessage({
+                              id: "rank.charts.notFoundHint",
+                            })}
+                          >
+                            {intl.formatMessage({ id: "rank.charts.notFound" })}
                           </span>
                         ) : (
                           <span className="font-mono text-sm">
@@ -294,6 +320,7 @@ export function KeywordTrendModal({
                               previousPosition: r.previousPosition,
                               rankingUrl: null,
                               serpFeatures: [],
+                              checkedAt: r.checkedAt,
                             }}
                           />
                         )}
@@ -333,12 +360,10 @@ function EmptyState({ count }: { count: number }) {
 function ChartTooltip({
   label,
   entries,
-  serpDepth,
   bottomBandKeys,
 }: {
   label: number;
   entries: Array<{ dataKey?: string | number; value: number | null }>;
-  serpDepth: number;
   bottomBandKeys: Set<string>;
 }) {
   const intl = useIntl();
@@ -358,10 +383,7 @@ function ChartTooltip({
             {device}:{" "}
             {inBottomBand ? (
               <span className="text-base-content/60">
-                {intl.formatMessage(
-                  { id: "rank.charts.notInTopN" },
-                  { depth: serpDepth },
-                )}
+                {intl.formatMessage({ id: "rank.charts.notFound" })}
               </span>
             ) : (
               intl.formatNumber(e.value ?? 0)
@@ -371,77 +393,4 @@ function ChartTooltip({
       })}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Data shaping
-// ---------------------------------------------------------------------------
-
-function deriveDevices(
-  points: RankKeywordHistoryPoint[],
-): Array<"desktop" | "mobile"> {
-  const present = new Set(points.map((p) => p.device));
-  return (["desktop", "mobile"] as const).filter((d) => present.has(d));
-}
-
-interface ChartRow extends Record<string, unknown> {
-  checkedAt: number;
-  desktop?: number;
-  mobile?: number;
-}
-
-/**
- * Pivot flat rows into chart rows keyed by checkedAt (ms). A null position is
- * plotted at `serpDepth` so it renders inside the muted bottom band and the
- * line connects down to it (a drop), rather than leaving a silent gap.
- */
-function buildChartData(
-  points: RankKeywordHistoryPoint[],
-  serpDepth: number,
-): ChartRow[] {
-  const byTime = new Map<number, ChartRow>();
-  for (const p of points) {
-    const ts = new Date(p.checkedAt).getTime();
-    const row = byTime.get(ts) ?? { checkedAt: ts };
-    row[p.device] = p.position === null ? serpDepth : p.position;
-    byTime.set(ts, row);
-  }
-  return [...byTime.values()].toSorted((a, b) => a.checkedAt - b.checkedAt);
-}
-
-interface HistoryRow {
-  device: "desktop" | "mobile";
-  checkedAt: string;
-  position: number | null;
-  previousPosition: number | null;
-}
-
-/**
- * One row per snapshot (newest first) with the previous-check position for the
- * same device, so the Δ column can reuse DeviceRankCell's 4-case logic.
- */
-function buildHistoryRows(points: RankKeywordHistoryPoint[]): HistoryRow[] {
-  const prevByDevice = new Map<"desktop" | "mobile", number | null>();
-  const rows: HistoryRow[] = [];
-  // points are oldest-first; walk forward to capture the prior position.
-  for (const p of points) {
-    const hadPrevious = prevByDevice.has(p.device);
-    rows.push({
-      device: p.device,
-      checkedAt: p.checkedAt,
-      position: p.position,
-      previousPosition: hadPrevious
-        ? (prevByDevice.get(p.device) ?? null)
-        : null,
-    });
-    prevByDevice.set(p.device, p.position);
-  }
-  return rows.toReversed();
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }

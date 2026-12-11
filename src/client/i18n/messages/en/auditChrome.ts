@@ -47,6 +47,21 @@ export const auditChrome = {
     "No Search Console property is connected, so {domain} can be crawled up to {limit} pages. Connect a matching property in Settings to crawl more.",
   "audit.chrome.launch.crawlLimitButton": "Crawl {limit} pages",
   "audit.chrome.launch.urlRequired": "Please enter a URL.",
+  "audit.chrome.launch.scopeLabel": "Crawl scope",
+  "audit.chrome.launch.scopeDomain": "Whole site",
+  "audit.chrome.launch.scopeSubfolder": "Only {path}/",
+  "audit.chrome.launch.scopeSubfolderHint":
+    "Add a path to the URL (for example example.com/blog) to audit just that section.",
+  "audit.chrome.launch.excludePathsLabel": "Exclude paths",
+  "audit.chrome.launch.excludePathsPlaceholder": "/tag/\n/*?sort=",
+  "audit.chrome.launch.excludePathsHint":
+    "One per line, matched from the start of the path like a robots.txt Disallow rule: /tag/ skips everything under /tag/, * matches anything, and a trailing $ pins the end. Up to {max}.",
+  "audit.chrome.launch.excludePathsInvalid":
+    "“{path}” is not a valid path to exclude. Start it with / and leave out spaces.",
+  "audit.chrome.launch.excludePathsTooMany":
+    "You can exclude up to {max} paths.",
+  "audit.chrome.launch.excludePathsStartExcluded":
+    "The start URL is excluded by “{path}”. Remove that path or start from a different URL.",
   "audit.chrome.launch.startedToast": "Audit started!",
   "audit.chrome.launch.startError": "Failed to start audit",
   "audit.chrome.launch.deletedToast": "Audit deleted",

@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
+import { parseDisplayDate } from "./backlinksPageUtils";
 
 export function BacklinksTrendChart({
   data,
@@ -223,13 +224,13 @@ function formatTooltipValue(intl: IntlShape, value: unknown) {
 }
 
 function formatMonthTick(intl: IntlShape, value: string) {
-  const parsed = new Date(value);
+  const parsed = parseDisplayDate(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return intl.formatDate(parsed, { month: "short", year: "2-digit" });
 }
 
 function formatDateLabel(intl: IntlShape, value: string) {
-  const parsed = new Date(value);
+  const parsed = parseDisplayDate(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return intl.formatDate(parsed, {
     month: "short",

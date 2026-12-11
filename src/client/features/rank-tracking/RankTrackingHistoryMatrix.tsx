@@ -1,8 +1,10 @@
 import { useMemo } from "react";
-import { Loader2 } from "lucide-react";
+import { CircleSlash, Loader2 } from "lucide-react";
 import { useIntl } from "react-intl";
 import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
 import { formatDateTick } from "./RankTrackingTrendChart";
+import { parseRankTimestamp } from "./rankTimestamps";
+import { sort } from "remeda";
 
 /**
  * "By date" view: keyword rows × recent check columns, each cell the position
@@ -54,7 +56,7 @@ export function RankTrackingHistoryMatrix({
                 key={r.runId}
                 className="w-24 whitespace-nowrap text-right text-xs font-medium text-base-content/60"
               >
-                {formatDateTick(intl, r.checkedAt)}
+                {formatDateTick(intl, parseRankTimestamp(r.checkedAt))}
               </th>
             ))}
           </tr>
@@ -68,12 +70,20 @@ export function RankTrackingHistoryMatrix({
                   {kw.keyword}
                 </td>
                 {runs.map((r, i) => {
-                  const position = byRun?.get(r.runId) ?? null;
+                  // No cell at all means the keyword wasn't tracked yet.
+                  const cell = byRun?.get(r.runId);
+                  const position = cell?.position ?? null;
                   const previous =
-                    i > 0 ? (byRun?.get(runs[i - 1].runId) ?? null) : undefined;
+                    i > 0
+                      ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
+                      : undefined;
                   return (
                     <td key={r.runId} className="text-right">
-                      <MatrixCell position={position} previous={previous} />
+                      {cell?.checked === false ? (
+                        <NotCheckedCell />
+                      ) : (
+                        <MatrixCell position={position} previous={previous} />
+                      )}
                     </td>
                   );
                 })}
@@ -86,6 +96,19 @@ export function RankTrackingHistoryMatrix({
   );
 }
 
+function NotCheckedCell() {
+  const intl = useIntl();
+  return (
+    <span
+      className="inline-flex cursor-help align-middle text-base-content/40"
+      aria-label={intl.formatMessage({ id: "rank.charts.notChecked" })}
+      title={intl.formatMessage({ id: "rank.charts.notCheckedHint" })}
+    >
+      <CircleSlash className="size-3.5" aria-hidden />
+    </span>
+  );
+}
+
 function MatrixCell({
   position,
   previous,
@@ -95,7 +118,14 @@ function MatrixCell({
 }) {
   const intl = useIntl();
   if (position === null) {
-    return <span className="text-base-content/30">—</span>;
+    return (
+      <span
+        className="text-base-content/30"
+        title={intl.formatMessage({ id: "rank.charts.notFoundHint" })}
+      >
+        —
+      </span>
+    );
   }
   // Only show a change arrow when both checks ranked (no subtracting through a
   // null, matching the rest of the rank-tracking UI).
@@ -126,10 +156,10 @@ export function countMatrixRuns(cells: RankPositionMatrixCell[]): number {
 
 function buildMatrix(cells: RankPositionMatrixCell[]): {
   runs: MatrixRun[];
-  cellByKeyword: Map<string, Map<string, number | null>>;
+  cellByKeyword: Map<string, Map<string, RankPositionMatrixCell>>;
 } {
   const runMap = new Map<string, string>(); // runId -> checkedAt
-  const cellByKeyword = new Map<string, Map<string, number | null>>();
+  const cellByKeyword = new Map<string, Map<string, RankPositionMatrixCell>>();
   for (const c of cells) {
     runMap.set(c.runId, c.checkedAt);
     let byRun = cellByKeyword.get(c.trackingKeywordId);
@@ -137,10 +167,11 @@ function buildMatrix(cells: RankPositionMatrixCell[]): {
       byRun = new Map();
       cellByKeyword.set(c.trackingKeywordId, byRun);
     }
-    byRun.set(c.runId, c.position);
+    byRun.set(c.runId, c);
   }
-  const runs = [...runMap.entries()]
-    .map(([runId, checkedAt]) => ({ runId, checkedAt }))
-    .toSorted((a, b) => a.checkedAt.localeCompare(b.checkedAt));
+  const runs = sort(
+    [...runMap.entries()].map(([runId, checkedAt]) => ({ runId, checkedAt })),
+    (a, b) => a.checkedAt.localeCompare(b.checkedAt),
+  );
   return { runs, cellByKeyword };
 }

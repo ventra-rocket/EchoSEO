@@ -17,6 +17,7 @@ import { projects } from "@/db/app.schema";
 import { audits, auditSnapshots, auditTargets } from "@/db/audit.schema";
 import { auditExportJobs } from "@/db/audit-export.schema";
 import { auditIssueOccurrences } from "@/db/schema";
+import { identity, sortBy } from "remeda";
 
 const { testDb } = vi.hoisted(() => ({
   testDb: { current: null } as { current: unknown },
@@ -154,7 +155,7 @@ describe("runAuditExport", () => {
 
     const [, zip] = putAuditExportMock.mock.calls[0];
     const entries = unzipSync(zip);
-    expect(Object.keys(entries).toSorted()).toEqual([
+    expect(sortBy(Object.keys(entries), identity())).toEqual([
       "issues.csv",
       "issues.json",
       "manifest.json",

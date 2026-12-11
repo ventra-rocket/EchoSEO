@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
-import { getKeywordDataProvider } from "@/shared/keyword-locations";
+import {
+  getKeywordDataProvider,
+  isSupportedLocationCode,
+} from "@/shared/keyword-locations";
 
 export const DEFAULT_LOCATION_CODE = 2840;
 export const DEFAULT_LANGUAGE_CODE = "en";
@@ -12,12 +15,19 @@ export const projectIdSchema = z
     "Required. The EchoSEO project ID to scope this call to. Get one from list_projects.",
   );
 
+// Country codes only. DataForSEO rejects an unknown location_code with a 40501
+// "Invalid Field" only after the request is sent, which the agent sees as an
+// opaque per-query failure. Agents guess codes (840 for 2840 is the classic),
+// so refuse anything outside our country list at input validation, by field.
 export const locationCodeSchema = z
   .number()
   .int()
-  .positive()
+  .refine(isSupportedLocationCode, {
+    message:
+      "Unsupported location code. Use a DataForSEO country code such as 2840 (United States), 2826 (United Kingdom) or 2704 (Vietnam).",
+  })
   .describe(
-    "DataForSEO location code. Defaults to 2840 (United States). See dataforseo.com/help-center/locations. Some countries (e.g. Iceland, 2352) are served from Google Ads data: keyword volume/CPC/trends work, but keyword difficulty, search intent, and domain analytics are unavailable.",
+    "DataForSEO country location code (e.g. 2840 United States, 2826 United Kingdom, 2704 Vietnam). Defaults to 2840 (United States). See dataforseo.com/help-center/locations. Some countries (e.g. Iceland, 2352) are served from Google Ads data: keyword volume/CPC/trends work, but keyword difficulty, search intent, and domain analytics are unavailable.",
   );
 
 /**

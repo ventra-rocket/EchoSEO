@@ -8,6 +8,7 @@
  * into a downstream viewer.
  */
 import { buildCsv, type CsvValue } from "@/shared/csv-export";
+import { identity, sortBy } from "remeda";
 
 /** The issue columns an export carries — a lean projection of an occurrence. */
 export interface ExportOccurrence {
@@ -63,9 +64,10 @@ export function buildIssuesExport(input: {
   filters: Record<string, string>;
   truncated?: boolean;
 }): BuiltIssuesExport {
-  const ruleVersions = [
-    ...new Set(input.occurrences.map((occurrence) => occurrence.ruleVersion)),
-  ].toSorted();
+  const ruleVersions = sortBy(
+    [...new Set(input.occurrences.map((occurrence) => occurrence.ruleVersion))],
+    identity(),
+  );
 
   const manifestData: ExportManifest = {
     auditId: input.auditId,

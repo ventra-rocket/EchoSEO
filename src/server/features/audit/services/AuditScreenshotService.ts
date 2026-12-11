@@ -36,6 +36,7 @@ import {
   canInvestigate,
   resolveWorkspaceRole,
 } from "@/server/features/audit/authz/workspace-role";
+import { isProjectInScope } from "@/server/auth/team-access";
 
 /** PSI usually answers within ~15s; cut a hung call so it cannot pin the request. */
 const PSI_TIMEOUT_MS = 20_000;
@@ -204,11 +205,13 @@ interface ResolvedView {
 
 /**
  * The serve endpoint's authorization + state check. Returns the R2 key only when
- * the caller's organization owns the capture and it is ready; every other case
- * returns null so the route answers 404 without disclosing why.
+ * the caller's organization owns the capture, its project is inside the caller's
+ * project scope, and it is ready; every other case returns null so the route
+ * answers 404 without disclosing why.
  */
 async function resolveView(input: {
   organizationId: string;
+  userId: string;
   screenshotId: string;
 }): Promise<ResolvedView | null> {
   const row = await AuditScreenshotRepository.findById(input.screenshotId);
@@ -220,6 +223,7 @@ async function resolveView(input: {
   ) {
     return null;
   }
+  if (!(await isProjectInScope(input, row.projectId))) return null;
   return { r2Key: row.r2Key, contentType: row.contentType ?? "image/webp" };
 }
 

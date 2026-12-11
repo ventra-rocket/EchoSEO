@@ -1,6 +1,5 @@
 import { createAuthClient } from "better-auth/react";
 import {
-  genericOAuthClient,
   inferAdditionalFields,
   organizationClient,
 } from "better-auth/client/plugins";
@@ -15,7 +14,6 @@ export const authClient = createAuthClient({
     // The same roles as the server so the client's inviteMember/updateMemberRole
     // accept editor/viewer, not only Better Auth's owner/admin/member defaults.
     organizationClient({ roles }),
-    genericOAuthClient(),
     inferAdditionalFields({ user: userAdditionalFields }),
   ],
 });

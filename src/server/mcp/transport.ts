@@ -10,10 +10,23 @@ import {
   runWithMcpToolAuthContext,
   workersOAuthMcpPropsSchema,
 } from "@/server/mcp/context";
+import { isHostedOrganizationMember } from "@/server/auth/default-hosted-organization";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
+import {
+  reportRejectedToolInput,
+  servePublishedToolList,
+} from "@/server/mcp/sdk-hooks";
 import { registerOpenSeoMcpTools } from "@/server/mcp/server";
 
-function createOpenSeoMcpServer() {
+// Mirrors the CORS surface createMcpHandler applies to its own responses, so
+// the responses this module answers itself stay readable to browser clients.
+const MCP_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Expose-Headers":
+    "mcp-protocol-version, mcp-session-id, WWW-Authenticate",
+};
+
+export function createOpenSeoMcpServer() {
   const server = new McpServer(
     {
       name: "EchoSEO MCP",
@@ -31,13 +44,42 @@ function createOpenSeoMcpServer() {
       ],
     },
     {
+      // Bounds schema validation work per tools/call (GHSA-46jr-4wx8-v453).
+      // The largest real input is a 700-keyword list, far under this.
+      maxToolInputElements: 20_000,
       instructions:
         "EchoSEO research tools use credits. Proceed with normal focused research, but ask the user for confirmation before planned batches over 2,000 credits.",
     },
   );
   registerOpenSeoMcpTools(server);
+  // Serving is stateless (a fresh server per request) and no
+  // notifications/tools/list_changed is ever sent, so don't advertise one:
+  // clients use the capability to decide whether to hold a listen stream
+  // open. registerTool sets it to true, hence the override after it.
+  server.server.registerCapabilities({ tools: { listChanged: false } });
+  servePublishedToolList(server);
+  reportRejectedToolInput(server);
 
   return server;
+}
+
+function revokedGrantResponse(request: Request) {
+  const resourceMetadataUrl = `${getPublicOrigin(request)}/.well-known/oauth-protected-resource${MCP_ROUTE}`;
+  return new Response(
+    JSON.stringify({
+      error: "invalid_token",
+      error_description:
+        "This connection's EchoSEO workspace access has ended. Connect EchoSEO again to choose a workspace.",
+    }),
+    {
+      status: 401,
+      headers: {
+        ...MCP_CORS_HEADERS,
+        "Content-Type": "application/json",
+        "WWW-Authenticate": `Bearer realm="OAuth", resource_metadata="${resourceMetadataUrl}", error="invalid_token"`,
+      },
+    },
+  );
 }
 
 export async function handleAuthenticatedOpenSeoMcpRequest(
@@ -53,6 +95,18 @@ export async function handleAuthenticatedOpenSeoMcpRequest(
 
   if (!result.success || !scopes.includes(MCP_SCOPE)) {
     return new Response("MCP auth context required", { status: 403 });
+  }
+
+  // A grant is bound to the organization that was active at consent, and
+  // refresh copies it verbatim, so it can outlive the membership (member
+  // removed). Require a live member row in exactly that organization on every
+  // request — tools/list and initialize included, not only the tools that
+  // re-check it themselves — with no fallback to another organization. The
+  // 401 sends a compliant client back through OAuth, where the new grant binds
+  // to whichever organization is active at that consent.
+  const { userId, organizationId } = result.data[MCP_AUTH_CONTEXT_PROP];
+  if (!(await isHostedOrganizationMember(userId, organizationId))) {
+    return revokedGrantResponse(request);
   }
 
   return handleOpenSeoMcpRequest(request, result.data, env, ctx);
@@ -97,6 +151,20 @@ function handleOpenSeoMcpRequest(
   env: unknown,
   ctx: ExecutionContext,
 ): Promise<Response> {
+  // MCP serving is stateless and never publishes a server-initiated message,
+  // so there is nothing for a GET listen stream to carry. Left to the SDK, a
+  // GET with `Accept: text/event-stream` opens an SSE stream that only ever
+  // sends keepalives, pinning the isolate for as long as the client holds it.
+  // The spec's answer for a server that offers no such stream is 405.
+  if (request.method === "GET") {
+    return Promise.resolve(
+      new Response("This MCP server does not offer a listen stream", {
+        status: 405,
+        headers: { ...MCP_CORS_HEADERS, Allow: "POST, DELETE, OPTIONS" },
+      }),
+    );
+  }
+
   const server = createOpenSeoMcpServer();
   const handler = createMcpHandler(server, {
     route: MCP_ROUTE,

@@ -33,12 +33,18 @@ import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { getOrigin } from "@/server/lib/audit/url-utils";
 import { resolveDataforseoCredentials } from "@/server/lib/dataforseo/resolve-credentials";
 import { resolveDataforseoCredentialAccess } from "@/server/lib/dataforseo/credential-access-policy";
+import {
+  extractAuditPathPrefix,
+  findExcludingPath,
+  type AuditCrawlScope,
+} from "@/shared/audit-scope";
 
-/** The crawl a launch actually started, after every clamp was applied. */
-export interface StartedAudit {
+/**
+ * The crawl a launch actually started, after every clamp was applied — the
+ * effective config, scope included (each scope field absent when not set).
+ */
+export interface StartedAudit extends AuditConfig {
   auditId: string;
-  maxPages: number;
-  lighthouseStrategy: LighthouseStrategy;
 }
 
 /** A crawl's live progress, as every status reader sees it. */
@@ -56,6 +62,10 @@ export interface AuditStatus {
   completedAt: string | null;
   /** Null unless the run failed. */
   errorMessage: string | null;
+  /** The subfolder the crawl stays inside; null for a whole-host crawl. */
+  pathPrefix: string | null;
+  /** Path patterns the crawl skips; empty when none. */
+  excludePaths: string[];
 }
 
 async function startAudit(input: {
@@ -66,6 +76,13 @@ async function startAudit(input: {
   startUrl: string;
   maxPages?: number;
   lighthouseStrategy?: LighthouseStrategy;
+  /**
+   * `subfolder` keeps the crawl inside the start URL's path; `domain` (the
+   * default, and what every scheduled re-crawl gets) crawls the whole host.
+   */
+  scope?: AuditCrawlScope;
+  /** Path patterns to skip, validated by `excludePathsSchema` upstream. */
+  excludePaths?: string[];
   // Set when this launch is a re-crawl to verify fixes against an earlier crawl.
   baselineAuditId?: string;
 }): Promise<StartedAudit> {
@@ -80,6 +97,7 @@ async function startAudit(input: {
 
   const startUrl = await normalizeAndValidateStartUrl(input.startUrl);
   const origin = getOrigin(startUrl);
+  const crawlScope = resolveCrawlScope(startUrl, input);
 
   // Read an existing target without creating state yet. A new target uses the
   // crawler's own 5,000-page ceiling, which is stricter than the schema default
@@ -188,7 +206,7 @@ async function startAudit(input: {
   });
 
   const auditId = crypto.randomUUID();
-  const config: AuditConfig = { maxPages, lighthouseStrategy };
+  const config: AuditConfig = { maxPages, lighthouseStrategy, ...crawlScope };
 
   await AuditRepository.createAudit({
     id: auditId,
@@ -233,9 +251,41 @@ async function startAudit(input: {
   // The EFFECTIVE config, not the requested one. `maxPages` was clamped by the
   // crawler ceiling and any lower per-target limit, and `lighthouseStrategy`
   // may have been forced to "none" for want of a DataForSEO key — a caller that
-  // reports back what it asked for would be describing a crawl that isn't
-  // running. Every existing caller reads `auditId` alone.
-  return { auditId, maxPages, lighthouseStrategy };
+  // reports back what it asked for would be describing a crawl that isn't running.
+  return { auditId, maxPages, lighthouseStrategy, ...crawlScope };
+}
+
+/**
+ * The scope a launch stores, or a VALIDATION_ERROR naming why it cannot run.
+ * Refused, not adjusted: a root URL has no subfolder, and a start page its own
+ * patterns exclude would crawl nothing.
+ */
+function resolveCrawlScope(
+  startUrl: string,
+  input: { scope?: AuditCrawlScope; excludePaths?: string[] },
+): Pick<AuditConfig, "pathPrefix" | "excludePaths"> {
+  let pathPrefix: string | undefined;
+  if (input.scope === "subfolder") {
+    pathPrefix = extractAuditPathPrefix(startUrl) ?? undefined;
+    if (!pathPrefix) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "A subfolder audit needs a start URL with a path, such as https://example.com/blog.",
+      );
+    }
+  }
+  const excludePaths = Array.from(new Set(input.excludePaths ?? []));
+  const excludingPath = findExcludingPath(excludePaths, startUrl);
+  if (excludingPath) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `The start URL is excluded by "${excludingPath}". Remove that path or start from a different URL.`,
+    );
+  }
+  return {
+    ...(pathPrefix && { pathPrefix }),
+    ...(excludePaths.length > 0 && { excludePaths }),
+  };
 }
 
 /**
@@ -275,6 +325,7 @@ async function getStatus(
 ): Promise<AuditStatus> {
   const audit = await AuditRepository.getAuditForProject(auditId, projectId);
   if (!audit) throw new AppError("NOT_FOUND");
+  const config = parseAuditConfig(audit.config);
 
   return {
     id: audit.id,
@@ -291,12 +342,16 @@ async function getStatus(
     // Null unless the run failed. The banner explains a failure from this rather
     // than from a guess about the site.
     errorMessage: audit.errorMessage,
+    // The launch's crawl scope, so a reader can tell "the site has 40 pages"
+    // from "this audit only looked at /blog".
+    pathPrefix: config?.pathPrefix ?? null,
+    excludePaths: config?.excludePaths ?? [],
   };
 }
 
 async function getResults(auditId: string, projectId: string) {
   const { audit, pages, lighthouse } =
-    await AuditRepository.getAuditResultsForProject(auditId, projectId);
+    await AuditRepository.getAuditResultsForDisplay(auditId, projectId);
 
   if (!audit) throw new AppError("NOT_FOUND");
 

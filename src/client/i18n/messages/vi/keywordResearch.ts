@@ -17,7 +17,7 @@ export const keywordResearch: Record<keyof typeof en, string> = {
 
   // Search bar (KeywordResearchSearchBar.tsx)
   "keywordResearch.searchBar.keywordPlaceholder":
-    "Nhập từ khóa, mỗi dòng một từ",
+    "Nhập từ khóa, mỗi dòng một từ — hoặc mẫu như cách * cho chó",
   "keywordResearch.searchBar.resultLimitOption":
     "{count, plural, other {# kết quả}}",
   "keywordResearch.searchBar.submit": "Tìm kiếm",

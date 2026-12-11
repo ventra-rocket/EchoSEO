@@ -5,6 +5,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 
 import {
+  fetchLiveSerp,
   fetchRankCheckTaskResult,
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
@@ -16,6 +17,119 @@ function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
   }
   return JSON.parse(body) as unknown;
 }
+
+function liveSerpResponse(task: Record<string, unknown>) {
+  return Response.json({
+    status_code: 20000,
+    tasks: [
+      {
+        path: ["v3", "serp", "google", "organic", "live", "advanced"],
+        cost: 0.002,
+        ...task,
+      },
+    ],
+  });
+}
+
+describe("live SERP", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const query = {
+    keyword: "obscure query",
+    locationCode: 2840,
+    languageCode: "en",
+  };
+
+  // A charged "No Search Results." task is a valid empty SERP, not a failure.
+  it("returns an empty, still-billed result for DataForSEO's no-results task", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        liveSerpResponse({
+          status_code: 40102,
+          status_message: "No Search Results.",
+          result_count: 0,
+          result: [],
+        }),
+      ),
+    );
+
+    await expect(fetchLiveSerp(query)).resolves.toMatchObject({
+      data: [],
+      billing: { costUsd: 0.002 },
+    });
+  });
+
+  // Depth is billed per 10 results and crawled sequentially against the 60s
+  // deadline; a deeper crawl must be an explicit request.
+  it("crawls the top 20 by default and an explicit depth on request", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () =>
+        liveSerpResponse({ status_code: 20000, result: [{ items: [] }] }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchLiveSerp(query);
+    await fetchLiveSerp({ ...query, depth: 100 });
+
+    expect(parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1])).toEqual([
+      expect.objectContaining({ depth: 20 }),
+    ]);
+    expect(parseDataforseoRequestBody(fetchMock.mock.calls[1]?.[1])).toEqual([
+      expect.objectContaining({ depth: 100 }),
+    ]);
+  });
+
+  it("credits results wrapped in google.com/goto to the site in their breadcrumb", async () => {
+    const goto = {
+      domain: "google.com",
+      url: "https://google.com/goto?url=CAES",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        liveSerpResponse({
+          status_code: 20000,
+          result: [
+            {
+              items: [
+                {
+                  type: "organic",
+                  rank_group: 1,
+                  ...goto,
+                  breadcrumb: "230+ comments · 2 years ago",
+                },
+                {
+                  type: "organic",
+                  rank_group: 2,
+                  ...goto,
+                  breadcrumb: "https://www.example.com › blog",
+                },
+                {
+                  type: "organic",
+                  rank_group: 3,
+                  domain: "plain.com",
+                  url: "https://plain.com/a",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+
+    const { data } = await fetchLiveSerp(query);
+
+    expect(data.map((item) => item.domain)).toEqual([
+      null,
+      "example.com",
+      "plain.com",
+    ]);
+  });
+});
 
 describe("rank check task queue", () => {
   beforeEach(() => {

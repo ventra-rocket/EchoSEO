@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { extractUrlPath, truncateMiddle } from "./backlinksPageUtils";
+import {
+  extractUrlPath,
+  parseDisplayDate,
+  truncateMiddle,
+} from "./backlinksPageUtils";
 
 describe("truncateMiddle", () => {
   it("returns the value unchanged when it already fits", () => {
@@ -39,5 +43,27 @@ describe("extractUrlPath", () => {
 
   it("returns the input unchanged when it is not a URL", () => {
     expect(extractUrlPath("not a url")).toBe("not a url");
+  });
+});
+
+// `new Date("2026-03-01")` is UTC midnight, which reads as Feb 28 anywhere
+// west of UTC. Calendar dates must land on the same local day everywhere.
+describe("parseDisplayDate", () => {
+  it("reads a date-only value as that local calendar day", () => {
+    const parsed = parseDisplayDate("2026-03-01");
+    expect([parsed.getFullYear(), parsed.getMonth(), parsed.getDate()]).toEqual(
+      [2026, 2, 1],
+    );
+  });
+
+  it("reads a year-month value as the first of that month", () => {
+    const parsed = parseDisplayDate("2026-03");
+    expect([parsed.getMonth(), parsed.getDate()]).toEqual([2, 1]);
+  });
+
+  it("leaves a timestamp with an offset to Date", () => {
+    expect(parseDisplayDate("2026-03-01T00:00:00Z").toISOString()).toBe(
+      "2026-03-01T00:00:00.000Z",
+    );
   });
 });

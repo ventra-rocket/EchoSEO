@@ -11,7 +11,7 @@ import type * as DataForSeoResearchTools from "./dataforseo-research-tools";
 import { MCP_AUTH_CONTEXT_PROP } from "@/server/mcp/context";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   profileBacklinksPage: vi.fn(),
 }));
 
@@ -21,7 +21,7 @@ vi.mock("cloudflare:workers", () => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -100,9 +100,9 @@ const backlinkPage = {
 };
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockReset();
+  mocks.getAccessibleProject.mockReset();
   mocks.profileBacklinksPage.mockReset();
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_123" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_123" });
 });
 
 describe("DataForSEO research tool output schemas", () => {

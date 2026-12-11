@@ -11,6 +11,7 @@ import {
   getBillingUsageEvents,
   type BillingUsageEvent,
 } from "@/serverFunctions/billing";
+import { sort } from "remeda";
 
 const BILLING_USAGE_FEATURE_IDS: string[] = [
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
@@ -149,13 +150,15 @@ export function getBillingFeatureBreakdownRows(
     );
   }
 
-  return [...creditsByLabelId.entries()]
-    .map(([labelId, credits]) => ({
-      labelId,
-      usd: autumnSeoDataCreditsToUsd(credits),
-    }))
-    .filter((row) => row.usd > 0)
-    .toSorted((a, b) => b.usd - a.usd);
+  return sort(
+    [...creditsByLabelId.entries()]
+      .map(([labelId, credits]) => ({
+        labelId,
+        usd: autumnSeoDataCreditsToUsd(credits),
+      }))
+      .filter((row) => row.usd > 0),
+    (a, b) => b.usd - a.usd,
+  );
 }
 
 export function BillingFeatureBreakdown() {

@@ -1,16 +1,72 @@
-import { and, count, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { projects } from "@/db/schema";
+import { member, memberProjectScopes, projects } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 
-async function listProjects(organizationId: string) {
-  return db.query.projects.findMany({
-    where: and(
-      eq(projects.organizationId, organizationId),
-      isNull(projects.archivedAt),
-    ),
-    orderBy: [desc(projects.createdAt), desc(projects.id)],
-  });
+/** Who is asking for a project: the caller's organization and user. */
+export type ProjectAccess = { organizationId: string; userId: string };
+
+/**
+ * The canonical project-visibility filter. A teammate limited to picked projects
+ * (a `member_project_scopes` row for this organization and user) sees only the
+ * projects that row lists; everyone else — owners, admins, unscoped teammates,
+ * and the delegated single-user modes, which have no scope rows — sees every
+ * project of the organization. Correlated on the project row, so it adds one
+ * primary-key probe per query rather than an extra round trip.
+ *
+ * A scope row beside an owner/admin membership is ignored, so a promotion that
+ * races a scope write can never leave a limited admin. Anything else (a
+ * removed or non-admin member) stays limited: the exception only widens access
+ * for a live owner/admin row. Roles may be comma-joined, as Better Auth allows.
+ */
+function visibleTo(userId: string) {
+  return notExists(
+    db
+      .select({ userId: memberProjectScopes.userId })
+      .from(memberProjectScopes)
+      .where(
+        and(
+          eq(memberProjectScopes.organizationId, projects.organizationId),
+          eq(memberProjectScopes.userId, userId),
+          sql`not exists (select 1 from json_each(${memberProjectScopes.projectIds}) where json_each.value = ${projects.id})`,
+          notExists(
+            db
+              .select({ id: member.id })
+              .from(member)
+              .where(
+                and(
+                  eq(member.organizationId, memberProjectScopes.organizationId),
+                  eq(member.userId, memberProjectScopes.userId),
+                  sql`(',' || replace(${member.role}, ' ', '') || ',' like '%,owner,%' or ',' || replace(${member.role}, ' ', '') || ',' like '%,admin,%')`,
+                ),
+              ),
+          ),
+        ),
+      ),
+  );
+}
+
+async function listProjects(access: ProjectAccess) {
+  return db
+    .select()
+    .from(projects)
+    .where(
+      and(
+        eq(projects.organizationId, access.organizationId),
+        isNull(projects.archivedAt),
+        visibleTo(access.userId),
+      ),
+    )
+    .orderBy(desc(projects.createdAt), desc(projects.id));
 }
 
 async function countProjects(organizationId: string) {
@@ -26,18 +82,18 @@ async function countProjects(organizationId: string) {
   return row?.value ?? 0;
 }
 
-async function getProjectForOrganization(
-  projectId: string,
-  organizationId: string,
-) {
+// The canonical project-access check: the live project, if this caller's
+// organization owns it and their project scope (if any) includes it.
+async function getAccessibleProject(projectId: string, access: ProjectAccess) {
   const [project] = await db
     .select()
     .from(projects)
     .where(
       and(
         eq(projects.id, projectId),
-        eq(projects.organizationId, organizationId),
+        eq(projects.organizationId, access.organizationId),
         isNull(projects.archivedAt),
+        visibleTo(access.userId),
       ),
     )
     .limit(1);
@@ -158,7 +214,7 @@ export const ProjectRepository = {
   listProjects,
   listArchivedProjects,
   countProjects,
-  getProjectForOrganization,
+  getAccessibleProject,
   getProjectById,
   createProject,
   updateProject,

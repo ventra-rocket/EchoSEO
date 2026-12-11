@@ -90,6 +90,8 @@ export async function getKeywordsPage(
     offset,
     orderBy,
     filters: filters.length > 0 ? filters : undefined,
+    // Organic rankings only: DataForSEO counts paid ads unless asked not to.
+    itemTypes: ["organic"],
   });
 
   const keywords = response.items

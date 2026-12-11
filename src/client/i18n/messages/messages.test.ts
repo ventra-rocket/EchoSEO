@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createIntl } from "react-intl";
 import { SUPPORTED_LOCALES } from "@/client/i18n/config";
 import { MESSAGES } from "./index";
+import { identity, sortBy } from "remeda";
 
 describe("message catalogs", () => {
   it("provides a catalog for every supported locale", () => {
@@ -11,9 +12,9 @@ describe("message catalogs", () => {
   });
 
   it("keeps every locale at key parity with English", () => {
-    const enKeys = Object.keys(MESSAGES.en).toSorted();
+    const enKeys = sortBy(Object.keys(MESSAGES.en), identity());
     for (const locale of SUPPORTED_LOCALES) {
-      expect(Object.keys(MESSAGES[locale]).toSorted()).toEqual(enKeys);
+      expect(sortBy(Object.keys(MESSAGES[locale]), identity())).toEqual(enKeys);
     }
   });
 

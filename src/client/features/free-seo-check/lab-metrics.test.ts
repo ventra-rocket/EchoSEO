@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CWV_METRICS } from "./score-summary";
 import { FREE_LAB_METRICS } from "./lab-metrics";
+import { identity, sortBy } from "remeda";
 
 describe("FREE_LAB_METRICS", () => {
   it("labels the inpMs slot TBT and scores it with Lighthouse TBT cutoffs", () => {
@@ -29,11 +30,11 @@ describe("FREE_LAB_METRICS", () => {
   );
 
   it("covers all four lab metrics exactly once", () => {
-    expect(FREE_LAB_METRICS.map((metric) => metric.key).toSorted()).toEqual([
-      "cls",
-      "inpMs",
-      "lcpMs",
-      "ttfbMs",
-    ]);
+    expect(
+      sortBy(
+        FREE_LAB_METRICS.map((metric) => metric.key),
+        identity(),
+      ),
+    ).toEqual(["cls", "inpMs", "lcpMs", "ttfbMs"]);
   });
 });

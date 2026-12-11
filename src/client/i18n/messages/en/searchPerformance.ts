@@ -20,6 +20,33 @@ export const searchPerformance = {
   "searchPerf.device.desktop": "Desktop",
   "searchPerf.device.mobile": "Mobile",
   "searchPerf.device.tablet": "Tablet",
+  // Search type select: Discover and Google News report pages only, with no
+  // queries or position.
+  "searchPerf.filter.searchType": "Search type",
+  "searchPerf.searchType.web": "Web search",
+  "searchPerf.searchType.discover": "Discover",
+  "searchPerf.searchType.googleNews": "Google News",
+  // Google's own branded / non-branded split of web queries.
+  "searchPerf.filter.brand": "Branded filter",
+  "searchPerf.filter.allQueries": "All queries",
+  "searchPerf.brand.branded": "Branded",
+  "searchPerf.brand.nonBranded": "Non-branded",
+  "searchPerf.filter.brandQueryConflict":
+    "Google can't split queries by brand while a query filter is set. Clear the query filter to use this.",
+  // Page / query text filters panel.
+  "searchPerf.textFilter.toggle": "Filters",
+  "searchPerf.textFilter.page": "Page URL",
+  "searchPerf.textFilter.pageMatch": "Page match",
+  "searchPerf.textFilter.pagePlaceholder": "URL or subfolder",
+  "searchPerf.textFilter.query": "Query",
+  "searchPerf.textFilter.queryMatch": "Query match",
+  "searchPerf.textFilter.queryPlaceholder": "Search term",
+  "searchPerf.textFilter.contains": "Contains",
+  "searchPerf.textFilter.equals": "Exactly matches",
+  "searchPerf.textFilter.help":
+    "All filters must match. Contains ignores case and matches text anywhere, including a subfolder. Exactly matches compares the full URL or query, including case.",
+  "searchPerf.textFilter.clear": "Clear",
+  "searchPerf.textFilter.apply": "Apply filters",
   "searchPerf.export.toSheets": "Export to Sheets",
   "searchPerf.export.downloadCsv": "Download CSV",
   "searchPerf.export.failed": "Export failed",
@@ -50,4 +77,16 @@ export const searchPerformance = {
   "searchPerf.striking.saveAsKeywords": "Save as keywords",
   "searchPerf.striking.selectedLabel":
     "{count, plural, one {query} other {queries}}",
+  // Striking distance bulk action: add the selected queries to a rank tracker.
+  "searchPerf.trackRankings.button": "Track rankings",
+  "searchPerf.trackRankings.menuTitle": "Add to rank tracker",
+  "searchPerf.trackRankings.loading": "Loading rank trackers…",
+  "searchPerf.trackRankings.setUp": "Set up rank tracking first",
+  "searchPerf.trackRankings.success":
+    "{added, plural, one {Tracking # new keyword} other {Tracking # new keywords}}{skipped, plural, =0 {} other { (# already tracked, too long, or over the limit)}}",
+  "searchPerf.trackRankings.error": "Couldn't add keywords to rank tracking",
+  // Shown instead of the connect card: an operator setup fault that
+  // reconnecting can't fix.
+  "searchPerf.apiDisabled":
+    "The Search Console API isn't enabled in the Google Cloud project behind this deployment's Google sign-in. Enable it there, then reload.",
 } as const;

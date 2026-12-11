@@ -42,6 +42,11 @@ import { asAppError, AppError } from "@/server/lib/errors";
 import { getServerAuthMode } from "@/server/lib/runtime-env";
 import { SEVERITIES, type Locale } from "@/server/lib/seo-rules";
 import { AUDIT_MAX_PAGES, AUDIT_MIN_PAGES } from "@/shared/audit-limits";
+import {
+  auditCrawlScopeSchema,
+  excludePathsSchema,
+  MAX_EXCLUDE_PATHS,
+} from "@/shared/audit-scope";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import {
@@ -54,6 +59,7 @@ import {
 } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
 import { formatMcpTable, type McpTableColumn } from "@/server/mcp/table";
+import { sort } from "remeda";
 
 const auditIdSchema = z
   .string()
@@ -139,6 +145,16 @@ const runInputSchema = {
     .describe(
       "Run Lighthouse/Core Web Vitals on a sample of pages (default false — it adds minutes of wall-clock time to a crawl that otherwise finishes in one, and it is a metered DataForSEO call on your own key). Pass true only when the user asked for performance or Core Web Vitals detail.",
     ),
+  scope: auditCrawlScopeSchema
+    .optional()
+    .describe(
+      "Crawl scope: 'domain' (default) crawls the whole host from url; 'subfolder' crawls only url's path and the pages under it (url must have a path, e.g. https://example.com/blog). Use 'subfolder' when the user asks about one section of a site.",
+    ),
+  excludePaths: excludePathsSchema
+    .optional()
+    .describe(
+      `Paths to leave out of the audit, up to ${MAX_EXCLUDE_PATHS}. Each is matched against the URL's path and query string from the start, like a robots.txt Disallow rule: "/tag/" skips everything under /tag/, "*" matches any characters ("/*/print", "/*?sort="), and a trailing "$" pins the end ("/*.pdf$"). No regex. Excluded URLs are not fetched and do not count against maxPages; links to them are not checked, and orphan-page detection is switched off because links from excluded pages are unknown. The start URL must not match.`,
+    ),
 } as const;
 
 type RunArgs = z.infer<z.ZodObject<typeof runInputSchema>>;
@@ -195,11 +211,18 @@ function describeLaunchRefusal(
         reason: "target_blocked",
         text: "Refused: that URL is not a crawlable public target (private, loopback, or a blocked host). Pass the site's public https:// URL.",
       };
-    case "VALIDATION_ERROR":
+    case "VALIDATION_ERROR": {
+      // Scope refusals carry their own sentence; the bare code is an
+      // unparseable start URL.
+      const message = asAppError(error)?.message;
+      if (message && message !== "VALIDATION_ERROR") {
+        return { reason: "invalid_scope", text: `Refused: ${message}` };
+      }
       return {
         reason: "invalid_url",
         text: "Refused: that start URL could not be parsed as an http(s) address. Pass something like https://example.com.",
       };
+    }
     default:
       return null;
   }
@@ -252,6 +275,8 @@ export const runSiteAuditTool = {
         startUrl: args.url,
         maxPages: args.maxPages,
         lighthouseStrategy,
+        scope: args.scope,
+        excludePaths: args.excludePaths,
       });
     } catch (error) {
       const refusal = describeLaunchRefusal(error, authMode, args.maxPages);
@@ -276,8 +301,17 @@ export const runSiteAuditTool = {
         ? " Lighthouse was requested but is unavailable: no DataForSEO key is configured for this organization, so the crawl runs without Core Web Vitals data."
         : "";
 
+    const scopeNote = [
+      launched.pathPrefix
+        ? ` Crawling only URLs under ${launched.pathPrefix}/.`
+        : "",
+      launched.excludePaths?.length
+        ? ` Skipping URLs that match: ${launched.excludePaths.join(", ")}.`
+        : "",
+    ].join("");
+
     return mcpResponse({
-      text: `Audit ${launched.auditId} started for ${args.url}: up to ${launched.maxPages} pages${clamped}, Lighthouse ${ranLighthouse ? "on" : "off"}.${lighthouseNote} Call get_audit_status next — it waits server-side while the crawl runs, so call it once rather than in a loop. A crawl of a few hundred pages takes minutes; a full ${AUDIT_MAX_PAGES}-page crawl can take over an hour.`,
+      text: `Audit ${launched.auditId} started for ${args.url}: up to ${launched.maxPages} pages${clamped}, Lighthouse ${ranLighthouse ? "on" : "off"}.${scopeNote}${lighthouseNote} Call get_audit_status next — it waits server-side while the crawl runs, so call it once rather than in a loop. A crawl of a few hundred pages takes minutes; a full ${AUDIT_MAX_PAGES}-page crawl can take over an hour.`,
       meta: auditMeta(context, args.projectId, launched.auditId),
       structuredContent: {
         ok: true,
@@ -452,8 +486,15 @@ export const getAuditStatusTool = {
           ? ` The crawl stopped early${status.errorMessage ? ` (${status.errorMessage})` : ""}. It kept the ${status.pagesCrawled} pages it did fetch, but issues are only materialized for a sealed crawl — read get_audit_pages for that evidence, and re-run the audit for a findings report.`
           : ` Still running after waiting ${settled.waitedSeconds}s.${eta === null ? " No pages landed during the wait, so there is no honest estimate yet." : ` At the rate measured during this wait, roughly ${eta} minute(s) of crawling remain.`} Report progress to the user before calling this again.`;
 
+    const scopeNote = [
+      status.pathPrefix ? ` Scoped to ${status.pathPrefix}/.` : "",
+      status.excludePaths.length > 0
+        ? ` Excluded paths: ${status.excludePaths.join(", ")}.`
+        : "",
+    ].join("");
+
     return mcpResponse({
-      text: `Audit ${status.id} (${status.startUrl}): ${status.status} — phase ${status.currentPhase ?? "unknown"}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${queueNote}${nextStep}`,
+      text: `Audit ${status.id} (${status.startUrl}): ${status.status} — phase ${status.currentPhase ?? "unknown"}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${scopeNote}${queueNote}${nextStep}`,
       meta: auditMeta(context, args.projectId, status.id),
       structuredContent: {
         status,
@@ -589,7 +630,8 @@ export const getAuditIssuesTool = {
       });
     }
 
-    const findings = summary.rollups.toSorted(
+    const findings = sort(
+      summary.rollups,
       (a, b) =>
         (SEVERITY_RANK[a.severity] ?? SEVERITIES.length) -
           (SEVERITY_RANK[b.severity] ?? SEVERITIES.length) ||
