@@ -1,33 +1,73 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createDataforseoClientMock } = vi.hoisted(() => ({
-  createDataforseoClientMock: vi.fn(),
+const mocks = vi.hoisted(() => ({
+  hosted: false,
+  dataforseo: {
+    live: vi.fn(async () => "dataforseo"),
+    rankCheck: vi.fn(),
+    rankCheckTaskPost: vi.fn(),
+    rankCheckTaskGet: vi.fn(async () => "dataforseo"),
+    local: vi.fn(),
+  },
+  cloro: {
+    fetchCloroLiveSerp: vi.fn(async () => "cloro"),
+    fetchCloroRankCheck: vi.fn(),
+    postCloroRankCheckTasks: vi.fn(),
+    fetchCloroRankCheckTaskResult: vi.fn(async () => "cloro"),
+  },
 }));
 
 vi.mock("@/server/lib/dataforseo", () => ({
-  createDataforseoClient: createDataforseoClientMock,
+  createDataforseoClient: () => ({ serp: mocks.dataforseo }),
+}));
+vi.mock("@/server/lib/cloro/serp", () => mocks.cloro);
+vi.mock("@/server/lib/runtime-env", () => ({
+  getOptionalEnvValue: async (name: string) => process.env[name] || undefined,
+  isHostedServerAuthMode: async () => mocks.hosted,
 }));
 
-import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createSeoDataProvider } from "./index";
 
+const provider = () =>
+  createSeoDataProvider({
+    organizationId: "org-1",
+    userEmail: "user@example.com",
+    userId: "user-1",
+  });
+const query = { keyword: "seo", locationCode: 2704, languageCode: "vi" };
+const task = {
+  taskId: "t-1",
+  keywordId: "k-1",
+  keyword: "seo",
+  targetDomain: "example.com",
+};
+
 beforeEach(() => {
-  vi.clearAllMocks();
+  mocks.hosted = false;
+  vi.stubEnv("CLORO_API_KEY", "cloro-key");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
-describe("createSeoDataProvider", () => {
-  it("resolves to the DataForSEO provider, constructed with the billing customer", () => {
-    const provider = { serp: {} };
-    createDataforseoClientMock.mockReturnValue(provider);
-    const customer: BillingCustomerContext = {
-      organizationId: "org-1",
-      userEmail: "user@example.com",
-      userId: "user-1",
-    };
+describe("createSeoDataProvider organic results", () => {
+  it("uses Cloro on a self-hosted server that has its key", async () => {
+    expect(await provider().serp.live(query)).toBe("cloro");
+    vi.stubEnv("CLORO_API_KEY", "");
+    expect(await provider().serp.live(query)).toBe("dataforseo");
+  });
 
-    const resolved = createSeoDataProvider(customer);
+  it("never lets hosted workspaces spend the operator's Cloro plan", async () => {
+    mocks.hosted = true;
+    expect(await provider().serp.live(query)).toBe("dataforseo");
+  });
 
-    expect(createDataforseoClientMock).toHaveBeenCalledWith(customer);
-    expect(resolved).toBe(provider);
+  it("collects a queued task from the service that accepted it", async () => {
+    // Posted to DataForSEO before the Cloro key was added.
+    expect(await provider().serp.rankCheckTaskGet(task)).toBe("dataforseo");
+    vi.stubEnv("CLORO_API_KEY", "");
+    expect(
+      await provider().serp.rankCheckTaskGet({ ...task, provider: "cloro" }),
+    ).toBe("cloro");
   });
 });

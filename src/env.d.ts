@@ -33,6 +33,8 @@ declare namespace Cloudflare {
 
     // Google PageSpeed Insights API key for the free Deep check and site-audit Lighthouse.
     GOOGLE_PSI_API_KEY?: string;
+    // Optional cloro.dev key: Google rankings without DataForSEO (self-host only).
+    CLORO_API_KEY?: string;
     // Optional separate PSI key for site-audit Lighthouse; falls back to the one above.
     GOOGLE_PSI_AUDIT_API_KEY?: string;
 

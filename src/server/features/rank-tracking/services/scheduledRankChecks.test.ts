@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   resolveDataforseoCredentials: vi.fn(),
   resolveDataforseoCredentialAccess: vi.fn(),
   isHostedServerAuthMode: vi.fn(),
+  getOptionalEnvValue: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -59,6 +60,7 @@ vi.mock("@/server/lib/dataforseo/credential-access-policy", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
+  getOptionalEnvValue: mocks.getOptionalEnvValue,
 }));
 
 // Dynamic on purpose: the mocks above must be installed before this module
@@ -112,6 +114,7 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.isHostedServerAuthMode.mockResolvedValue(true);
+  mocks.getOptionalEnvValue.mockResolvedValue(undefined);
   mocks.orgMayUsePaidFeatures.mockResolvedValue(true);
   mocks.resolveDataforseoCredentials.mockResolvedValue({ key: "k" });
   mocks.resolveDataforseoCredentialAccess.mockResolvedValue("organization");
@@ -294,6 +297,20 @@ describe("runScheduledRankChecks — gates", () => {
       expect.objectContaining({ lastSkipReason: "key_missing" }),
     );
     expect(mocks.beginRankCheckRun).not.toHaveBeenCalled();
+  });
+
+  it("runs on a self-hosted Cloro key without any DataForSEO key", async () => {
+    mocks.isHostedServerAuthMode.mockResolvedValue(false);
+    mocks.getOptionalEnvValue.mockResolvedValue("cloro-key");
+    mocks.resolveDataforseoCredentialAccess.mockResolvedValue("unavailable");
+    mocks.getDueConfigsWithOrganization.mockResolvedValue([
+      dueConfig({ id: "c-1" }),
+    ]);
+    mocks.getKeywordCountsForConfigs.mockResolvedValue(new Map([["c-1", 10]]));
+
+    await runScheduledRankChecks(ENV);
+
+    expect(startedConfigIds()).toEqual(["c-1"]);
   });
 
   it("checks each organization once per tick, not once per config", async () => {

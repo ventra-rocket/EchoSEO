@@ -46,6 +46,14 @@ const MAIN_CONTENT_ID = "app-main-content";
 // persistent banner carries the CTA after dismissal.
 const SEO_SETUP_MODAL_DISMISSED_KEY = "echoseo:dataforseo-setup-dismissed";
 
+// Any connected source ends the setup prompt: a server that reads Google through
+// Cloro chose to run without DataForSEO. Pages that still need it say so.
+function isSeoSourceConnected(
+  status: Awaited<ReturnType<typeof getSeoApiKeyStatus>> | undefined,
+): boolean | null {
+  return status ? status.serpSource !== null : null;
+}
+
 function isSeoSetupModalDismissed() {
   if (typeof window === "undefined") return false;
   return window.sessionStorage.getItem(SEO_SETUP_MODAL_DISMISSED_KEY) === "1";
@@ -119,7 +127,7 @@ export function AuthenticatedAppLayout({
   );
   const isSeoApiKeyConfigured = shouldCheckSeoApiKeyStatus
     ? resolveSeoKeyConfigured({
-        answer: seoApiKeyStatusQuery.data?.configured ?? null,
+        answer: isSeoSourceConnected(seoApiKeyStatusQuery.data),
         hint: seoKeyHint,
         setupModalDismissed: isSeoSetupModalDismissed(),
       })
@@ -143,10 +151,10 @@ export function AuthenticatedAppLayout({
     // Remember it for the next first paint, before acting on it.
     setSeoKeyConfiguredHint(
       seoKeyHintScope,
-      seoApiKeyStatusQuery.data.configured,
+      isSeoSourceConnected(seoApiKeyStatusQuery.data) === true,
     );
 
-    if (seoApiKeyStatusQuery.data.configured) {
+    if (isSeoSourceConnected(seoApiKeyStatusQuery.data)) {
       // Key is set — close and re-arm so a future removal prompts once more.
       setSeoSetupModalDismissed(false);
       setShowMissingSeoApiKeyModal(false);

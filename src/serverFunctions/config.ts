@@ -5,6 +5,7 @@ import { OrganizationSeoCredentialRepository } from "@/server/features/seo-crede
 import { hasUsableDataforseoCredentials } from "@/server/lib/dataforseo/credential-access-policy";
 import { getAuditPsiApiKey } from "@/server/lib/psi/lighthouse";
 import { isHostedAccessOpen } from "@/server/lib/runtime-env";
+import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
 export const getSeoApiKeyStatus = createServerFn({ method: "GET" })
@@ -24,7 +25,12 @@ export const getSeoApiKeyStatus = createServerFn({ method: "GET" })
         openAccess: hostedAccessOpen,
       },
     });
-    return { configured };
+    const serpSource = await resolveSerpSource();
+    return {
+      configured,
+      /** Null when no source can answer a Google organic lookup. */
+      serpSource: serpSource === "cloro" || configured ? serpSource : null,
+    };
   });
 
 /** Whether this deployment can run Lighthouse in site audits. */

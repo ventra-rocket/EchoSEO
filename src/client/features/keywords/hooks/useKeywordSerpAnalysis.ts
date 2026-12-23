@@ -1,20 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
-import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
+import {
+  useSeoApiKeyStatus,
+  useSerpSource,
+} from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { getLanguageCode } from "@/client/features/keywords/utils";
 import { getSerpAnalysis } from "@/serverFunctions/keywords";
+import { maxSerpDepth } from "@/shared/serp-source";
 
 const SERP_PAGE_SIZE = 10;
 /** Depth every SERP panel opens at — two Google pages of results. */
 const SERP_INITIAL_DEPTH = 20;
-/**
- * Depth bought when a user pages past what's loaded. Google has no offset, so
- * this re-crawls the top of the SERP: the deeper snapshot replaces the shallow
- * one instead of extending it, at five times the pages.
- */
-const SERP_DEEP_DEPTH = 100;
 
 export function useKeywordSerpAnalysis(
   projectId: string,
@@ -23,8 +21,12 @@ export function useKeywordSerpAnalysis(
   const intl = useIntl();
   const [serpKeyword, setSerpKeywordState] = useState<string | null>(null);
   const [serpPage, setSerpPageState] = useState(0);
+  // Depth bought when a user pages past what's loaded. Google has no offset, so
+  // this re-crawls the top of the SERP: the deeper snapshot replaces the
+  // shallow one instead of extending it, at several times the pages.
+  const serpDeepDepth = maxSerpDepth(useSerpSource()) === 30 ? 30 : 100;
   const [requestedDepth, setRequestedDepth] = useState<
-    typeof SERP_INITIAL_DEPTH | typeof SERP_DEEP_DEPTH
+    typeof SERP_INITIAL_DEPTH | typeof serpDeepDepth
   >(SERP_INITIAL_DEPTH);
   const seoApiKeyStatus = useSeoApiKeyStatus();
 
@@ -54,13 +56,13 @@ export function useKeywordSerpAnalysis(
       );
       return sameSnapshot ? previous : undefined;
     },
-    // Every fetch here is a billed DataForSEO crawl, and a timed-out one may
+    // Every fetch here is a billed crawl, and a timed-out one may
     // already be billed upstream. Never replay one without the user asking:
     // the card offers an explicit retry.
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
-    enabled: !!serpKeyword && seoApiKeyStatus.data?.configured === true,
+    enabled: !!serpKeyword && seoApiKeyStatus.data?.serpSource != null,
   });
 
   const { refetch: refetchSerp } = serpQuery;
@@ -78,21 +80,20 @@ export function useKeywordSerpAnalysis(
 
   // A deeper fetch is available until the loaded snapshot is the deep one.
   const canLoadMoreSerp =
-    (serpQuery.data?.depth ?? SERP_DEEP_DEPTH) < SERP_DEEP_DEPTH;
+    (serpQuery.data?.depth ?? serpDeepDepth) < serpDeepDepth;
   const serpLoadingMore = serpQuery.isPlaceholderData;
-  const deepFetchFailed =
-    serpQuery.isError && requestedDepth === SERP_DEEP_DEPTH;
+  const deepFetchFailed = serpQuery.isError && requestedDepth === serpDeepDepth;
 
   // Retrying a failed deep crawl would re-buy the expensive call that just
   // failed. Drop back to the shallow snapshot instead: it is still cached, so
-  // the user gets their results back for free and can ask for 100 again.
+  // the user gets their results back for free and can ask for the deep one again.
   const retrySerp = useCallback(() => {
-    if (requestedDepth === SERP_DEEP_DEPTH) {
+    if (requestedDepth === serpDeepDepth) {
       setRequestedDepth(SERP_INITIAL_DEPTH);
       return;
     }
     void refetchSerp();
-  }, [refetchSerp, requestedDepth]);
+  }, [refetchSerp, requestedDepth, serpDeepDepth]);
 
   const setSerpKeyword = useCallback((keyword: string | null) => {
     setSerpKeywordState(keyword);
@@ -111,18 +112,18 @@ export function useKeywordSerpAnalysis(
 
   const setSerpPage = useCallback(
     (nextPage: number) => {
-      // Paging forward past the loaded results buys the full 100-deep snapshot;
+      // Paging forward past the loaded results buys the deepest snapshot;
       // the user lands on the requested page once it arrives.
       if (
         nextPage > visiblePage &&
         nextPage >= loadedPages &&
         canLoadMoreSerp
       ) {
-        setRequestedDepth(SERP_DEEP_DEPTH);
+        setRequestedDepth(serpDeepDepth);
       }
       setSerpPageState(nextPage);
     },
-    [canLoadMoreSerp, loadedPages, visiblePage],
+    [canLoadMoreSerp, loadedPages, serpDeepDepth, visiblePage],
   );
 
   return {
@@ -138,6 +139,7 @@ export function useKeywordSerpAnalysis(
     serpLoading,
     serpLoadingMore,
     canLoadMoreSerp,
+    serpDeepDepth,
     deepFetchFailed,
     serpError,
   };

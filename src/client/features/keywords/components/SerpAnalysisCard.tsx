@@ -10,6 +10,7 @@ export function SerpAnalysisCard({
   loading,
   loadingMore = false,
   canLoadMore = false,
+  deepDepth,
   error,
   onRetry,
   deepFetchFailed = false,
@@ -25,6 +26,8 @@ export function SerpAnalysisCard({
   loadingMore?: boolean;
   /** Paging past the loaded results can buy a deeper snapshot. */
   canLoadMore?: boolean;
+  /** How many results that deeper snapshot holds. */
+  deepDepth: number;
   error?: string | null;
   onRetry?: () => void;
   /** The failure was the deeper crawl, so retrying restores the shallow one. */
@@ -88,6 +91,7 @@ export function SerpAnalysisCard({
         totalPages={totalPages}
         loadingMore={loadingMore}
         canLoadMore={canLoadMore}
+        deepDepth={deepDepth}
         onPageChange={onPageChange}
       />
     </div>
@@ -147,12 +151,14 @@ function SerpAnalysisPagination({
   totalPages,
   loadingMore,
   canLoadMore,
+  deepDepth,
   onPageChange,
 }: {
   page: number;
   totalPages: number;
   loadingMore: boolean;
   canLoadMore: boolean;
+  deepDepth: number;
   onPageChange: (p: number) => void;
 }) {
   const intl = useIntl();
@@ -189,7 +195,10 @@ function SerpAnalysisPagination({
           onClick={() => onPageChange(page + 1)}
         >
           {nextBuysDeeperSnapshot
-            ? intl.formatMessage({ id: "keywordUi.serp.loadTop100" })
+            ? intl.formatMessage(
+                { id: "keywordUi.serp.loadDeeper" },
+                { depth: deepDepth },
+              )
             : intl.formatMessage({ id: "keywordUi.serp.pagination.next" })}
           <ChevronRight className="size-3.5" />
         </button>

@@ -176,10 +176,11 @@ export const serpAnalysisSchema = z.object({
   keyword: z.string().min(1),
   locationCode: z.number().int().positive().default(2840),
   languageCode: z.string().min(2).max(8).default("en"),
-  // Only the two depths the app offers: the default top-20 snapshot, and the
-  // full 100 the SERP panel buys when a user pages past the loaded results.
+  // Only the depths the app offers: the default top-20 snapshot, and the
+  // deepest one the SERP source allows, which the SERP panel buys when a user
+  // pages past the loaded results.
   // Each 10 of depth is another crawled, billed Google page.
-  depth: z.union([z.literal(20), z.literal(100)]).default(20),
+  depth: z.union([z.literal(20), z.literal(30), z.literal(100)]).default(20),
 });
 
 /* ------------------------------------------------------------------ */

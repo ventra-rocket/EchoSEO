@@ -4,6 +4,7 @@ import {
   LOCATIONS,
   SERP_LANGUAGE_OPTIONS,
 } from "@/client/features/keywords/locations";
+import { useSerpSource } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { estimateRankCheckCredits } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
@@ -61,12 +62,14 @@ export function CopyKeywordsField({
   serpDepth: number;
 }) {
   const intl = useIntl();
+  const serpSource = useSerpSource();
   if (keywordCount === 0) return null;
   const { costUsd } = estimateRankCheckCredits(
     keywordCount,
     devices,
     serpDepth,
     "live",
+    serpSource,
   );
   return (
     <div className="form-control">

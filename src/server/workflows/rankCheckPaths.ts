@@ -254,6 +254,7 @@ async function collectQueuedRound(
       chunk.map((task) =>
         ctx.client.serp.rankCheckTaskGet({
           taskId: task.taskId,
+          provider: task.provider,
           keywordId: task.keywordId,
           keyword: task.keyword,
           targetDomain: ctx.domain,

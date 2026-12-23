@@ -33,6 +33,8 @@ Docker Compose passes `.env` values into the container, and `compose.yaml` enabl
 
 Optional env values:
 
+- `CLORO_API_KEY`: rank tracking and Google results from cloro.dev instead of DataForSEO, down to position 30
+- `GOOGLE_PSI_API_KEY`: free Google key that site audits need to run Lighthouse
 - `PORT` (defaults to `3001`)
 - `ALLOWED_HOST` (single reverse-proxy hostname to allow in Vite preview)
 - `AUTH_MODE=local_noauth` (already set in compose)

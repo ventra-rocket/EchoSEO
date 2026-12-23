@@ -37,7 +37,7 @@ export const keywordUi: Record<keyof typeof en, string> = {
   "keywordUi.serp.pagination.next": "Sau",
   "keywordUi.serp.empty.title": "Chưa có dữ liệu SERP cho từ khóa này.",
   "keywordUi.serp.empty.hint": "Hãy thử nhấp vào từ khóa khác để tải dữ liệu.",
-  "keywordUi.serp.loadTop100": "Tải top 100",
+  "keywordUi.serp.loadDeeper": "Tải top {depth}",
   "keywordUi.serp.loadingMore": "Đang tải thêm kết quả…",
   "keywordUi.serp.showShallow": "Hiện top 20",
 

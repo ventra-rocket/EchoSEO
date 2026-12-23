@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
+import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
+import { limitSerpDepth } from "@/shared/serp-source";
 import type {
   RankCheckTriggerResult,
   RankTrackingConfig,
@@ -141,6 +143,10 @@ export async function beginRankCheckRun(input: {
   trigger: "manual" | "scheduled";
   workflowStartErrorMessage: string;
 }): Promise<RankCheckTriggerResult> {
+  const serpDepth = limitSerpDepth(
+    input.config.serpDepth,
+    await resolveSerpSource(),
+  );
   // At most two attempts: once normally, once after clearing a stale blocker.
   for (let attempt = 0; attempt < 2; attempt++) {
     const runId = crypto.randomUUID();
@@ -165,7 +171,7 @@ export async function beginRankCheckRun(input: {
             locationCode: input.config.locationCode,
             languageCode: input.config.languageCode,
             devices: input.config.devices,
-            serpDepth: input.config.serpDepth,
+            serpDepth,
             trigger: input.trigger,
             keywordIds: input.keywordIds,
           },

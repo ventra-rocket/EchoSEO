@@ -27,6 +27,19 @@ Note: DataForSEO-specific **types** and **helpers** (e.g. `LabsKeywordDataItem`,
 model and are still imported from `@/server/lib/dataforseo`. Only the _client
 construction_ moved behind this seam.
 
+## Sources today
+
+| Domain                                                            | Source                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `serp.live`, `serp.rankCheck*`                                    | Cloro on a self-hosted server with `CLORO_API_KEY`, otherwise DataForSEO |
+| `keywords`, `labs`, `domain`, `backlinks`, `business`, `aiSearch` | DataForSEO                                                               |
+| `serp.local`                                                      | DataForSEO                                                               |
+
+`serp-source.ts` decides, once per call. Cloro reads at most 30 results
+(`src/shared/serp-source.ts`), so anything that shows a depth must pass it
+through `limitSerpDepth`. Otherwise a tracker set to 100 would report "not in top
+100" for a keyword that was only read to 30.
+
 ## Why the seam exists
 
 OpenSEO is single-provider and DataForSEO-shaped. Routing every call through one

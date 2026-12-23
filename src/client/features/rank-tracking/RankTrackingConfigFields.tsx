@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Info } from "lucide-react";
+import { useSerpSource } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { depthToPages, pagesToDepth } from "@/shared/rank-tracking";
+import { maxSerpDepth } from "@/shared/serp-source";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { ScheduledRunsField } from "./ScheduledRunsField";
 import { ScheduleTimeField } from "./ScheduleTimeField";
@@ -144,11 +147,24 @@ export function ScheduleFieldGroup({
   );
 }
 
+/** The chosen depth, capped at what the search data source can read. */
+export function useSerpDepth(initial: number) {
+  const [chosen, setChosen] = useState(initial);
+  const maxDepth = maxSerpDepth(useSerpSource());
+  return {
+    serpDepth: Math.min(chosen, maxDepth),
+    maxDepth,
+    onChange: setChosen,
+  };
+}
+
 export function DepthField({
   serpDepth,
+  maxDepth,
   onChange,
 }: {
   serpDepth: number;
+  maxDepth: number;
   onChange: (depth: number) => void;
 }) {
   const intl = useIntl();
@@ -164,18 +180,23 @@ export function DepthField({
         value={depthToPages(serpDepth)}
         onChange={(e) => onChange(pagesToDepth(Number(e.target.value)))}
       >
-        {Array.from({ length: 10 }, (_, i) => i + 1).map((pages) => (
-          <option key={pages} value={pages}>
-            {intl.formatMessage(
-              { id: "rank.config.form.depthOption" },
-              { pages, results: pages * 10 },
-            )}
-          </option>
-        ))}
+        {Array.from({ length: depthToPages(maxDepth) }, (_, i) => i + 1).map(
+          (pages) => (
+            <option key={pages} value={pages}>
+              {intl.formatMessage(
+                { id: "rank.config.form.depthOption" },
+                { pages, results: pages * 10 },
+              )}
+            </option>
+          ),
+        )}
       </select>
-      <div className="mt-1.5 text-xs text-base-content/50">
-        <FormattedMessage id="rank.config.form.depthHint" />
-      </div>
+      {/* The hint prices ten pages, so it only fits a source that reads ten. */}
+      {maxDepth === 100 && (
+        <div className="mt-1.5 text-xs text-base-content/50">
+          <FormattedMessage id="rank.config.form.depthHint" />
+        </div>
+      )}
     </div>
   );
 }

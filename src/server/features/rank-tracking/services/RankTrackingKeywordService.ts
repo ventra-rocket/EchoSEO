@@ -1,5 +1,7 @@
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createSeoDataProvider } from "@/server/lib/seo-data";
+import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
+import { limitSerpDepth } from "@/shared/serp-source";
 import {
   getKeywordDataProvider,
   resolveKeywordDataLanguage,
@@ -278,11 +280,13 @@ async function estimateCost(configId: string, projectId: string) {
   const keywordCount =
     await RankTrackingRepository.getKeywordCountForConfig(configId);
   // Estimates the cost of a manual "check now", which always runs live.
+  const source = await resolveSerpSource();
   const { costUsd, costCredits } = estimateRankCheckCredits(
     keywordCount,
     config.devices,
-    config.serpDepth,
+    limitSerpDepth(config.serpDepth, source),
     "live",
+    source,
   );
   return {
     costUsd,

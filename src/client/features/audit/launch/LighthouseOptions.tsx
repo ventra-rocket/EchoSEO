@@ -3,7 +3,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { getLighthouseStatus } from "@/serverFunctions/config";
 
-export function LighthouseOptions({ launchForm }: {
+export function LighthouseOptions({
+  launchForm,
+}: {
   launchForm: ReturnType<typeof useLaunchController>["launchForm"];
 }) {
   const intl = useIntl();

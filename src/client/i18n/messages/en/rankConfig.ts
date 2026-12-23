@@ -43,7 +43,7 @@ export const rankConfig = {
   "rank.config.domainList.row.planSkipped":
     "Scheduled check skipped — paid plan required",
   "rank.config.domainList.row.keySkipped":
-    "Scheduled check skipped — no DataForSEO key connected",
+    "Scheduled check skipped: no search data key connected",
   "rank.config.domainList.row.noKeywordsSkipped":
     "Scheduled check skipped — no keywords tracked yet",
   "rank.config.domainList.row.keywordsLabel": "Keywords",
@@ -63,7 +63,7 @@ export const rankConfig = {
   "rank.config.detail.planSkippedAlert":
     "Last scheduled check was skipped because this workspace has no paid plan. Upgrade to resume automatic tracking.",
   "rank.config.detail.keySkippedAlert":
-    "Last scheduled check was skipped because no DataForSEO key is connected. Add one in Settings to resume automatic tracking.",
+    "Last scheduled check was skipped because no search data key is connected. Add a DataForSEO key in Settings, or set CLORO_API_KEY on a self-hosted server.",
   "rank.config.detail.noKeywordsSkippedAlert":
     "Last scheduled check was skipped because this domain has no tracked keywords. Add keywords to resume automatic tracking.",
   "rank.config.detail.staleRunAlert":
@@ -73,7 +73,7 @@ export const rankConfig = {
   "rank.config.detail.lastCheckFailed":
     "We couldn't finish your last check: the search data provider didn't return results. Positions below are from the last completed check. Try again later.",
   "rank.config.detail.lastCheckFailedProvider":
-    "Your last check didn't run: the DataForSEO key is missing or was refused. Check the key in Settings.",
+    "Your last check didn't run: the search data key is missing or was refused. Check the DataForSEO key in Settings, or CLORO_API_KEY on a self-hosted server.",
   "rank.config.detail.lastCheckFailedLocation":
     "Your last check didn't run: Google rankings aren't available for this domain's country. Use Configure to choose another country.",
   "rank.config.detail.partialCheckAlert":
@@ -134,7 +134,7 @@ export const rankConfig = {
     "Automatic checks start off. Add the domain, then turn them on from Configure when you're ready to spend on this schedule.",
   "rank.config.scheduledRuns.toggleLabel": "Run checks automatically",
   "rank.config.scheduledRuns.enabledHint":
-    "Checks run on the schedule above and bill your DataForSEO key without asking.",
+    "Checks run on the schedule above and bill your search data key without asking.",
   "rank.config.scheduledRuns.disabledHint":
     "Checks only run when you start them yourself.",
 
@@ -236,7 +236,7 @@ export const rankConfig = {
   "rank.config.addLocation.copyKeywords":
     "Copy the {count, plural, one {# keyword} other {# keywords}} tracked in {market}",
   "rank.config.addLocation.checkCost":
-    "A rank check of {count, plural, one {# keyword} other {# keywords}} starts right after the location is added (about {amount} on your DataForSEO key).",
+    "A rank check of {count, plural, one {# keyword} other {# keywords}} starts right after the location is added (about {amount} on your search data key).",
   "rank.config.addLocation.success": "Location added",
   "rank.config.addLocation.successWithKeywords":
     "Location added with {count, plural, one {# keyword} other {# keywords}}",

@@ -7,6 +7,8 @@ import {
   looseObjectOutputSchema,
   optionalMetaOutputSchema,
 } from "@/server/mcp/output-schemas";
+import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
+import { limitSerpDepth } from "@/shared/serp-source";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import {
   formatMcpTable,
@@ -131,10 +133,16 @@ export const getRankTrackerTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
+    const source = await resolveSerpSource();
+    // The depth checks really read, not a deeper one chosen for another source.
+    const withReadDepth = <T extends { serpDepth: number }>(config: T): T => ({
+      ...config,
+      serpDepth: limitSerpDepth(config.serpDepth, source),
+    });
     if (!args.trackerId) {
-      const configs = await RankTrackingRepository.getConfigsForProject(
-        args.projectId,
-      );
+      const configs = (
+        await RankTrackingRepository.getConfigsForProject(args.projectId)
+      ).map(withReadDepth);
       const text =
         configs.length === 0
           ? "No rank trackers configured for this project."
@@ -156,16 +164,17 @@ export const getRankTrackerTool = {
       });
     }
 
-    const config = await RankTrackingRepository.getConfigById({
+    const stored = await RankTrackingRepository.getConfigById({
       configId: args.trackerId,
       projectId: args.projectId,
     });
-    if (!config) {
+    if (!stored) {
       return mcpResponse({
         text: `Rank tracker ${args.trackerId} not found in project ${args.projectId}.`,
         meta: buildProjectMeta(context, args.projectId),
       });
     }
+    const config = withReadDepth(stored);
     const [rawResults, latestRun] = await Promise.all([
       getLatestResults(args.trackerId, args.projectId),
       RankTrackingRepository.getLatestRunForConfig(args.trackerId),
