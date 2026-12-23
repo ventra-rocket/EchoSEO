@@ -37,15 +37,15 @@ one of them. Between the first two editions built, about 20% of a typical
 website's linking domains differed each way, most likely from sampling, so the app
 does not call them new or lost. One lookup downloads about 120 KB, using HTTP range requests.
 
-To publish the first edition, or an older one to compare with, run the workflow
+To publish a particular edition, run the workflow
 by hand from the Actions tab and enter the edition's name.
 
 ## Host your own copy
 
-You need Node.js 22, about 7 GB of memory and 25 GB of free disk. On a 12-core
+You need Node.js 22, about 8 GB of memory and 25 GB of free disk. On a 12-core
 Apple silicon Mac, a build took 27 minutes plus a 7 GB download and peaked at
-5.9 GB of memory. The GitHub Actions workflow has not been run yet, so its time
-and disk use on a hosted runner are unknown.
+5.9 GB of memory. On a free GitHub Actions runner, the whole workflow took 37
+minutes and used about 8 GB.
 
 ```bash
 pnpm install

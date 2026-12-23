@@ -46,10 +46,10 @@ Phases are scope-ordered, not date-locked. Durations are rough estimates for a s
 
 **Inherited features — present from the open-seo base, still to dogfood & harden as EchoSEO:**
 
-- [~] Keyword research _(free ideas built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; paid volume inherited and optional; **clustering not built**)_
+- [~] Keyword research _(free ideas merged 23/12; paid volume inherited and optional; **clustering not built**)_
 - [~] Global rank tracking (scheduled cron + Workflow)
-- [~] Backlink analysis + prospecting _(free linking domains, comparison with the previous crawl and link gap from Common Crawl built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; the first index edition is not published yet; paid URL-level data inherited and optional)_
-- [~] Competitor analysis + domain overview _(free authority, linking domains and Chrome popularity comparison built 23/12 on the same branch; competitor keywords stay paid and optional)_
+- [~] Backlink analysis + prospecting _(free linking domains, comparison with the previous crawl and link gap from Common Crawl merged 23/12; two index editions published, rebuilt monthly by `link-index.yml`; paid URL-level data inherited and optional)_
+- [~] Competitor analysis + domain overview _(free authority, linking domains and Chrome popularity comparison merged 23/12; competitor keywords stay paid and optional)_
 - [~] GSC integration (search performance, striking-distance)
 - [~] MCP server (32 tools) + agent skills — **assisted** workflows
 - [~] AI-search visibility (Brand Lookup + Prompt Explorer) — basic; Prompt Tracking built on a branch 11/12, unmerged and never run live (see Phase 2 and the gaps above)

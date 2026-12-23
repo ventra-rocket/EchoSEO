@@ -86,7 +86,7 @@ jobs:
           tag="link-index-$EDITION"
           # A failed earlier run may have left a partial release.
           gh release delete "$tag" --yes --cleanup-tag 2> /dev/null || true
-          gh release create "$tag" index/* --latest=false --title "Link index $EDITION" \
+          gh release create "$tag" index/* --prerelease --title "Link index $EDITION" \
             --notes "Data files for EchoSEO's free backlinks. Links: Common Crawl web graph. Popularity: Chrome UX Report via zakird/crux-top-lists (CC BY-SA 4.0)."
 
           # Only now point installs at it, keeping the previous one to compare with.
@@ -94,7 +94,7 @@ jobs:
           curl -fsS https://index.commoncrawl.org/graphinfo.json -o graphs.json
           jq -c --arg e "$EDITION" --slurpfile published published.json \
             '[.[].id | select(. == $e or IN($published[0][]))][:2]' graphs.json > editions.json
-          gh release view link-index > /dev/null 2>&1 || gh release create link-index --latest=false \
+          gh release view link-index > /dev/null 2>&1 || gh release create link-index --prerelease \
             --title "Link index editions" --notes "Lists the published link index editions. Do not delete."
           gh release upload link-index editions.json --clobber
 
