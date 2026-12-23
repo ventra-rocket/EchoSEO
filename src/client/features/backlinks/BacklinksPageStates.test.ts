@@ -2,11 +2,8 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vitest";
-import {
-  BacklinksErrorState,
-  BacklinksOverviewEmptyState,
-  BacklinksSetupGate,
-} from "./BacklinksPageStates";
+import { BacklinksErrorState, BacklinksSetupGate } from "./BacklinksPageStates";
+import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
 import { en } from "@/client/i18n/messages/en";
 import { vi as viMessages } from "@/client/i18n/messages/vi";
 
@@ -58,15 +55,9 @@ describe("BacklinksErrorState", () => {
   });
 });
 
-describe("BacklinksOverviewEmptyState", () => {
+describe("DataforseoKeyMissingState", () => {
   it("reports the missing key and offers no retry that cannot fire", () => {
-    const markup = renderWithIntl(
-      createElement(BacklinksOverviewEmptyState, {
-        seoKeyMissing: true,
-        errorMessage: null,
-        onRetry: vi.fn(),
-      }),
-    );
+    const markup = renderWithIntl(createElement(DataforseoKeyMissingState));
 
     expect(markup).toContain("No DataForSEO API key connected");
     expect(markup).toContain('href="/help/dataforseo-api-key"');
@@ -76,11 +67,7 @@ describe("BacklinksOverviewEmptyState", () => {
 
   it("reports the missing key in Vietnamese", () => {
     const markup = renderWithIntl(
-      createElement(BacklinksOverviewEmptyState, {
-        seoKeyMissing: true,
-        errorMessage: null,
-        onRetry: vi.fn(),
-      }),
+      createElement(DataforseoKeyMissingState),
       "vi",
     );
 
@@ -90,35 +77,6 @@ describe("BacklinksOverviewEmptyState", () => {
     expect(markup).toContain('href="/help/dataforseo-api-key"');
     expect(markup).not.toContain("Không thể tải dữ liệu liên kết trỏ về");
     expect(markup).not.toContain("Thử lại");
-  });
-
-  it("still reports a real failed request as retryable", () => {
-    const markup = renderWithIntl(
-      createElement(BacklinksOverviewEmptyState, {
-        seoKeyMissing: false,
-        errorMessage: "Could not load backlinks data.",
-        onRetry: vi.fn(),
-      }),
-    );
-
-    expect(markup).toContain("Could not load backlinks data.");
-    expect(markup).toContain("Try again");
-    expect(markup).not.toContain("No DataForSEO API key connected");
-  });
-
-  it("still reports a real failed request as retryable in Vietnamese", () => {
-    const markup = renderWithIntl(
-      createElement(BacklinksOverviewEmptyState, {
-        seoKeyMissing: false,
-        errorMessage: "Không thể tải dữ liệu liên kết trỏ về.",
-        onRetry: vi.fn(),
-      }),
-      "vi",
-    );
-
-    expect(markup).toContain("Không thể tải dữ liệu liên kết trỏ về.");
-    expect(markup).toContain("Thử lại");
-    expect(markup).not.toContain("Chưa kết nối khóa API DataForSEO");
   });
 });
 
