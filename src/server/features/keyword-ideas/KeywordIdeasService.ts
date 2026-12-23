@@ -87,7 +87,7 @@ async function explore(input: {
 /**
  * Pure: joins suggestions with the site's own queries. Keywords the site already
  * appears for come first, then Google's order. A Vietnamese query typed without
- * accents counts toward the accented keyword it stands for.
+ * accents counts toward the accented keyword when only one fits.
  */
 export function mergeIdeas(
   suggestions: string[],
@@ -106,13 +106,14 @@ export function mergeIdeas(
   };
   for (const suggestion of suggestions) add(normalizeKeyword(suggestion), true);
 
-  const accentedByPlain = new Map<string, string>();
+  // Null marks a spelling that fits several keywords ("ban ghe" is both "bàn ghế"
+  // and "bán ghế"); its numbers stay on their own row instead of being guessed.
+  const accentedByPlain = new Map<string, string | null>();
   if (languageCode === "vi") {
-    for (const keyword of [...ideas.keys(), ...siteQueries.keys()]) {
+    for (const keyword of new Set([...ideas.keys(), ...siteQueries.keys()])) {
       const plain = stripVietnameseAccents(keyword);
-      if (plain !== keyword && !accentedByPlain.has(plain)) {
-        accentedByPlain.set(plain, keyword);
-      }
+      if (plain === keyword) continue;
+      accentedByPlain.set(plain, accentedByPlain.has(plain) ? null : keyword);
     }
   }
   for (const [query, numbers] of siteQueries) {

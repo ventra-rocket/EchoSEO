@@ -112,6 +112,20 @@ describe("mergeIdeas", () => {
     expect(ideas[0].site).toEqual({ clicks: 3, impressions: 40, position: 5 });
     expect(ideas[2].site).toBeNull();
   });
+
+  it("keeps an unaccented search apart when several keywords fit it", () => {
+    const plain = { clicks: 4, impressions: 50, position: 3 };
+    const ideas = mergeIdeas(
+      ["bàn ghế", "bán ghế"],
+      new Map([["ban ghe", plain]]),
+      "vi",
+    );
+    expect(ideas.map((idea) => [idea.keyword, idea.site])).toEqual([
+      ["ban ghe", plain],
+      ["bàn ghế", null],
+      ["bán ghế", null],
+    ]);
+  });
 });
 
 describe("KeywordIdeasService.explore", () => {
