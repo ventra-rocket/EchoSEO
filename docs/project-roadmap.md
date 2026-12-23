@@ -48,10 +48,10 @@ Phases are scope-ordered, not date-locked. Durations are rough estimates for a s
 
 - [~] Keyword research _(free ideas built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; paid volume inherited and optional; **clustering not built**)_
 - [~] Global rank tracking (scheduled cron + Workflow)
-- [~] Backlink analysis + prospecting
-- [~] Competitor analysis + domain overview
+- [~] Backlink analysis + prospecting _(free linking domains, changes and link gap from Common Crawl built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; the first index edition is not published yet; paid URL-level data inherited and optional)_
+- [~] Competitor analysis + domain overview _(free authority, linking domains and Chrome popularity comparison built 23/12 on the same branch; competitor keywords stay paid and optional)_
 - [~] GSC integration (search performance, striking-distance)
-- [~] MCP server (31 tools) + agent skills — **assisted** workflows
+- [~] MCP server (32 tools) + agent skills — **assisted** workflows
 - [~] AI-search visibility (Brand Lookup + Prompt Explorer) — basic; Prompt Tracking built on a branch 11/12, unmerged and never run live (see Phase 2 and the gaps above)
 
 **EchoSEO additions in MVP:**
@@ -106,7 +106,7 @@ works (see below); docs; positioning = _the open, agent-native SEO platform_.
 - [ ] **Fully autonomous agent pipelines** — research → publish → monitor → recover with minimal human input.
 - [ ] **Multi-tenant agency scale + skill marketplace** — only if V1 agency demand validates.
 
-**Explicitly out of scope (YAGNI):** PPC/paid-media data, social-media tracking, full-marketing-suite breadth, owning a backlink index, proxy-fleet SERP scraping.
+**Explicitly out of scope (YAGNI):** PPC/paid-media data, social-media tracking, full-marketing-suite breadth, crawling the web for our own backlink index (we repackage Common Crawl's), proxy-fleet SERP scraping.
 
 ---
 

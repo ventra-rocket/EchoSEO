@@ -16,6 +16,7 @@ import { gsc } from "./vi/gsc";
 import { keywordResearch } from "./vi/keywordResearch";
 import { keywordUi } from "./vi/keywordUi";
 import { keywordIdeas } from "./vi/keywordIdeas";
+import { linkIndex } from "./vi/linkIndex";
 import { savedTable } from "./vi/savedTable";
 import { savedModals } from "./vi/savedModals";
 import { onboarding } from "./vi/onboarding";
@@ -59,6 +60,7 @@ export const vi: Messages = {
   ...keywordResearch,
   ...keywordUi,
   ...keywordIdeas,
+  ...linkIndex,
   ...savedTable,
   ...savedModals,
   ...onboarding,

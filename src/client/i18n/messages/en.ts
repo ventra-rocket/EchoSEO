@@ -15,6 +15,7 @@ import { gsc } from "./en/gsc";
 import { keywordResearch } from "./en/keywordResearch";
 import { keywordUi } from "./en/keywordUi";
 import { keywordIdeas } from "./en/keywordIdeas";
+import { linkIndex } from "./en/linkIndex";
 import { savedTable } from "./en/savedTable";
 import { savedModals } from "./en/savedModals";
 import { onboarding } from "./en/onboarding";
@@ -58,6 +59,7 @@ export const en = {
   ...keywordResearch,
   ...keywordUi,
   ...keywordIdeas,
+  ...linkIndex,
   ...savedTable,
   ...savedModals,
   ...onboarding,

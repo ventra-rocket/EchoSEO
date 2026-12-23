@@ -3,7 +3,9 @@ import {
   stripSearchParams,
   useNavigate,
 } from "@tanstack/react-router";
+import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { DomainOverviewPage } from "@/client/features/domain/DomainOverviewPage";
+import { FreeDomainPage } from "@/client/features/link-index/FreeDomainPage";
 import {
   DEFAULT_DOMAIN_KEYWORDS_PAGE_SIZE,
   domainSearchSchema,
@@ -53,6 +55,21 @@ function DomainOverviewRoute() {
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
   const routeState = getDomainRouteState(search);
+  const seoApiKeyStatus = useSeoApiKeyStatus();
+
+  // Same rule as the backlinks page: free unless a DataForSEO key is set.
+  if (!search.linkView && seoApiKeyStatus.isPending) return null;
+  const view =
+    search.linkView ?? (seoApiKeyStatus.data?.configured ? "paid" : "free");
+  if (view === "free") {
+    return (
+      <FreeDomainPage
+        projectId={projectId}
+        domain={search.domain ?? ""}
+        competitors={search.vs ?? ""}
+      />
+    );
+  }
 
   return (
     <DomainOverviewPage

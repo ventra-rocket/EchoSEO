@@ -14,6 +14,8 @@ services:
       # Optional: Google rankings without DataForSEO, and Lighthouse in audits.
       - CLORO_API_KEY=${CLORO_API_KEY:-}
       - GOOGLE_PSI_API_KEY=${GOOGLE_PSI_API_KEY:-}
+      # Optional: your own copy of the free link index. See docs/LINK_INDEX.md
+      - LINK_INDEX_URL=${LINK_INDEX_URL:-}
       # Optional: Google Search Console. See
       # docs/SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}

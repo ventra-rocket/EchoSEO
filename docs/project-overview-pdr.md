@@ -57,21 +57,21 @@ Keyword research + clustering, rank tracking (global → local + SERP features),
 
 ### Out of scope (YAGNI)
 
-Owning a backlink crawl/index, proxy-fleet SERP scraping, PPC/paid-media management, social-media management, full CRM/marketing-suite breadth.
+Running our own backlink crawl (the free link index repackages Common Crawl's graph), proxy-fleet SERP scraping, PPC/paid-media management, social-media management, full CRM/marketing-suite breadth.
 
 ## 6. Key Decisions (2026-07-03)
 
-| Decision           | Choice                                                                                                          | Rationale                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Fork vs greenfield | **Fork OpenSEO**                                                                                                | Inherits 6–12 months of proven work; ~1–3 wk to MVP                                |
-| Infra              | **Cloudflare-native** (Workers + D1 + DO + Workflows + KV + R2)                                                 | Base repo is welded to it; team accepts the stack                                  |
-| Buyer / model      | **Prosumer, open-core**                                                                                         | Free self-host wedge → managed PAYG → seats                                        |
-| Market / i18n      | **Bilingual VN + EN from start**                                                                                | Founder market + differentiated wedge; net-new i18n                                |
-| Product posture    | **Balanced** dashboard + agent                                                                                  | Broad appeal + differentiation                                                     |
-| Data provider      | **Free sources first**: crawl, GSC, PageSpeed, Google suggestions. DataForSEO is optional (BYO key, 2026-12-23) | Self-hosters should get value without paying a vendor; hedge single-vendor lock-in |
-| Avoid              | **SerpApi**                                                                                                     | Active Google DMCA suit (2025-12-19)                                               |
-| Autonomy at MVP    | **Assisted** skills; autonomous read-write V1+                                                                  | Guardrail/eval cost                                                                |
-| License            | **MIT**                                                                                                         | Confirmed on upstream; managed-SaaS monetization clean                             |
+| Decision           | Choice                                                                                                                                                 | Rationale                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Fork vs greenfield | **Fork OpenSEO**                                                                                                                                       | Inherits 6–12 months of proven work; ~1–3 wk to MVP                                |
+| Infra              | **Cloudflare-native** (Workers + D1 + DO + Workflows + KV + R2)                                                                                        | Base repo is welded to it; team accepts the stack                                  |
+| Buyer / model      | **Prosumer, open-core**                                                                                                                                | Free self-host wedge → managed PAYG → seats                                        |
+| Market / i18n      | **Bilingual VN + EN from start**                                                                                                                       | Founder market + differentiated wedge; net-new i18n                                |
+| Product posture    | **Balanced** dashboard + agent                                                                                                                         | Broad appeal + differentiation                                                     |
+| Data provider      | **Free sources first**: crawl, GSC, PageSpeed, Google suggestions, Common Crawl links, Chrome popularity. DataForSEO is optional (BYO key, 2026-12-23) | Self-hosters should get value without paying a vendor; hedge single-vendor lock-in |
+| Avoid              | **SerpApi**                                                                                                                                            | Active Google DMCA suit (2025-12-19)                                               |
+| Autonomy at MVP    | **Assisted** skills; autonomous read-write V1+                                                                                                         | Guardrail/eval cost                                                                |
+| License            | **MIT**                                                                                                                                                | Confirmed on upstream; managed-SaaS monetization clean                             |
 
 ## 7. Architecture (inherited + extensions)
 
@@ -80,7 +80,7 @@ Owning a backlink crawl/index, proxy-fleet SERP scraping, PPC/paid-media managem
 - **App:** TanStack Start (React 19) single unified Worker; file-based routes; server functions (RPC); feature-sliced `services/` + `repositories/`.
 - **Runtime:** Cloudflare Workers (workerd). **D1 (SQLite)** via Drizzle (26 migrations). KV ×2, R2 (Lighthouse payloads), Durable Objects (onboarding chat agent), Workflows (`SiteAuditWorkflow`, `RankCheckWorkflow`), cron (`*/15 * * * *`).
 - **Data layer:** `src/server/lib/dataforseo/` — layered core → per-section (labs/serp/backlinks/business/google-ads/lighthouse/ai) → metered client. BYO Base64 key, read lazily per-request.
-- **MCP:** `src/server/mcp/` — 31 tools, zod in/out, OAuth 2.1 (DCR) hosted + self-host transports.
+- **MCP:** `src/server/mcp/` — 32 tools, zod in/out, OAuth 2.1 (DCR) hosted + self-host transports.
 - **Auth:** `AUTH_MODE` = `local_noauth` | `cloudflare_access` | `hosted` (Better Auth + org).
 - **Skills:** `.agents/skills/` — 7 portable SKILL.md agent skills.
 

@@ -1,5 +1,6 @@
 import { parse as parseTld } from "tldts";
 import { z } from "zod";
+import { linkViewSchema } from "@/types/schemas/link-index";
 
 /**
  * Extract and validate a bare hostname from user input that may be a full URL.
@@ -168,6 +169,9 @@ const filterStringParam = z.string().optional();
 const filterNumberParam = optionalSearchNumberParam;
 
 export const domainSearchSchema = z.object({
+  linkView: linkViewSchema.optional().catch(undefined),
+  /** Free view: domains to compare with, comma separated. */
+  vs: z.string().optional(),
   domain: z.string().optional(),
   subdomains: booleanSearchParamSchema.optional(),
   sort: z.enum(domainSortModes).optional(),

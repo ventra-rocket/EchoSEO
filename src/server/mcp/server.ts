@@ -37,6 +37,7 @@ import {
   deleteSiteAuditTool,
   listSiteAuditsTool,
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
+import { getLinkingDomainsTool } from "@/server/mcp/tools/get-linking-domains";
 import { suggestKeywordsTool } from "@/server/mcp/tools/suggest-keywords";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 
@@ -91,6 +92,15 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       suggestKeywordsTool.name,
       suggestKeywordsTool.config.outputSchema,
       suggestKeywordsTool.handler,
+    ),
+  );
+  server.registerTool(
+    getLinkingDomainsTool.name,
+    getLinkingDomainsTool.config,
+    instrumentMcpToolHandler(
+      getLinkingDomainsTool.name,
+      getLinkingDomainsTool.config.outputSchema,
+      getLinkingDomainsTool.handler,
     ),
   );
   server.registerTool(

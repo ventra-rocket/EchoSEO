@@ -20,6 +20,7 @@ Find realistic pages, sites, and authors that might reference the user's page, p
 ## EchoSEO MCP tools
 
 - `get_serp_results`: find ranking articles, listicles, resource pages, comparisons, and topical publishers.
+- `get_linking_domains`: linking domains, authority, Chrome popularity and the link gap against a competitor. Free; domain level only. Use it before the paid backlink tools.
 - `get_backlinks_overview`: inspect competitor domain or page backlink/referring-domain patterns.
 - `get_domain_overview`: qualify important prospect domains.
 - `get_ranked_keywords`: understand what a prospect or competitor ranks for when topical fit matters.
@@ -64,7 +65,7 @@ Use `get_serp_results` in batches for the most relevant patterns. Send at most 1
 1. Clarify the linkable asset and the reason someone would reference it.
 2. Build 5-10 prospecting queries by default.
 3. Call `get_serp_results` for those queries.
-4. If competitors are provided, call `get_backlinks_overview` for the strongest competitor domains or pages first. Continue without backlink evidence if it is unavailable.
+4. If competitors are provided, call `get_linking_domains` with the user's domain and each `competitor` first: its gap list is free prospects. Then call `get_backlinks_overview` for the strongest competitor domains or pages. Continue without backlink evidence if it is unavailable.
 5. For local SEO, use `search_local_businesses` and `get_local_serp_results` around priority locations to identify nearby competitors, categories, and local SERP evidence before searching for local chambers, associations, campus resources, community pages, and directories.
 6. Filter prospects:
    - Keep topical relevance and editorial pages.

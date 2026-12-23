@@ -27,11 +27,12 @@ Legend: ✅ built by EchoSEO · ◐ inherited from the open-seo base (present; b
 | Verified indexation — IndexNow submit, GSC index-status, re-crawl verification   |         ✅          |
 | Bilingual VN + EN — public checker surfaces                                      |         ✅          |
 | Free keyword ideas — Google suggestions + your Search Console, no API key        |         ✅          |
+| Free linking domains, link gap + domain comparison, no API key                   |         ✅          |
 | Keyword search volume (DataForSEO, optional)                                     |          ◐          |
 | Rank tracking (global, scheduled)                                                |          ◐          |
-| Backlinks · Competitor / domain overview                                         |          ◐          |
+| Backlink URLs + anchors · Competitor keywords (DataForSEO, optional)             |          ◐          |
 | GSC integration (search performance)                                             |          ◐          |
-| MCP server (31 tools) + agent skills — assisted                                  |          ◐          |
+| MCP server (32 tools) + agent skills — assisted                                  |          ◐          |
 | AI-search visibility (Brand Lookup + Prompt Explorer)                            |          ◐          |
 | Managed cloud (hosted, PAYG credits, team seats)                                 | built, not launched |
 | Keyword clustering                                                               |          ○          |
@@ -49,7 +50,7 @@ See [`docs/project-roadmap.md`](docs/project-roadmap.md) for the full plan.
 - **Runtime:** Cloudflare Workers + D1 (SQLite) + Durable Objects + Workflows + KV + R2
 - **ORM:** Drizzle · **Auth:** Better Auth (+ Cloudflare Access / local modes)
 - **AI:** Vercel AI SDK 6 + OpenRouter · **MCP:** `@modelcontextprotocol/sdk`
-- **SEO data:** DataForSEO (BYO-key) + Google PageSpeed Insights + GSC (first-party)
+- **SEO data:** GSC (first-party) + Google PageSpeed Insights + Common Crawl + Chrome UX Report; DataForSEO optional (BYO-key)
 
 ## Self-hosting
 
@@ -66,10 +67,10 @@ pnpm install
 pnpm dev
 ```
 
-The audit crawler and keyword ideas work without any key. Other features need
-your own: a free Google PageSpeed Insights key for audit Lighthouse, cloro.dev
-or DataForSEO for rank tracking, DataForSEO for search volume, backlinks and
-competitor data, OpenRouter for AI assistance, and Turnstile + Google
+The audit crawler, keyword ideas, linking domains and domain comparison work
+without any key. Other features need your own: a free Google PageSpeed Insights
+key for audit Lighthouse, cloro.dev or DataForSEO for rank tracking, DataForSEO
+for search volume, backlink URLs and competitor keywords, OpenRouter for AI assistance, and Turnstile + Google
 PageSpeed Insights + Resend for the public checker’s full Deep/email flow. See
 the self-hosting guides for the full environment setup and safe degradation
 when a feature is not configured.
@@ -77,6 +78,7 @@ when a feature is not configured.
 ## Documentation
 
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — how to run the checks CI runs, and what this project rejects
+- [`docs/LINK_INDEX.md`](docs/LINK_INDEX.md) — where the free backlink data comes from, and hosting your own copy
 - [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md) — running the app locally
 - [`docs/self-host-auth-mode-spec.md`](docs/self-host-auth-mode-spec.md) — the three auth modes and the build-time/runtime `AUTH_MODE` contract
 - [`docs/project-overview-pdr.md`](docs/project-overview-pdr.md) — product definition, personas, scope, architecture
