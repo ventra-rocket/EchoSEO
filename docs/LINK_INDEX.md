@@ -42,8 +42,10 @@ by hand from the Actions tab and enter the edition's name.
 
 ## Host your own copy
 
-You need Node.js 22, about 7 GB of memory and 25 GB of free disk. A build takes
-about 30 minutes plus a 7 GB download.
+You need Node.js 22, about 7 GB of memory and 25 GB of free disk. On a 12-core
+Apple silicon Mac, a build took 27 minutes plus a 7 GB download and peaked at
+5.9 GB of memory. The GitHub Actions workflow has not been run yet, so its time
+and disk use on a hosted runner are unknown.
 
 ```bash
 pnpm install
