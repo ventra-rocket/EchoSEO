@@ -64,8 +64,8 @@ function toText(report: BacklinkReport): string {
     ...(changes
       ? [
           `Previous crawl (${changes.previousPeriod}): ${changes.previousLinkingDomains} linking domains.`,
-          ...section("New since then", changes.gained),
-          ...section("Gone since then", changes.lost),
+          ...section("Only in the latest crawl", changes.gained),
+          ...section("Only in the previous crawl", changes.lost),
         ]
       : []),
     ...(competitor
@@ -86,7 +86,7 @@ export const getLinkingDomainsTool = {
   config: {
     title: "Get linking domains (free)",
     description:
-      "Which domains link to a domain, its authority and world rank by links, and its Chrome popularity by country, from Common Crawl's open web graph. Free: needs no DataForSEO key and charges no credits, so use it first and use get_backlinks_overview or get_backlinks_profile only when source URLs, anchor text, nofollow or dates are required. Works at domain level, not per page. The crawl is a sample, so totals are lower bounds, and new/lost domains between crawls can be sampling noise.",
+      "Which domains link to a domain, its authority and world rank by links, and its Chrome popularity by country, from Common Crawl's open web graph. Free: needs no DataForSEO key and charges no credits, so use it first and use get_backlinks_overview or get_backlinks_profile only when source URLs, anchor text, nofollow or dates are required. Works at domain level, not per page. The crawl is a sample, so totals are lower bounds, and about 1 in 5 linking domains differ between crawls from sampling alone: verify before calling a link new or lost.",
     inputSchema,
     outputSchema: {
       index: z

@@ -48,7 +48,7 @@ Phases are scope-ordered, not date-locked. Durations are rough estimates for a s
 
 - [~] Keyword research _(free ideas built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; paid volume inherited and optional; **clustering not built**)_
 - [~] Global rank tracking (scheduled cron + Workflow)
-- [~] Backlink analysis + prospecting _(free linking domains, changes and link gap from Common Crawl built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; the first index edition is not published yet; paid URL-level data inherited and optional)_
+- [~] Backlink analysis + prospecting _(free linking domains, comparison with the previous crawl and link gap from Common Crawl built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; the first index edition is not published yet; paid URL-level data inherited and optional)_
 - [~] Competitor analysis + domain overview _(free authority, linking domains and Chrome popularity comparison built 23/12 on the same branch; competitor keywords stay paid and optional)_
 - [~] GSC integration (search performance, striking-distance)
 - [~] MCP server (32 tools) + agent skills — **assisted** workflows

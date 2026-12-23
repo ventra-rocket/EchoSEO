@@ -32,9 +32,9 @@ export const linkIndex = {
   "linkIndex.linkingDomains": "Linking domains",
   "linkIndex.authority": "Authority",
   "linkIndex.rank": "World rank by links",
-  "linkIndex.change": "Change",
+  "linkIndex.previous": "Previous crawl",
   "linkIndex.changeNote":
-    "Changes are measured against the {period} crawl. Each crawl visits different pages, so a domain can appear or disappear without the link changing.",
+    "Compared with the {period} crawl. Each crawl visits different pages, so about 1 in 5 linking domains differ for a typical website. Open a domain and check before you treat its link as new or lost.",
   "linkIndex.capped":
     "The list shows the {max, number} strongest linking domains. The total counts all of them.",
   "linkIndex.gapNote":
@@ -42,8 +42,8 @@ export const linkIndex = {
   "linkIndex.gapUnavailable":
     "Your domain has more linking domains than the index lists, so a gap can't be worked out reliably.",
   "linkIndex.list.linking": "Linking domains ({count, number})",
-  "linkIndex.list.gained": "New ({count, number})",
-  "linkIndex.list.lost": "Lost ({count, number})",
+  "linkIndex.list.gained": "Only in latest crawl ({count, number})",
+  "linkIndex.list.lost": "Only in previous crawl ({count, number})",
   "linkIndex.list.gap": "Link gap ({count, number})",
   "linkIndex.column.domain": "Domain",
   "linkIndex.filter": "Filter domains",

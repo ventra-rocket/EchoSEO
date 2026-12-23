@@ -32,8 +32,10 @@ builds the index and uploads it to GitHub Releases:
 - `link-index-<edition>`: the data of one edition, about 7.5 GB
 - `link-index`: `editions.json`, the published editions, newest first
 
-The app reads the two newest editions; the older one gives new and lost linking
-domains. One lookup downloads about 120 KB, using HTTP range requests.
+The app reads the two newest editions and lists the linking domains found in only
+one of them. Between the first two editions built, about 20% of a typical
+website's linking domains differed each way, most likely from sampling, so the app
+does not call them new or lost. One lookup downloads about 120 KB, using HTTP range requests.
 
 To publish the first edition, or an older one to compare with, run the workflow
 by hand from the Actions tab and enter the edition's name.

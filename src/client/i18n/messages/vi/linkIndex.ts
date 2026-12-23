@@ -35,9 +35,9 @@ export const linkIndex: Record<keyof typeof en, string> = {
   "linkIndex.linkingDomains": "Tên miền trỏ về",
   "linkIndex.authority": "Độ uy tín",
   "linkIndex.rank": "Hạng thế giới theo liên kết",
-  "linkIndex.change": "Thay đổi",
+  "linkIndex.previous": "Kỳ trước",
   "linkIndex.changeNote":
-    "Thay đổi tính so với đợt thu thập {period}. Mỗi đợt ghé các trang khác nhau nên một tên miền có thể xuất hiện hoặc biến mất dù liên kết không đổi.",
+    "So với đợt thu thập {period}. Mỗi đợt ghé các trang khác nhau nên một website bình thường chênh khoảng 1/5 số tên miền trỏ về. Hãy mở trang đó kiểm tra trước khi kết luận là liên kết mới hay đã mất.",
   "linkIndex.capped":
     "Danh sách gồm {max, number} tên miền trỏ về mạnh nhất. Con số tổng tính tất cả.",
   "linkIndex.gapNote":
@@ -45,8 +45,8 @@ export const linkIndex: Record<keyof typeof en, string> = {
   "linkIndex.gapUnavailable":
     "Tên miền của bạn có nhiều tên miền trỏ về hơn mức dữ liệu liệt kê, nên không thể so sánh chính xác với đối thủ.",
   "linkIndex.list.linking": "Tên miền trỏ về ({count, number})",
-  "linkIndex.list.gained": "Mới ({count, number})",
-  "linkIndex.list.lost": "Đã mất ({count, number})",
+  "linkIndex.list.gained": "Chỉ có ở kỳ mới ({count, number})",
+  "linkIndex.list.lost": "Chỉ có ở kỳ trước ({count, number})",
   "linkIndex.list.gap": "Cơ hội từ đối thủ ({count, number})",
   "linkIndex.column.domain": "Tên miền",
   "linkIndex.filter": "Lọc tên miền",

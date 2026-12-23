@@ -141,11 +141,8 @@ function Summary({
       />
       {changes ? (
         <StatCard
-          labelId="linkIndex.change"
-          value={intl.formatNumber(
-            profile.linkingDomains - changes.previousLinkingDomains,
-            { signDisplay: "exceptZero" },
-          )}
+          labelId="linkIndex.previous"
+          value={intl.formatNumber(changes.previousLinkingDomains)}
         />
       ) : null}
     </div>
