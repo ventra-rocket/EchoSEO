@@ -40,7 +40,7 @@ export const auditChrome: Record<keyof typeof en, string> = {
   "audit.chrome.launch.lighthouseSampleNote":
     "Chúng tôi chọn mẫu 20 trang để kiểm tra, loại bỏ các trang trùng template.",
   "audit.chrome.launch.lighthouseNeedsKey":
-    "Lighthouse cần một khóa DataForSEO — hãy thêm khóa trong phần Cài đặt.",
+    "Lighthouse cần khóa Google PageSpeed Insights (miễn phí). Hãy nhờ người quản trị máy chủ đặt GOOGLE_PSI_API_KEY.",
   "audit.chrome.launch.verificationConnected":
     "Đã kết nối property Search Console ({url}). Được phép crawl trên {threshold} trang trên các domain mà property này xác thực — tức host đó và mọi subdomain của nó.",
   "audit.chrome.launch.verificationRequired":

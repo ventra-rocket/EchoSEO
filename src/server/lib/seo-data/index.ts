@@ -4,7 +4,7 @@ import { createDataforseoClient } from "@/server/lib/dataforseo";
 /**
  * The capability surface an SEO data provider exposes to feature services and
  * MCP tools, grouped by data domain (business, backlinks, keywords, domain,
- * serp, labs, lighthouse, aiSearch). Each method takes a typed input and
+ * serp, labs, aiSearch). Each method takes a typed input and
  * resolves to unwrapped provider data; billing/metering is handled inside the
  * provider, transparent to callers.
  *

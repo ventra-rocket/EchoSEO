@@ -40,7 +40,6 @@ import {
   fetchRankCheckTaskResult,
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
-import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import {
   fetchLlmAggregatedMetrics,
   fetchLlmCrossAggregatedMetrics,
@@ -148,9 +147,6 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       // rank_tracking when omitted.
       keywordOverview: meter(fetchKeywordOverview, "rank_tracking"),
       serpCompetitors: meter(fetchSerpCompetitors),
-    },
-    lighthouse: {
-      live: meter(fetchLighthouseResult),
     },
     aiSearch: {
       mentionsSearch: meter(fetchLlmMentionsSearch),

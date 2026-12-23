@@ -117,7 +117,7 @@ in `wrangler.jsonc` or commit local environment files.
 | AI onboarding and assisted explanations              | `OPENROUTER_API_KEY`                                                  | AI surfaces show setup or skip optional explanations.                                     |
 | Google Search Console                                | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`      | The user cannot connect a Search Console property; existing dashboard features still run. |
 | Public Lite checker                                  | `TURNSTILE_SECRET_KEY` plus public `TURNSTILE_SITE_KEY`               | Anonymous checks refuse requests rather than bypassing abuse protection.                  |
-| Public Deep checker and screenshots                  | `GOOGLE_PSI_API_KEY`                                                  | Deep reports and PSI screenshots fail closed; Lite remains available.                     |
+| Public Deep checker, screenshots, audit Lighthouse   | `GOOGLE_PSI_API_KEY` (audits: optional `GOOGLE_PSI_AUDIT_API_KEY`)    | Deep reports and PSI screenshots fail closed; audits run without Lighthouse.              |
 | Deep-check email delivery                            | `RESEND_API_KEY`, `FREE_CHECK_EMAIL_FROM`, `FREE_CHECK_PUBLIC_ORIGIN` | The report can complete but no email is sent; delivery logs explain the missing setup.    |
 
 `FREE_CHECK_EMAIL_FROM` and `FREE_CHECK_PUBLIC_ORIGIN` may be committed Worker

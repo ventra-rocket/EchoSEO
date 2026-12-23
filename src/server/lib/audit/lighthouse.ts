@@ -1,7 +1,10 @@
 import { detectUrlTemplate } from "./url-utils";
-import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { createSeoDataProvider } from "@/server/lib/seo-data";
 import type { LighthouseResult, LighthouseStrategy } from "./types";
+import {
+  fetchPsiLighthouse,
+  getAuditPsiApiKey,
+} from "@/server/lib/psi/lighthouse";
+import { PsiRequestError } from "@/server/lib/psi/pagespeed";
 import { putTextToR2 } from "@/server/lib/r2";
 
 interface LighthouseSamplePage {
@@ -18,12 +21,12 @@ async function fetchLighthouseResult(
   url: string,
   pageId: string,
   strategy: "mobile" | "desktop",
-  billingCustomer: BillingCustomerContext,
 ): Promise<LighthouseFetchResult> {
   let lastError: Error | null = null;
-  const dataforseo = createSeoDataProvider(billingCustomer);
+  let attempts = 0;
 
   for (let attempt = 0; attempt < 3; attempt++) {
+    attempts += 1;
     try {
       if (attempt > 0) {
         // Exponential backoff: 2s, 4s
@@ -32,7 +35,9 @@ async function fetchLighthouseResult(
         );
       }
 
-      const data = await dataforseo.lighthouse.live({ url, strategy });
+      const apiKey = await getAuditPsiApiKey();
+      if (!apiKey) throw new Error("No PageSpeed Insights key is configured");
+      const data = await fetchPsiLighthouse({ url, strategy }, apiKey);
 
       return {
         result: {
@@ -56,12 +61,20 @@ async function fetchLighthouseResult(
         `Lighthouse attempt ${attempt + 1} failed for ${url}:`,
         lastError.message,
       );
+      // A refused URL or key stays refused; a retry only spends more quota.
+      if (
+        error instanceof PsiRequestError &&
+        error.status !== 429 &&
+        error.status < 500
+      ) {
+        break;
+      }
     }
   }
 
-  // All retries exhausted — return null scores
+  // Out of attempts: return null scores
   console.error(
-    `Lighthouse failed after 3 attempts for ${url}:`,
+    `Lighthouse failed after ${attempts} attempt(s) for ${url}:`,
     lastError?.message,
   );
   return {
@@ -87,7 +100,6 @@ export async function fetchAndStoreLighthouseResult(input: {
   url: string;
   pageId: string;
   strategy: "mobile" | "desktop";
-  billingCustomer: BillingCustomerContext;
   projectId: string;
   auditId: string;
 }): Promise<LighthouseResult> {
@@ -95,7 +107,6 @@ export async function fetchAndStoreLighthouseResult(input: {
     input.url,
     input.pageId,
     input.strategy,
-    input.billingCustomer,
   );
 
   if (!fetched.payloadJson) {
@@ -103,13 +114,19 @@ export async function fetchAndStoreLighthouseResult(input: {
   }
 
   const key = `site-audit/${input.projectId}/${input.auditId}/${input.pageId}-${input.strategy}.json`;
-  const uploaded = await putTextToR2(key, fetched.payloadJson);
-
-  return {
-    ...fetched.result,
-    r2Key: uploaded.key,
-    payloadSizeBytes: uploaded.sizeBytes,
-  };
+  try {
+    const uploaded = await putTextToR2(key, fetched.payloadJson);
+    return {
+      ...fetched.result,
+      r2Key: uploaded.key,
+      payloadSizeBytes: uploaded.sizeBytes,
+    };
+  } catch (error) {
+    // Scores and metrics live in the DB; a failed R2 write only loses the
+    // per-page issue details, so it must not fail the whole batch.
+    console.error(`lighthouse.r2-write failed (${key}):`, error);
+    return fetched.result;
+  }
 }
 
 /**

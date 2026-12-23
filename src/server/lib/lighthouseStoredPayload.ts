@@ -57,7 +57,8 @@ const storedLighthouseIssueSchema = z.object({
 
 export const storedLighthousePayloadSchema = z.object({
   version: z.literal(2),
-  source: z.literal("dataforseo-lighthouse"),
+  // Reports stored before the switch to PageSpeed Insights keep the old source.
+  source: z.enum(["pagespeed-insights", "dataforseo-lighthouse"]),
   hasIssueDetails: z.boolean(),
   metadata: z.object({
     requestedUrl: z.string(),
@@ -86,7 +87,7 @@ export type StoredLighthousePayload = z.infer<
 >;
 
 // The raw report reaches these readers unvalidated (see
-// `parseDataforseoLighthousePayload`), so each one checks the shape it reads.
+// `parsePsiLighthousePayload`), so each one checks the shape it reads.
 export function scoreToPercent(
   score: number | null | undefined,
 ): number | null {

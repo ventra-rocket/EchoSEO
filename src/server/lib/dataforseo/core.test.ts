@@ -6,7 +6,6 @@ vi.mock("@/server/lib/runtime-env", () => ({
 
 import { fetchQuestionsAnswers } from "@/server/lib/dataforseo/business";
 import { fetchLlmResponse } from "@/server/lib/dataforseo/ai";
-import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { AppError } from "@/server/lib/errors";
 
 /** Issues one call through the shared authenticated fetch and returns the AppError it throws. */
@@ -180,21 +179,8 @@ describe("DataForSEO billed non-idempotent calls", () => {
     vi.restoreAllMocks();
   });
 
-  // A 5xx does not prove DataForSEO skipped the charge; replaying Lighthouse
-  // could bill the user twice for one audit.
-  it("does not replay a Lighthouse call on 5xx", async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response("busy", { status: 503 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(
-      fetchLighthouseResult({ url: "https://example.com", strategy: "mobile" }),
-    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
-
-  // Prompt Explorer and prompt tracking pay per live LLM answer.
+  // A 5xx does not prove DataForSEO skipped the charge, and Prompt Explorer
+  // and prompt tracking pay per live LLM answer.
   it("does not replay an LLM Responses call on 5xx", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

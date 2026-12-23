@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getAuthMode } from "@/lib/auth-mode";
 import { OrganizationSeoCredentialRepository } from "@/server/features/seo-credentials/OrganizationSeoCredentialRepository";
 import { hasUsableDataforseoCredentials } from "@/server/lib/dataforseo/credential-access-policy";
+import { getAuditPsiApiKey } from "@/server/lib/psi/lighthouse";
 import { isHostedAccessOpen } from "@/server/lib/runtime-env";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
@@ -25,3 +26,8 @@ export const getSeoApiKeyStatus = createServerFn({ method: "GET" })
     });
     return { configured };
   });
+
+/** Whether this deployment can run Lighthouse in site audits. */
+export const getLighthouseStatus = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async () => ({ available: Boolean(await getAuditPsiApiKey()) }));

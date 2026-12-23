@@ -2,7 +2,8 @@
 
 `seo-data` is the provider-abstraction boundary between the app and whatever
 service supplies SEO data (keywords, SERP, backlinks, business listings,
-Lighthouse, AI-search). Feature services and MCP tools depend on **this module
+AI-search). Lighthouse is not here: audits run it through the free PageSpeed
+Insights API (`src/server/lib/psi/lighthouse.ts`). Feature services and MCP tools depend on **this module
 only** — never on `@/server/lib/dataforseo` directly for constructing a client.
 
 ## What call sites use

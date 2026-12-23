@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
-import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
+import { LighthouseOptions } from "@/client/features/audit/launch/LighthouseOptions";
 import {
   MAX_PAGES_LIMIT,
   MIN_PAGES,
@@ -169,60 +169,6 @@ function LaunchOptions({ launchForm, commitMaxPagesInput }: Props) {
           values={{ min: MIN_PAGES, max: MAX_PAGES_LIMIT }}
         />
       </p>
-    </div>
-  );
-}
-
-function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
-  const intl = useIntl();
-  // Lighthouse runs through DataForSEO, so a keyless org can't select it —
-  // ticking it would just fail server-side once the run fires.
-  const seoApiKeyStatus = useSeoApiKeyStatus();
-  const seoApiKeyConfigured = seoApiKeyStatus.data?.configured === true;
-
-  return (
-    <div className="rounded-lg border border-base-300 bg-base-200/20 p-3 space-y-2">
-      <label className="label cursor-pointer justify-start gap-2 p-0">
-        <launchForm.Field name="runLighthouse">
-          {(field) => (
-            <input
-              type="checkbox"
-              className="toggle toggle-sm toggle-primary"
-              checked={Boolean(field.state.value)}
-              disabled={!seoApiKeyConfigured}
-              onChange={(event) => field.handleChange(event.target.checked)}
-            />
-          )}
-        </launchForm.Field>
-        <span
-          className="text-sm font-medium text-base-content/80"
-          title={intl.formatMessage({
-            id: "audit.chrome.launch.lighthouseTooltip",
-          })}
-        >
-          <FormattedMessage id="audit.chrome.launch.includeLighthouse" />
-        </span>
-      </label>
-
-      {seoApiKeyConfigured ? (
-        <launchForm.Subscribe
-          selector={(snapshot) => snapshot.values.runLighthouse}
-        >
-          {(runLighthouse) =>
-            runLighthouse ? (
-              <div className="space-y-1">
-                <p className="text-xs text-base-content/60">
-                  <FormattedMessage id="audit.chrome.launch.lighthouseSampleNote" />
-                </p>
-              </div>
-            ) : null
-          }
-        </launchForm.Subscribe>
-      ) : (
-        <p className="text-xs text-base-content/60">
-          <FormattedMessage id="audit.chrome.launch.lighthouseNeedsKey" />
-        </p>
-      )}
     </div>
   );
 }
