@@ -11,6 +11,8 @@ import {
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
 import { captureServerEvent } from "@/server/lib/posthog";
+import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
+import { limitSerpDepth } from "@/shared/serp-source";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   getConfigsSchema,
@@ -71,7 +73,15 @@ export const getRankTrackingConfigs = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .inputValidator((data: unknown) => getConfigsSchema.parse(data))
   .handler(async ({ context }) => {
-    return RankTrackingRepository.getConfigsForProject(context.projectId);
+    const [configs, source] = await Promise.all([
+      RankTrackingRepository.getConfigsForProject(context.projectId),
+      resolveSerpSource(),
+    ]);
+    // The depth checks really read, so "not in top N" never claims more.
+    return configs.map((config) => ({
+      ...config,
+      serpDepth: limitSerpDepth(config.serpDepth, source),
+    }));
   });
 
 export const getRankTrackingConfigSummaries = createServerFn({ method: "POST" })

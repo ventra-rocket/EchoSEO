@@ -48,8 +48,8 @@ export const keywordUi = {
   "keywordUi.serp.empty.title":
     "No SERP details available for this keyword yet.",
   "keywordUi.serp.empty.hint": "Try clicking another keyword to load data.",
-  // Paging past the top 20 buys a deeper (top 100) crawl; the button says so.
-  "keywordUi.serp.loadTop100": "Load top 100",
+  // Paging past the top 20 buys a deeper crawl; the button says so.
+  "keywordUi.serp.loadDeeper": "Load top {depth}",
   "keywordUi.serp.loadingMore": "Loading more results…",
   // Retry label when the deeper crawl failed: it restores the cached top 20.
   "keywordUi.serp.showShallow": "Show top 20",

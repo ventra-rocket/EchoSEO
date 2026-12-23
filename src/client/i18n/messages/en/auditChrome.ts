@@ -36,7 +36,7 @@ export const auditChrome = {
   "audit.chrome.launch.lighthouseSampleNote":
     "We choose a sample of 20 pages to audit, removing pages from duplicate templates.",
   "audit.chrome.launch.lighthouseNeedsKey":
-    "Lighthouse needs a DataForSEO key — add one in Settings.",
+    "Lighthouse needs a free Google PageSpeed Insights key. Ask whoever runs this server to set GOOGLE_PSI_API_KEY.",
   "audit.chrome.launch.verificationConnected":
     "Search Console property connected ({url}). Crawls over {threshold} pages are allowed on the domains it proves — that host and its subdomains.",
   "audit.chrome.launch.verificationRequired":

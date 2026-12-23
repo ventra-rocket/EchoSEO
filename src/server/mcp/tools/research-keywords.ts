@@ -102,6 +102,7 @@ export const researchKeywordsTool = {
               rowCount: z.number(),
               source: z.string(),
               usedFallback: z.boolean(),
+              partial: z.boolean().optional(),
               rows: z.array(looseObjectOutputSchema),
             })
             .passthrough(),
@@ -144,6 +145,7 @@ export const researchKeywordsTool = {
             rowCount: data.rows.length,
             source: data.source,
             usedFallback: data.usedFallback,
+            partial: data.partial,
             rows: data.rows.map(toResearchRow),
           };
         } catch (error) {
@@ -168,7 +170,10 @@ export const researchKeywordsTool = {
           if (r.rowCount === 0) {
             return `${header}\n(no keywords returned)`;
           }
-          return `${header}\n${formatMcpTable(r.rows, RESEARCH_COLUMNS)}`;
+          const warning = r.partial
+            ? "\nResults may be incomplete: one keyword source timed out."
+            : "";
+          return `${header}${warning}\n${formatMcpTable(r.rows, RESEARCH_COLUMNS)}`;
         })
         .join("\n\n") +
       `\n\nResearched ${okCount} of ${results.length} seeds${failCount > 0 ? ` (${failCount} failed)` : ""}. Columns: volume = monthly searches, KD = keyword difficulty (0-100), CPC in USD, competition = paid competition (0-1); "—" = unavailable.`;

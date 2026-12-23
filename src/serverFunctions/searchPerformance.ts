@@ -25,6 +25,7 @@ import {
 } from "@/shared/gsc";
 import {
   searchPerformanceInputSchema,
+  searchPerformanceStrikingInputSchema,
   searchPerformanceTableExportInputSchema,
   searchPerformanceTableInputSchema,
   type SearchPerformanceType,
@@ -104,11 +105,10 @@ function disconnectedState(
 }
 
 /**
- * The Search Performance overview: current + previous-period totals, the
- * striking-distance rows, and the country list that powers the filter dropdown.
- * The queries/pages tables paginate separately (getSearchPerformanceTable) so
- * page-flips never re-run the striking-distance scan. All first-party GSC data,
- * free.
+ * The Search Performance overview: current + previous-period totals and the
+ * country list that powers the filter dropdown. Striking distance and the
+ * queries/pages tables load separately, so changing the position band or the
+ * page never re-reads the totals. All first-party GSC data, free.
  */
 export const getSearchPerformanceReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -124,67 +124,51 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
     const filters = buildGscFilters(data);
 
     try {
-      const [current, previous, queryPages, countries, brands] =
-        await Promise.all([
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            scope,
-            type,
-            dimensions: ["date"],
-            filters,
-            rowLimit: DAILY_ROW_LIMIT,
-          }),
-          GscService.getPerformance({
-            projectId,
-            startDate: prev.startDate,
-            endDate: prev.endDate,
-            type,
-            dimensions: ["date"],
-            scope,
-            filters,
-            rowLimit: DAILY_ROW_LIMIT,
-          }),
-          // Striking distance needs queries and positions, which only web has.
-          scope === "overall" && type === "web"
-            ? GscService.getPerformance({
-                projectId,
-                startDate,
-                endDate,
-                type,
-                scope,
-                dimensions: ["query", "page"],
-                filters,
-                // Rows come sorted by clicks; most of the 5..20 band has
-                // none, so read Google's largest page to reach it.
-                rowLimit: GSC_API_MAX_ROW_LIMIT,
-              })
-            : { rows: [] },
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            type,
-            scope,
-            dimensions: ["country"],
-            filters: buildGscFilters(data, "country"),
-            rowLimit: COUNTRY_ROW_LIMIT,
-          }),
-          // Google classifies web queries only, and not under a query filter.
-          scope === "overall" && type === "web" && !data.queryFilter
-            ? GscService.getPerformance({
-                projectId,
-                startDate,
-                endDate,
-                type,
-                scope,
-                dimensions: ["brandedClassification"],
-                filters: buildGscFilters(data, "brandedClassification"),
-                rowLimit: GSC_BRANDED_CLASSIFICATIONS.length,
-              })
-            : null,
-        ]);
+      const [current, previous, countries, brands] = await Promise.all([
+        GscService.getPerformance({
+          projectId,
+          startDate,
+          endDate,
+          scope,
+          type,
+          dimensions: ["date"],
+          filters,
+          rowLimit: DAILY_ROW_LIMIT,
+        }),
+        GscService.getPerformance({
+          projectId,
+          startDate: prev.startDate,
+          endDate: prev.endDate,
+          type,
+          dimensions: ["date"],
+          scope,
+          filters,
+          rowLimit: DAILY_ROW_LIMIT,
+        }),
+        GscService.getPerformance({
+          projectId,
+          startDate,
+          endDate,
+          type,
+          scope,
+          dimensions: ["country"],
+          filters: buildGscFilters(data, "country"),
+          rowLimit: COUNTRY_ROW_LIMIT,
+        }),
+        // Google classifies web queries only, and not under a query filter.
+        scope === "overall" && type === "web" && !data.queryFilter
+          ? GscService.getPerformance({
+              projectId,
+              startDate,
+              endDate,
+              type,
+              scope,
+              dimensions: ["brandedClassification"],
+              filters: buildGscFilters(data, "brandedClassification"),
+              rowLimit: GSC_BRANDED_CLASSIFICATIONS.length,
+            })
+          : null,
+      ]);
 
       return {
         connected: true as const,
@@ -196,11 +180,50 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         },
         totals: sumSearchTotals(current.rows),
         prevTotals: sumSearchTotals(previous.rows),
-        strikingDistance: buildStrikingDistanceRows(queryPages.rows),
         countries: toDimensionRows(countries.rows),
         // Google returns no rows for properties it doesn't classify by brand;
         // null when the split wasn't asked for (non-web, or a query filter).
         brandClassified: brands ? brands.rows.length > 0 : null,
+      };
+    } catch (error) {
+      const state = disconnectedState(error);
+      if (state) return state;
+      throw error;
+    }
+  });
+
+/**
+ * Queries whose best-ranking page sits in the chosen position band, under the
+ * page's filters. All first-party GSC data, free.
+ */
+export const getSearchPerformanceStriking = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .inputValidator((data: unknown) =>
+    searchPerformanceStrikingInputSchema.parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { startDate, endDate } = resolveDateRange({
+      dateRange: data.dateRange,
+    });
+
+    try {
+      const queryPages = await GscService.getPerformance({
+        projectId: context.projectId,
+        startDate,
+        endDate,
+        type: data.searchType,
+        scope: data.scope,
+        dimensions: ["query", "page"],
+        filters: buildGscFilters(data),
+        // Rows come sorted by clicks; most of the band has none, so read
+        // Google's largest page to reach it.
+        rowLimit: GSC_API_MAX_ROW_LIMIT,
+      });
+
+      return {
+        connected: true as const,
+        range: { startDate, endDate },
+        ...buildStrikingDistanceRows(queryPages.rows, data),
       };
     } catch (error) {
       const state = disconnectedState(error);

@@ -19,7 +19,8 @@ If `projectId` is missing, use `list_projects` first. If the target market/locat
 
 ## EchoSEO MCP tools
 
-- `research_keywords`: primary discovery tool. Use 1-5 seeds per call and prefer 150 results unless the user asks for exhaustive research.
+- `suggest_keywords`: free discovery from Google suggestions, joined with the site's own Search Console numbers. Start here. It works without a DataForSEO key and returns no search volume, so never present its order as a volume ranking.
+- `research_keywords`: paid discovery with volume and difficulty; needs a DataForSEO key. Use 1-5 seeds per call and prefer 150 results unless the user asks for exhaustive research.
 - `get_keyword_metrics`: hydrate up to 700 known keywords with volume, keyword difficulty (KD), search intent, CPC, and monthly trends in one call. Use it to score candidate or known terms — including the Search Console striking-distance queries from step 1.
 - `get_ranked_keywords`: pull exact ranking keyword rows when a target domain or page is part of the research brief.
 - `get_search_console_performance`: when Search Console is connected, start from the project's real first-party demand — queries already earning impressions and near-ranking ("striking distance") terms. Pass `minPosition: 5`, `maxPosition: 20`, `minImpressions: 50`; the tool filters server-side over the window's top rows, since the API sorts by clicks and can't filter by position. Then hydrate those striking-distance queries with `get_keyword_metrics` to attach difficulty and intent.
@@ -32,7 +33,7 @@ If `projectId` is missing, use `list_projects` first. If the target market/locat
 
 1. Normalize seeds into a small set of distinct research angles. If Search Console is connected for the project, first pull `get_search_console_performance` (default lookback, `minPosition: 5`, `maxPosition: 20`, `minImpressions: 50`) and hydrate those striking-distance queries with `get_keyword_metrics` to attach KD and intent. That ranked, hydrated list is your fastest opportunity set — work it before broad discovery.
 2. If the request is local SEO, identify the business, location/coordinates or service area, and local categories. Use `search_local_businesses` and `get_local_serp_results` for the most important location/keyword set instead of relying only on national keyword/SERP data.
-3. Call `research_keywords` for exploratory seeds. Use bulk calls when possible.
+3. Call `suggest_keywords` for exploratory seeds. If the user needs volume or difficulty and has a DataForSEO key, call `research_keywords`; without one, prioritize by intent, fit and Search Console impressions. Use bulk calls when possible.
 4. Use `get_keyword_metrics` to hydrate a fixed keyword list — or the striking-distance queries from step 1 — with volume, KD, and intent before prioritizing.
 5. Use `get_ranked_keywords` when the user provides a domain/page and wants opportunities based on current rankings, near-misses, or competitor-owned terms.
 6. Remove irrelevant, duplicate, branded-only, and off-intent terms.

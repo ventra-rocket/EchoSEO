@@ -7,7 +7,6 @@
  * names, and the orchestrator should read as the order they run in.
  */
 import type { WorkflowStep } from "cloudflare:workers";
-import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
   fetchAndStoreLighthouseResult,
   selectLighthouseSample,
@@ -19,7 +18,10 @@ import type {
   StepPageResult,
 } from "@/server/lib/audit/types";
 
-const LIGHTHOUSE_URL_BATCH_SIZE = 10;
+// Three URLs on two devices is six calls, the number of connections a Worker
+// keeps open at once. A larger batch would queue the rest while their timeouts
+// already run.
+const LIGHTHOUSE_URL_BATCH_SIZE = 3;
 
 function countLighthouseBatchResults(results: LighthouseResult[]): {
   completed: number;
@@ -40,7 +42,6 @@ function countLighthouseBatchResults(results: LighthouseResult[]): {
 type LighthousePhaseParams = {
   auditId: string;
   workflowInstanceId: string;
-  billingCustomer: BillingCustomerContext;
   projectId: string;
   startUrl: string;
   config: AuditConfig;
@@ -51,15 +52,8 @@ export async function runLighthousePhase(
   step: WorkflowStep,
   params: LighthousePhaseParams,
 ): Promise<LighthouseResult[]> {
-  const {
-    auditId,
-    workflowInstanceId,
-    billingCustomer,
-    projectId,
-    startUrl,
-    config,
-    allPages,
-  } = params;
+  const { auditId, workflowInstanceId, projectId, startUrl, config, allPages } =
+    params;
   if (config.lighthouseStrategy === "none") return [];
 
   const lighthouseWork = await selectLighthousePages({
@@ -83,7 +77,6 @@ export async function runLighthousePhase(
       step,
       lighthouseBatchIndex,
       batch,
-      billingCustomer,
       projectId,
       auditId,
     });
@@ -136,18 +129,10 @@ async function runLighthouseBatch(params: {
   step: WorkflowStep;
   lighthouseBatchIndex: number;
   batch: Array<{ url: string; pageId: string }>;
-  billingCustomer: BillingCustomerContext;
   projectId: string;
   auditId: string;
 }) {
-  const {
-    step,
-    lighthouseBatchIndex,
-    batch,
-    billingCustomer,
-    projectId,
-    auditId,
-  } = params;
+  const { step, lighthouseBatchIndex, batch, projectId, auditId } = params;
   return step.do(`lighthouse-batch-${lighthouseBatchIndex}`, async () => {
     const perUrlResults = await Promise.all(
       batch.map(async ({ url, pageId }) => {
@@ -156,7 +141,6 @@ async function runLighthouseBatch(params: {
             url,
             pageId,
             strategy: "mobile",
-            billingCustomer,
             projectId,
             auditId,
           }),
@@ -164,7 +148,6 @@ async function runLighthouseBatch(params: {
             url,
             pageId,
             strategy: "desktop",
-            billingCustomer,
             projectId,
             auditId,
           }),

@@ -37,7 +37,7 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.domainList.row.planSkipped":
     "Đã bỏ qua lượt kiểm tra định kỳ — cần gói trả phí",
   "rank.config.domainList.row.keySkipped":
-    "Đã bỏ qua lượt kiểm tra định kỳ — chưa kết nối API key DataForSEO",
+    "Đã bỏ qua lượt kiểm tra định kỳ: chưa kết nối khóa dữ liệu tìm kiếm",
   "rank.config.domainList.row.noKeywordsSkipped":
     "Đã bỏ qua lượt kiểm tra định kỳ — chưa theo dõi từ khóa nào",
   "rank.config.domainList.row.keywordsLabel": "Từ khóa",
@@ -51,7 +51,7 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.detail.planSkippedAlert":
     "Lượt kiểm tra định kỳ gần nhất đã bị bỏ qua vì workspace này chưa có gói trả phí. Nâng cấp để tiếp tục theo dõi tự động.",
   "rank.config.detail.keySkippedAlert":
-    "Lượt kiểm tra định kỳ gần nhất đã bị bỏ qua vì chưa kết nối API key DataForSEO. Thêm key trong Settings để tiếp tục theo dõi tự động.",
+    "Lượt kiểm tra định kỳ gần nhất đã bị bỏ qua vì chưa kết nối khóa dữ liệu tìm kiếm. Hãy thêm khóa DataForSEO trong Cài đặt, hoặc đặt CLORO_API_KEY trên máy chủ tự host.",
   "rank.config.detail.noKeywordsSkippedAlert":
     "Lượt kiểm tra định kỳ gần nhất đã bị bỏ qua vì tên miền này chưa có từ khóa nào được theo dõi. Thêm từ khóa để tiếp tục theo dõi tự động.",
   "rank.config.detail.staleRunAlert":
@@ -59,7 +59,7 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.detail.lastCheckFailed":
     "Chưa hoàn tất lượt kiểm tra gần nhất: nhà cung cấp dữ liệu tìm kiếm không trả về kết quả. Thứ hạng bên dưới lấy từ lượt kiểm tra hoàn tất gần nhất. Hãy thử lại sau.",
   "rank.config.detail.lastCheckFailedProvider":
-    "Lượt kiểm tra gần nhất không chạy được: API key DataForSEO chưa có hoặc bị từ chối. Hãy kiểm tra key trong Settings.",
+    "Lượt kiểm tra gần nhất không chạy được: khóa dữ liệu tìm kiếm chưa có hoặc bị từ chối. Hãy kiểm tra khóa DataForSEO trong Cài đặt, hoặc CLORO_API_KEY trên máy chủ tự host.",
   "rank.config.detail.lastCheckFailedLocation":
     "Lượt kiểm tra gần nhất không chạy được: Google không có dữ liệu thứ hạng cho quốc gia của tên miền này. Vào Cấu hình để chọn quốc gia khác.",
   "rank.config.detail.partialCheckAlert":
@@ -120,7 +120,7 @@ export const rankConfig: Record<keyof typeof en, string> = {
     "Kiểm tra tự động ban đầu ở trạng thái tắt. Thêm tên miền, sau đó bật trong mục Cấu hình khi bạn sẵn sàng chi cho lịch này.",
   "rank.config.scheduledRuns.toggleLabel": "Tự động chạy kiểm tra",
   "rank.config.scheduledRuns.enabledHint":
-    "Kiểm tra sẽ chạy theo lịch ở trên và tính phí vào khóa DataForSEO của bạn mà không hỏi lại.",
+    "Kiểm tra sẽ chạy theo lịch ở trên và tính phí vào khóa dữ liệu tìm kiếm của bạn mà không hỏi lại.",
   "rank.config.scheduledRuns.disabledHint":
     "Kiểm tra chỉ chạy khi bạn tự bắt đầu.",
 
@@ -205,7 +205,7 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.addLocation.copyKeywords":
     "Sao chép {count, plural, other {# từ khóa}} đang theo dõi ở {market}",
   "rank.config.addLocation.checkCost":
-    "Một lượt kiểm tra thứ hạng cho {count, plural, other {# từ khóa}} sẽ chạy ngay sau khi thêm vị trí (khoảng {amount} trên khóa DataForSEO của bạn).",
+    "Một lượt kiểm tra thứ hạng cho {count, plural, other {# từ khóa}} sẽ chạy ngay sau khi thêm vị trí (khoảng {amount} trên khóa dữ liệu tìm kiếm của bạn).",
   "rank.config.addLocation.success": "Đã thêm vị trí",
   "rank.config.addLocation.successWithKeywords":
     "Đã thêm vị trí cùng {count, plural, other {# từ khóa}}",

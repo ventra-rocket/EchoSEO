@@ -114,6 +114,23 @@ describe("shared component translations", () => {
     expect(html).toContain(expected.rows);
   });
 
+  it("stops at the last real page when the total overshoots", () => {
+    const { html } = renderIn(
+      "en",
+      createElement(TablePagination, {
+        page: 2,
+        pageSize: 100,
+        pageSizes: [100],
+        totalCount: 508,
+        hasNextPage: false,
+        isLoading: false,
+        onPageChange: () => {},
+        onPageSizeChange: () => {},
+      }),
+    );
+    expect(html).toMatch(/aria-label="Next page"[^>]*disabled/);
+  });
+
   it.each([
     { locale: "en" as const, count: "1,234", selected: "selected" },
     { locale: "vi" as const, count: "1.234", selected: "đã chọn" },

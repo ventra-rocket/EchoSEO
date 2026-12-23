@@ -1,4 +1,5 @@
 import { FormattedMessage, useIntl } from "react-intl";
+import { useSerpSource } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { estimateRankCheckCredits } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
@@ -17,6 +18,7 @@ type Props = {
  */
 export function CostEstimateNote({ devices, serpDepth, schedule }: Props) {
   const intl = useIntl();
+  const serpSource = useSerpSource();
   // Scheduled checks run through the cheaper task queue; manual configs only
   // ever pay the live price.
   const { costUsd: costPerKeyword } = estimateRankCheckCredits(
@@ -24,6 +26,7 @@ export function CostEstimateNote({ devices, serpDepth, schedule }: Props) {
     devices,
     serpDepth,
     schedule === "manual" ? "live" : "queued",
+    serpSource,
   );
   const checksPerMonth =
     schedule === "daily" ? 30 : schedule === "weekly" ? 4 : 1;

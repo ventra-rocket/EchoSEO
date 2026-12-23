@@ -1,71 +1,6 @@
 import * as React from "react";
-import { Link } from "@tanstack/react-router";
-import { FormattedMessage, useIntl } from "react-intl";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { useIntl } from "react-intl";
 import { Sidebar, SidebarRail } from "@/client/components/Sidebar";
-import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
-
-function SeoApiStatusBanners({
-  shouldShowSeoApiWarning,
-  seoApiKeyStatusError,
-}: {
-  shouldShowSeoApiWarning: boolean;
-  seoApiKeyStatusError: boolean;
-}) {
-  return (
-    <>
-      {shouldShowSeoApiWarning ? (
-        <div className="shrink-0 px-4 py-2.5 md:px-6">
-          <div className="mx-auto max-w-7xl">
-            <div className="alert alert-warning">
-              <AlertTriangle className="size-4 shrink-0" />
-              <span className="text-sm">
-                <FormattedMessage
-                  id="shell.setupNeeded.warning"
-                  values={{
-                    helpLink: (chunks) => (
-                      <Link
-                        {...dataforseoHelpLinkOptions}
-                        className="link link-primary font-medium"
-                      >
-                        {chunks}
-                      </Link>
-                    ),
-                  }}
-                />
-              </span>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {seoApiKeyStatusError ? (
-        <div className="shrink-0 px-4 py-2.5 md:px-6">
-          <div className="mx-auto max-w-7xl">
-            <div className="alert alert-info">
-              <AlertTriangle className="size-4 shrink-0" />
-              <span className="text-sm">
-                <FormattedMessage
-                  id="shell.setupNeeded.verifyError"
-                  values={{
-                    helpLink: (chunks) => (
-                      <Link
-                        {...dataforseoHelpLinkOptions}
-                        className="link link-primary font-medium"
-                      >
-                        {chunks}
-                      </Link>
-                    ),
-                  }}
-                />
-              </span>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
-  );
-}
 
 /**
  * The responsive work area beneath the topbar: a persistent icon rail at tablet
@@ -157,68 +92,6 @@ function NavDrawer({
   );
 }
 
-function MissingSeoSetupModal({
-  isOpen,
-  onClose,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-}) {
-  const dialogRef = React.useRef<HTMLDivElement | null>(null);
-
-  useFocusTrap({ active: isOpen, containerRef: dialogRef, onEscape: onClose });
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dataforseo-setup-title"
-        aria-describedby="dataforseo-setup-description"
-        tabIndex={-1}
-        className="w-full max-w-lg rounded-xl border border-base-300 bg-base-100 p-5 shadow-2xl outline-none"
-      >
-        <div className="flex items-start gap-3">
-          <div className="rounded-full bg-warning/20 p-2 text-warning">
-            <AlertTriangle className="size-5" />
-          </div>
-          <div className="space-y-2">
-            <h2
-              id="dataforseo-setup-title"
-              className="text-lg font-semibold text-base-content"
-            >
-              <FormattedMessage id="shell.setupModal.title" />
-            </h2>
-            <p
-              id="dataforseo-setup-description"
-              className="text-sm text-base-content/75"
-            >
-              <FormattedMessage id="shell.setupModal.body" />
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            <FormattedMessage id="shell.setupModal.dismiss" />
-          </button>
-          <Link
-            {...dataforseoHelpLinkOptions}
-            className="btn btn-primary"
-            onClick={onClose}
-          >
-            <FormattedMessage id="shell.setupModal.openGuide" />
-            <ExternalLink className="size-4" />
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** Focusable descendants in DOM order, skipping hidden ones. */
 function getFocusable(container: HTMLElement): HTMLElement[] {
   const selector = [
@@ -235,8 +108,7 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
 }
 
 /**
- * Modal focus lifecycle shared by the nav drawer and the DataForSEO setup
- * modal: move focus in on open, contain Tab/Shift+Tab, close on Escape, and
+ * Modal focus lifecycle for the nav drawer: move focus in on open, contain Tab/Shift+Tab, close on Escape, and
  * restore focus to the previously focused element (the opening trigger) on
  * every close path. `onEscape` must be referentially stable so the effect only
  * re-runs when `active` flips.
@@ -301,4 +173,4 @@ function useFocusTrap({
   }, [active, containerRef, onEscape]);
 }
 
-export { AppContent, MissingSeoSetupModal, NavDrawer, SeoApiStatusBanners };
+export { AppContent, NavDrawer };

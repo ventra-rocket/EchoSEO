@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TAG_COLOR_KEYS } from "@/shared/tag-colors";
+import { isSupportedLocationCode } from "@/shared/keyword-locations";
 import { booleanSearchParamSchema } from "@/types/schemas/domain";
 
 const savedKeywordTagSchema = z.string().trim().min(1).max(64);
@@ -171,15 +172,27 @@ export type DeleteSavedKeywordTagInput = z.infer<
 export type RefreshSavedKeywordMetricsInput = z.infer<
   typeof refreshSavedKeywordMetricsSchema
 >;
+export const keywordIdeasSchema = z.object({
+  projectId: z.string().min(1),
+  seed: z.string().trim().min(1).max(100),
+  locationCode: z
+    .number()
+    .int()
+    .refine(isSupportedLocationCode, "Unsupported location"),
+  languageCode: z.string().min(2).max(8),
+  letters: z.boolean().default(false),
+});
+
 export const serpAnalysisSchema = z.object({
   projectId: z.string().min(1),
   keyword: z.string().min(1),
   locationCode: z.number().int().positive().default(2840),
   languageCode: z.string().min(2).max(8).default("en"),
-  // Only the two depths the app offers: the default top-20 snapshot, and the
-  // full 100 the SERP panel buys when a user pages past the loaded results.
+  // Only the depths the app offers: the default top-20 snapshot, and the
+  // deepest one the SERP source allows, which the SERP panel buys when a user
+  // pages past the loaded results.
   // Each 10 of depth is another crawled, billed Google page.
-  depth: z.union([z.literal(20), z.literal(100)]).default(20),
+  depth: z.union([z.literal(20), z.literal(30), z.literal(100)]).default(20),
 });
 
 /* ------------------------------------------------------------------ */
@@ -197,6 +210,8 @@ const keywordSortFields = [
 const keywordModes = ["auto", "related", "suggestions", "ideas"] as const;
 
 export const keywordsSearchSchema = z.object({
+  /** Free ideas or paid search volume; unset picks by whether a key is set. */
+  kwView: z.enum(["ideas", "volume"]).optional(),
   q: z.string().optional(),
   loc: z.coerce.number().int().positive().optional(),
   kLimit: z.union([z.literal(150), z.literal(300), z.literal(500)]).optional(),

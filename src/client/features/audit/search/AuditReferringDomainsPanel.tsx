@@ -14,6 +14,7 @@ import {
   refreshAuditReferringDomains,
 } from "@/serverFunctions/audit-referring-domains";
 import type { AuditReferringDomainSignals } from "@/server/features/audit/services/AuditReferringDomainsService";
+import { Link } from "@tanstack/react-router";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
@@ -31,9 +32,12 @@ import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 export function AuditReferringDomainsPanel({
   auditId,
   projectId,
+  startUrl,
 }: {
   auditId: string;
   projectId: string;
+  /** The audited site, for the free link lookup. */
+  startUrl: string;
 }) {
   const intl = useIntl();
 
@@ -125,7 +129,22 @@ export function AuditReferringDomainsPanel({
     return (
       <div className="space-y-3">
         <Notice>
-          <FormattedMessage id="audit.search.referring.noSnapshot" />
+          <FormattedMessage id="audit.search.referring.noSnapshot" />{" "}
+          <FormattedMessage
+            id="linkIndex.audit.free"
+            values={{
+              link: (chunks) => (
+                <Link
+                  to="/p/$projectId/backlinks"
+                  params={{ projectId }}
+                  search={{ linkView: "free", target: startUrl }}
+                  className="link link-primary"
+                >
+                  {chunks}
+                </Link>
+              ),
+            }}
+          />
         </Notice>
         {triggerArea}
       </div>

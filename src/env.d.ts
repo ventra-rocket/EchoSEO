@@ -31,8 +31,14 @@ declare namespace Cloudflare {
     // Cloudflare Turnstile secret key for the public /free-seo-check widget.
     TURNSTILE_SECRET_KEY?: string;
 
-    // Google PageSpeed Insights API key for the free Deep check (Lighthouse/CWV).
+    // Google PageSpeed Insights API key for the free Deep check and site-audit Lighthouse.
     GOOGLE_PSI_API_KEY?: string;
+    // Optional: your own copy of the free link index (docs/LINK_INDEX.md).
+    LINK_INDEX_URL?: string;
+    // Optional cloro.dev key: Google rankings without DataForSEO (self-host only).
+    CLORO_API_KEY?: string;
+    // Optional separate PSI key for site-audit Lighthouse; falls back to the one above.
+    GOOGLE_PSI_AUDIT_API_KEY?: string;
 
     // Free Deep check abuse/quota gates (all optional; conservative defaults in
     // deep-check-config.ts). Kill-switch = "true" pauses the whole pipeline.

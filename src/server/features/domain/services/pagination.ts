@@ -8,9 +8,9 @@
  * silently hiding every later page. Same reason `searchPerformance.ts` derives
  * `hasNextPage` from the fetched rows before slicing.
  *
- * When the provider reports `totalCount`, that is authoritative and the offset
- * advances by fetched rows. Without it, a page that came back exactly full is
- * the only signal that more may exist.
+ * A short or empty page ends the list whatever `totalCount` says: the provider's
+ * total can overshoot the rows it returns, which would offer a page that is
+ * empty. On a full page `totalCount` decides when it is known.
  */
 export function computeHasMore(
   offset: number,
@@ -18,7 +18,23 @@ export function computeHasMore(
   totalCount: number | null | undefined,
   pageSize: number,
 ): boolean {
-  return totalCount != null
-    ? offset + fetchedCount < totalCount
-    : fetchedCount === pageSize;
+  if (fetchedCount < pageSize) return false;
+  return totalCount == null || offset + fetchedCount < totalCount;
+}
+
+/**
+ * The provider's total, lowered to the real count once a short page shows where
+ * the list ends. An empty page past the first keeps the provider's figure: the
+ * end was somewhere before it, but not observed.
+ */
+export function observedTotalCount(
+  offset: number,
+  fetchedCount: number,
+  totalCount: number | null,
+  pageSize: number,
+): number | null {
+  const sawEnd = fetchedCount < pageSize && (fetchedCount > 0 || offset === 0);
+  return sawEnd && totalCount != null
+    ? Math.min(totalCount, offset + fetchedCount)
+    : totalCount;
 }

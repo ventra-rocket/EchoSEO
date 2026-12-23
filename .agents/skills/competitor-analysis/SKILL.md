@@ -23,6 +23,7 @@ Use this for a named competitor. For identifying the market leaders first, use `
 - `get_domain_overview`: baseline organic traffic and keyword count.
 - `get_search_console_performance`: when comparing to the user's own domain and Search Console is connected, use it as the first-party baseline (real clicks/impressions/CTR/position) instead of estimating the user's own performance from third-party data.
 - `get_ranked_keywords`: exact keyword, URL, rank, intent, traffic, CPC, and SERP-type rows for the competitor domain or page.
+- `get_linking_domains`: linking domains, authority, Chrome popularity and the link gap against a competitor. Free; domain level only. Use it before the paid backlink tools.
 - `get_backlinks_overview`: backlink/referring-domain profile.
 - `find_serp_competitors`: validate whether the named competitor is a real search competitor across the target keyword set.
 - `search_local_businesses`, `get_local_serp_results`, and `get_google_business_questions`: use for local SEO competitors when Maps/local-pack visibility, nearby businesses, categories, or Google Q&A matter.
@@ -44,7 +45,7 @@ Use this for a named competitor. For identifying the market leaders first, use `
    - Educational guides
    - Branded demand
    - Local/neighborhood terms when relevant
-8. Call `get_backlinks_overview` for the competitor, especially if authority appears to explain rankings. Continue without backlink evidence if it is unavailable.
+8. Call `get_linking_domains` (free) for the competitor, and `get_backlinks_overview` if source URLs or anchors matter, especially if authority appears to explain rankings. Continue without backlink evidence if it is unavailable.
 9. Use `get_serp_results` for important shared or target keywords to compare positioning, passing provided location/language when supported.
 10. Produce an actionable plan:
     - What they are doing well

@@ -24,6 +24,7 @@ import {
   DevicesField,
   ScheduleFieldGroup,
   DepthField,
+  useSerpDepth,
 } from "./RankTrackingConfigFields";
 import { browserTimeZone, initialScheduleDraft } from "./scheduleTime";
 import {
@@ -66,7 +67,8 @@ export function RankTrackingConfigModal({
     base?.languageCode ??
       getLanguageCode(base?.locationCode ?? DEFAULT_LOCATION_CODE),
   );
-  const [serpDepth, setSerpDepth] = useState(base?.serpDepth ?? 40);
+  const depth = useSerpDepth(base?.serpDepth ?? 40);
+  const { serpDepth } = depth;
   const [schedule, setSchedule] = useState<
     RankTrackingConfig["scheduleInterval"]
   >(base?.scheduleInterval ?? "weekly");
@@ -352,7 +354,7 @@ export function RankTrackingConfigModal({
           }}
         />
 
-        <DepthField serpDepth={serpDepth} onChange={setSerpDepth} />
+        <DepthField {...depth} />
 
         <CostEstimateNote
           devices={devices}

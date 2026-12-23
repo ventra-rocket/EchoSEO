@@ -13,6 +13,7 @@ export const searchPerformance: Record<keyof typeof en, string> = {
   "searchPerf.strikingDistanceIntro":
     "Tìm các từ khóa trong tầm với — những truy vấn đang xếp hạng ngay sát top đầu trang 1, nơi chỉ cần cải thiện thứ hạng một chút là có thể giành thêm nhiều lượt nhấp mới. Kết nối Search Console để xem các từ khóa này.",
   "searchPerf.tab.striking": "Từ khóa trong tầm với ({count})",
+  "searchPerf.tab.strikingNoCount": "Từ khóa trong tầm với",
   "searchPerf.tab.queries": "Truy vấn",
   "searchPerf.tab.pages": "Trang",
   "searchPerf.filter.device": "Bộ lọc thiết bị",
@@ -70,8 +71,22 @@ export const searchPerformance: Record<keyof typeof en, string> = {
     "Chưa có dữ liệu cho kỳ này. Search Console chốt số liệu chậm hai đến ba ngày.",
   "searchPerf.striking.empty":
     "Không có từ khóa nào trong tầm với ở kỳ này. Đây là các truy vấn đang xếp hạng ở vị trí 5 đến 20 — nơi một cải thiện thứ hạng có nhiều khả năng nhất để tăng lượt truy cập.",
+  "searchPerf.striking.emptyRange":
+    "Không có truy vấn nào trong khoảng vị trí này ở kỳ này. Hãy chọn khoảng rộng hơn để xem thêm.",
   "searchPerf.striking.explanation":
-    "Các truy vấn đang xếp hạng ở vị trí 5 đến 20, xếp theo lượt hiển thị. Cải thiện trang được liệt kê để đưa các từ khóa này vào top kết quả.",
+    "{max, select, none {Các truy vấn có trang tốt nhất xếp hạng từ vị trí {min} trở xuống} other {Các truy vấn có trang tốt nhất xếp hạng ở vị trí {min} đến {max}}}, xếp theo lượt hiển thị. Cải thiện trang được liệt kê để nâng thứ hạng các truy vấn này.",
+  "searchPerf.striking.capped":
+    "Đang hiển thị {count, number} truy vấn có nhiều lượt hiển thị nhất.",
+  "searchPerf.position.label": "Khoảng vị trí",
+  "searchPerf.position.range": "Vị trí {min}–{max}",
+  "searchPerf.position.from": "Vị trí {min}+",
+  "searchPerf.position.custom": "Tùy chỉnh",
+  "searchPerf.position.min": "Từ",
+  "searchPerf.position.max": "Đến",
+  "searchPerf.position.noMax": "Không giới hạn",
+  "searchPerf.position.apply": "Áp dụng",
+  "searchPerf.position.invalid":
+    "Vị trí bắt đầu từ 1 và giá trị Từ không được lớn hơn Đến.",
   "searchPerf.striking.copySuccess":
     "{count, plural, other {Đã sao chép # từ khóa}}",
   "searchPerf.striking.copyError": "Không thể sao chép vào clipboard",

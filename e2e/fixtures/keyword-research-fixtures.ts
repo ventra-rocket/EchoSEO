@@ -58,6 +58,7 @@ export function getKeywordResearchFixture(data: ResearchKeywordsInput) {
     rows,
     source: "related" as const,
     usedFallback: false,
+    partial: false,
     diagnostics: {
       requestedMode: data.mode,
       threshold: 3,

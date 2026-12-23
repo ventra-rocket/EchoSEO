@@ -168,10 +168,36 @@ it("reports related as the source when the thin blend falls back to it", async (
   expect(mocks.fetchRows).toHaveBeenCalledTimes(3);
 });
 
+it.each(["ideas", "suggestions"])(
+  "keeps the paid %s rows when the other source times out",
+  async (source) => {
+    const timeout = new Error("Timed out");
+    timeout.name = "DataForSEOTimeoutError";
+    mocks.fetchRows.mockImplementation(async (params: { source: string }) => {
+      if (params.source !== source) throw timeout;
+      return [keywordRow("seo tools")];
+    });
+
+    await expect(research(baseInput, customer)).resolves.toMatchObject({
+      rows: [keywordRow("seo tools")],
+      source,
+      partial: true,
+    });
+    expect(mocks.fetchRows).toHaveBeenCalledTimes(2);
+
+    // A surviving source with nothing to show is still a failed search.
+    mocks.fetchRows.mockImplementation(async (params: { source: string }) => {
+      if (params.source !== source) throw timeout;
+      return [];
+    });
+    await expect(research(baseInput, customer)).rejects.toThrow("Timed out");
+  },
+);
+
 it("waits for the sibling paid source call before returning a failed blend", async () => {
   mocks.fetchRows.mockImplementation(async (params: { source: string }) => {
     if (params.source === "suggestions") throw new Error("suggestions failed");
-    return [];
+    return [keywordRow("seo tools")];
   });
 
   await expect(research(baseInput, customer)).rejects.toThrow(

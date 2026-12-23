@@ -76,7 +76,7 @@ export async function prepareLocalRun(
   return {
     runId,
     languageCode: tracker.languageCode,
-    zoom: localGridZoom(run.spacingKm, run.latitude),
+    zoom: localGridZoom(run, run.latitude),
     target: {
       cid: run.cid,
       businessName: run.businessName,

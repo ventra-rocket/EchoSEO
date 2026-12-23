@@ -183,6 +183,7 @@ export function ResultsView({
                 <AuditReferringDomainsPanel
                   auditId={audit.id}
                   projectId={projectId}
+                  startUrl={audit.startUrl}
                 />
               </section>
             </div>

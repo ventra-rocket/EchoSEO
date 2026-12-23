@@ -64,7 +64,7 @@ describe("site audit MCP tool output", () => {
     });
 
     it("admits it when a requested Lighthouse run was forced off", async () => {
-      // startAudit drops Lighthouse when the org has no DataForSEO key. The
+      // startAudit drops Lighthouse when the deployment has no PageSpeed key. The
       // tool must report the crawl that is running, not the one requested.
       mocks.startAudit.mockResolvedValue({
         auditId: "audit_1",
@@ -83,7 +83,7 @@ describe("site audit MCP tool output", () => {
       );
 
       expect(result.structuredContent).toMatchObject({ ranLighthouse: false });
-      expect(text(result)).toContain("no DataForSEO key");
+      expect(text(result)).toContain("no Google PageSpeed Insights key");
     });
   });
 

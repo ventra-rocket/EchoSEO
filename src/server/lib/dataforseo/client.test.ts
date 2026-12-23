@@ -99,9 +99,6 @@ vi.mock("@/server/lib/dataforseo/backlinks", () => ({
   fetchDomainPagesSummary: vi.fn(),
   fetchBacklinksHistory: vi.fn(),
 }));
-vi.mock("@/server/lib/dataforseo/lighthouse", () => ({
-  fetchLighthouseResult: vi.fn(),
-}));
 vi.mock("@/server/lib/dataforseo/ai", () => ({
   fetchLlmMentionsSearch: vi.fn(),
   fetchLlmAggregatedMetrics: vi.fn(),
@@ -585,18 +582,6 @@ describe("mapDataforseoPathToCreditFeature", () => {
         "live",
       ]),
     ).toBe("backlinks");
-  });
-
-  it("maps real lighthouse/on_page paths to site_audit", () => {
-    expect(
-      mapDataforseoPathToCreditFeature([
-        "v3",
-        "on_page",
-        "lighthouse",
-        "live",
-        "json",
-      ]),
-    ).toBe("site_audit");
   });
 
   it("maps ai_optimization llm_mentions paths to ai_citations", () => {

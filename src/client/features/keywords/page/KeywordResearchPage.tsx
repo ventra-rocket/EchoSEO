@@ -18,6 +18,7 @@ import type {
 } from "@/client/features/search-tabs/types";
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
+import { KeywordViewTabs } from "@/client/features/keyword-ideas/KeywordViewTabs";
 import { KeywordResearchEmptyState } from "./KeywordResearchEmptyState";
 import { KeywordResearchLoadingState } from "./KeywordResearchLoadingState";
 import { KeywordResearchResults } from "./KeywordResearchResults";
@@ -174,13 +175,16 @@ export function KeywordResearchPage(input: Props) {
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <FormattedMessage id="keywordResearch.page.title" />
-          </h1>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="keywordResearch.page.subtitle" />
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold">
+              <FormattedMessage id="keywordResearch.page.title" />
+            </h1>
+            <p className="text-sm text-base-content/70">
+              <FormattedMessage id="keywordResearch.page.subtitle" />
+            </p>
+          </div>
+          <KeywordViewTabs projectId={projectId} active="volume" />
         </div>
 
         <KeywordResearchSearchBar controller={controller} />

@@ -18,6 +18,8 @@ const PROVIDER_AUTH_FAILURE_PATTERNS = [
   // A credential DataForSEO rejected (401), or one it accepts on an account it
   // will not serve (403). Both carry this shape, built in dataforseo/core.ts.
   /DataForSEO HTTP 40[13]\b/,
+  // The same refusal from Cloro, built in cloro/client.ts.
+  /Cloro HTTP 40[13]\b/,
   // `AppError`'s constructor falls back to the code as its own message when a
   // thrower passes no message, so the bare codes stay worth matching even
   // though every current throw site supplies text.

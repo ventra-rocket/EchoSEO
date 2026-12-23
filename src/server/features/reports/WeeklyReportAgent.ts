@@ -1,8 +1,10 @@
 import { Agent } from "agents";
 import { getAuthMode } from "@/lib/auth-mode";
+import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { AuditSnapshotRepository } from "@/server/features/audit/repositories/AuditSnapshotRepository";
 import { AuditTargetRepository } from "@/server/features/audit/repositories/AuditTargetRepository";
 import { AuditService } from "@/server/features/audit/services/AuditService";
+import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import {
   ReportSendRepository,
   ReportSubscriptionRepository,
@@ -13,6 +15,7 @@ import {
   deliverCriticalAlert,
   deliverWeeklyReport,
 } from "@/server/features/reports/WeeklyReportService";
+import { getOrigin } from "@/server/lib/audit/url-utils";
 import { WEEKLY_REPORT_CRON } from "@/shared/reports";
 
 /**
@@ -44,6 +47,14 @@ const POLL_INTERVAL_SECONDS = 120;
  * week with no report at all, and the email states which crawl it describes.
  */
 const MAX_POLL_ATTEMPTS = 45;
+/**
+ * Wait this long for a crawl of the same site that is already running, so the
+ * site is not crawled twice at once. After the last wait the scan goes ahead: a
+ * crawl still "running" by then is most likely stuck, and must not cost the
+ * recipient the week's report.
+ */
+const BUSY_RETRY_SECONDS = 30 * 60;
+const MAX_BUSY_RETRIES = 4;
 
 type PendingRun = {
   /** Claim row in `report_sends` this run owns. */
@@ -61,6 +72,8 @@ type PendingRun = {
 type WeeklyReportAgentState = {
   pending: PendingRun | null;
 };
+
+type ScanPayload = { busyRetries: number };
 
 type PollPayload = {
   sendId: string;
@@ -100,7 +113,7 @@ export class WeeklyReportAgent extends Agent<
   }
 
   /** Cron callback: claim the period, launch a crawl, then watch for it. */
-  async runWeeklyScan(): Promise<void> {
+  async runWeeklyScan(payload?: ScanPayload): Promise<void> {
     const subscription = await ReportSubscriptionRepository.getByTargetId(
       this.name,
     );
@@ -109,6 +122,24 @@ export class WeeklyReportAgent extends Agent<
       // was pending. Cancel rather than wake up every week forever.
       await this.disarm();
       return;
+    }
+    // Skipped, not disarmed: restoring the project resumes its reports.
+    if (!(await ProjectRepository.getProjectById(subscription.projectId))) {
+      return;
+    }
+
+    const target = await AuditTargetRepository.getById(this.name);
+    const busyRetries = payload?.busyRetries ?? 0;
+    if (target && busyRetries < MAX_BUSY_RETRIES) {
+      const running = await AuditRepository.getRunningStartUrls(
+        subscription.projectId,
+      );
+      if (running.some((url) => getOrigin(url) === target.origin)) {
+        await this.schedule(BUSY_RETRY_SECONDS, "runWeeklyScan", {
+          busyRetries: busyRetries + 1,
+        });
+        return;
+      }
     }
 
     const period = buildWeeklyPeriod(new Date());
@@ -124,7 +155,6 @@ export class WeeklyReportAgent extends Agent<
       return;
     }
 
-    const target = await AuditTargetRepository.getById(this.name);
     if (!target) {
       await ReportSendRepository.release(claim.id);
       console.error(`[weekly-report] target ${this.name} no longer exists`);
@@ -234,6 +264,9 @@ export class WeeklyReportAgent extends Agent<
     if (!subscription || !subscription.enabled) return;
     const target = await AuditTargetRepository.getById(this.name);
     if (!target) return;
+    if (!(await ProjectRepository.getProjectById(subscription.projectId))) {
+      return;
+    }
 
     await deliverCriticalAlert({ subscription, target, auditId });
   }
@@ -259,7 +292,13 @@ export class WeeklyReportAgent extends Agent<
       this.name,
     );
     const target = await AuditTargetRepository.getById(this.name);
-    if (!subscription || !subscription.enabled || !target) {
+    if (
+      !subscription ||
+      !subscription.enabled ||
+      !target ||
+      // Archived while the crawl was running.
+      !(await ProjectRepository.getProjectById(subscription.projectId))
+    ) {
       await ReportSendRepository.release(pending.sendId);
       this.setState({ pending: null });
       return;

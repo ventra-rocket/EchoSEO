@@ -91,16 +91,16 @@ describe("distance units", () => {
 });
 
 describe("search settings", () => {
-  it("keeps the viewport wide enough for the spacing", () => {
-    // A 2 km spacing needs a viewport spanning at least ~2.5 km.
-    const zoom = localGridZoom(2, 40);
-    const viewportKm =
-      (40075 * Math.cos((40 * Math.PI) / 180) * 1.5) / 2 ** zoom;
+  it.each([3, 5, 7])(
+    "reaches the center from the edge columns of a %i-wide grid",
+    (gridSize) => {
+      const zoom = localGridZoom({ gridSize, spacingKm: 2 }, 40);
+      const halfViewportKm =
+        (40075 * Math.cos((40 * Math.PI) / 180) * 1.5) / 2 ** zoom / 2;
 
-    expect(viewportKm).toBeGreaterThan(2.5);
-    // Wider spacing must not zoom in.
-    expect(localGridZoom(5, 40)).toBeLessThanOrEqual(zoom);
-  });
+      expect(halfViewportKm).toBeGreaterThan(localGridSpanKm(gridSize, 2) / 2);
+    },
+  );
 
   it("formats a point as the provider's coordinate", () => {
     expect(

@@ -143,7 +143,7 @@ const runInputSchema = {
     .boolean()
     .optional()
     .describe(
-      "Run Lighthouse/Core Web Vitals on a sample of pages (default false — it adds minutes of wall-clock time to a crawl that otherwise finishes in one, and it is a metered DataForSEO call on your own key). Pass true only when the user asked for performance or Core Web Vitals detail.",
+      "Run Lighthouse/Core Web Vitals on a sample of pages (default false — it adds minutes of wall-clock time to a crawl that otherwise finishes in one). Pass true only when the user asked for performance or Core Web Vitals detail.",
     ),
   scope: auditCrawlScopeSchema
     .optional()
@@ -260,8 +260,8 @@ export const runSiteAuditTool = {
     }
 
     // Off unless asked for. Lighthouse turns a one-minute crawl into a
-    // many-minute one and is a metered provider call on the customer's own key;
-    // the launch form passes its own explicit strategy, so this default only
+    // many-minute one and spends the deployment's daily PageSpeed quota; the
+    // launch form passes its own explicit strategy, so this default only
     // ever governs agents.
     const lighthouseStrategy = args.runLighthouse === true ? "auto" : "none";
 
@@ -291,14 +291,14 @@ export const runSiteAuditTool = {
     const ranLighthouse = launched.lighthouseStrategy !== "none";
     // Report the crawl that is running, not the one that was asked for: the
     // budget is clamped by the crawler ceiling and any lower per-target limit,
-    // and Lighthouse is forced off when no DataForSEO key is available.
+    // and Lighthouse is forced off when no PageSpeed Insights key is available.
     const clamped =
       args.maxPages !== undefined && launched.maxPages !== args.maxPages
         ? ` (requested ${args.maxPages}, clamped by this target's limit)`
         : "";
     const lighthouseNote =
       args.runLighthouse === true && !ranLighthouse
-        ? " Lighthouse was requested but is unavailable: no DataForSEO key is configured for this organization, so the crawl runs without Core Web Vitals data."
+        ? " Lighthouse was requested but is unavailable: no Google PageSpeed Insights key is configured on this deployment, so the crawl runs without Core Web Vitals data."
         : "";
 
     const scopeNote = [

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   exportSearchPerformanceTable,
   getSearchPerformanceReport,
+  getSearchPerformanceStriking,
   getSearchPerformanceTable,
 } from "./searchPerformance";
 import type { GscPerformanceInput } from "@/server/features/gsc/searchAnalytics";
@@ -11,6 +12,7 @@ import {
 } from "@/server/lib/gscClient";
 import {
   searchPerformanceInputSchema,
+  searchPerformanceStrikingInputSchema,
   searchPerformanceTableInputSchema,
 } from "@/types/schemas/search-performance";
 const { getPerformance } = vi.hoisted(() => ({
@@ -82,8 +84,50 @@ describe("Search Performance filters", () => {
   });
 
   it("reads Google's largest page for striking distance", async () => {
-    await getSearchPerformanceReport({ data: base });
+    await getSearchPerformanceStriking({
+      data: { ...base, minPosition: 5, maxPosition: 20 },
+    });
     expect(callFor("query,page")).toMatchObject({ rowLimit: 25000 });
+  });
+
+  it("filters striking distance by the chosen position band and the page's filters", async () => {
+    getPerformance.mockResolvedValue({
+      rows: [8, 24, 60].map((position) => ({
+        keys: [`q${position}`, "https://example.com/"],
+        clicks: 1,
+        impressions: 10,
+        ctr: 0.1,
+        position,
+      })),
+    });
+    const result = await getSearchPerformanceStriking({
+      data: { ...base, pageFilter, minPosition: 20, maxPosition: null },
+    });
+    expect(result).toMatchObject({
+      connected: true,
+      hasMore: false,
+      rows: [{ query: "q24" }, { query: "q60" }],
+    });
+    expect(filterDimensions(callFor("query,page"))).toEqual([
+      "device",
+      "page",
+      "country",
+    ]);
+  });
+
+  it("rejects an inverted band and search types without query rows", () => {
+    const accepts = (input: object) =>
+      searchPerformanceStrikingInputSchema.safeParse({
+        ...base,
+        minPosition: 5,
+        maxPosition: 20,
+        ...input,
+      }).success;
+    expect(accepts({})).toBe(true);
+    expect(accepts({ minPosition: 21 })).toBe(false);
+    expect(accepts({ minPosition: 0 })).toBe(false);
+    expect(accepts({ searchType: "discover" })).toBe(false);
+    expect(accepts({ scope: "generativeAi" })).toBe(false);
   });
 
   it("applies page and query filters to every call; the country breakdown omits only country", async () => {
@@ -97,9 +141,8 @@ describe("Search Performance filters", () => {
       { dimension: "country", operator: "equals", expression: "vnm" },
     ];
     const reportCalls = calls();
-    // Two totals periods, striking distance, countries; no brand split under
-    // a query filter.
-    expect(reportCalls).toHaveLength(4);
+    // Two totals periods and countries; no brand split under a query filter.
+    expect(reportCalls).toHaveLength(3);
     for (const call of reportCalls) {
       expect(call.filters).toEqual(
         call.dimensions?.join() === "country" ? full.slice(0, 3) : full,
@@ -135,12 +178,11 @@ describe("Search Performance filters", () => {
   });
 
   it.each(["discover", "googleNews"] as const)(
-    "%s skips striking distance, the brand split, and query filters",
+    "%s skips the brand split and query filters",
     async (searchType) => {
       const result = await getSearchPerformanceReport({
         data: { ...base, searchType, queryFilter, brand: "BRANDED" },
       });
-      expect(callFor("query,page")).toBeUndefined();
       expect(callFor("brandedClassification")).toBeUndefined();
       for (const call of calls()) {
         expect(filterDimensions(call)).not.toContain("query");
@@ -148,7 +190,6 @@ describe("Search Performance filters", () => {
       }
       expect(result).toMatchObject({
         connected: true,
-        strikingDistance: [],
         brandClassified: null,
       });
     },
@@ -227,7 +268,6 @@ describe("Search Performance filters", () => {
     });
     expect(report).toMatchObject({
       connected: true,
-      strikingDistance: [],
       brandClassified: null,
     });
     expect(calls()).toHaveLength(3);

@@ -13,16 +13,17 @@ import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsole
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
 import {
   DimensionTable,
-  StrikingDistanceTable,
   TabButton,
   TotalsCards,
   type Tab,
 } from "@/client/features/search-performance/SearchPerformanceParts";
 import {
   DEFAULT_FILTER_INPUT,
+  strikingQueryOptions,
   tableQueryOptions,
   type FilterInput,
 } from "@/client/features/search-performance/searchPerformanceQueries";
+import { StrikingDistancePanel } from "@/client/features/search-performance/StrikingDistancePanel";
 import { SearchPerformanceSelects } from "@/client/features/search-performance/SearchPerformanceSelects";
 import {
   SearchPerformanceTextFilters,
@@ -39,6 +40,7 @@ import {
   getSearchPerformanceReport,
 } from "@/serverFunctions/searchPerformance";
 import {
+  DEFAULT_POSITION_RANGE,
   SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
   SEARCH_PERFORMANCE_PAGE_SIZES,
   searchSupportsPosition,
@@ -50,6 +52,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const [filterInput, setFilterInput] =
     useState<FilterInput>(DEFAULT_FILTER_INPUT);
+  const [positionRange, setPositionRange] = useState(DEFAULT_POSITION_RANGE);
   const [showTextFilters, setShowTextFilters] = useState(false);
   const [selectedTab, setSelectedTab] = useState<Tab>("striking");
   const [page, setPage] = useState(1);
@@ -91,6 +94,13 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   });
   const report = reportQuery.data;
 
+  const strikingQuery = useQuery({
+    ...strikingQueryOptions(projectId, positionRange, filterInput),
+    enabled: hasQueries,
+    placeholderData: keepPreviousData,
+  });
+  const striking = strikingQuery.data?.connected ? strikingQuery.data : null;
+
   const isTableTab = tab === "queries" || tab === "pages";
   const dimension = tab === "pages" ? "page" : "query";
   const tableQuery = useQuery({
@@ -122,7 +132,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     if (!report?.connected) return;
     try {
       if (tab === "striking") {
-        exportStriking(report, target);
+        if (striking) exportStriking(striking, target);
         return;
       }
       const data = await exportSearchPerformanceTable({
@@ -201,10 +211,18 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                       <TabButton
                         active={tab === "striking"}
                         onClick={() => selectTab("striking")}
-                        label={intl.formatMessage(
-                          { id: "searchPerf.tab.striking" },
-                          { count: report.strikingDistance.length },
-                        )}
+                        label={
+                          striking
+                            ? intl.formatMessage(
+                                { id: "searchPerf.tab.striking" },
+                                {
+                                  count: `${striking.rows.length}${striking.hasMore ? "+" : ""}`,
+                                },
+                              )
+                            : intl.formatMessage({
+                                id: "searchPerf.tab.strikingNoCount",
+                              })
+                        }
                       />
                       <TabButton
                         active={tab === "queries"}
@@ -283,9 +301,11 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               ) : null}
 
               {tab === "striking" ? (
-                <StrikingDistanceTable
+                <StrikingDistancePanel
                   projectId={projectId}
-                  rows={report.strikingDistance}
+                  query={strikingQuery}
+                  range={positionRange}
+                  onRangeChange={setPositionRange}
                 />
               ) : tableQuery.isPending ? (
                 <div className="flex items-center gap-2 p-8 text-sm text-base-content/60">

@@ -5,7 +5,10 @@ import { createSeoDataProvider } from "@/server/lib/seo-data";
 import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import { normalizeDomainInput, toRelativePath } from "@/server/lib/domainUtils";
 import type { RelevantPagesItem } from "@/server/lib/dataforseo";
-import { computeHasMore } from "@/server/features/domain/services/pagination";
+import {
+  computeHasMore,
+  observedTotalCount,
+} from "@/server/features/domain/services/pagination";
 import type { DomainKeywordsFilters } from "@/types/schemas/domain";
 
 const DOMAIN_PAGES_PAGE_TTL_SECONDS = 12 * 60 * 60;
@@ -179,7 +182,12 @@ export async function getPagesPage(
         item != null,
     );
 
-  const totalCount = response.totalCount;
+  const totalCount = observedTotalCount(
+    offset,
+    response.items.length,
+    response.totalCount,
+    input.pageSize,
+  );
   const hasMore = computeHasMore(
     offset,
     response.items.length,

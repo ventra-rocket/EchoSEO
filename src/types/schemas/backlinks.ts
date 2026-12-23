@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { linkViewSchema } from "@/types/schemas/link-index";
 
 export const backlinksTabSchema = z.enum(["backlinks", "domains", "pages"]);
 export const backlinksTargetScopeSchema = z.enum(["domain", "page"]);
@@ -172,6 +173,9 @@ export const topPagesPageRequestSchema = backlinksPageRequestBase.extend({
 });
 
 export const backlinksSearchSchema = z.object({
+  linkView: linkViewSchema.optional().catch(undefined),
+  /** Free view: the competitor to find a link gap against. */
+  vs: z.string().optional(),
   target: z.string().optional(),
   includeSpam: z.boolean().optional().catch(undefined),
   scope: backlinksTargetScopeSchema.optional(),

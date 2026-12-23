@@ -4,6 +4,7 @@ import { beginRankCheckRun } from "@/server/features/rank-tracking/services/rank
 import { resolveDataforseoCredentialAccess } from "@/server/lib/dataforseo/credential-access-policy";
 import { resolveDataforseoCredentials } from "@/server/lib/dataforseo/resolve-credentials";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
 import {
   computeNextCheckAt,
   devicesCount,
@@ -123,9 +124,13 @@ export async function runScheduledRankChecks(
   const checkKey = (organizationId: string) => {
     let check = keyChecks.get(organizationId);
     if (!check) {
-      check = resolveDataforseoCredentials(organizationId)
-        .then(resolveDataforseoCredentialAccess)
-        .then((access) => access !== "unavailable");
+      check = resolveSerpSource().then(
+        async (source) =>
+          source === "cloro" ||
+          (await resolveDataforseoCredentialAccess(
+            await resolveDataforseoCredentials(organizationId),
+          )) !== "unavailable",
+      );
       keyChecks.set(organizationId, check);
     }
     return check;
@@ -229,7 +234,7 @@ export async function runScheduledRankChecks(
         continue;
       }
 
-      // Key gate: a scheduled run with no DataForSEO key would start the
+      // Key gate: a scheduled run with no SERP data key would start the
       // workflow and then fail at the credential seam (DATAFORSEO_KEY_MISSING).
       // Skipping first means a scheduled run never shows `failed` merely because
       // the organization has not connected a key.

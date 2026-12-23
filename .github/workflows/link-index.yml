@@ -1,0 +1,111 @@
+name: Publish link index
+
+# Builds the free backlink data that every EchoSEO install reads. See
+# docs/LINK_INDEX.md. Common Crawl publishes a new graph about once a month;
+# runs that find nothing new stop after a few seconds.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Common Crawl graph, e.g. cc-main-2026-oct-nov-dec (default latest)
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: link-index
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Skip on forks: installs read the index from this repository.
+    if: github.repository == 'ventra-rocket/EchoSEO'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the edition
+        id: edition
+        env:
+          REQUESTED: ${{ inputs.edition }}
+        run: |
+          edition="${REQUESTED:-$(curl -fsS https://index.commoncrawl.org/graphinfo.json | jq -r '.[0].id')}"
+          [[ "$edition" =~ ^cc-main-[a-z0-9-]+$ ]] || { echo "Bad edition: $edition"; exit 1; }
+          echo "edition=$edition" >> "$GITHUB_OUTPUT"
+          if gh release view link-index > /dev/null 2>&1; then
+            gh release download link-index --pattern editions.json --output published.json --clobber
+          else
+            echo '[]' > published.json
+          fi
+          if jq -e --arg e "$edition" 'index($e)' published.json > /dev/null; then
+            echo "$edition is already published"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.edition.outputs.build
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup pnpm
+        if: steps.edition.outputs.build
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        if: steps.edition.outputs.build
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Build the index
+        if: steps.edition.outputs.build
+        env:
+          EDITION: ${{ steps.edition.outputs.edition }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          pnpm install --frozen-lockfile
+          pnpm link-index:build --edition "$EDITION" --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/index"
+
+      - name: Publish the index
+        if: steps.edition.outputs.build
+        env:
+          EDITION: ${{ steps.edition.outputs.edition }}
+        run: |
+          cd "$RUNNER_TEMP"
+          if gh release view link-index > /dev/null 2>&1; then
+            gh release download link-index --pattern editions.json --output published.json --clobber
+          else
+            echo '[]' > published.json
+          fi
+          tag="link-index-$EDITION"
+          # A failed earlier run may have left a partial release.
+          gh release delete "$tag" --yes --cleanup-tag 2> /dev/null || true
+          gh release create "$tag" index/* --latest=false --title "Link index $EDITION" \
+            --notes "Data files for EchoSEO's free backlinks. Links: Common Crawl web graph. Popularity: Chrome UX Report via zakird/crux-top-lists (CC BY-SA 4.0)."
+
+          # Only now point installs at it, keeping the previous one to compare with.
+          # Common Crawl's own list gives the order, newest first.
+          curl -fsS https://index.commoncrawl.org/graphinfo.json -o graphs.json
+          jq -c --arg e "$EDITION" --slurpfile published published.json \
+            '[.[].id | select(. == $e or IN($published[0][]))][:2]' graphs.json > editions.json
+          gh release view link-index > /dev/null 2>&1 || gh release create link-index --latest=false \
+            --title "Link index editions" --notes "Lists the published link index editions. Do not delete."
+          gh release upload link-index editions.json --clobber
+
+          # Editions no install reads any more, except the one just dropped:
+          # installs may keep the old list for a day.
+          jq -r '.[]' published.json | while read -r old; do
+            jq -e --arg e "$old" 'index($e)' editions.json > /dev/null || echo "$old"
+          done > dropped.txt
+          gh release list --limit 100 --json tagName --jq '.[].tagName | select(startswith("link-index-cc-main-"))' | while read -r old; do
+            name="${old#link-index-}"
+            jq -e --arg e "$name" 'index($e)' editions.json > /dev/null && continue
+            grep -qx "$name" dropped.txt && continue
+            gh release delete "$old" --yes --cleanup-tag
+          done

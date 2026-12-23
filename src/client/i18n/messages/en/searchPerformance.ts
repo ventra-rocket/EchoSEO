@@ -7,6 +7,7 @@ export const searchPerformance = {
   "searchPerf.strikingDistanceIntro":
     "Find your striking-distance keywords — queries ranking just off the top of page one, where a small improvement can win the most new clicks. Connect Search Console to see them.",
   "searchPerf.tab.striking": "Striking distance ({count})",
+  "searchPerf.tab.strikingNoCount": "Striking distance",
   "searchPerf.tab.queries": "Queries",
   "searchPerf.tab.pages": "Pages",
   "searchPerf.filter.device": "Device filter",
@@ -70,8 +71,23 @@ export const searchPerformance = {
     "No data for this period yet. Search Console data trails by two to three days.",
   "searchPerf.striking.empty":
     "No striking-distance queries in this period. These are queries ranking at positions 5 to 20, where an improvement is most likely to move traffic.",
+  "searchPerf.striking.emptyRange":
+    "No queries in this position range for this period. Choose a wider range to see more.",
   "searchPerf.striking.explanation":
-    "Queries ranking at positions 5 to 20, sorted by impressions. Improve the listed page to move them into the top results.",
+    "{max, select, none {Queries whose best page ranks at position {min} or lower down} other {Queries whose best page ranks at positions {min} to {max}}}, sorted by impressions. Improve the listed page to move them up.",
+  "searchPerf.striking.capped":
+    "Showing the {count, number} queries with the most impressions.",
+  // Position band picker above the striking-distance table.
+  "searchPerf.position.label": "Position range",
+  "searchPerf.position.range": "Position {min}–{max}",
+  "searchPerf.position.from": "Position {min}+",
+  "searchPerf.position.custom": "Custom range",
+  "searchPerf.position.min": "From",
+  "searchPerf.position.max": "To",
+  "searchPerf.position.noMax": "No limit",
+  "searchPerf.position.apply": "Apply",
+  "searchPerf.position.invalid":
+    "Positions start at 1, and From can't be higher than To.",
   "searchPerf.striking.copySuccess":
     "{count, plural, one {Copied # keyword} other {Copied # keywords}}",
   "searchPerf.striking.copyError": "Couldn't copy to clipboard",

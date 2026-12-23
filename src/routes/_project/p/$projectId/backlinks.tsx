@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { BacklinksPage } from "@/client/features/backlinks/BacklinksPage";
 import { inferBacklinksSearchScopeFromTarget } from "@/client/features/backlinks/backlinksSearchScope";
+import { FreeBacklinksPage } from "@/client/features/link-index/FreeBacklinksPage";
 import {
   DEFAULT_BACKLINKS_PAGE_SIZE,
   backlinksSearchSchema,
@@ -24,8 +26,26 @@ function BacklinksRoute() {
     order,
     view,
     includeSpam,
+    linkView,
+    vs = "",
   } = Route.useSearch();
+  const seoApiKeyStatus = useSeoApiKeyStatus();
   const scope = rawScope ?? inferBacklinksSearchScopeFromTarget(target);
+
+  // Without an explicit choice, a workspace with a DataForSEO key gets its data
+  // and everyone else gets the free link index.
+  if (!linkView && seoApiKeyStatus.isPending) return null;
+  const activeLinkView =
+    linkView ?? (seoApiKeyStatus.data?.configured ? "paid" : "free");
+  if (activeLinkView === "free") {
+    return (
+      <FreeBacklinksPage
+        projectId={projectId}
+        domain={target}
+        competitor={vs}
+      />
+    );
+  }
 
   return (
     <BacklinksPage

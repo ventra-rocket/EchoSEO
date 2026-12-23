@@ -746,6 +746,14 @@ export function isSupportedLocationCode(locationCode: number): boolean {
   return LOCATION_CODES.has(locationCode);
 }
 
+/** Lowercase ISO 3166-1 alpha-2 code; the "UK" display label is "GB" in ISO. */
+export function getIsoCountryCode(locationCode: number): string {
+  const label =
+    LOCATION_OPTIONS.find((option) => option.code === locationCode)
+      ?.shortLabel ?? "US";
+  return (label === "UK" ? "GB" : label).toLowerCase();
+}
+
 export function isLabsLocationCode(locationCode: number): boolean {
   return LABS_LOCATION_CODES.has(locationCode);
 }

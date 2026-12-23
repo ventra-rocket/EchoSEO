@@ -50,7 +50,9 @@ export function TablePagination({
   const totalPages =
     totalCount != null ? Math.max(1, Math.ceil(totalCount / pageSize)) : null;
   const canGoPrev = page > 1;
-  const canGoNext = totalPages != null ? page < totalPages : hasNextPage;
+  // Not derived from totalCount: a provider's total can overshoot the rows it
+  // returns, and hasNextPage already accounts for that.
+  const canGoNext = hasNextPage;
 
   return (
     <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

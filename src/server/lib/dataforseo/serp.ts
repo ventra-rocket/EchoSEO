@@ -20,7 +20,7 @@ import { AppError } from "@/server/lib/errors";
  * There is no offset/cursor: a deeper request re-crawls pages 1..N/10 from the
  * top, so it replaces a shallow snapshot rather than extending it.
  */
-const SERP_ANALYSIS_DEPTH = 20;
+export const SERP_ANALYSIS_DEPTH = 20;
 
 /** DataForSEO bills SERPs in pages of 10; depth outside 10-100 is rejected. */
 function clampSerpDepth(depth: number): number {
@@ -98,7 +98,7 @@ function unwrapGoogleRedirect<
   return { ...item, domain: breadcrumbHost(item.breadcrumb) };
 }
 
-function isGoogleRedirect(url: string): boolean {
+export function isGoogleRedirect(url: string): boolean {
   try {
     const parsed = new URL(url);
     return (
@@ -167,7 +167,7 @@ export interface RankCheckResult {
   serpFeatures: string[];
 }
 
-function buildRankCheckResult(
+export function buildRankCheckResult(
   input: { keywordId: string; keyword: string; targetDomain: string },
   items: SerpLiveItem[],
 ): RankCheckResult {
@@ -251,6 +251,8 @@ export interface RankCheckTaskInput {
 
 export interface PostedRankCheckTask extends RankCheckTaskInput {
   taskId: string;
+  /** Set when Cloro holds the task; DataForSEO holds the others. */
+  provider?: "cloro";
 }
 
 export async function postRankCheckTasks(input: {
@@ -331,7 +333,7 @@ type RankCheckTaskPostEntry = DataforseoTaskLike & {
   data?: Record<string, unknown>;
 };
 
-type RankCheckTaskOutcome =
+export type RankCheckTaskOutcome =
   | { status: "pending" }
   | { status: "failed"; message: string }
   | { status: "completed"; result: RankCheckResult };

@@ -351,6 +351,15 @@ async function getLastPacingForTarget(targetId: string) {
   return { settledRate: row.settledRate, highestRate: row.highestRate ?? 0 };
 }
 
+/** Start URLs of the project's crawls still in progress. */
+async function getRunningStartUrls(projectId: string): Promise<string[]> {
+  const rows = await db
+    .select({ startUrl: audits.startUrl })
+    .from(audits)
+    .where(and(eq(audits.projectId, projectId), eq(audits.status, "running")));
+  return rows.map((row) => row.startUrl);
+}
+
 async function getAuditCapacityUsageForUser(userId: string) {
   const rows = await db.query.audits.findMany({
     where: eq(audits.startedByUserId, userId),
@@ -449,6 +458,7 @@ export const AuditRepository = {
   getAuditsByProject,
   getLatestAuditByProject,
   getLatestCompletedAuditByProject,
+  getRunningStartUrls,
   getAuditCapacityUsageForUser,
   getAuditResultsForProject,
   getLighthouseResultById,

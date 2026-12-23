@@ -21,6 +21,7 @@ const baseProps = {
   onRetry: vi.fn(),
   page: 0,
   pageSize: 10,
+  deepDepth: 100,
   onPageChange: vi.fn(),
 };
 

@@ -28,10 +28,9 @@ function savePreferredLocationCode(locationCode: number) {
   }
 }
 
-export function usePreferredKeywordLocation() {
-  const [preferredLocationCode, setPreferredLocationCodeState] = useState(
-    DEFAULT_LOCATION_CODE,
-  );
+export function usePreferredKeywordLocation(fallback = DEFAULT_LOCATION_CODE) {
+  const [preferredLocationCode, setPreferredLocationCodeState] =
+    useState(fallback);
 
   useEffect(() => {
     const savedLocationCode = loadPreferredLocationCode();

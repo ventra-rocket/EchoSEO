@@ -1,3 +1,4 @@
+import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
 import { useMemo } from "react";
 import type { OnChangeFn, SortingState } from "@tanstack/react-table";
 import { BacklinksOverviewPanels } from "./BacklinksOverviewPanels";
@@ -5,7 +6,6 @@ import { BacklinksResultsCard } from "./BacklinksPageSections";
 import {
   BacklinksErrorState,
   BacklinksLoadingState,
-  BacklinksOverviewEmptyState,
   BacklinksSetupGate,
 } from "./BacklinksPageStates";
 import { BacklinksHistorySection } from "./BacklinksHistorySection";
@@ -120,6 +120,11 @@ export function BacklinksBody({
     />
   ) : null;
 
+  // First: without a key the access check itself fails, which is not an error.
+  if (seoKeyMissing) {
+    return <DataforseoKeyMissingState />;
+  }
+
   if (accessGate.isLoading) {
     return <AccessGateLoadingState />;
   }
@@ -167,8 +172,7 @@ export function BacklinksBody({
     return (
       <>
         {tabStrip}
-        <BacklinksOverviewEmptyState
-          seoKeyMissing={seoKeyMissing}
+        <BacklinksErrorState
           errorMessage={overviewError}
           onRetry={onRetryOverview}
         />

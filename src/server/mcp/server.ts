@@ -37,6 +37,8 @@ import {
   deleteSiteAuditTool,
   listSiteAuditsTool,
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
+import { getLinkingDomainsTool } from "@/server/mcp/tools/get-linking-domains";
+import { suggestKeywordsTool } from "@/server/mcp/tools/suggest-keywords";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 
 // Each handler is wrapped with instrumentMcpToolHandler so failures reach
@@ -81,6 +83,24 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       listSavedKeywordsTool.name,
       listSavedKeywordsTool.config.outputSchema,
       listSavedKeywordsTool.handler,
+    ),
+  );
+  server.registerTool(
+    suggestKeywordsTool.name,
+    suggestKeywordsTool.config,
+    instrumentMcpToolHandler(
+      suggestKeywordsTool.name,
+      suggestKeywordsTool.config.outputSchema,
+      suggestKeywordsTool.handler,
+    ),
+  );
+  server.registerTool(
+    getLinkingDomainsTool.name,
+    getLinkingDomainsTool.config,
+    instrumentMcpToolHandler(
+      getLinkingDomainsTool.name,
+      getLinkingDomainsTool.config.outputSchema,
+      getLinkingDomainsTool.handler,
     ),
   );
   server.registerTool(

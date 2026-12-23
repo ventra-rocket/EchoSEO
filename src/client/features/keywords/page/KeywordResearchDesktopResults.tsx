@@ -353,6 +353,7 @@ function DesktopSerpPanel({ controller }: Props) {
             loading={controller.serpLoading}
             loadingMore={controller.serpLoadingMore}
             canLoadMore={controller.canLoadMoreSerp}
+            deepDepth={controller.serpDeepDepth}
             error={controller.serpError}
             onRetry={controller.retrySerp}
             deepFetchFailed={controller.deepFetchFailed}

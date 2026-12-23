@@ -31,8 +31,7 @@ import {
 } from "@/server/lib/audit/types";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { getOrigin } from "@/server/lib/audit/url-utils";
-import { resolveDataforseoCredentials } from "@/server/lib/dataforseo/resolve-credentials";
-import { resolveDataforseoCredentialAccess } from "@/server/lib/dataforseo/credential-access-policy";
+import { getAuditPsiApiKey } from "@/server/lib/psi/lighthouse";
 import {
   extractAuditPathPrefix,
   findExcludingPath,
@@ -110,22 +109,12 @@ async function startAudit(input: {
     clampAuditMaxPages(input.maxPages),
     existingTarget?.maxPagesLimit ?? MAX_AUDIT_PAGES,
   );
-  // Audit Lighthouse runs through DataForSEO (dataforseo.lighthouse.live), not
-  // free PSI. With no key available for this org, force it off rather than
-  // firing a metered call that spends (BYO key) or returns null rows
-  // (open-access, where the operator global key is intentionally unavailable).
-  // The launch UI also disables the checkbox, but gate here too so a direct API
-  // caller can't opt back in.
+  // Lighthouse runs on Google PageSpeed Insights. Without a key every run would
+  // fail, so force it off rather than fill the results with failed rows. The
+  // launch UI also disables the checkbox; this covers direct API callers.
   let lighthouseStrategy = input.lighthouseStrategy ?? "auto";
-  if (lighthouseStrategy !== "none") {
-    const credentials = await resolveDataforseoCredentials(
-      input.billingCustomer.organizationId,
-    );
-    if (
-      (await resolveDataforseoCredentialAccess(credentials)) === "unavailable"
-    ) {
-      lighthouseStrategy = "none";
-    }
+  if (lighthouseStrategy !== "none" && !(await getAuditPsiApiKey())) {
+    lighthouseStrategy = "none";
   }
 
   // Large hosted crawls require a verified domain; verification is derived from
@@ -250,7 +239,7 @@ async function startAudit(input: {
 
   // The EFFECTIVE config, not the requested one. `maxPages` was clamped by the
   // crawler ceiling and any lower per-target limit, and `lighthouseStrategy`
-  // may have been forced to "none" for want of a DataForSEO key — a caller that
+  // may have been forced to "none" for want of a PageSpeed Insights key — a caller that
   // reports back what it asked for would be describing a crawl that isn't running.
   return { auditId, maxPages, lighthouseStrategy, ...crawlScope };
 }

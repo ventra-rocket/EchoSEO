@@ -1,6 +1,7 @@
 import { Loader2, Zap } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Modal } from "@/client/components/Modal";
+import { useSerpSource } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import {
   estimateRankCheckCredits,
@@ -25,11 +26,13 @@ export function CheckConfirmModal({
   onCancel: () => void;
 }) {
   const intl = useIntl();
+  const serpSource = useSerpSource();
   const { costUsd } = estimateRankCheckCredits(
     keywordCount,
     devices,
     serpDepth,
     "live",
+    serpSource,
   );
   const dc = devicesCount(devices);
   const totalChecks = keywordCount * dc;

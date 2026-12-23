@@ -4,6 +4,7 @@ import {
   roundUsdForBilling,
 } from "./billing";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import type { SerpSource } from "./serp-source";
 import { nextScheduledRun, type RankScheduleTime } from "./rank-schedule";
 
 // ---------------------------------------------------------------------------
@@ -21,6 +22,13 @@ const QUEUED_BASE_PAGE_COST_USD = 0.0006;
 
 /** DataForSEO task queue (standard priority): cost of each additional page (75% of base) */
 const QUEUED_EXTRA_PAGE_COST_USD = 0.00045;
+
+/** Cloro bills credits per Google page, the same for live and queued reads. */
+const CLORO_FIRST_PAGE_CREDITS = 3;
+const CLORO_EXTRA_PAGE_CREDITS = 2;
+
+/** Cloro's smallest plan ($30 for 37,500 credits); larger plans cost less. */
+const CLORO_MAX_USD_PER_CREDIT = 0.0008;
 
 /**
  * How a rank check reaches DataForSEO: "live" is the instant endpoint used for
@@ -70,8 +78,21 @@ export function estimateRankCheckCredits(
   devices: RankTrackingConfig["devices"],
   depth: number,
   method: RankCheckMethod,
+  source: SerpSource = "dataforseo",
 ) {
   const totalChecks = keywordCount * devicesCount(devices);
+  if (source === "cloro") {
+    // Self-host only: the operator pays Cloro directly, so no markup or credits.
+    const credits =
+      CLORO_FIRST_PAGE_CREDITS +
+      (depthToPages(depth) - 1) * CLORO_EXTRA_PAGE_CREDITS;
+    return {
+      costUsd: roundUsdForBilling(
+        totalChecks * credits * CLORO_MAX_USD_PER_CREDIT,
+      ),
+      costCredits: 0,
+    };
+  }
   const costUsd = roundUsdForBilling(
     totalChecks * costPerSerpAtDepth(depth, method) * SEO_DATA_COST_MARKUP,
   );

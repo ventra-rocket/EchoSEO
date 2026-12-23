@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { APIError } from "better-auth/api";
 import { organization } from "better-auth/plugins";
 import { baseAuthOptions } from "@/lib/auth-options";
 import { roles } from "@/lib/auth-access-control";
@@ -67,6 +68,20 @@ export function createBaseAuthConfig() {
         // owner at its endpoints; re-assert it here so an upstream regression
         // can't strand a workspace with no one able to manage it.
         organizationHooks: {
+          // The unique default slug ties a workspace to its founder even after
+          // a transfer. Freeing it would let them mint another workspace, with
+          // its onboarding credits. Only the display name is editable.
+          beforeUpdateOrganization: async ({
+            organization: changes,
+          }: {
+            organization: { slug?: string };
+          }) => {
+            if (changes.slug !== undefined) {
+              throw new APIError("BAD_REQUEST", {
+                message: "The workspace identifier cannot be changed.",
+              });
+            }
+          },
           // Rate-limit invite creation (hosted only). Blocks before the invite
           // row + email, so cancel+reinvite can't spam arbitrary addresses.
           beforeCreateInvitation: async ({

@@ -28,6 +28,7 @@ import { DomainSearchCard } from "@/client/features/domain/components/DomainSear
 import { KeywordsTab } from "@/client/features/domain/components/KeywordsTab";
 import { PagesTab } from "@/client/features/domain/components/PagesTab";
 import { StatCard } from "@/client/features/domain/components/StatCard";
+import { LinkViewTabs } from "@/client/features/link-index/LinkViewTabs";
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
 import type { SearchTabInput } from "@/client/features/search-tabs/types";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
@@ -512,13 +513,16 @@ export function DomainOverviewPage({
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <FormattedMessage id="nav.domainOverview" />
-          </h1>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="domainOverview.page.subtitle" />
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold">
+              <FormattedMessage id="nav.domainOverview" />
+            </h1>
+            <p className="text-sm text-base-content/70">
+              <FormattedMessage id="domainOverview.page.subtitle" />
+            </p>
+          </div>
+          <LinkViewTabs page="domain" projectId={projectId} active="paid" />
         </div>
 
         <DomainSearchCard

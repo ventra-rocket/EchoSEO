@@ -1,7 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
-import { getSearchPerformanceTable } from "@/serverFunctions/searchPerformance";
+import {
+  getSearchPerformanceStriking,
+  getSearchPerformanceTable,
+} from "@/serverFunctions/searchPerformance";
 import type {
+  PositionRange,
   searchPerformanceInputSchema,
   SearchPerformanceTableDimension,
 } from "@/types/schemas/search-performance";
@@ -21,6 +25,28 @@ export const DEFAULT_FILTER_INPUT: FilterInput = {
   dateRange: "last_28_days",
   scope: "overall",
 };
+
+// Under the report's key, so connecting or disconnecting Search Console
+// refreshes both.
+export function strikingQueryOptions(
+  projectId: string,
+  positionRange: PositionRange,
+  filterInput: FilterInput,
+) {
+  return queryOptions({
+    queryKey: [
+      "searchPerformance",
+      projectId,
+      "striking",
+      positionRange,
+      filterInput,
+    ],
+    queryFn: () =>
+      getSearchPerformanceStriking({
+        data: { projectId, ...filterInput, ...positionRange },
+      }),
+  });
+}
 
 // Single source for the paginated table query, shared by the live query and the
 // warm-on-connect prefetch so their key + fn can never drift apart.

@@ -5,7 +5,10 @@ import { createSeoDataProvider } from "@/server/lib/seo-data";
 import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import { normalizeDomainInput } from "@/server/lib/domainUtils";
 import { mapKeywordItem } from "@/server/features/domain/services/domainKeywordMapper";
-import { computeHasMore } from "@/server/features/domain/services/pagination";
+import {
+  computeHasMore,
+  observedTotalCount,
+} from "@/server/features/domain/services/pagination";
 import {
   buildKeywordFilters,
   buildOrderBy,
@@ -101,7 +104,12 @@ export async function getKeywordsPage(
         item != null,
     );
 
-  const totalCount = response.totalCount;
+  const totalCount = observedTotalCount(
+    offset,
+    response.items.length,
+    response.totalCount,
+    input.pageSize,
+  );
   const hasMore = computeHasMore(
     offset,
     response.items.length,

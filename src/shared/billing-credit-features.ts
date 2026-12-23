@@ -28,8 +28,6 @@ export function mapDataforseoPathToCreditFeature(
   const module = normalizedPath[1];
 
   switch (module) {
-    case "on_page":
-      return "site_audit";
     case "backlinks":
       return "backlinks";
     case "serp":

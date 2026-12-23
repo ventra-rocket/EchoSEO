@@ -37,6 +37,7 @@
     "billing:backlinks": "tsx scripts/backlinks-cost-profile.ts",
     "billing:brand-lookup": "tsx scripts/brand-lookup-cost-profile.ts",
     "cleanup:default-projects:d1": "tsx scripts/d1-default-project-cleanup.ts",
+    "link-index:build": "node --max-old-space-size=12000 --import tsx scripts/link-graph/build.ts",
     "seed:rank-tracking": "tsx scripts/seed-rank-tracking.ts",
     "deps:check": "pnpm install --frozen-lockfile --lockfile-only",
     "ci:check": "pnpm run deps:check && prettier --check . && knip && tsc --noEmit && GOMAXPROCS=1 oxlint . --type-aware",

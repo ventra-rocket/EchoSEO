@@ -3,6 +3,7 @@ import { FormattedMessage } from "react-intl";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { BacklinksSearchCard } from "./BacklinksSearchCard";
 import { BacklinksBody } from "./BacklinksPageContent";
+import { LinkViewTabs } from "@/client/features/link-index/LinkViewTabs";
 import type { BacklinksPageProps } from "./backlinksPageTypes";
 import type { BacklinksSearchState } from "./backlinksPageTypes";
 import {
@@ -200,13 +201,16 @@ export function BacklinksPage({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <FormattedMessage id="nav.backlinks" />
-          </h1>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="backlinksOverview.route.subtitle" />
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold">
+              <FormattedMessage id="nav.backlinks" />
+            </h1>
+            <p className="text-sm text-base-content/70">
+              <FormattedMessage id="backlinksOverview.route.subtitle" />
+            </p>
+          </div>
+          <LinkViewTabs page="backlinks" projectId={projectId} active="paid" />
         </div>
 
         {!accessGate.isLoading &&

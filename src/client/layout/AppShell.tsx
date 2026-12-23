@@ -11,54 +11,19 @@ import {
   User,
   Users,
 } from "lucide-react";
-import {
-  AppContent,
-  MissingSeoSetupModal,
-  NavDrawer,
-  SeoApiStatusBanners,
-} from "@/client/layout/AppShellParts";
+import { AppContent, NavDrawer } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { getActiveOrganizationId } from "@/lib/auth-session";
 import { BILLING_ROUTE } from "@/shared/billing";
-import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getProjects } from "@/serverFunctions/projects";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { OrgSwitcherSection } from "@/client/features/organizations/OrgSwitcher";
 import { getLastProjectId } from "@/client/lib/active-project";
-import {
-  getSeoKeyConfiguredHint,
-  resolveSeoKeyConfigured,
-  setSeoKeyConfiguredHint,
-} from "@/client/features/access-gate/seo-key-hint";
 
-const DATAFORSEO_HELP_PATH = "/help/dataforseo-api-key";
 const SUPPORT_PATH = "/support";
 const MAIN_CONTENT_ID = "app-main-content";
-
-// The DataForSEO setup modal auto-opens once to prompt a missing key, then must
-// stay dismissed. It can't use component state/ref: there are two
-// AuthenticatedAppLayout instances (one per layout route) and TanStack remounts
-// on cross-layout navigation, which resets a ref and re-pops the modal on every
-// move. sessionStorage survives remounts and reloads within the tab; the
-// persistent banner carries the CTA after dismissal.
-const SEO_SETUP_MODAL_DISMISSED_KEY = "echoseo:dataforseo-setup-dismissed";
-
-function isSeoSetupModalDismissed() {
-  if (typeof window === "undefined") return false;
-  return window.sessionStorage.getItem(SEO_SETUP_MODAL_DISMISSED_KEY) === "1";
-}
-
-function setSeoSetupModalDismissed(dismissed: boolean) {
-  if (typeof window === "undefined") return;
-  if (dismissed) {
-    window.sessionStorage.setItem(SEO_SETUP_MODAL_DISMISSED_KEY, "1");
-  } else {
-    window.sessionStorage.removeItem(SEO_SETUP_MODAL_DISMISSED_KEY);
-  }
-}
 
 export function AuthenticatedAppLayout({
   children,
@@ -71,10 +36,7 @@ export function AuthenticatedAppLayout({
 }) {
   const intl = useIntl();
   const location = useLocation();
-  const { data: session } = useSession();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
-    React.useState(false);
   // On non-project pages (e.g. /settings) there's no projectId in the URL, so
   // derive one for the nav/switcher: prefer the last-visited project, else the
   // most recent. The whole authenticated tree renders inside <ClientOnly> (see
@@ -101,81 +63,6 @@ export function AuthenticatedAppLayout({
   // remembered id so the project nav renders immediately; a stale id here only
   // builds links that self-correct via the route guard once data arrives.
   const headerProjectId = projectId ?? fallbackProjectId ?? rememberedProjectId;
-  const shouldCheckSeoApiKeyStatus = location.pathname !== BILLING_ROUTE;
-  const seoApiKeyStatusQuery = useQuery({
-    queryKey: ["seoApiKeyStatus"],
-    queryFn: () => getSeoApiKeyStatus(),
-    enabled: shouldCheckSeoApiKeyStatus,
-  });
-  // The status is a client query, so it lands after the first paint and the
-  // banner it drives would push the whole page down when it does. The previous
-  // answer this workspace saw stands in until then; `resolveSeoKeyConfigured`
-  // owns when that is safe. `projectId` covers the first render while the
-  // session query is still resolving.
-  const seoKeyHintScope = getActiveOrganizationId(session) ?? projectId ?? null;
-  const seoKeyHint = React.useMemo(
-    () => getSeoKeyConfiguredHint(seoKeyHintScope),
-    [seoKeyHintScope],
-  );
-  const isSeoApiKeyConfigured = shouldCheckSeoApiKeyStatus
-    ? resolveSeoKeyConfigured({
-        answer: seoApiKeyStatusQuery.data?.configured ?? null,
-        hint: seoKeyHint,
-        setupModalDismissed: isSeoSetupModalDismissed(),
-      })
-    : null;
-  const seoApiKeyStatusError =
-    shouldCheckSeoApiKeyStatus && seoApiKeyStatusQuery.isError;
-
-  React.useEffect(() => {
-    if (!shouldCheckSeoApiKeyStatus) {
-      setShowMissingSeoApiKeyModal(false);
-      return;
-    }
-
-    if (seoApiKeyStatusQuery.isError) {
-      setShowMissingSeoApiKeyModal(false);
-      return;
-    }
-
-    if (!seoApiKeyStatusQuery.isSuccess) return;
-
-    // Remember it for the next first paint, before acting on it.
-    setSeoKeyConfiguredHint(
-      seoKeyHintScope,
-      seoApiKeyStatusQuery.data.configured,
-    );
-
-    if (seoApiKeyStatusQuery.data.configured) {
-      // Key is set — close and re-arm so a future removal prompts once more.
-      setSeoSetupModalDismissed(false);
-      setShowMissingSeoApiKeyModal(false);
-    } else if (!isSeoSetupModalDismissed()) {
-      // Key missing and not yet dismissed this session: open once. The
-      // dismissal lives in sessionStorage so it survives AppShell remounts and
-      // navigation — the banner carries the CTA afterward, so we never re-pop.
-      setShowMissingSeoApiKeyModal(true);
-    }
-  }, [
-    seoApiKeyStatusQuery.data,
-    seoApiKeyStatusQuery.isError,
-    seoApiKeyStatusQuery.isSuccess,
-    shouldCheckSeoApiKeyStatus,
-    seoKeyHintScope,
-  ]);
-
-  const shouldShowMissingSeoApiKeyModal =
-    showMissingSeoApiKeyModal && location.pathname !== DATAFORSEO_HELP_PATH;
-
-  const shouldShowSeoApiWarning =
-    !seoApiKeyStatusError &&
-    isSeoApiKeyConfigured === false &&
-    !shouldShowMissingSeoApiKeyModal;
-
-  const closeSetupModal = React.useCallback(() => {
-    setSeoSetupModalDismissed(true);
-    setShowMissingSeoApiKeyModal(false);
-  }, []);
   const openDrawer = React.useCallback(() => setDrawerOpen(true), []);
   const closeDrawer = React.useCallback(() => setDrawerOpen(false), []);
 
@@ -237,11 +124,6 @@ export function AuthenticatedAppLayout({
           onOpenDrawer={openDrawer}
         />
 
-        <SeoApiStatusBanners
-          shouldShowSeoApiWarning={shouldShowSeoApiWarning}
-          seoApiKeyStatusError={seoApiKeyStatusError}
-        />
-
         {banner}
 
         <AppContent projectId={headerProjectId} onExpandNav={openDrawer}>
@@ -255,15 +137,7 @@ export function AuthenticatedAppLayout({
         onClose={closeDrawer}
       />
 
-      <MissingSeoSetupModal
-        isOpen={shouldShowMissingSeoApiKeyModal}
-        onClose={closeSetupModal}
-      />
-
-      <GscReEngagementModal
-        projectId={headerProjectId}
-        suppressed={shouldShowMissingSeoApiKeyModal}
-      />
+      <GscReEngagementModal projectId={headerProjectId} />
     </div>
   );
 }

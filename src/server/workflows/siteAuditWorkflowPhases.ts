@@ -110,7 +110,6 @@ export async function runAuditPhases(
   const lighthouseResults = await runLighthousePhase(step, {
     auditId,
     workflowInstanceId,
-    billingCustomer,
     projectId,
     startUrl,
     config,

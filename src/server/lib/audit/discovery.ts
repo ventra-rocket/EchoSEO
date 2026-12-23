@@ -13,6 +13,9 @@ const SITEMAP_CONCURRENCY = 5;
 const SITEMAP_RETRIES = 1;
 
 const xmlParser = new XMLParser({
+  // Decodes numeric references like &#x2B;. Left encoded, URL parsing reads the
+  // "#" as a fragment and cuts the rest of the address off.
+  htmlEntities: true,
   ignoreAttributes: false,
   isArray: (name) => name === "sitemap" || name === "url",
 });
