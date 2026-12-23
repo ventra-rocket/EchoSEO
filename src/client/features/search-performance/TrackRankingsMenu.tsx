@@ -21,10 +21,12 @@ const MAX_TRACKED_KEYWORD_LENGTH = 200;
 export function TrackRankingsMenu({
   projectId,
   queries,
+  sourceFeature,
   onAdded,
 }: {
   projectId: string;
   queries: string[];
+  sourceFeature: string;
   onAdded: () => void;
 }) {
   const intl = useIntl();
@@ -49,7 +51,7 @@ export function TrackRankingsMenu({
       }),
     onSuccess: (result, configId) => {
       captureClientEvent("rank_tracking:keywords_add", {
-        source_feature: "search_performance",
+        source_feature: sourceFeature,
         keyword_count: result.added,
       });
       for (const key of [

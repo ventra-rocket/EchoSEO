@@ -26,11 +26,12 @@ Legend: ✅ built by EchoSEO · ◐ inherited from the open-seo base (present; b
 | Audit history + GSC search-signal fusion, async ZIP export, evidence screenshots |         ✅          |
 | Verified indexation — IndexNow submit, GSC index-status, re-crawl verification   |         ✅          |
 | Bilingual VN + EN — public checker surfaces                                      |         ✅          |
-| Keyword research (DataForSEO)                                                    |          ◐          |
+| Free keyword ideas — Google suggestions + your Search Console, no API key        |         ✅          |
+| Keyword search volume (DataForSEO, optional)                                     |          ◐          |
 | Rank tracking (global, scheduled)                                                |          ◐          |
 | Backlinks · Competitor / domain overview                                         |          ◐          |
 | GSC integration (search performance)                                             |          ◐          |
-| MCP server (30 tools) + agent skills — assisted                                  |          ◐          |
+| MCP server (31 tools) + agent skills — assisted                                  |          ◐          |
 | AI-search visibility (Brand Lookup + Prompt Explorer)                            |          ◐          |
 | Managed cloud (hosted, PAYG credits, team seats)                                 | built, not launched |
 | Keyword clustering                                                               |          ○          |
@@ -65,8 +66,10 @@ pnpm install
 pnpm dev
 ```
 
-You will need your own keys based on the features you enable: DataForSEO for
-competitive data, OpenRouter for AI assistance, and Turnstile + Google
+The audit crawler and keyword ideas work without any key. Other features need
+your own: a free Google PageSpeed Insights key for audit Lighthouse, cloro.dev
+or DataForSEO for rank tracking, DataForSEO for search volume, backlinks and
+competitor data, OpenRouter for AI assistance, and Turnstile + Google
 PageSpeed Insights + Resend for the public checker’s full Deep/email flow. See
 the self-hosting guides for the full environment setup and safe degradation
 when a feature is not configured.

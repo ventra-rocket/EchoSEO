@@ -2,11 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import type { SerpSource } from "@/shared/serp-source";
 
-// Shared reader for the org's DataForSEO key status. Reuses AppShell's
-// ["seoApiKeyStatus"] query key so both observers dedupe to a single fetch.
+// Shared reader for the org's DataForSEO key status.
 // DataForSEO-backed query hooks compose `enabled: ...configured === true` so a
 // metered call never fires (and never 500s / spends) before a key is connected;
-// the existing MissingSeoSetupModal/banner surfaces the setup CTA.
+// each page then shows its own setup state.
 export function useSeoApiKeyStatus() {
   return useQuery({
     queryKey: ["seoApiKeyStatus"],

@@ -351,6 +351,7 @@ export function StrikingDistanceTable({
             <TrackRankingsMenu
               projectId={projectId}
               queries={selectedQueries}
+              sourceFeature="search_performance"
               onAdded={() => setRowSelection({})}
             />
           </div>

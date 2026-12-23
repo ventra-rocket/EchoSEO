@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TAG_COLOR_KEYS } from "@/shared/tag-colors";
+import { isSupportedLocationCode } from "@/shared/keyword-locations";
 import { booleanSearchParamSchema } from "@/types/schemas/domain";
 
 const savedKeywordTagSchema = z.string().trim().min(1).max(64);
@@ -171,6 +172,17 @@ export type DeleteSavedKeywordTagInput = z.infer<
 export type RefreshSavedKeywordMetricsInput = z.infer<
   typeof refreshSavedKeywordMetricsSchema
 >;
+export const keywordIdeasSchema = z.object({
+  projectId: z.string().min(1),
+  seed: z.string().trim().min(1).max(100),
+  locationCode: z
+    .number()
+    .int()
+    .refine(isSupportedLocationCode, "Unsupported location"),
+  languageCode: z.string().min(2).max(8),
+  letters: z.boolean().default(false),
+});
+
 export const serpAnalysisSchema = z.object({
   projectId: z.string().min(1),
   keyword: z.string().min(1),
@@ -198,6 +210,8 @@ const keywordSortFields = [
 const keywordModes = ["auto", "related", "suggestions", "ideas"] as const;
 
 export const keywordsSearchSchema = z.object({
+  /** Free ideas or paid search volume; unset picks by whether a key is set. */
+  kwView: z.enum(["ideas", "volume"]).optional(),
   q: z.string().optional(),
   loc: z.coerce.number().int().positive().optional(),
   kLimit: z.union([z.literal(150), z.literal(300), z.literal(500)]).optional(),

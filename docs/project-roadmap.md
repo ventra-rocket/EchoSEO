@@ -11,7 +11,7 @@
 - **Crawl throughput is now bounded by the target site, not by our control law.** The crawler controls an offered rate in req/s and spaces requests inside a batch (#85, #86, #87): a 5,000-page production crawl records 0 × 429 and the site answers 3.4× faster (341 ms vs 1,181 ms), but wall time is unchanged at ~46 min because the measured per-IP tolerance for that site's deep pages is ~2.8 req/s, not the 3-4 req/s #76 assumed from a probe of one cached URL. #76's "~24 min" acceptance box is therefore contested with evidence rather than ticked, and the follow-up (#88) is that refusal pressure is no longer visible in the workflow trace.
 - **Prompt Tracking and the Local Rank Grid exist only on a branch, and neither has ever spent a real credit.** Both were built on 11/12 on `feat/adopt-upstream-2026-12-phase2` (PR #132, stacked on #131); neither is merged or deployed. Their gates are green — `ci:check`, 2,908 tests, `vite build`, migrations 0049–0052 applied to a local D1 — and a local browser pass in both locales covered tracker creation, the stated cost of a run, pinning, audit paging and filter escaping. But every paid path in them is still unexercised: no prompt-tracking run and no grid run has been made against a live DataForSEO key, because the same `40104` verification blocker above denies every billable endpoint. Until a staging run proves otherwise, treat the run-now path, the opt-in schedules, the mention and rank matching against real provider payloads, and the two new Workflows as unverified. They also need their migrations applied and `wrangler deploy` to create `ai-visibility-workflow` and `local-rank-workflow`.
 
-- **Running without DataForSEO is started, not finished.** Since 23/12, on branch `feat/adopt-upstream-2026-12-phase3` (not merged or deployed), site-audit Lighthouse uses PageSpeed Insights and self-hosted rank tracking can use cloro.dev down to position 30. Neither has made a live call yet. Keyword research, backlinks, domain overview and AI visibility still need DataForSEO; the draft plan is `plans/261223-1105-echoseo-without-dataforseo/plan.md`.
+- **Running without DataForSEO is started, not finished.** Since 23/12, on branch `feat/adopt-upstream-2026-12-phase3` (not merged or deployed), site-audit Lighthouse uses PageSpeed Insights and self-hosted rank tracking can use cloro.dev down to position 30. Neither has made a live call yet. Keyword research opens on free ideas (Google suggestions joined with the site's own Search Console numbers) and was run live from a local server, not yet from Cloudflare. DataForSEO is optional: search volume, backlinks, domain overview and AI visibility still need it, and the app no longer prompts for a key at startup; the draft plan is `plans/261223-1105-echoseo-without-dataforseo/plan.md`.
 
 **Grounded in:** `plans/reports/research-summary-260703-1047-ventra-seo.md` · Companion: `docs/project-overview-pdr.md`
 
@@ -46,12 +46,12 @@ Phases are scope-ordered, not date-locked. Durations are rough estimates for a s
 
 **Inherited features — present from the open-seo base, still to dogfood & harden as EchoSEO:**
 
-- [~] Keyword research _(inherited; **clustering not built**)_
+- [~] Keyword research _(free ideas built 23/12 on branch `feat/adopt-upstream-2026-12-phase3`; paid volume inherited and optional; **clustering not built**)_
 - [~] Global rank tracking (scheduled cron + Workflow)
 - [~] Backlink analysis + prospecting
 - [~] Competitor analysis + domain overview
 - [~] GSC integration (search performance, striking-distance)
-- [~] MCP server (30 tools) + agent skills — **assisted** workflows
+- [~] MCP server (31 tools) + agent skills — **assisted** workflows
 - [~] AI-search visibility (Brand Lookup + Prompt Explorer) — basic; Prompt Tracking built on a branch 11/12, unmerged and never run live (see Phase 2 and the gaps above)
 
 **EchoSEO additions in MVP:**

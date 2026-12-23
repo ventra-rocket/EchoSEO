@@ -1,4 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
+import { KeywordIdeasPage } from "@/client/features/keyword-ideas/KeywordIdeasPage";
 import { DEFAULT_LOCATION_CODE } from "@/client/features/keywords/locations";
 import { KeywordResearchPage } from "@/client/features/keywords/page/KeywordResearchPage";
 import {
@@ -38,6 +40,22 @@ function KeywordResearchPageRoute() {
     order: sortDir = "desc",
   } = search;
   const locationCode = rawLocationCode ?? DEFAULT_LOCATION_CODE;
+  const seoApiKeyStatus = useSeoApiKeyStatus();
+
+  // Without an explicit choice, a workspace with a DataForSEO key gets search
+  // volume and everyone else gets the free ideas.
+  if (!search.kwView && seoApiKeyStatus.isPending) return null;
+  const view =
+    search.kwView ?? (seoApiKeyStatus.data?.configured ? "volume" : "ideas");
+  if (view === "ideas") {
+    return (
+      <KeywordIdeasPage
+        projectId={projectId}
+        seed={keywordInput}
+        locationCode={rawLocationCode}
+      />
+    );
+  }
 
   return (
     <KeywordResearchPage
