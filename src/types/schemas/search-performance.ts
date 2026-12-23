@@ -163,8 +163,41 @@ export const searchPerformanceInputSchema = z
   .object(searchPerformanceFilterShape)
   .superRefine(validateSearchPerformanceScope);
 
+/** An average-position band, both ends included. A null maximum is open. */
+export type PositionRange = { minPosition: number; maxPosition: number | null };
+
+/** "Striking distance": already ranking, not yet in the top spots. */
+export const DEFAULT_POSITION_RANGE: PositionRange = {
+  minPosition: 5,
+  maxPosition: 20,
+};
+
+/** Striking-distance rows for the page's filters and a chosen position band. */
+export const searchPerformanceStrikingInputSchema = z
+  .object({
+    ...searchPerformanceFilterShape,
+    minPosition: z.number().min(1),
+    maxPosition: z.number().min(1).nullable(),
+  })
+  .superRefine((data, context) => {
+    if (!searchSupportsQueries(data.searchType, data.scope)) {
+      context.addIssue({
+        code: "custom",
+        path: ["searchType"],
+        message: "Query rows are only available for overall web search.",
+      });
+    }
+    if (data.maxPosition !== null && data.minPosition > data.maxPosition) {
+      context.addIssue({
+        code: "custom",
+        path: ["minPosition"],
+        message: "Minimum position must be at most maximum position.",
+      });
+    }
+  });
+
 /** The dimensions that get their own paginated table (query + page). Striking
- *  distance is computed from the overview call and never paginates. */
+ *  distance is loaded whole and paginates in the browser. */
 export const SEARCH_PERFORMANCE_TABLE_DIMENSIONS = ["query", "page"] as const;
 export type SearchPerformanceTableDimension =
   (typeof SEARCH_PERFORMANCE_TABLE_DIMENSIONS)[number];

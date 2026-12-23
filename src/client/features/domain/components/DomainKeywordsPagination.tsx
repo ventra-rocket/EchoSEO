@@ -27,7 +27,9 @@ export function DomainKeywordsPagination({
   const totalPages =
     totalCount != null ? Math.max(1, Math.ceil(totalCount / pageSize)) : null;
   const canGoPrev = page > 1;
-  const canGoNext = totalPages != null ? page < totalPages : hasNextPage;
+  // Not derived from totalCount: a provider's total can overshoot the rows it
+  // returns, and hasNextPage already accounts for that.
+  const canGoNext = hasNextPage;
   const start = (page - 1) * pageSize + 1;
   const rangeLabel =
     totalCount == null

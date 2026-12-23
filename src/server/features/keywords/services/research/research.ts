@@ -49,6 +49,8 @@ type ResearchResult = {
   rows: KeywordResearchRow[];
   source: ResearchSource;
   usedFallback: boolean;
+  /** One of the blended sources timed out, so rows are missing. */
+  partial?: boolean;
   diagnostics: ResearchDiagnostics;
 };
 
@@ -86,6 +88,7 @@ const cachedResultSchema = z.object({
   rows: z.array(cachedKeywordRowSchema),
   source: z.enum(["related", "suggestions", "ideas", "google_ads", "blended"]),
   usedFallback: z.boolean(),
+  partial: z.boolean().optional(),
   diagnostics: z.object({
     requestedMode: z.enum(["auto", "related", "suggestions", "ideas"]),
     threshold: z.number(),

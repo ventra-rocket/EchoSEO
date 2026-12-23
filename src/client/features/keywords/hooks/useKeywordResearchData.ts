@@ -190,6 +190,7 @@ export function useKeywordResearchData(
     lastResultSource:
       researchQuery.data?.source ?? ("related" as ResearchSource),
     lastUsedFallback: researchQuery.data?.usedFallback ?? false,
+    partialResults: hasSearched && researchQuery.data?.partial === true,
     lastSearchKeyword: request?.seedKeyword ?? "",
     lastSearchLocationCode: request?.locationCode ?? DEFAULT_LOCATION_CODE,
     researchError,

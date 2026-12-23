@@ -21,6 +21,7 @@ import {
   formatPosition,
   type Report,
   type SearchPerformanceTableRow,
+  type StrikingReport,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
 import { buildListClipboardText } from "@/client/lib/clipboard";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
@@ -221,7 +222,7 @@ export function StrikingDistanceTable({
   rows,
 }: {
   projectId: string;
-  rows: Report["strikingDistance"];
+  rows: StrikingReport["rows"];
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -300,20 +301,9 @@ export function StrikingDistanceTable({
     },
   });
 
-  if (rows.length === 0) {
-    return (
-      <p className="p-6 text-sm text-base-content/60">
-        <FormattedMessage id="searchPerf.striking.empty" />
-      </p>
-    );
-  }
-
   return (
     <>
       <div className="p-4">
-        <p className="mb-3 text-sm text-base-content/60">
-          <FormattedMessage id="searchPerf.striking.explanation" />
-        </p>
         <AppDataTable
           table={table}
           className="table table-zebra table-sm"

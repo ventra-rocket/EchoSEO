@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  discoverUrls,
   fetchRobotsTxtBody,
   parseRobotsTxt,
   type RobotsTxtBody,
@@ -27,6 +28,26 @@ function stubFetch(response: Response | Error) {
     }),
   );
 }
+
+describe("discoverUrls", () => {
+  it("decodes numeric character references before dropping URL fragments", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/robots.txt")
+        ? new Response("")
+        : new Response(
+            "<urlset><url><loc>https://example.com/ford&#x2B;150-for-sale</loc></url><url><loc>https://example.com/b?x=1&amp;y=2</loc></url></urlset>",
+            { headers: { "content-type": "application/xml" } },
+          ),
+    );
+
+    const { urls } = await discoverUrls("https://example.com");
+
+    expect(urls).toEqual([
+      "https://example.com/ford+150-for-sale",
+      "https://example.com/b?x=1&y=2",
+    ]);
+  });
+});
 
 describe("fetchRobotsTxtBody", () => {
   it("returns the body verbatim, with the URL it must be parsed against", async () => {

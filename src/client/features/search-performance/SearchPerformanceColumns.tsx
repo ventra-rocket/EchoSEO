@@ -6,6 +6,7 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
   getSearchPerformanceReport,
+  getSearchPerformanceStriking,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
 
@@ -18,7 +19,11 @@ export type SearchPerformanceTableRow = Extract<
   { connected: true }
 >["rows"][number];
 type DimensionRow = SearchPerformanceTableRow;
-type StrikingRow = Report["strikingDistance"][number];
+export type StrikingReport = Extract<
+  Awaited<ReturnType<typeof getSearchPerformanceStriking>>,
+  { connected: true }
+>;
+type StrikingRow = StrikingReport["rows"][number];
 
 export function formatCount(intl: IntlShape, value: number): string {
   return intl.formatNumber(Math.round(value));

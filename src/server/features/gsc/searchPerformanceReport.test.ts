@@ -22,7 +22,7 @@ describe("sumSearchTotals", () => {
     expect(
       buildStrikingDistanceRows([
         { keys: ["q", "https://x.co/"], clicks: 1, impressions: 50, ctr: 0.02 },
-      ]),
+      ]).rows,
     ).toEqual([]);
   });
 
@@ -90,7 +90,7 @@ const pageRow = (
 
 describe("buildStrikingDistanceRows", () => {
   it("keeps only positions 5..20 and sorts by impressions desc", () => {
-    const rows = buildStrikingDistanceRows([
+    const { rows } = buildStrikingDistanceRows([
       row("top-spot", 2, 900),
       row("close", 6.4, 100),
       row("closer", 11, 400),
@@ -99,17 +99,43 @@ describe("buildStrikingDistanceRows", () => {
     expect(rows.map((r) => r.query)).toEqual(["closer", "close"]);
   });
 
-  it("includes the boundary positions and respects the limit", () => {
-    const rows = buildStrikingDistanceRows(
-      [row("low-edge", 5, 10), row("high-edge", 20, 20)],
-      1,
+  it("includes the boundary positions", () => {
+    const { rows, hasMore } = buildStrikingDistanceRows([
+      row("low-edge", 5, 10),
+      row("high-edge", 20, 20),
+    ]);
+    expect(rows.map((r) => r.query)).toEqual(["high-edge", "low-edge"]);
+    expect(hasMore).toBe(false);
+  });
+
+  it("applies a chosen band, open-ended when it has no maximum", () => {
+    const input = [
+      row("top-spot", 2, 900),
+      row("close", 6.4, 100),
+      row("page-2", 10.5, 400),
+      row("page-3", 24, 800),
+      row("deep", 71, 50),
+    ];
+    const queries = (minPosition: number, maxPosition: number | null) =>
+      buildStrikingDistanceRows(input, { minPosition, maxPosition }).rows.map(
+        (r) => r.query,
+      );
+    expect(queries(10, 20)).toEqual(["page-2"]);
+    expect(queries(20, null)).toEqual(["page-3", "deep"]);
+    expect(queries(1, 3)).toEqual(["top-spot"]);
+  });
+
+  it("caps the list and says when the cap dropped rows", () => {
+    const { rows, hasMore } = buildStrikingDistanceRows(
+      Array.from({ length: 101 }, (_, i) => row(`q${i}`, 8, i + 1)),
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].query).toBe("high-edge");
+    expect(rows).toHaveLength(100);
+    expect(rows[0].query).toBe("q100");
+    expect(hasMore).toBe(true);
   });
 
   it("drops rows without both query and page keys", () => {
-    const rows = buildStrikingDistanceRows([
+    const { rows } = buildStrikingDistanceRows([
       {
         keys: ["only-query"],
         clicks: 1,
@@ -124,7 +150,7 @@ describe("buildStrikingDistanceRows", () => {
   it("drops a query whose top page already ranks above the band", () => {
     // openseo: homepage ranks #2, a secondary page ranks #6. The site already
     // ranks near the top, so the query is not a striking-distance opportunity.
-    const rows = buildStrikingDistanceRows([
+    const { rows } = buildStrikingDistanceRows([
       pageRow("openseo", "https://x.com/home", 2, 900),
       pageRow("openseo", "https://x.com/mcp", 6, 300),
     ]);
@@ -132,7 +158,7 @@ describe("buildStrikingDistanceRows", () => {
   });
 
   it("collapses a query to its best-ranking page when that page is in band", () => {
-    const rows = buildStrikingDistanceRows([
+    const { rows } = buildStrikingDistanceRows([
       pageRow("kw", "https://x.com/a", 14, 100),
       pageRow("kw", "https://x.com/b", 8, 500),
     ]);

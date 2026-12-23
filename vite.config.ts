@@ -19,8 +19,15 @@ export default defineConfig(({ mode }) => {
     env.BETTER_AUTH_URL ? new URL(env.BETTER_AUTH_URL).hostname : undefined,
   ].filter((host): host is string => Boolean(host));
   const emitSourcemaps = env.POSTHOG_SOURCEMAPS === "true";
+  // Names this build on both sides, so a tab still running an older build can
+  // tell when a server function answers from a newer one (src/start.ts). Kept in
+  // the process so every evaluation of this config in one build shares the id.
+  process.env.ECHOSEO_BUILD_ID ??= new Date().toISOString();
 
   return {
+    define: {
+      "import.meta.env.BUILD_ID": JSON.stringify(process.env.ECHOSEO_BUILD_ID),
+    },
     envPrefix: [
       "VITE_",
       "AUTH_MODE",

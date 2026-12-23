@@ -26,6 +26,7 @@ type AutoResearchResult = {
   rows: EnrichedKeyword[];
   source: ResearchSource;
   usedFallback: boolean;
+  partial?: boolean;
   diagnostics: ResearchDiagnostics;
 };
 
@@ -69,6 +70,36 @@ function sourceAttempt(
 }
 
 /**
+ * One source timed out: keep what the other returned, since it is already paid
+ * for. Any other failure, or a surviving source with no rows, still fails.
+ */
+function partialResult(
+  error: unknown,
+  source: KeywordSource,
+  rows: EnrichedKeyword[],
+  seedKeyword: string,
+): AutoResearchResult {
+  if (
+    rows.length === 0 ||
+    !(error instanceof Error) ||
+    error.name !== "DataForSEOTimeoutError"
+  ) {
+    throw error;
+  }
+  return {
+    rows,
+    source,
+    usedFallback: false,
+    partial: true,
+    diagnostics: {
+      requestedMode: "auto",
+      threshold: MIN_NON_SEED_FOR_AUTO,
+      sourceAttempts: [sourceAttempt(source, rows, seedKeyword)],
+    },
+  };
+}
+
+/**
  * Auto mode blends phrase suggestions and broader ideas, then uses related
  * keywords only when that blend still has thin coverage. Both paid source calls
  * settle before an error escapes so a completed sibling request is not
@@ -94,10 +125,18 @@ export async function fetchAutoKeywordRows(
   if (suggestions.status === "rejected") {
     if (ideas.status === "rejected") {
       console.warn("keywords.research.ideas-leg failed:", ideas.reason);
+      throw suggestions.reason;
     }
-    throw suggestions.reason;
+    return partialResult(suggestions.reason, "ideas", ideas.value, seedKeyword);
   }
-  if (ideas.status === "rejected") throw ideas.reason;
+  if (ideas.status === "rejected") {
+    return partialResult(
+      ideas.reason,
+      "suggestions",
+      suggestions.value,
+      seedKeyword,
+    );
+  }
 
   const rows = interleaveKeywordRows(
     suggestions.value,

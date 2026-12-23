@@ -62,6 +62,8 @@ export const keywordResearch = {
 
   // Results — identical text in both the desktop and mobile presentations
   // (KeywordResearchDesktopResults.tsx / KeywordResearchMobileResults.tsx).
+  "keywordResearch.results.partial":
+    "Results may be incomplete because one keyword source timed out.",
   "keywordResearch.results.serpHeading": "SERP Analysis",
   "keywordResearch.results.refineResults": "Refine table results",
   "keywordResearch.results.exportCsv": "Export CSV",

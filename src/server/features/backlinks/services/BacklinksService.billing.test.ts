@@ -208,9 +208,11 @@ it("profiles backlink rows per page with offset and total count", async () => {
       hideSpam: false,
     }),
   );
+  // One row on a page of 100 is the end of the list, whatever the provider's
+  // total says; it overshoots in the grouped modes.
   expect(result.rows).toHaveLength(1);
-  expect(result.totalCount).toBe(450);
-  expect(result.hasMore).toBe(true);
+  expect(result.totalCount).toBe(101);
+  expect(result.hasMore).toBe(false);
   expect(result.page).toBe(2);
 });
 

@@ -1,5 +1,9 @@
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
 import { sort } from "remeda";
+import {
+  DEFAULT_POSITION_RANGE,
+  type PositionRange,
+} from "@/types/schemas/search-performance";
 
 /**
  * Pure shaping helpers for the Search Performance page. Kept separate from the
@@ -32,10 +36,6 @@ type StrikingDistanceRow = {
   position: number;
 };
 
-// "Striking distance" = already ranking, not yet in the top spots: the queries
-// where a content improvement most plausibly moves real traffic.
-const STRIKING_DISTANCE_MIN_POSITION = 5;
-const STRIKING_DISTANCE_MAX_POSITION = 20;
 const STRIKING_DISTANCE_ROW_LIMIT = 100;
 
 export function sumSearchTotals(
@@ -87,16 +87,16 @@ export function toDimensionRows(
 /** Reduce `["query","page"]` rows to one striking-distance row per query.
  *
  *  GSC returns a row per page that ranks for a query, so a query fans out across
- *  every page it appears on. A query only belongs in "striking distance" when
- *  the site's BEST-ranking page for it sits in the 5..20 band — if any page
- *  already ranks above position 5, the site effectively ranks near the top and
+ *  every page it appears on. A query only belongs in the band when the site's
+ *  BEST-ranking page for it sits there: if any page already ranks above it,
  *  improving a secondary page won't move traffic. So we collapse each query to
  *  its top page (lowest average position; ties broken by impressions) and keep
- *  it only when that top page is in band. Result is sorted by impressions. */
+ *  it only when that top page is in band. Result is sorted by impressions and
+ *  capped; `hasMore` says whether the cap dropped any. */
 export function buildStrikingDistanceRows(
   rows: GscSearchAnalyticsRow[],
-  limit: number = STRIKING_DISTANCE_ROW_LIMIT,
-): StrikingDistanceRow[] {
+  { minPosition, maxPosition }: PositionRange = DEFAULT_POSITION_RANGE,
+): { rows: StrikingDistanceRow[]; hasMore: boolean } {
   const topPageByQuery = new Map<string, StrikingDistanceRow>();
   for (const row of rows) {
     const query = row.keys?.[0];
@@ -120,14 +120,18 @@ export function buildStrikingDistanceRows(
     });
   }
 
-  return sort(
+  const inBand = sort(
     Array.from(topPageByQuery.values()).filter(
       (row) =>
-        row.position >= STRIKING_DISTANCE_MIN_POSITION &&
-        row.position <= STRIKING_DISTANCE_MAX_POSITION,
+        row.position >= minPosition &&
+        (maxPosition === null || row.position <= maxPosition),
     ),
     (a, b) => b.impressions - a.impressions,
-  ).slice(0, limit);
+  );
+  return {
+    rows: inBand.slice(0, STRIKING_DISTANCE_ROW_LIMIT),
+    hasMore: inBand.length > STRIKING_DISTANCE_ROW_LIMIT,
+  };
 }
 
 /** The same-length period immediately before [startDate, endDate], for the

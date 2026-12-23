@@ -74,6 +74,8 @@ export const keywordResearch: Record<keyof typeof en, string> = {
   "keywordResearch.desktopResults.trendRangeDefault":
     "12 tháng gần nhất có dữ liệu",
   "keywordResearch.desktopResults.trendRange": "{start} - {end}",
+  "keywordResearch.results.partial":
+    "Kết quả có thể chưa đầy đủ vì một nguồn dữ liệu từ khóa phản hồi quá lâu.",
   "keywordResearch.desktopResults.approximateMatch":
     'Không có kết quả khớp chính xác cho "<b>{keyword}</b>". Đang hiển thị các từ khóa liên quan gần nhất thay vào đó.',
   "keywordResearch.desktopResults.approximateMatchSource":

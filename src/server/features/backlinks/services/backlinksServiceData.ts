@@ -10,6 +10,10 @@ import {
   type DomainPageSummaryItem,
   type ReferringDomainItem,
 } from "@/server/lib/dataforseo";
+import {
+  computeHasMore,
+  observedTotalCount,
+} from "@/server/features/domain/services/pagination";
 import { createSeoDataProvider } from "@/server/lib/seo-data";
 import {
   BACKLINKS_SPAM_FILTER_CONDITIONS,
@@ -263,15 +267,18 @@ function buildPageResult<TRow>(
   offset: number,
   data: { rows: TRow[]; totalCount: number | null },
 ) {
-  const hasMore =
-    data.totalCount != null
-      ? offset + data.rows.length < data.totalCount
-      : data.rows.length === input.pageSize;
+  // The row mappers keep every provider row, so rows.length is the raw count.
+  const page = [
+    offset,
+    data.rows.length,
+    data.totalCount,
+    input.pageSize,
+  ] as const;
 
   return {
     rows: data.rows,
-    totalCount: data.totalCount,
-    hasMore,
+    totalCount: observedTotalCount(...page),
+    hasMore: computeHasMore(...page),
     page: input.page,
     pageSize: input.pageSize,
     fetchedAt: new Date().toISOString(),

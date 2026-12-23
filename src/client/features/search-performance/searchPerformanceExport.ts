@@ -1,6 +1,7 @@
 import type {
   Report,
   SearchPerformanceTableRow,
+  StrikingReport,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
 import { buildCsv, downloadCsv, type CsvValue } from "@/client/lib/csv";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
@@ -11,12 +12,12 @@ export type ExportTarget = "csv" | "sheets";
 
 type ExportTable = { filename: string; headers: string[]; rows: CsvValue[][] };
 
-function strikingExportTable(report: Report): ExportTable {
+function strikingExportTable(report: StrikingReport): ExportTable {
   const stamp = `${report.range.startDate}-to-${report.range.endDate}`;
   return {
     filename: `search-performance-striking-distance-${stamp}.csv`,
     headers: ["Query", "Page", "Impressions", "Clicks", "Position"],
-    rows: report.strikingDistance.map((row) => [
+    rows: report.rows.map((row) => [
       row.query,
       row.page,
       row.impressions,
@@ -68,7 +69,10 @@ function runExport(table: ExportTable, target: ExportTarget): void {
   });
 }
 
-export function exportStriking(report: Report, target: ExportTarget): void {
+export function exportStriking(
+  report: StrikingReport,
+  target: ExportTarget,
+): void {
   runExport(strikingExportTable(report), target);
 }
 

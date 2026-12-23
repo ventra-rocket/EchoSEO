@@ -195,17 +195,23 @@ export function isLocalGridOnMap(
 }
 
 /**
- * One zoom for every point, wide enough for the spacing. Without it the
- * provider picks a zoom per coordinate and ranks stop being comparable; too
- * tight a zoom hides a business one grid step away. A world tile spans
- * 40075·cos(lat)/2^z km and a mobile viewport about 1.5 tiles, so the largest
- * zoom still covering ~1.25× the spacing is log2(24045·cos(lat)/spacing).
+ * One zoom for every point, wide enough to reach the grid's center from its
+ * edge columns. Without it the provider picks a zoom per coordinate and ranks
+ * stop being comparable; too tight a zoom leaves a business at the center
+ * outside the edge points' viewport, which reads as "not found". A world tile
+ * spans 40075·cos(lat)/2^z km and a mobile viewport about 1.5 tiles, so the
+ * largest zoom whose half-width still covers ~1.25× the center-to-edge distance
+ * is log2(24045·cos(lat)/distance).
  */
-export function localGridZoom(spacingKm: number, latitude: number) {
+export function localGridZoom(
+  grid: { gridSize: number; spacingKm: number },
+  latitude: number,
+) {
   const cosine = Math.max(Math.abs(Math.cos((latitude * Math.PI) / 180)), 0.01);
+  const edgeKm = localGridSpanKm(grid.gridSize, grid.spacingKm) / 2;
   return Math.min(
     18,
-    Math.max(4, Math.floor(Math.log2((24045 * cosine) / spacingKm))),
+    Math.max(4, Math.floor(Math.log2((24045 * cosine) / edgeKm))),
   );
 }
 
