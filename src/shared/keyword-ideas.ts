@@ -115,6 +115,37 @@ export function commonPhrases(
   ).slice(0, limit);
 }
 
+/** The words of a search that carry its topic, lowercased. */
+function topicWords(text: string): string[] {
+  const words = splitWords(text);
+  const topic = words.filter((word) => !FUNCTION_WORDS.has(word));
+  return topic.length > 0 ? topic : words;
+}
+
+function splitWords(text: string): string[] {
+  return (
+    text
+      .normalize("NFC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  );
+}
+
+/**
+ * Prepares a text to be asked which searches it covers. A search typed without
+ * Vietnamese accents matches accented text; an accented one needs its accents.
+ */
+export function createTopicMatcher(text: string): (query: string) => boolean {
+  const words = new Set(splitWords(text));
+  const plainWords = new Set([...words].map(stripVietnameseAccents));
+  return (query) =>
+    topicWords(query).every(
+      (word) =>
+        words.has(word) ||
+        (stripVietnameseAccents(word) === word && plainWords.has(word)),
+    );
+}
+
 /** Whole-word match, so "giá" does not match "giáo". */
 export function containsPhrase(keyword: string, phrase: string): boolean {
   return ` ${keyword} `.includes(` ${phrase} `);

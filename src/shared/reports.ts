@@ -40,6 +40,12 @@ export const REPORT_UNSUBSCRIBE_PATH = "/api/reports/unsubscribe";
 export const WEEKLY_REPORT_CRON = "0 1 * * 1";
 
 /**
+ * When the site's search traffic is checked for a drop: every day at 02:00 UTC,
+ * an hour after the weekly report so the two never run at once.
+ */
+export const TRAFFIC_CHECK_CRON = "0 2 * * *";
+
+/**
  * URL prefix `routeAgentRequest` would map onto the `WEEKLY_REPORT` binding.
  * Nothing should ever reach the agent over HTTP — it is driven by alarms and by
  * direct RPC from server functions — so server.ts rejects this prefix

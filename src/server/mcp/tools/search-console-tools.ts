@@ -6,13 +6,12 @@ import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { formatMcpTable, type McpTableColumn } from "@/server/mcp/table";
 import { projectIdSchema } from "@/server/mcp/schemas";
-import { buildDashboardUrl } from "@/server/mcp/urls";
-import { hasSelfHostedGscConfig } from "@/server/features/gsc/oauth-config";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
-  GscNotConnectedError,
-  GscService,
-} from "@/server/features/gsc/services/GscService";
+  connectGscUrl,
+  gscErrorResponse,
+  missingSelfHostedGoogleClientResponse,
+} from "@/server/mcp/gsc-errors";
+import { GscService } from "@/server/features/gsc/services/GscService";
 import {
   GSC_API_MAX_ROW_LIMIT,
   GSC_DATE_RANGES,
@@ -23,16 +22,7 @@ import {
   GSC_SEARCH_TYPES,
   type GscPerformanceInput,
 } from "@/server/features/gsc/searchAnalytics";
-import {
-  GSC_API_DISABLED_MESSAGE,
-  GscApiError,
-  GscTokenError,
-} from "@/server/lib/gscClient";
-import {
-  GSC_BRANDED_CLASSIFICATIONS,
-  GSC_SEARCH_SCOPES,
-  GSC_SELF_HOSTED_SETUP_DOCS_URL,
-} from "@/shared/gsc";
+import { GSC_BRANDED_CLASSIFICATIONS, GSC_SEARCH_SCOPES } from "@/shared/gsc";
 
 const TEXT_SUMMARY_ROWS = 15;
 
@@ -62,40 +52,6 @@ const GSC_PERF_COLUMNS: McpTableColumn<GscPerfRow>[] = [
   },
 ];
 
-type ProjectAuthContext = {
-  auth: { organizationId: string };
-  baseUrl: string;
-};
-
-function connectGscUrl(baseUrl: string, projectId: string): string {
-  return buildDashboardUrl(baseUrl, `/p/${projectId}/settings#search-console`);
-}
-
-/** Self-hosted GSC requires the operator to provide a Google OAuth client and
- *  BETTER_AUTH_SECRET. Hosted mode always has both; self-hosted tools return this
- *  setup nudge before attempting a token lookup when either is missing. */
-async function missingSelfHostedGoogleClientResponse(
-  context: ProjectAuthContext,
-  projectId: string,
-) {
-  const [hosted, configured] = await Promise.all([
-    isHostedServerAuthMode(),
-    hasSelfHostedGscConfig(),
-  ]);
-  if (hosted || configured) return null;
-
-  return mcpResponse({
-    text: `This self-hosted EchoSEO deployment is not configured for Search Console yet. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and BETTER_AUTH_SECRET, then reconnect Search Console from the project's settings page. Setup docs: ${GSC_SELF_HOSTED_SETUP_DOCS_URL}`,
-    meta: buildProjectMeta(context, projectId),
-    structuredContent: {
-      ok: false,
-      connected: false,
-      reason: "gsc_oauth_not_configured",
-      setupDocsUrl: GSC_SELF_HOSTED_SETUP_DOCS_URL,
-    },
-  });
-}
-
 function invalidRequest(
   meta: ReturnType<typeof buildProjectMeta>,
   message: string,
@@ -104,53 +60,6 @@ function invalidRequest(
     text: message,
     meta,
     structuredContent: { ok: false, reason: "invalid_request" },
-  });
-}
-
-function describeGscError(error: unknown): string {
-  if (error instanceof GscNotConnectedError) {
-    return "Search Console is not connected for this project.";
-  }
-  if (error instanceof GscTokenError) {
-    return "The Search Console connection has expired or was revoked. Reconnect it to continue.";
-  }
-  if (error instanceof GscApiError) {
-    return error.apiDisabled
-      ? `${GSC_API_DISABLED_MESSAGE} Setup docs: ${GSC_SELF_HOSTED_SETUP_DOCS_URL}`
-      : error.message;
-  }
-  return error instanceof Error ? error.message : String(error);
-}
-
-/** Shared failure answer for both tools. A disabled API gets no reconnect
- *  link: only the deployment's operator can fix it, and pointing the agent at
- *  a reconnect would send the user through a consent screen that can't help. */
-function gscErrorResponse(
-  error: unknown,
-  meta: ReturnType<typeof buildProjectMeta>,
-  connectUrl: string,
-) {
-  const isNotConnected = error instanceof GscNotConnectedError;
-  const apiDisabled = error instanceof GscApiError && error.apiDisabled;
-  const hint = isNotConnected
-    ? ` Connect it here: ${connectUrl}`
-    : apiDisabled
-      ? ""
-      : ` (reconnect at ${connectUrl})`;
-  return mcpResponse({
-    text: `${describeGscError(error)}${hint}`,
-    meta,
-    structuredContent: {
-      ok: false,
-      reason: isNotConnected
-        ? "not_connected"
-        : apiDisabled
-          ? "gsc_api_disabled"
-          : "api_error",
-      ...(apiDisabled
-        ? { setupDocsUrl: GSC_SELF_HOSTED_SETUP_DOCS_URL }
-        : { connectUrl }),
-    },
   });
 }
 

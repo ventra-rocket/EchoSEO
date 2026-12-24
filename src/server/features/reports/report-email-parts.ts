@@ -96,7 +96,7 @@ function formatPositionDelta(
 }
 
 /** Shorten a URL for a table cell without hiding which page it is. */
-function shortenUrl(url: string): string {
+export function shortenUrl(url: string): string {
   try {
     const parsed = new URL(url);
     const path = `${parsed.pathname}${parsed.search}`;

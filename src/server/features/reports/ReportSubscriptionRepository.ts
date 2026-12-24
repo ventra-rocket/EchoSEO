@@ -15,7 +15,7 @@ import { reportSends, reportSubscriptions } from "@/db/schema";
 
 export type ReportSubscription = typeof reportSubscriptions.$inferSelect;
 type ReportSend = typeof reportSends.$inferSelect;
-type ReportSendKind = "weekly" | "alert";
+type ReportSendKind = ReportSend["kind"];
 
 async function getByTargetId(
   targetId: string,
