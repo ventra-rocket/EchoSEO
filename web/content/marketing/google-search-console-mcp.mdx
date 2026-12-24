@@ -1,110 +1,94 @@
 ---
-title: "Google Search Console MCP Server: No Google Cloud Setup"
-description: Connect Google Search Console to Claude, Cursor, or any MCP client — no Google Cloud project needed. Query clicks, impressions, CTR, position, and indexing.
+title: "Google Search Console MCP Server You Run Yourself"
+description: A free, open-source Google Search Console MCP server. Let Claude Code, Cursor or Codex read your clicks, positions, traffic drops and indexing status.
 ---
 
-Most Google Search Console (GSC) MCP servers are open source, but they take a lot of effort to set up. You need to create a Google Cloud project, enable an API, build an OAuth client, download a `credentials.json`, then keep a local server running. EchoSEO handles the Google connection for you. You sign up, connect your property, and start asking.
+## Set it up
 
-## Setup: no Google Cloud project
+You need Git, Node.js 22 to 24, and a Google account that can see your site in Search Console. The Google part takes about 10 minutes and you do it once.
 
-1. Sign up for EchoSEO — it's free.
-2. Go through the onboarding. When prompted, click **Connect Search Console** and pick your property.
-3. Add the EchoSEO MCP endpoint to your client (steps below) and approve the EchoSEO login when prompted.
+1. [Install EchoSEO](/#install) and open `http://localhost:3001`.
+2. Create a Google OAuth client and add its ID and secret to your `.env.local` file. The [Search Console guide](https://github.com/ventra-rocket/EchoSEO/blob/main/docs/SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md) shows each screen.
+3. Restart EchoSEO, open **Integrations**, click **Connect with Google** and pick your property.
+4. Add EchoSEO to your AI client.
 
-The hosted MCP server URL is:
+The address is the one you open in the browser, with `/mcp` at the end:
 
 ```txt
-https://app.echoseo.ventrarocket.vn/mcp
+http://localhost:3001/mcp
 ```
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http --scope user echoseo https://app.echoseo.ventrarocket.vn/mcp
+claude mcp add --transport http --scope user echoseo http://localhost:3001/mcp
 ```
 
-### Claude Desktop
+### Codex
 
-1. Open Settings → Connectors.
-2. Click **Add custom connector**.
-3. Paste `https://app.echoseo.ventrarocket.vn/mcp`.
+```bash
+codex mcp add echoseo --url http://localhost:3001/mcp
+```
 
 ### Cursor
 
-1. Open Cursor Settings → Tools & Integrations → MCP Tools.
-2. Click **New MCP Server** (this opens `mcp.json`) and add:
+Add this to `mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "echoseo": {
-      "url": "https://app.echoseo.ventrarocket.vn/mcp"
+      "url": "http://localhost:3001/mcp"
     }
   }
 }
 ```
 
-### Codex CLI
+A local install has no login, so the client connects right away. For Claude Desktop, a team server or a problem with the connection, read the [MCP docs](/docs/mcp).
 
-```bash
-codex mcp add echoseo --url https://app.echoseo.ventrarocket.vn/mcp
-```
+## Questions to ask it
 
-Any other MCP client works the same way: add `https://app.echoseo.ventrarocket.vn/mcp` as a remote server and sign in. Full setup and troubleshooting live in the [MCP docs](/docs/mcp).
-
-### The DIY way (every other GSC MCP)
-
-1. Create a Google Cloud project
-2. Enable the Search Console API
-3. Configure the OAuth consent screen
-4. Create OAuth client credentials
-5. Download `credentials.json`
-6. Install and run a local MCP server
-
-## Things to actually ask it
-
-- "Which queries am I ranking on page two for that I'm close to pushing onto page one?"
-- "Show me pages where impressions went up but clicks stayed flat — probably a title or meta problem."
-- "Are any of my blog posts competing with each other for the same query?"
-- "Is `/pricing` indexed? If not, what's blocking it?"
-- "Which queries lost the most clicks over the last 28 days?"
+- "Which pages lost the most clicks last month, and what changed?"
+- "Which searches am I on page two for that are close to page one?"
+- "What is `/pricing` missing for the search 'inventory software price'?"
+- "Do any of my posts compete for the same search?"
+- "Is `/pricing` indexed? If not, what is blocking it?"
+- "I changed the title of this page in November. Did it help?"
 
 ## What your agent can read
 
-Two read-only tools over the property you connect. Both pull Google's own numbers, and neither uses credits.
+Five tools use Search Console. All of them are free.
 
-**Search performance.** Clicks, impressions, CTR, and average position for your site, sliced by query, page, country, device, and date. Pull up to 16 months of history in a single question.
+- **Search performance.** Clicks, impressions, CTR and average position by query, page, country, device and date, going back up to 16 months.
+- **URL inspection.** Whether a page is indexed, when Google last crawled it, and which canonical Google chose. Up to 10 addresses at a time.
+- **Traffic drops.** Pages and queries that lost clearly more clicks than normal ups and downs explain, and whether they rank lower, are shown less or are clicked less.
+- **Page brief.** What one page is missing for one search: the title, the main heading, the text, and the other searches it is shown for but does not cover.
+- **Before and after.** For a page you changed, the weeks before and after, next to the rest of your site. A result needs 14 days of data.
 
-**URL inspection.** Whether a page is indexed and, if not, why: coverage status, last crawl, the canonical Google chose versus the one you declared, plus mobile and rich-result checks. Up to 10 URLs at a time.
+EchoSEO asks Google for read-only access (`webmasters.readonly`). The agent cannot change anything in Search Console or on your website.
 
-The agent can read and inspect. It cannot change anything in your account.
-
-## What it costs
-
-Nothing. Google doesn't charge you to read your own data, and EchoSEO doesn't charge you either — there is no subscription and no credit system. The research tools on the same MCP endpoint (keyword research, rank tracking, backlinks) need your own DataForSEO key, and DataForSEO bills you directly at their rates. EchoSEO is also open source and free to self-host — see the FAQ below.
-
-## EchoSEO vs. the alternatives
+## How it compares
 
 <ComparisonTable />
 
-## FAQ
+## Questions
 
 ### What does it cost?
 
-Nothing. The Search Console MCP tools are free, on the hosted app and self-hosted alike. EchoSEO's other tools (keyword research, rank tracking, backlinks) run on your own DataForSEO key through the same endpoint, so that spend sits in your account with your provider, not with us.
+Nothing. Google does not charge you for your own data, and EchoSEO is open source. Other tools on the same address, such as search volume and backlink URLs, need a DataForSEO key, which bills you directly.
 
-### Is it open source?
+### Why do I need a Google Cloud project?
 
-Yes. EchoSEO is open source, so you can self-host the whole thing for free, including the Search Console MCP. The one-click connection here uses EchoSEO's hosted Google app. If you self-host, you bring your own Google OAuth client, the same Cloud-console step the hosted version saves you. Hosted means no setup; self-hosted means full control.
+Search Console only opens to an app that Google knows. Because you run EchoSEO yourself, you register your own copy. The upside is that no other company sits between you and your data.
 
-### Is it read-only?
+### Do I need to have Google verify the app?
 
-Yes. EchoSEO requests read-only access (`webmasters.readonly`). Your agent can read performance data and inspect URLs, but it can't change your account.
-
-### Which AI clients work?
-
-Any MCP client, including Claude Code, Claude Desktop, Cursor, Codex, and OpenClaw. Add the EchoSEO MCP endpoint and sign in.
+Not for your own use. Publish the OAuth app so the connection does not expire every seven days. Google then shows an "unverified app" warning, which you can click through.
 
 ### How fresh is the data?
 
-It's Google's own data, so the most recent few days can be incomplete. History runs back 16 months, the same as the Search Console interface.
+It trails by two to three days, because Google needs that long. History goes back 16 months, the same as in Search Console.
+
+### Where is my Google login stored?
+
+In the database of your own install. Access tokens are encrypted with a secret that you set.

@@ -1,0 +1,131 @@
+/* Long-form text (blog, docs, guides) in the site's fonts and colours. The
+   fumadocs tokens are mapped once here, so its components follow along. */
+:root {
+  --color-fd-background: var(--color-paper);
+  --color-fd-foreground: var(--color-ink);
+  --color-fd-muted: var(--color-sunken);
+  --color-fd-muted-foreground: var(--color-ink-2);
+  --color-fd-popover: white;
+  --color-fd-popover-foreground: var(--color-ink);
+  --color-fd-card: white;
+  --color-fd-card-foreground: var(--color-ink);
+  --color-fd-border: var(--color-line);
+  --color-fd-primary: var(--color-brand);
+  --color-fd-primary-foreground: white;
+  --color-fd-secondary: var(--color-sunken);
+  --color-fd-secondary-foreground: var(--color-ink);
+  --color-fd-accent: var(--color-sunken);
+  --color-fd-accent-foreground: var(--color-ink);
+  --color-fd-ring: var(--color-brand);
+}
+
+.site-prose {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+.site-prose > :first-child {
+  margin-top: 0;
+}
+.site-prose > :is(p, ul, ol, h2, h3, h4, blockquote) {
+  max-width: 70ch;
+}
+.site-prose :is(h2, h3, h4) {
+  scroll-margin-top: 6rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.site-prose h2 {
+  margin-top: 3.75rem;
+  margin-bottom: 1rem;
+  font-size: clamp(1.6rem, 1.35rem + 1vw, 2.1rem);
+  line-height: 1.18;
+}
+.site-prose h3 {
+  margin-top: 2.5rem;
+  margin-bottom: 0.625rem;
+  font-size: 1.3125rem;
+  line-height: 1.3;
+}
+.site-prose :is(p, li) a {
+  color: var(--color-brand);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--color-brand) 40%,
+    transparent
+  );
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}
+.site-prose :is(p, li) a:hover {
+  text-decoration-color: currentColor;
+}
+.site-prose a:focus-visible {
+  border-radius: 0.25rem;
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.site-prose li::marker {
+  color: var(--color-brand);
+}
+.site-prose :not(pre) > code {
+  border: 0;
+  border-radius: 0.375rem;
+  background: color-mix(in oklab, var(--color-brand) 9%, transparent);
+  padding: 0.12em 0.4em;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.88em;
+  font-weight: 500;
+}
+.site-prose img {
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+/* Code reads as a terminal, like the install panel on the home page. */
+.site-prose figure.shiki {
+  --color-fd-muted-foreground: rgb(255 255 255 / 0.75);
+  --color-fd-accent-foreground: white;
+  max-width: 46rem;
+  margin-block: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--color-deep);
+  box-shadow: none;
+  color: white;
+}
+.site-prose figure.shiki :is(pre, code) {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+.site-prose figure.shiki code span {
+  color: var(--shiki-dark, inherit);
+}
+.site-prose figure.shiki:focus-visible,
+.site-prose figure.shiki :focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.site-prose table {
+  min-width: 44rem;
+  border: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.site-prose :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  padding: 0.875rem 1.25rem 0.875rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+.site-prose th {
+  border-bottom-color: var(--color-line-strong);
+  font-weight: 600;
+}

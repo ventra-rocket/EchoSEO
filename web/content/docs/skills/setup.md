@@ -5,7 +5,7 @@ description: "Add EchoSEO skill files to your AI agent after connecting EchoSEO 
 
 EchoSEO Agent Skills are separate files from EchoSEO MCP.
 
-First, [set up EchoSEO MCP](/docs/mcp). MCP gives your agent access to EchoSEO data.
+First, [set up EchoSEO MCP](/docs/mcp). MCP gives your agent access to your own copy of EchoSEO.
 
 Then add the EchoSEO `SKILL.md` files you want your agent to use. Each skill gives your agent one SEO workflow.
 
@@ -78,6 +78,7 @@ After the skill files are available to your agent, run the matching slash comman
 - `/competitive-landscape`
 - `/competitor-analysis`
 - `/link-prospecting`
+- `/seo-audit`
 
 ## Next step
 

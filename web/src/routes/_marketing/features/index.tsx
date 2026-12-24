@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { ClosingCta, PageHero } from "@/components/page-parts";
+import { Arrow } from "@/landing/icons";
 import { featureGroups } from "@/lib/feature-pages";
 import { buildPageSeo } from "@/lib/seo";
 
 const featuresDescription =
-  "Explore EchoSEO's open-source SEO tools for AI-agent workflows, Google Search Console MCP, keyword research, rank tracking, backlinks, site audits, competitor analysis, and AI visibility.";
+  "Everything EchoSEO does and what each part needs: site audits, keyword ideas, backlinks and MCP with no key, Search Console data for free, and optional paid sources.";
 
 export const Route = createFileRoute("/_marketing/features/")({
   head: () =>
@@ -19,111 +20,53 @@ export const Route = createFileRoute("/_marketing/features/")({
 
 function FeaturesIndex() {
   return (
-    <article className="mx-auto max-w-5xl">
-      <p className="text-sm font-medium text-[var(--color-brand-accent)]">
-        Open-source SEO tools
-      </p>
-      <h1 className="mt-3 max-w-3xl text-4xl font-semibold leading-tight tracking-tight text-neutral-950 md:text-6xl">
-        All the tools you need, in one workspace
-      </h1>
-      <p className="mt-5 max-w-2xl text-lg leading-8 text-[var(--color-brand-muted)]">
-        Research keywords, track rankings, audit sites, and understand your AI
-        visibility from one modern platform.
-      </p>
-
-      <div className="mt-12 space-y-12">
-        <section>
-          <div className="border-b border-[var(--color-border-subtle)] pb-4">
-            <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-              AI agent workflows
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
-              Let supported MCP clients research keywords, SERPs, domains,
-              backlinks, and first-party Search Console data through EchoSEO.
-            </p>
-          </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <FeatureCard href="/features/mcp">
-              <p className="text-xs font-medium text-[var(--color-brand-accent)]">
-                EchoSEO MCP
-              </p>
-              <h3 className="mt-2 text-lg font-semibold text-neutral-950">
-                EchoSEO MCP
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-[var(--color-brand-muted)]">
-                Connect Claude, Codex, and other agents to EchoSEO research
-                tools.
-              </p>
-              <p className="mt-4 text-sm font-medium text-neutral-950">
-                Explore MCP <span aria-hidden="true">&rarr;</span>
-              </p>
-            </FeatureCard>
-            <FeatureCard href="/google-search-console-mcp">
-              <p className="text-xs font-medium text-[var(--color-brand-accent)]">
-                Search Console MCP
-              </p>
-              <h3 className="mt-2 text-lg font-semibold text-neutral-950">
-                Google Search Console MCP
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-[var(--color-brand-muted)]">
-                Give agents access to clicks, impressions, CTR, position, and
-                URL inspection.
-              </p>
-              <p className="mt-4 text-sm font-medium text-neutral-950">
-                Explore GSC MCP <span aria-hidden="true">&rarr;</span>
-              </p>
-            </FeatureCard>
-          </div>
-        </section>
-
+    <article>
+      <PageHero
+        title="Every tool, and what it needs to run"
+        lead="Most of EchoSEO works the moment you install it. The rest needs a key from a service you choose, and you pay that service directly."
+      />
+      <div className="pb-20 sm:pb-28">
         {featureGroups.map((group) => (
-          <section key={group.label}>
-            <div className="border-b border-[var(--color-border-subtle)] pb-4">
-              <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-                {group.label}
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
-                {group.description}
-              </p>
-            </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-3">
-              {group.pages.map((page) => (
-                <FeatureCard key={page.slug} href={`/features/${page.slug}`}>
-                  <p className="text-xs font-medium text-[var(--color-brand-accent)]">
-                    {page.eyebrow}
-                  </p>
-                  <h3 className="mt-2 text-lg font-semibold text-neutral-950">
-                    {page.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-[var(--color-brand-muted)]">
-                    {page.navDescription}
-                  </p>
-                  <p className="mt-4 text-sm font-medium text-neutral-950">
-                    Explore feature <span aria-hidden="true">&rarr;</span>
-                  </p>
-                </FeatureCard>
+          <section
+            key={group.label}
+            className="land-wrap grid gap-x-16 gap-y-6 pt-16 sm:pt-24 lg:grid-cols-[4fr_9fr]"
+          >
+            <h2 className="land-title">{group.label}</h2>
+            <ul>
+              {group.rows.map((feature) => (
+                <li
+                  key={feature.name}
+                  className="border-t border-line-strong last:border-b"
+                >
+                  <a
+                    href={feature.href}
+                    className="land-focus group grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 rounded-lg py-6"
+                  >
+                    <span>
+                      <span className="block font-display text-2xl leading-snug font-semibold tracking-[-0.015em] transition-colors group-hover:text-brand">
+                        {feature.name}
+                      </span>
+                      <span className="mt-1.5 block max-w-[56ch] text-[17px] leading-relaxed text-ink-2">
+                        {feature.summary}
+                      </span>
+                      <span className="mt-2 block text-[15px] font-medium text-brand">
+                        {feature.needs}
+                      </span>
+                    </span>
+                    <Arrow className="mt-1.5 size-5 text-ink-2 transition-transform group-hover:translate-x-1 group-hover:text-brand" />
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         ))}
       </div>
+      <ClosingCta
+        links={[
+          { label: "What the optional services cost", href: "/pricing" },
+          { label: "Why EchoSEO is open source", href: "/open-source-seo" },
+        ]}
+      />
     </article>
-  );
-}
-
-function FeatureCard({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      className="block rounded-lg border border-[var(--color-border-subtle)] bg-white p-5 transition-colors hover:border-neutral-900"
-    >
-      {children}
-    </a>
   );
 }

@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { ContentIndex } from "@/components/content-index";
-import { baseOptions } from "@/lib/layout.shared";
+import { DocsShell } from "@/components/docs-shell";
 import { getDocsPageTree, getDocsPosts } from "@/lib/content.functions";
 import { buildPageSeo } from "@/lib/seo";
 
 const docsDescription =
-  "EchoSEO setup and reference docs for MCP, AI clients, and workflow configuration.";
+  "Connect EchoSEO to your AI agent over MCP, then give the agent skills for keyword research, audits and competitor work.";
 
 export const Route = createFileRoute("/docs/")({
   head: () =>
@@ -26,15 +25,12 @@ function DocsIndex() {
   const { pages, pageTree } = Route.useLoaderData();
 
   return (
-    <DocsLayout tree={pageTree} {...baseOptions()}>
+    <DocsShell tree={pageTree}>
       <ContentIndex
-        eyebrow="Docs"
-        title="EchoSEO Docs"
+        title="EchoSEO docs"
         description={docsDescription}
-        emptyLabel="No docs yet. Check back soon."
         items={pages}
-        route="/docs/$"
       />
-    </DocsLayout>
+    </DocsShell>
   );
 }

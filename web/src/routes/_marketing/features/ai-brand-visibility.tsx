@@ -14,7 +14,6 @@ export const Route = createFileRoute(
       description: page.description,
       path: "/features/ai-brand-visibility",
       titleSuffix: "EchoSEO",
-      imageAlt: page.imageAlt,
     }),
   component: () => <FeaturePageTemplate page={page} />,
 });

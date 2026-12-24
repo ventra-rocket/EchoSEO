@@ -1,5 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import type { PageTree } from "fumadocs-core/server";
 import { blogSource, docsSource } from "@/lib/source";
 
 export const getBlogPost = createServerFn({ method: "GET" })
@@ -12,6 +13,8 @@ export const getBlogPost = createServerFn({ method: "GET" })
       path: page.path,
       title: page.data.title,
       description: page.data.description,
+      author: page.data.author,
+      date: page.data.date,
       url: page.url,
     };
   });
@@ -19,12 +22,15 @@ export const getBlogPost = createServerFn({ method: "GET" })
 export const getBlogPosts = createServerFn({ method: "GET" }).handler(
   async () => {
     const pages = blogSource.getPages();
-    return pages.map((page: (typeof pages)[number]) => ({
-      title: page.data.title,
-      description: page.data.description,
-      url: page.url,
-      slugs: page.slugs,
-    }));
+    return pages
+      .map((page: (typeof pages)[number]) => ({
+        title: page.data.title,
+        description: page.data.description,
+        date: page.data.date,
+        url: page.url,
+        slugs: page.slugs,
+      }))
+      .sort((a, b) => b.date.localeCompare(a.date));
   },
 );
 
@@ -40,11 +46,16 @@ function getContentPost(slugs: string[]) {
   };
 }
 
+/** Every page URL in the order of the docs menu. */
+function menuUrls(nodes: PageTree.Node[]): string[] {
+  return nodes.flatMap((node) => {
+    if (node.type === "page") return [node.url];
+    return node.type === "folder" ? menuUrls(node.children) : [];
+  });
+}
+
 function getContentPosts() {
-  const topLevelOrder = new Map([
-    ["mcp", 0],
-    ["skills", 1],
-  ]);
+  const order = menuUrls(docsSource.getPageTree().children);
   const pages = docsSource.getPages();
 
   return pages
@@ -54,17 +65,7 @@ function getContentPosts() {
       url: page.url,
       slugs: page.slugs,
     }))
-    .sort((a, b) => {
-      const depth = a.slugs.length - b.slugs.length;
-      if (depth !== 0) return depth;
-
-      const order =
-        (topLevelOrder.get(a.slugs[0] ?? "") ?? Number.MAX_SAFE_INTEGER) -
-        (topLevelOrder.get(b.slugs[0] ?? "") ?? Number.MAX_SAFE_INTEGER);
-      if (order !== 0) return order;
-
-      return a.title.localeCompare(b.title);
-    });
+    .sort((a, b) => order.indexOf(a.url) - order.indexOf(b.url));
 }
 
 export const getDocsPost = createServerFn({ method: "GET" })

@@ -12,7 +12,6 @@ export const Route = createFileRoute("/_marketing/features/saved-keywords")({
       description: page.description,
       path: "/features/saved-keywords",
       titleSuffix: "EchoSEO",
-      imageAlt: page.imageAlt,
     }),
   component: () => <FeaturePageTemplate page={page} />,
 });

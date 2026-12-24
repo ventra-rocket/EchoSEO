@@ -1,659 +1,725 @@
 import { FEATURE_PAGE_SLUGS } from "@/lib/feature-page-slugs";
+import { LINKS } from "@/landing/links";
 
 export type FeaturePage = {
   slug: string;
-  eyebrow: string;
-  navDescription: string;
+  name: string;
+  /** One line for the features index. */
+  summary: string;
+  /** What it needs to run, for the features index. */
+  needs: string;
   title: string;
+  /** The lead on the page and the meta description. */
   description: string;
-  primaryKeyword: string;
-  secondaryKeywords: string[];
-  imageAlt: string;
-  imageSrc: string;
-  workflows: Array<{
-    title: string;
-    description: string;
-  }>;
-  metrics: Array<{
-    label: string;
-    value: string;
-  }>;
-  showMetrics?: boolean;
-  useCases: string[];
-  differentiators: string[];
-  related: Array<{
-    label: string;
-    href: string;
-  }>;
-  faqs: Array<{
-    question: string;
-    answer: string;
-  }>;
+  /** A real screenshot. Left out for features that need a paid key to show. */
+  image?: { src: string; alt: string };
+  workflows: { title: string; description: string }[];
+  sources: { name: string; price: string; gives: string }[];
+  limits: string[];
+  related: { label: string; href: string }[];
+  faqs: { question: string; answer: string }[];
 };
 
 export const featurePages = {
   keywordResearch: {
     slug: FEATURE_PAGE_SLUGS.keywordResearch,
-    eyebrow: "Keyword Research",
-    navDescription: "Find keyword ideas and SERPs.",
-    title: "Keyword research tool for practical SEO planning",
+    name: "Keyword research",
+    summary:
+      "Collect what people type into Google, sorted into questions, comparisons and buying searches.",
+    needs: "No key. DataForSEO adds search volume.",
+    title: "Keyword research that starts free",
     description:
-      "Find keyword ideas, compare search volume and difficulty, inspect SERP results, and save the opportunities worth building around.",
-    primaryKeyword: "keyword research tool",
-    secondaryKeywords: [
-      "seo keyword research tool",
-      "free keyword research tool",
-      "keyword research tools",
-    ],
-    imageAlt: "EchoSEO keyword research dashboard",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/d77077d0-cdf4-4523-0c41-56a7b4861300/public",
+      "Type a topic and get the searches Google suggests for it, sorted by what the person wants. No key needed. Connect Search Console to see which ones you already appear for.",
+    image: {
+      src: "/features/keyword-research.webp",
+      alt: "EchoSEO keyword ideas for one topic, grouped into questions, comparisons and buying searches",
+    },
     workflows: [
       {
-        title: "Research seed topics",
+        title: "Collect ideas for a topic",
         description:
-          "Start with one or more seeds and expand them into keyword ideas with volume, difficulty, CPC, and intent signals.",
+          "EchoSEO asks Google's own suggestions about your topic and sorts the answers into questions, comparisons and buying searches. Load more from A to Z when you want a longer list.",
       },
       {
-        title: "Inspect the real SERP",
+        title: "See where you already appear",
         description:
-          "Open SERP results beside keyword metrics so content decisions are based on the pages ranking for that query.",
+          "With Search Console connected, each idea shows your impressions, clicks and average position. An idea with impressions and no page behind it is a good place to start.",
       },
       {
-        title: "Save and organize opportunities",
+        title: "Keep the ones worth a page",
         description:
-          "Keep useful keywords in your workspace and tag them for content planning, rank tracking, or AI-agent workflows.",
+          "Copy the list, export it as CSV, or save it to the project, where you can tag it and use it later.",
+      },
+      {
+        title: "Check demand when it matters",
+        description:
+          "Add a DataForSEO key and the Search volume tab shows monthly volume, difficulty, cost per click, intent and the Google results for a keyword.",
       },
     ],
-    metrics: [
-      { label: "Search volume", value: "Demand" },
-      { label: "Keyword difficulty", value: "Competition" },
-      { label: "CPC", value: "Commercial signal" },
-      { label: "SERP results", value: "Search context" },
+    sources: [
+      {
+        name: "Google suggestions",
+        price: "Free, no key",
+        gives: "Keyword ideas, grouped by type, with CSV export.",
+      },
+      {
+        name: "Google Search Console",
+        price: "Free",
+        gives: "Your own impressions, clicks and position beside each idea.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Optional, billed by DataForSEO",
+        gives:
+          "Search volume, difficulty, cost per click, intent, trends and related keywords.",
+      },
     ],
-    showMetrics: true,
-    useCases: [
-      "Build a content roadmap from real keyword data.",
-      "Find lower-competition variants before writing.",
-      "Group keywords for articles, landing pages, and rank tracking.",
-    ],
-    differentiators: [
-      "Open-source SEO workflows you can self-host or run in the managed app.",
-      "DataForSEO-backed metrics without locking the research process into a black box.",
-      "MCP access so AI agents can research and save keywords for you.",
+    limits: [
+      "Free ideas come without search volume, and their order is not a ranking by volume.",
+      "Google sometimes skips a lookup. EchoSEO tells you when ideas are missing, so you can search again.",
+      "For some countries DataForSEO has only Google Ads data: volume, cost per click and trends, but no difficulty or intent.",
     ],
     related: [
-      { label: "Keyword Clustering", href: "/docs/skills/keyword-clustering" },
+      { label: "Saved keywords", href: "/features/saved-keywords" },
+      { label: "Rank tracking", href: "/features/rank-tracking" },
       {
-        label: "Keyword Research",
+        label: "Keyword research skill",
         href: "/docs/skills/keyword-research",
       },
-      { label: "Rank Tracking", href: "/features/rank-tracking" },
     ],
     faqs: [
       {
-        question: "What is EchoSEO keyword research best for?",
+        question: "Is this a free keyword research tool?",
         answer:
-          "EchoSEO is best for finding SEO keyword ideas, checking demand and difficulty, and turning those ideas into saved keywords you can revisit.",
+          "Yes. Keyword ideas work without any key, and you run EchoSEO yourself. Only search volume and difficulty need a paid source, DataForSEO, which bills you directly.",
       },
       {
-        question: "Can I use EchoSEO as a free keyword research tool?",
+        question: "Where do the ideas come from?",
         answer:
-          "EchoSEO is open-core and can be self-hosted. The managed app also keeps keyword research tied to transparent usage instead of a large fixed subscription to a closed SEO suite.",
+          "From Google's autocomplete, the suggestions people see while they type. If you connect Search Console, your own numbers are added next to them.",
       },
       {
-        question: "Does EchoSEO show live search results?",
+        question: "Can my AI agent do this?",
         answer:
-          "Yes. Keyword research can be paired with SERP inspection so you can see ranking pages alongside the metrics.",
+          "Yes. The MCP tool suggest_keywords returns the same free ideas, and save_keywords puts the chosen ones in your project.",
       },
     ],
   },
   siteAudit: {
     slug: FEATURE_PAGE_SLUGS.siteAudit,
-    eyebrow: "Site Audit",
-    navDescription: "Audit page-level SEO signals.",
-    title: "SEO audit tool for finding technical issues fast",
+    name: "Site audit",
+    summary:
+      "Crawl your site, fix what is broken, and scan again to see which fixes landed.",
+    needs: "No key. A free Google key adds Lighthouse.",
+    title: "A site audit that checks your fixes",
     description:
-      "Crawl a site, collect page-level technical signals, and optionally run Lighthouse checks for performance, SEO, accessibility, and best-practice issues.",
-    primaryKeyword: "seo audit tool",
-    secondaryKeywords: [
-      "seo site audit",
-      "free seo audit tool",
-      "seo audit tools",
-    ],
-    imageAlt: "EchoSEO site audit report",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/53149e87-0027-4fa8-5d13-bcaab60c7100/public",
+      "Crawl your site for technical SEO problems, read why each one matters, then scan again to see what is really fixed, what is still there and what is new.",
+    image: {
+      src: "/features/site-audit.webp",
+      alt: "EchoSEO site audit with a health score and the issues to fix first",
+    },
     workflows: [
       {
-        title: "Run a site crawl",
+        title: "Crawl the site",
         description:
-          "Inspect pages for status codes, titles, meta descriptions, headings, indexability signals, image alt coverage, links, response time, and optional Lighthouse findings.",
+          "The crawler reads robots.txt and your sitemaps, follows internal links on the same site, and slows down when the site pushes back. One audit covers up to 5,000 pages.",
       },
       {
-        title: "Prioritize issues",
+        title: "Start with what matters",
         description:
-          "Review crawled pages and optional Lighthouse results so the team can focus on visible page and performance problems.",
+          "Issues are sorted into critical, high and low. Each one lists the affected pages, the value that was measured, the steps to fix it and a link to Google's own documentation.",
       },
       {
-        title: "Drill into affected URLs",
+        title: "Scan again after the fix",
         description:
-          "Move into URLs with missing titles, metadata, heading and image-alt signals, status-code issues, response-time data, or optional Lighthouse findings.",
+          "The next audit is compared with an earlier one. You see which issues are resolved, which are still present, which are new, and which pages changed.",
+      },
+      {
+        title: "Hand it over",
+        description:
+          "Export pages and issues for a developer, compare your pages with up to three competitors, or turn on a weekly report by email, which needs a Resend key.",
       },
     ],
-    metrics: [
-      { label: "Crawled URLs", value: "Coverage" },
-      { label: "Page fields", value: "Checks" },
-      { label: "Affected pages", value: "Scope" },
-      { label: "Audit history", value: "Progress" },
+    sources: [
+      {
+        name: "EchoSEO's own crawler",
+        price: "Free, no key",
+        gives:
+          "Status codes, titles, descriptions, headings, canonicals, noindex, broken internal links, orphan pages, sitemap gaps, image alt text and response times.",
+      },
+      {
+        name: "Google PageSpeed Insights",
+        price: "Free key from Google",
+        gives:
+          "Lighthouse scores for performance, SEO and accessibility on a sample of your pages.",
+      },
+      {
+        name: "Google Search Console",
+        price: "Free",
+        gives: "Clicks, impressions and index status beside the crawl.",
+      },
+      {
+        name: "OpenRouter",
+        price: "Optional, billed by OpenRouter",
+        gives: "A short AI explanation of an issue for your site.",
+      },
     ],
-    showMetrics: true,
-    useCases: [
-      "Audit a new site before publishing SEO work.",
-      "Find technical issues after a migration or redesign.",
-      "Export crawled page data and Lighthouse findings for developers and content teams.",
-    ],
-    differentiators: [
-      "A practical crawler built into the same workspace as keyword and domain research.",
-      "Open-source implementation for teams that want to inspect or extend the audit flow.",
-      "Simple reports that expose page-level signals and optional Lighthouse findings instead of relying only on a generic score.",
+    limits: [
+      "Audits do not check redirect chains, structured data or AI crawler rules yet.",
+      "If a crawl stops early or the site blocks pages, the report says so. A partial crawl is never shown as a clean result.",
+      "The crawler reads the HTML your server sends. Content added later by JavaScript is not seen.",
     ],
     related: [
-      { label: "Domain Overview", href: "/features/domain-overview" },
-      { label: "Backlink Checker", href: "/features/backlink-checker" },
-      { label: "Keyword Research", href: "/features/keyword-research" },
+      { label: "Domain comparison", href: "/features/domain-overview" },
+      { label: "Search Console over MCP", href: "/google-search-console-mcp" },
+      { label: "MCP for AI agents", href: "/features/mcp" },
     ],
     faqs: [
       {
-        question: "What does the EchoSEO site audit tool check?",
+        question: "Is the SEO audit free?",
         answer:
-          "EchoSEO crawls pages, shows page-level technical signals, and can attach Lighthouse issue details when Lighthouse is enabled.",
+          "Yes. The crawl, the issues and the comparison with earlier audits need no key. Lighthouse needs a PageSpeed Insights key, which Google gives out for free.",
       },
       {
-        question: "Is EchoSEO a free SEO audit tool?",
+        question: "How does EchoSEO know an issue is fixed?",
         answer:
-          "EchoSEO is open-core and can be self-hosted. Managed usage depends on the crawl and data costs behind each workflow.",
+          "It reads the pages again. An issue counts as resolved only when a later crawl no longer finds it.",
       },
       {
-        question: "Who should use EchoSEO Site Audit?",
+        question: "Can an AI agent run it?",
         answer:
-          "It is useful for founders, marketers, agencies, and developers who need a shared crawl report and optional Lighthouse issue export.",
+          "Yes. Over MCP an agent can start an audit, wait for it and read the issues with their evidence. It cannot change your website.",
       },
     ],
   },
   backlinkChecker: {
     slug: FEATURE_PAGE_SLUGS.backlinkChecker,
-    eyebrow: "Backlinks",
-    navDescription: "Check links and referring domains.",
-    title: "Backlink checker for understanding a domain's link profile",
+    name: "Backlinks",
+    summary:
+      "See which domains link to a site, and which link to a competitor but not to you.",
+    needs: "No key. DataForSEO adds link URLs and anchors.",
+    title: "See who links to any domain",
     description:
-      "Analyze backlinks, referring domains, and linked pages without separating link research from the rest of your SEO workspace.",
-    primaryKeyword: "backlink checker",
-    secondaryKeywords: [
-      "free backlink checker",
-      "backlink analysis tool",
-      "google backlink checker",
-    ],
-    imageAlt: "EchoSEO backlinks report",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/d97206ed-bd64-447c-2b9e-1b9f07c5ec00/public",
+      "A backlink checker built on Common Crawl's open data. See the strongest domains that link to a site and find the ones that link to a competitor but not to you. No key needed.",
+    image: {
+      src: "/features/backlink-checker.webp",
+      alt: "EchoSEO backlinks page listing the strongest domains that link to a site",
+    },
     workflows: [
       {
-        title: "Check a domain's backlinks",
+        title: "Look up a domain",
         description:
-          "Look up backlinks and referring-domain signals for your site, competitors, or pages you are evaluating.",
+          "Get the number of linking domains, an authority score, the domain's world rank by links, and the 200 strongest domains that link to it.",
       },
       {
-        title: "Compare link quality",
+        title: "Find the gap",
         description:
-          "Use backlink rows, referring-domain rows, rank, spam, broken, lost, and nofollow signals to inspect link quality.",
+          "Add a competitor and EchoSEO lists the domains that link to them but not to you. That is a ready list of sites to contact.",
       },
       {
-        title: "Filter and export link data",
+        title: "Go down to single links",
         description:
-          "Export and filter backlink, referring-domain, and top-page data for your own outreach, competitor research, or cleanup review.",
+          "With a DataForSEO key you also get the linking page, the anchor text, nofollow, lost and broken links, and spam signals.",
       },
     ],
-    metrics: [
-      { label: "Backlinks", value: "Links" },
-      { label: "Referring domains", value: "Sources" },
-      { label: "Target URLs", value: "Distribution" },
-      { label: "Rank and spam signals", value: "Quality context" },
+    sources: [
+      {
+        name: "Common Crawl",
+        price: "Free, no key",
+        gives:
+          "Linking domains, authority, world rank and link gap, for about 111 million domains.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Optional, billed by DataForSEO",
+        gives:
+          "Link URLs, anchors, nofollow, first seen dates, and new and lost links over the last year.",
+      },
     ],
-    showMetrics: true,
-    useCases: [
-      "See who links to a competitor.",
-      "Inspect link opportunities for important pages.",
-      "Understand whether a domain has real authority before investing in content.",
-    ],
-    differentiators: [
-      "Backlink analysis sits beside keyword research, domain overview, and audit data.",
-      "Self-host or adapt backlink reporting for your team's workflow.",
-      "MCP support lets an AI agent pull backlink context during SEO research.",
+    limits: [
+      "Common Crawl visits a sample of the web. Real totals are higher, and new or small websites are often missing.",
+      "Free data works for whole domains. It does not know the linking page or the anchor text.",
+      "About one in five linking domains differ between two crawls from sampling alone. Open the site before you call a link new or lost.",
+      "The authority score is EchoSEO's own. It cannot be compared with Ahrefs DR or Moz DA.",
     ],
     related: [
+      { label: "Domain comparison", href: "/features/domain-overview" },
       {
-        label: "Link Prospecting",
+        label: "Link prospecting skill",
         href: "/docs/skills/link-prospecting",
       },
-      { label: "Domain Overview", href: "/features/domain-overview" },
-      { label: "EchoSEO MCP", href: "/features/mcp" },
+      {
+        label: "How the free link data is built",
+        href: `${LINKS.repo}/blob/main/docs/LINK_INDEX.md`,
+      },
     ],
     faqs: [
       {
-        question: "What is a backlink checker used for?",
+        question: "Is this a free backlink checker?",
         answer:
-          "A backlink checker helps you understand which sites link to a domain or page, which links have stronger rank, spam, broken, lost, or nofollow signals, and where competitors are earning authority.",
+          "Yes, at domain level. You see which domains link to a site without any key. Individual link URLs and anchor text need DataForSEO.",
       },
       {
-        question: "Can I check competitor backlinks in EchoSEO?",
+        question: "Can I check a competitor?",
         answer:
-          "Yes. EchoSEO's backlink workflow is designed for researching your own domain as well as competitor domains.",
+          "Yes. Any domain works, and adding your own next to a competitor shows the link gap.",
       },
       {
-        question: "How does backlink research connect to SEO planning?",
+        question: "How fresh is the data?",
         answer:
-          "Backlinks add link-profile context that can inform link-building, digital PR, and competitor research alongside your keyword work.",
+          "Common Crawl publishes a new web graph about once a month, and EchoSEO rebuilds its index when that happens.",
       },
     ],
   },
   domainOverview: {
     slug: FEATURE_PAGE_SLUGS.domainOverview,
-    eyebrow: "Domain Overview",
-    navDescription: "Analyze competitor visibility.",
-    title: "Domain overview: traffic, keywords, and pages for any domain",
+    name: "Domain comparison",
+    summary:
+      "Put up to five domains side by side: authority, linking domains and popularity.",
+    needs: "No key. DataForSEO adds traffic and keywords.",
+    title: "Compare domains side by side",
     description:
-      "Get a domain overview of any website: estimated organic traffic, ranking keywords, and top organic pages, with one click into backlink and keyword research.",
-    primaryKeyword: "domain overview",
-    secondaryKeywords: [
-      "domain analysis tool",
-      "competitor keyword analysis tool",
-      "website traffic checker",
-    ],
-    imageAlt: "EchoSEO domain overview",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/189e22b8-fdf8-46b4-198c-e912beef2300/public",
+      "A domain overview for you and your competitors: authority, linking domains and popularity in Chrome, with no key. Add DataForSEO for estimated traffic, ranking keywords and top pages.",
+    image: {
+      src: "/features/domain-overview.webp",
+      alt: "EchoSEO domain overview comparing authority, linking domains and popularity",
+    },
     workflows: [
       {
-        title: "Analyze a domain",
+        title: "Compare up to five domains",
         description:
-          "Start with a domain and get an overview of estimated organic traffic, organic keyword count, top ranking keywords, and top organic pages.",
+          "Enter your domain and your competitors. EchoSEO shows authority, linking domains and world rank by links in one table.",
       },
       {
-        title: "Find competitor keywords",
+        title: "See how visited they are",
         description:
-          "Inspect keywords a competitor already ranks for and identify topics worth building or defending.",
+          "Popularity comes from real Chrome visits, worldwide and by country. Top 10,000 means the site is among the 10,000 most visited.",
       },
       {
-        title: "Move into deeper research",
+        title: "Read their keywords and pages",
         description:
-          "Use domain insights to open keyword research, backlink analysis, or rank tracking without starting over.",
+          "With a DataForSEO key, one domain at a time opens up: estimated search traffic, the keywords it ranks for and its strongest pages.",
       },
     ],
-    metrics: [
-      { label: "Organic traffic", value: "Visibility" },
-      { label: "Organic keywords", value: "Topics" },
-      { label: "Top keywords", value: "Rankings" },
-      { label: "Top pages", value: "Organic reach" },
+    sources: [
+      {
+        name: "Common Crawl",
+        price: "Free, no key",
+        gives: "Authority, linking domains and world rank by links.",
+      },
+      {
+        name: "Chrome UX Report",
+        price: "Free, no key",
+        gives: "Popularity worldwide and by country.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Optional, billed by DataForSEO",
+        gives:
+          "Estimated traffic, organic keywords, positions and top pages for a domain.",
+      },
     ],
-    showMetrics: true,
-    useCases: [
-      "Research a competitor before writing a content plan.",
-      "Estimate a site's organic footprint.",
-      "Find keyword gaps between your site and the domains already ranking.",
-    ],
-    differentiators: [
-      "Domain research connects directly to keyword, backlink, and rank tracking workflows.",
-      "Built around ranking keywords, estimated traffic, and top pages for practical competitor research.",
-      "Open-source and self-hostable for teams that want control over their SEO stack.",
+    limits: [
+      "Popularity is a band such as Top 10,000, not a visitor count.",
+      "A dash means the site is outside the published lists, which is normal for small sites.",
+      "Traffic from DataForSEO is an estimate. For your own site, Search Console has the real numbers.",
     ],
     related: [
+      { label: "Backlinks", href: "/features/backlink-checker" },
       {
-        label: "Competitor Analysis",
+        label: "Competitor analysis skill",
         href: "/docs/skills/competitor-analysis",
       },
-      { label: "Keyword Research", href: "/features/keyword-research" },
-      { label: "Backlink Checker", href: "/features/backlink-checker" },
+      { label: "Keyword research", href: "/features/keyword-research" },
     ],
     faqs: [
       {
         question: "What is a domain overview?",
         answer:
-          "A domain overview is a snapshot of a website's organic search footprint: estimated organic traffic, how many keywords it ranks for, its top ranking keywords, and its top organic pages. It's usually the first step in competitor research because it shows where a site earns its visibility.",
+          "A short profile of a website in search: how strong it is, who links to it, how popular it is and, with paid data, which keywords and pages bring it traffic.",
       },
       {
         question: "How does this compare to Semrush Domain Overview?",
         answer:
-          "EchoSEO covers the core of the same report (estimated traffic, organic keywords, top keywords, and top pages) without a triple-digit monthly seat. EchoSEO is open-core, so you can self-host it for free, or run the managed app billed by usage with your own DataForSEO key instead of a large fixed subscription.",
+          "Semrush has a much larger database of its own. EchoSEO's free view compares strength and popularity. Traffic and keywords come from DataForSEO, which you pay per request instead of a monthly plan.",
       },
       {
-        question: "Can EchoSEO help with competitor keyword analysis?",
+        question: "Can I see a competitor's keywords for free?",
         answer:
-          "Yes. Domain Overview is designed to reveal the keywords and topics a competitor is already visible for.",
-      },
-      {
-        question: "Is Domain Overview the same as a traffic checker?",
-        answer:
-          "It includes traffic-oriented visibility metrics, but the bigger value is connecting that traffic estimate to ranking keywords and top pages.",
+          "No. We have not found a free source for them, so that part needs a DataForSEO key.",
       },
     ],
   },
   rankTracking: {
     slug: FEATURE_PAGE_SLUGS.rankTracking,
-    eyebrow: "Rank Tracking",
-    navDescription: "Monitor keyword positions.",
-    title: "Rank tracker for monitoring keyword positions",
+    name: "Rank tracking",
+    summary:
+      "Follow your positions on Google by country, language and device, on a schedule you set.",
+    needs: "cloro.dev or DataForSEO",
+    title: "Rank tracking on your own schedule",
     description:
-      "Track the keywords that matter, optionally compare desktop and mobile results, and keep ranking changes connected to your research workflow.",
-    primaryKeyword: "rank tracker",
-    secondaryKeywords: [
-      "seo rank tracking tool",
-      "keyword rank tracker",
-      "google rank tracker",
-    ],
-    imageAlt: "EchoSEO rank tracking table",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/4a0f8508-1527-46a8-c91c-086456f21c00/public",
+      "Follow where your pages rank on Google, on desktop and mobile, by country and language. Check by hand, daily, weekly or monthly, and see your real Search Console clicks beside each position.",
+    image: {
+      src: "/landing/rank-tracking-en-light.webp",
+      alt: "EchoSEO rank tracking with visibility, positions and a chart of rankings over time",
+    },
     workflows: [
       {
-        title: "Add tracked domains",
+        title: "Choose what to follow",
         description:
-          "Create rank tracking configurations for the domains and locations you care about.",
+          "Add a domain, a country and a language, then your keywords. One domain can have a tracker for each market, with up to 1,000 keywords each.",
       },
       {
-        title: "Track important keywords",
+        title: "Check when you want",
         description:
-          "Add keywords manually or from ranking suggestions and monitor positions over time.",
+          "Run a check by hand, or every day, week or month. Schedules start switched off, and EchoSEO shows the estimated cost before a check runs.",
       },
       {
-        title: "Compare SERP context",
+        title: "See what moved",
         description:
-          "Review the configured device results, ranking URLs, movement, and available SERP feature signals.",
+          "Compare with yesterday, last week, last month or 90 days ago. Each keyword has its history, the page that ranks and the special results around it, such as an AI Overview.",
+      },
+      {
+        title: "Set it against real clicks",
+        description:
+          "With Search Console connected, clicks, impressions and average position from Google sit next to each tracked position.",
       },
     ],
-    metrics: [
-      { label: "Desktop rank", value: "When enabled" },
-      { label: "Mobile rank", value: "When enabled" },
-      { label: "SERP features", value: "Context" },
-      { label: "Position change", value: "Movement" },
+    sources: [
+      {
+        name: "cloro.dev",
+        price: "Free plan, then paid",
+        gives: "Google positions down to 30.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Billed by DataForSEO",
+        gives:
+          "Google positions down to 100, plus volume and difficulty for tracked keywords.",
+      },
+      {
+        name: "Google Search Console",
+        price: "Free",
+        gives: "Real clicks and impressions for the same keywords.",
+      },
     ],
-    showMetrics: true,
-    useCases: [
-      "Monitor target keywords after publishing content.",
-      "Track launch, migration, and optimization impact.",
-      "Keep ranking checks close to the keywords your team already researched.",
-    ],
-    differentiators: [
-      "Rank tracking is part of the same workspace as discovery, audit, and competitor research.",
-      "Optional desktop and mobile tracking helps teams avoid one-dimensional rank reports.",
-      "EchoSEO can expose ranking data to AI agents through MCP.",
+    limits: [
+      "There is no free source for live Google positions. You need a key for one of the two services.",
+      "When Google returns an unusual page, EchoSEO reads it once more. If it still looks wrong, the check is marked unreliable and never shown as a drop.",
+      "Checks through cloro.dev are new. They are built and tested, but have had little use with real accounts.",
     ],
     related: [
-      { label: "Keyword Clustering", href: "/docs/skills/keyword-clustering" },
-      {
-        label: "Competitor Analysis",
-        href: "/docs/skills/competitor-analysis",
-      },
-      { label: "Keyword Research", href: "/features/keyword-research" },
+      { label: "Keyword research", href: "/features/keyword-research" },
+      { label: "Search Console over MCP", href: "/google-search-console-mcp" },
+      { label: "Which services cost what", href: "/pricing" },
     ],
     faqs: [
       {
-        question: "What is a rank tracker?",
+        question: "Does it track mobile and desktop?",
         answer:
-          "A rank tracker monitors where a domain appears for selected keywords over time so you can see whether SEO work is improving visibility.",
+          "Yes, either one or both. Tracking both doubles the number of checks you pay your data service for.",
       },
       {
-        question: "Does EchoSEO track mobile and desktop rankings?",
+        question: "Can I track my position on Google Maps?",
         answer:
-          "EchoSEO rank tracking can be configured for mobile, desktop, or both, so teams can compare devices when both are enabled.",
+          "Yes, with the Local Rank Grid. It checks a business at every point of a grid around it, and it needs a Bright Data or DataForSEO key.",
       },
       {
-        question: "How should I choose keywords to track?",
+        question: "Can I see my rankings without paying?",
         answer:
-          "Start with keywords tied to important pages, active content work, and competitor opportunities discovered in keyword research.",
+          "Search Console gives your average position for free, and EchoSEO shows it in Search Performance. It is an average of real views, not a live check.",
       },
     ],
   },
   savedKeywords: {
     slug: FEATURE_PAGE_SLUGS.savedKeywords,
-    eyebrow: "Saved Keywords",
-    navDescription: "Organize SEO opportunities.",
-    title: "Saved keywords for turning SEO research into a plan",
+    name: "Saved keywords",
+    summary:
+      "One list per project, with tags, filters and export. Your AI agent can use it too.",
+    needs: "No key",
+    title: "Keep the keywords worth a page",
     description:
-      "Keep useful keyword ideas organized so they can inform content planning, rank tracking decisions, and AI-agent workflows.",
-    primaryKeyword: "saved keywords",
-    secondaryKeywords: [
-      "seo keyword list",
-      "keyword list tool",
-      "keyword planning",
-    ],
-    imageAlt: "EchoSEO saved keywords list",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/8938a529-b443-4d4f-9869-c972f3cef900/public",
+      "Save keywords from research, tag them by page or topic, filter the list and export it. Your AI agent reads and writes the same list over MCP.",
+    image: {
+      src: "/features/saved-keywords.webp",
+      alt: "EchoSEO saved keywords with tags and filters",
+    },
     workflows: [
       {
-        title: "Save promising keywords",
+        title: "Save from anywhere",
         description:
-          "Collect useful ideas from keyword research instead of losing them after each search.",
+          "Keep keywords from free ideas, from Search Console queries near the top of Google, or from a list you paste or import.",
       },
       {
-        title: "Organize by topic",
+        title: "Tag by page or topic",
         description:
-          "Tag keywords by page, campaign, content cluster, or priority so planning stays readable.",
+          "Tags turn a long list into a plan: one tag for each page you mean to write or improve.",
       },
       {
-        title: "Reuse saved keywords across workflows",
+        title: "Use the list",
         description:
-          "Use saved keywords and tags as a planning reference for rank tracking, content planning, or MCP-powered research.",
+          "Filter it, copy it, export it to CSV or a sheet, or let an agent group it into pages with the keyword clustering skill.",
       },
     ],
-    metrics: [
-      { label: "Saved ideas", value: "Pipeline" },
-      { label: "Tags", value: "Organization" },
-      { label: "Volume", value: "Demand" },
-      { label: "Difficulty", value: "Priority" },
+    sources: [
+      {
+        name: "Your own project",
+        price: "Free, no key",
+        gives:
+          "Saving, tags, filters and export. The list lives in your own database.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Optional, billed by DataForSEO",
+        gives:
+          "Volume, difficulty, cost per click and intent for saved keywords.",
+      },
     ],
-    useCases: [
-      "Tag keyword ideas into topic or page groups from keyword research.",
-      "Prepare candidate keywords to add to rank tracking.",
-      "Keep human and AI-agent research in the same workspace.",
-    ],
-    differentiators: [
-      "Saved keywords bridge research, tracking, and AI workflows.",
-      "Saved keywords preserve available metrics like volume, CPC, difficulty, intent, and tags.",
-      "The workflow stays simple enough for repeated planning sessions.",
+    limits: [
+      "Without DataForSEO the metric columns stay empty.",
+      "EchoSEO does not group keywords by itself. The clustering skill lets your AI agent do it, and it asks before it changes tags.",
     ],
     related: [
-      { label: "Keyword Research", href: "/features/keyword-research" },
-      { label: "Rank Tracking", href: "/features/rank-tracking" },
-      { label: "EchoSEO MCP", href: "/features/mcp" },
+      { label: "Keyword research", href: "/features/keyword-research" },
+      {
+        label: "Keyword clustering skill",
+        href: "/docs/skills/keyword-clustering",
+      },
+      { label: "MCP for AI agents", href: "/features/mcp" },
     ],
     faqs: [
       {
-        question: "Why save keywords in an SEO tool?",
-        answer:
-          "Saved keywords keep research organized so teams can return to the ideas that are worth writing, optimizing, or tracking.",
+        question: "Can I bring a list I already have?",
+        answer: "Yes. Paste or import up to 2,000 keywords at a time.",
       },
       {
-        question: "Can saved keywords be used with rank tracking?",
+        question: "Are saved keywords tracked?",
         answer:
-          "Yes. Saved keywords are a natural source for deciding which terms should be monitored over time.",
+          "Not by themselves. Rank tracking is a separate list, so saving a keyword never starts a paid check.",
       },
       {
-        question: "How do saved keywords fit into SEO planning?",
+        question: "Who can see the list?",
         answer:
-          "Saved Keywords keeps promising ideas organized so they can inform content planning, rank tracking decisions, and future research.",
+          "Only people who can open your copy of EchoSEO. It is stored where you run the app.",
       },
     ],
   },
   aiBrandVisibility: {
     slug: FEATURE_PAGE_SLUGS.aiBrandVisibility,
-    eyebrow: "AI Visibility",
-    navDescription: "Look up brand mentions in AI search.",
-    title: "Brand lookup for ChatGPT and Google AI Overview visibility",
+    name: "Mentions in AI answers",
+    summary:
+      "Ask AI engines your customers' questions and count how often they name your brand.",
+    needs: "OpenRouter, cloro.dev or DataForSEO",
+    title: "See how AI answers mention your brand",
     description:
-      "Look up a brand or domain and review ChatGPT and Google AI Overview mentions, cited pages, and related prompts.",
-    primaryKeyword: "ai visibility tool",
-    secondaryKeywords: [
-      "brand visibility ai search",
-      "ai search visibility",
-      "answer engine optimization",
-    ],
-    imageAlt: "EchoSEO AI brand visibility report",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/cde3e4f8-079f-4890-cb17-371087107400/public",
+      "Track the questions your customers ask ChatGPT, Claude, Gemini, Perplexity and Google's AI results. See how often your brand is named, which competitors appear and which sites are cited.",
     workflows: [
       {
-        title: "Look up a brand",
+        title: "Write the questions",
         description:
-          "Search for a brand or domain and inspect how ChatGPT and Google AI Overview mention or cite it in available results.",
+          "Add up to 25 prompts your customers might ask, your brand with its other spellings, and up to 10 competitors.",
       },
       {
-        title: "Review citations and platforms",
+        title: "Run a check",
         description:
-          "Review the URLs, domains, and platforms contributing to brand mentions.",
+          "Every prompt goes to every engine you selected. EchoSEO shows which service will be asked and what it charges before anything runs. A weekly check is optional.",
       },
       {
-        title: "Find visibility gaps",
+        title: "Read the answers",
         description:
-          "Use cited pages and related prompts as clues for content, reputation, or comparison coverage to investigate.",
+          "See the mention rate per engine, your share against competitors and the domains cited most. Each stored answer is there to open.",
+      },
+      {
+        title: "Look up any brand",
+        description:
+          "Brand Lookup shows known ChatGPT and Google AI Overview answers that mention a brand. It needs DataForSEO, the only source we found for this data.",
       },
     ],
-    metrics: [
-      { label: "Mentions", value: "Presence" },
-      { label: "Citations", value: "Sources" },
-      { label: "Platforms", value: "Surfaces" },
-      { label: "Cited domains", value: "Sources" },
+    sources: [
+      {
+        name: "OpenRouter",
+        price: "Usually $0.01 to $0.03 an answer",
+        gives:
+          "ChatGPT, Claude, Gemini and Perplexity through their APIs, with web search. No subscription.",
+      },
+      {
+        name: "cloro.dev",
+        price: "Free plan, then paid",
+        gives:
+          "ChatGPT, Gemini, Google AI Overview and Google AI Mode as a signed-out visitor sees them.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Billed by DataForSEO",
+        gives:
+          "ChatGPT, Claude, Gemini and Perplexity through their APIs, and Brand Lookup.",
+      },
     ],
-    useCases: [
-      "See whether ChatGPT and Google AI Overview data mention or cite your brand or domain.",
-      "Find pages and domains cited alongside brand mentions.",
-      "Use cited sources and prompts to plan content experiments for answer-engine visibility.",
-    ],
-    differentiators: [
-      "AI visibility sits beside classic SEO research instead of replacing it.",
-      "The workflow focuses on concrete sources and mentions, not vague AI hype.",
-      "EchoSEO helps teams connect AI mention and citation research to concrete SEO planning.",
+    limits: [
+      "AI answers change from one run to the next. Compare several checks before you call a change a trend.",
+      "An API answer can differ from what the app shows. cloro.dev reads the app, OpenRouter asks the API.",
+      "Google shows an AI Overview only for some searches. When there is none, the prompt does not count against you.",
+      "This feature is new and has had little use with real accounts.",
     ],
     related: [
-      { label: "AI Search Prompts", href: "/features/ai-search-prompts" },
-      { label: "Domain Overview", href: "/features/domain-overview" },
-      { label: "EchoSEO MCP", href: "/features/mcp" },
+      { label: "Prompt Explorer", href: "/features/ai-search-prompts" },
+      { label: "Which key asks which engine", href: LINKS.aiVisibility },
+      { label: "MCP for AI agents", href: "/features/mcp" },
     ],
     faqs: [
       {
-        question: "What is AI brand visibility?",
+        question: "What counts as a mention?",
         answer:
-          "AI brand visibility is how often your brand or domain appears in available ChatGPT and Google AI Overview mention and citation data.",
+          "The words of the answer name your brand or one of its other spellings. A link to your site in the sources counts as cited, not as mentioned.",
       },
       {
-        question: "How is AI visibility different from traditional SEO?",
+        question: "Is there a free way to do this?",
         answer:
-          "Traditional SEO focuses on rankings and pages. EchoSEO's AI visibility workflow looks at mentions, cited pages, related prompts, and platform-level metrics from supported AI-search sources.",
+          "No engine lets a tool ask questions for free. The cheapest way in is OpenRouter, paid per answer, or the free plan of cloro.dev.",
       },
       {
-        question: "Should AI visibility replace keyword research?",
+        question: "Does this replace keyword research?",
         answer:
-          "No. It should sit beside keyword, domain, backlink, and audit data so teams can understand both search rankings and answer coverage.",
+          "No. It adds one more place to watch. Pages that rank well are still a common source for AI answers, so the basics come first.",
       },
     ],
   },
   aiSearchPrompts: {
     slug: FEATURE_PAGE_SLUGS.aiSearchPrompts,
-    eyebrow: "Prompt Explorer",
-    navDescription: "Compare answers across supported models.",
-    title: "AI search prompt explorer for visibility research",
+    name: "Prompt Explorer",
+    summary:
+      "Send one question to several AI engines and compare the answers and their sources.",
+    needs: "OpenRouter, cloro.dev or DataForSEO",
+    title: "Ask every AI engine the same question",
     description:
-      "Run the same prompt across supported AI models, compare the answers, and review citations when they are returned.",
-    primaryKeyword: "ai search visibility",
-    secondaryKeywords: [
-      "chatgpt search visibility",
-      "ai search prompts",
-      "answer engine optimization tool",
-    ],
-    imageAlt: "EchoSEO prompt explorer",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/9f3d38f2-aa97-417c-ca74-ae378654d700/public",
+      "Send one prompt to ChatGPT, Claude, Gemini, Perplexity and Google's AI results, then compare the answers, the sources they cite and whether they name your brand.",
     workflows: [
       {
-        title: "Test category prompts",
+        title: "Ask what a customer would ask",
         description:
-          "Compare answers to the questions your customers might ask AI tools.",
+          "Write the prompt, pick the engines and a country for web search, and add a brand to look for.",
       },
       {
-        title: "Inspect web-backed answers",
+        title: "Compare the answers",
         description:
-          "When web search is enabled, inspect the pages and domains cited by model responses.",
+          "Answers sit in one view, and EchoSEO marks which of them name the brand.",
       },
       {
-        title: "Check brand mentions",
+        title: "Follow the sources",
         description:
-          "Highlight a brand and see whether each model mentions it in the answer or cited sources.",
+          "Every answer lists the pages it cites. Those pages show which sites the engines rely on for your topic.",
       },
     ],
-    metrics: [
-      { label: "Prompts", value: "Questions" },
-      { label: "Web context", value: "Sources" },
-      { label: "Web search country", value: "Regional context" },
-      { label: "Brand mentions", value: "Presence" },
+    sources: [
+      {
+        name: "OpenRouter",
+        price: "Usually $0.01 to $0.03 an answer",
+        gives:
+          "ChatGPT, Claude, Gemini and Perplexity through their APIs, with web search.",
+      },
+      {
+        name: "cloro.dev",
+        price: "Free plan, then paid",
+        gives:
+          "ChatGPT, Gemini, Google AI Overview and Google AI Mode as a signed-out visitor sees them.",
+      },
+      {
+        name: "DataForSEO",
+        price: "Billed by DataForSEO",
+        gives: "ChatGPT, Claude, Gemini and Perplexity through their APIs.",
+      },
     ],
-    useCases: [
-      "Compare how supported AI models answer the same prompt.",
-      "Review which pages and domains appear in cited sources.",
-      "Check whether a brand appears in AI answers and citations.",
-    ],
-    differentiators: [
-      "Prompt research lives in the same workspace as domain, keyword, and brand visibility workflows.",
-      "EchoSEO treats AI search as a research layer, not a replacement for SEO fundamentals.",
-      "EchoSEO MCP exposes keyword, SERP, domain, backlink, saved keyword, and rank-tracking tools to AI agents.",
+    limits: [
+      "Without one of these keys there is nothing to ask, so the page explains how to connect one.",
+      "With several keys, each engine uses the first service that supports it. The page names that service before you run.",
+      "One answer is one sample. Use Prompt Tracking to follow a question over time.",
     ],
     related: [
-      { label: "AI Brand Visibility", href: "/features/ai-brand-visibility" },
-      { label: "Keyword Research", href: "/features/keyword-research" },
-      { label: "EchoSEO MCP", href: "/features/mcp" },
+      {
+        label: "Mentions in AI answers",
+        href: "/features/ai-brand-visibility",
+      },
+      { label: "Which key asks which engine", href: LINKS.aiVisibility },
+      { label: "Keyword research", href: "/features/keyword-research" },
     ],
     faqs: [
       {
-        question: "What is an AI search prompt explorer?",
+        question: "Which engines can I ask?",
         answer:
-          "It lets teams run the same prompt across supported AI models, compare answers, and inspect citation URLs returned with supported model responses.",
+          "ChatGPT, Claude, Gemini, Perplexity, Google AI Overview and Google AI Mode. Which of them you get depends on the key you add.",
       },
       {
-        question: "Why does prompt research matter for SEO?",
+        question: "Why does an answer differ from the one in my app?",
         answer:
-          "Prompts reveal comparison, problem, and buying questions that can inform pages, guides, and the pages or domains that appear in returned citations.",
+          "OpenRouter and DataForSEO call the model's API, which can answer differently from the app. cloro.dev reads what a signed-out visitor sees.",
       },
       {
-        question: "Can this help with answer engine optimization?",
+        question: "What does one run cost?",
         answer:
-          "Yes. Prompt Explorer is a starting point for mapping prompt responses and returned citations back to source pages and possible SEO follow-up work.",
+          "Through OpenRouter an answer usually costs $0.01 to $0.03, so four engines cost a few cents. You pay OpenRouter directly.",
       },
     ],
   },
 } satisfies Record<string, FeaturePage>;
 
-export const featureGroups = [
+type FeatureRow = {
+  name: string;
+  summary: string;
+  needs: string;
+  href: string;
+};
+
+const row = (page: FeaturePage): FeatureRow => ({
+  name: page.name,
+  summary: page.summary,
+  needs: page.needs,
+  href: `/features/${page.slug}`,
+});
+
+/** Everything the app does, in the order the features index shows it. */
+export const featureGroups: { label: string; rows: FeatureRow[] }[] = [
   {
-    label: "Keyword workflows",
-    description: "Find, organize, and monitor the keywords that matter.",
-    pages: [
-      featurePages.keywordResearch,
-      featurePages.savedKeywords,
-      featurePages.rankTracking,
+    label: "Your site",
+    rows: [
+      row(featurePages.siteAudit),
+      {
+        name: "Search performance",
+        summary:
+          "Clicks, impressions and positions from Google, the pages that dropped, and what a page is missing for a search.",
+        needs: "Search Console, free",
+        href: "/google-search-console-mcp",
+      },
+      row(featurePages.rankTracking),
+      {
+        name: "Local Rank Grid",
+        summary:
+          "Where a business ranks on Google Maps at every point of a grid around it.",
+        needs: "Bright Data or DataForSEO",
+        href: LINKS.docker,
+      },
     ],
   },
   {
-    label: "Domain research",
-    description: "Understand competitors, backlinks, and technical health.",
-    pages: [
-      featurePages.domainOverview,
-      featurePages.backlinkChecker,
-      featurePages.siteAudit,
+    label: "Your market",
+    rows: [
+      row(featurePages.keywordResearch),
+      row(featurePages.savedKeywords),
+      row(featurePages.backlinkChecker),
+      row(featurePages.domainOverview),
     ],
   },
   {
-    label: "AI visibility",
-    description: "Research AI search prompts, citations, and brand visibility.",
-    pages: [featurePages.aiBrandVisibility, featurePages.aiSearchPrompts],
+    label: "AI",
+    rows: [
+      {
+        name: "MCP for AI agents",
+        summary:
+          "35 tools that let Claude, Codex, Cursor and other clients work on your data.",
+        needs: "No key",
+        href: "/features/mcp",
+      },
+      row(featurePages.aiBrandVisibility),
+      row(featurePages.aiSearchPrompts),
+    ],
   },
-] as const;
+];

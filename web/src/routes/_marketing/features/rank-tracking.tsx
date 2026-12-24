@@ -12,7 +12,6 @@ export const Route = createFileRoute("/_marketing/features/rank-tracking")({
       description: page.description,
       path: "/features/rank-tracking",
       titleSuffix: "EchoSEO",
-      imageAlt: page.imageAlt,
     }),
   component: () => <FeaturePageTemplate page={page} />,
 });

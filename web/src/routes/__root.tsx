@@ -50,7 +50,7 @@ export const Route = createRootRoute({
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
       },
     ],
   }),
@@ -63,12 +63,12 @@ function RootComponent() {
   // prerendered HTML (not just after hydration).
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const lang = pathname === "/vi" || pathname.startsWith("/vi/") ? "vi" : "en";
-  // The home landings open on the deep "signal teal" hero band; paint it at SSR
+  // The home landings open on the dark hero; paint it at SSR
   // so the very first paint matches instead of flashing the default light
   // background before hydration (the marketing layout's effect only runs
   // client-side).
   const isHome = pathname === "/" || pathname === "/vi";
-  const bodyStyle = isHome ? { backgroundColor: "#0a6b54" } : undefined;
+  const bodyStyle = isHome ? { backgroundColor: "#06231c" } : undefined;
 
   return (
     <RootDocument lang={lang} bodyStyle={bodyStyle}>
@@ -101,7 +101,9 @@ function RootDocument({
         style={bodyStyle}
         className="flex flex-col min-h-screen bg-fd-background text-fd-foreground"
       >
-        <RootProvider search={{ enabled: false }}>{children}</RootProvider>
+        <RootProvider theme={{ enabled: false }} search={{ enabled: false }}>
+          {children}
+        </RootProvider>
         <Scripts />
       </body>
     </html>

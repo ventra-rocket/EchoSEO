@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteFooter } from "@/components/site-footer";
-import { BlogLayout } from "@/components/blog-layout";
+import { SiteShell } from "@/components/site-shell";
 import { getBlogPosts } from "@/lib/content.functions";
+import { formatPostDate } from "@/lib/post-date";
 import { buildPageSeo } from "@/lib/seo";
 
-const blogIndexDescription = "SEO articles and guides from EchoSEO.";
+const blogIndexDescription =
+  "Guides to SEO for founders and small teams, and to the open-source tools that help.";
 
 export const Route = createFileRoute("/blogs/")({
   head: () =>
@@ -21,49 +22,40 @@ function BlogIndex() {
   const posts = Route.useLoaderData();
 
   return (
-    <BlogLayout>
-      <div className="mx-auto max-w-5xl px-6 py-12 md:py-24">
-        <p className="text-sm font-medium text-[var(--color-brand-accent)]">
-          Resources
-        </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-neutral-950 md:text-6xl">
-          Blog
-        </h1>
-
-        {posts.length === 0 ? (
-          <p className="mt-8 text-[var(--color-brand-muted)]">
-            No posts yet. Check back soon.
-          </p>
-        ) : (
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
-            {posts.map((post) => (
-              <article key={post.url}>
-                <Link
-                  to="/blogs/$"
-                  params={{ _splat: post.slugs.join("/") }}
-                  className="group block h-full rounded-lg border border-[var(--color-border-subtle)] bg-white p-6 transition-colors hover:border-neutral-900"
-                >
-                  <h2 className="text-2xl font-semibold tracking-tight text-neutral-950 transition-colors group-hover:text-[var(--color-brand-accent)]">
-                    {post.title}
-                  </h2>
-                  {post.description && (
-                    <p className="mt-3 text-sm leading-6 text-[var(--color-brand-muted)]">
-                      {post.description}
-                    </p>
-                  )}
-                  <p className="mt-5 text-sm font-medium text-neutral-950">
-                    Read post <span aria-hidden="true">&rarr;</span>
+    <SiteShell>
+      <div className="land-wrap pt-12 pb-24 sm:pt-20 sm:pb-32">
+        <h1 className="land-title">Blog</h1>
+        <p className="land-lead text-ink-2">{blogIndexDescription}</p>
+        <ul className="mt-12 sm:mt-16">
+          {posts.map((post) => (
+            <li
+              key={post.url}
+              className="border-t border-line-strong last:border-b"
+            >
+              <Link
+                to="/blogs/$"
+                params={{ _splat: post.slugs.join("/") }}
+                className="land-focus group grid gap-x-16 gap-y-3 rounded-lg py-9 md:grid-cols-[7fr_5fr]"
+              >
+                <h2 className="font-display text-[clamp(1.6rem,1.3rem+1.4vw,2.4rem)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance transition-colors group-hover:text-brand">
+                  {post.title}
+                </h2>
+                <div>
+                  <p className="text-[17px] leading-relaxed text-ink-2">
+                    {post.description}
                   </p>
-                </Link>
-              </article>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-16 border-t border-[var(--color-border-subtle)] pt-8">
-          <SiteFooter className="text-xs text-neutral-600 [&_a]:transition-colors [&_a]:hover:text-neutral-900" />
-        </div>
+                  <time
+                    dateTime={post.date}
+                    className="mt-3 block text-[15px] text-ink-2"
+                  >
+                    {formatPostDate(post.date)}
+                  </time>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
-    </BlogLayout>
+    </SiteShell>
   );
 }

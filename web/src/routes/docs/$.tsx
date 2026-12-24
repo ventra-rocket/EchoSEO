@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClientLoader } from "fumadocs-mdx/runtime/vite";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import { ContentPost, mdxComponents } from "@/components/content-post";
-import { baseOptions } from "@/lib/layout.shared";
+import { ContentPost } from "@/components/content-post";
+import { DocsShell } from "@/components/docs-shell";
+import { mdxComponents } from "@/components/mdx-components";
 import { getDocsPageTree, getDocsPost } from "@/lib/content.functions";
 import { buildPageSeo } from "@/lib/seo";
 import { docs } from "../../../source.generated";
@@ -43,14 +43,12 @@ function DocsPost() {
   const Content = clientMdxLoader.getComponent(data.path);
 
   return (
-    <DocsLayout tree={data.pageTree} {...baseOptions()}>
+    <DocsShell tree={data.pageTree}>
       <ContentPost
-        backLabel="Back to Docs"
-        backTo="/docs"
         title={data.title}
         description={data.description}
         Content={Content}
       />
-    </DocsLayout>
+    </DocsShell>
   );
 }
