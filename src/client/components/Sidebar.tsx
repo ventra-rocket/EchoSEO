@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { PanelLeftOpen, X } from "lucide-react";
 import { useIntl } from "react-intl";
+import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { getProjectNavGroups } from "@/client/navigation/items";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
@@ -64,6 +65,12 @@ export function Sidebar({
   );
 }
 
+function useProjectNavGroups(projectId: string) {
+  // Listed until the status says otherwise, so a failed check hides nothing.
+  const hasDataforseo = useSeoApiKeyStatus().data?.configured !== false;
+  return getProjectNavGroups(projectId, { hasDataforseo });
+}
+
 function SidebarNavList({
   projectId,
   onNavigate,
@@ -72,7 +79,7 @@ function SidebarNavList({
   onNavigate?: () => void;
 }) {
   const intl = useIntl();
-  const navGroups = getProjectNavGroups(projectId);
+  const navGroups = useProjectNavGroups(projectId);
 
   return (
     <nav
@@ -164,7 +171,7 @@ export function SidebarRail({
   onExpand: () => void;
 }) {
   const intl = useIntl();
-  const items = getProjectNavGroups(projectId).flatMap((entry) =>
+  const items = useProjectNavGroups(projectId).flatMap((entry) =>
     entry.type === "standalone" ? [entry.item] : entry.items,
   );
 

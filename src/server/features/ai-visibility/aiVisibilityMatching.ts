@@ -1,10 +1,6 @@
 import { sort } from "remeda";
 import { parse } from "tldts";
-import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
-import {
-  extractCitations,
-  extractLlmResponseText,
-} from "@/server/features/ai-search/services/llmResponses";
+import type { AiAnswer } from "@/server/lib/seo-data/ai-answer";
 
 /** A brand an answer is matched against: the project's own or a competitor. */
 export type AiVisibilityBrand = {
@@ -164,17 +160,16 @@ export function isBrandedPrompt(
 }
 
 /**
- * Turns one LLM Responses payload into the stored answer: visible text, the
- * cited pages in the engine's order, and every brand's result. Null bytes are
- * stripped because D1 rejects them in TEXT bindings.
+ * Turns one engine's answer into what is stored: its text, the cited pages in
+ * the engine's order, and every brand's result. Null bytes are stripped because
+ * D1 rejects them in TEXT bindings.
  */
 export function parseAiVisibilityAnswer(
-  response: LlmResponseResult,
+  answer: AiAnswer,
   brands: AiVisibilityBrand[],
 ): ParsedAiVisibilityAnswer {
-  const answerText = stripNul(extractLlmResponseText(response));
   const citations: AiVisibilityCitation[] = [];
-  for (const citation of extractCitations(response)) {
+  for (const citation of answer.citations) {
     if (!citation.domain) continue;
     citations.push({
       url: stripNul(citation.url),
@@ -183,12 +178,12 @@ export function parseAiVisibilityAnswer(
       position: citations.length + 1,
     });
   }
-  const parsed = { answerText, citations };
+  const read = { answerText: stripNul(answer.plainText), citations };
   return {
-    answerText,
-    modelName: response.model_name ?? null,
+    answerText: stripNul(answer.text),
+    modelName: answer.modelName,
     citations,
-    matches: brands.map((brand) => matchBrand(parsed, brand)),
+    matches: brands.map((brand) => matchBrand(read, brand)),
   };
 }
 

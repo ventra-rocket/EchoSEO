@@ -35,6 +35,7 @@ vi.mock("@/server/lib/dataforseo/resolve-credentials", () => ({
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: hosted,
   isHostedAccessOpen: () => Promise.resolve(false),
+  getOptionalEnvValue: () => Promise.resolve(undefined),
 }));
 vi.mock("@/server/billing/subscription", () => ({
   orgMayUsePaidFeatures: paid,

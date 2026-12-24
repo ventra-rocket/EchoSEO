@@ -29,11 +29,16 @@ construction_ moved behind this seam.
 
 ## Sources today
 
-| Domain                                                            | Source                                                                   |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `serp.live`, `serp.rankCheck*`                                    | Cloro on a self-hosted server with `CLORO_API_KEY`, otherwise DataForSEO |
-| `keywords`, `labs`, `domain`, `backlinks`, `business`, `aiSearch` | DataForSEO                                                               |
-| `serp.local`                                                      | DataForSEO                                                               |
+| Domain                                                                        | Source                                                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `serp.live`, `serp.rankCheck*`                                                | Cloro on a self-hosted server with `CLORO_API_KEY`, otherwise DataForSEO |
+| `aiSearch.answer`                                                             | Cloro, OpenRouter or DataForSEO, chosen per engine                       |
+| `keywords`, `labs`, `domain`, `backlinks`, `business`, the rest of `aiSearch` | DataForSEO                                                               |
+| `serp.local`                                                                  | DataForSEO                                                               |
+
+`ai-source.ts` picks the source of each AI engine; the caller passes it to
+`aiSearch.answer` and stores it with the answer. Every source returns the
+`AiAnswer` shape in `ai-answer.ts`.
 
 `serp-source.ts` decides, once per call. Cloro reads at most 30 results
 (`src/shared/serp-source.ts`), so anything that shows a depth must pass it

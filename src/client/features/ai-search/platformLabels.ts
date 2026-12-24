@@ -13,6 +13,8 @@ const MODEL_LABELS: Record<PromptExplorerModel, string> = {
   claude: "Claude",
   gemini: "Gemini",
   perplexity: "Perplexity",
+  google_ai_overview: "Google AI Overview",
+  google_ai_mode: "Google AI Mode",
 };
 
 /**
@@ -41,6 +43,14 @@ const MODEL_ACCENTS: Record<PromptExplorerModel, ModelAccent> = {
   perplexity: {
     border: "border-l-violet-500",
     dot: "bg-violet-500",
+  },
+  google_ai_overview: {
+    border: "border-l-amber-500",
+    dot: "bg-amber-500",
+  },
+  google_ai_mode: {
+    border: "border-l-pink-500",
+    dot: "bg-pink-500",
   },
 };
 
@@ -91,6 +101,7 @@ const COUNTRY_LABELS: Record<WebSearchCountryCode, string> = {
   SG: "Singapore",
   HK: "Hong Kong",
   TW: "Taiwan",
+  VN: "Vietnam",
   ZA: "South Africa",
 };
 

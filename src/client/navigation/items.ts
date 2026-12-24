@@ -127,7 +127,10 @@ function getProjectNavItems(projectId: string) {
   );
 }
 
-export function getProjectNavGroups(projectId: string) {
+export function getProjectNavGroups(
+  projectId: string,
+  { hasDataforseo }: { hasDataforseo: boolean },
+) {
   const all = getProjectNavItems(projectId);
   const bySegment = (seg: string) => all.find((i) => i.matchSegment === seg)!;
 
@@ -175,7 +178,8 @@ export function getProjectNavGroups(projectId: string) {
       matchSegments: ["/ai-visibility", "/brand-lookup", "/prompt-explorer"],
       items: [
         bySegment("/ai-visibility"),
-        bySegment("/brand-lookup"),
+        // Only DataForSEO has the data behind Brand Lookup.
+        ...(hasDataforseo ? [bySegment("/brand-lookup")] : []),
         bySegment("/prompt-explorer"),
       ],
     },

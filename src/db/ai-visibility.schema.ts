@@ -8,12 +8,14 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { projects } from "./app.schema";
 
-/** Engines a tracker can ask. Mirrors the LLM Responses models Prompt Explorer uses. */
+/** Engines a tracker can ask. Mirrors PROMPT_EXPLORER_MODELS. */
 const AI_VISIBILITY_ENGINE_VALUES = [
   "chat_gpt",
   "claude",
   "gemini",
   "perplexity",
+  "google_ai_overview",
+  "google_ai_mode",
 ] as const;
 
 type AiVisibilityCompetitorRow = {
@@ -130,9 +132,15 @@ export const aiVisibilityAnswers = sqliteTable(
       .notNull()
       .references(() => aiVisibilityPrompts.id, { onDelete: "cascade" }),
     engine: text("engine", { enum: AI_VISIBILITY_ENGINE_VALUES }).notNull(),
-    status: text("status", { enum: ["pending", "completed", "failed"] })
+    // not_shown: Google had no AI Overview for the prompt. Neither a mention nor
+    // a miss, so it counts toward no rate.
+    status: text("status", {
+      enum: ["pending", "completed", "not_shown", "failed"],
+    })
       .notNull()
       .default("pending"),
+    // Which service asked the engine. Null on answers older than this column.
+    source: text("source", { enum: ["cloro", "openrouter", "dataforseo"] }),
     answerText: text("answer_text"),
     modelName: text("model_name"),
     errorCode: text("error_code"),
@@ -177,7 +185,7 @@ export const aiVisibilityMentions = sqliteTable(
     own: integer("own", { mode: "boolean" }).notNull(),
     mentioned: integer("mentioned", { mode: "boolean" }).notNull(),
     cited: integer("cited", { mode: "boolean" }).notNull(),
-    // Character offset of the first mention in the answer text.
+    // Character offset of the first mention in the answer's plain text.
     firstMention: integer("first_mention"),
   },
   (t) => [

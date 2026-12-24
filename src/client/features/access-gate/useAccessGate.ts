@@ -17,11 +17,11 @@ export type UseAccessGateResult = {
   onRetry: () => void;
 };
 
-export function useAccessGate(config: {
+export function useAccessGate<T extends AccessGateStatus>(config: {
   queryKey: readonly unknown[];
-  queryFn: () => Promise<AccessGateStatus>;
+  queryFn: () => Promise<T>;
   statusErrorFallback: string;
-}): UseAccessGateResult {
+}): UseAccessGateResult & { status: T | undefined } {
   const { data, error, isPending, isRefetching, refetch } = useQuery({
     queryKey: config.queryKey,
     queryFn: config.queryFn,
@@ -45,6 +45,7 @@ export function useAccessGate(config: {
   }, [refetch]);
 
   return {
+    status: data,
     enabled: data?.enabled ?? false,
     isLoading: isPending,
     isRefetching,

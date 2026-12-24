@@ -10,7 +10,9 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { createClient, type Client } from "@libsql/client";
+import { is } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
+import { SQLiteRaw } from "drizzle-orm/sqlite-core/query-builders/raw";
 import * as schema from "@/db/schema";
 
 const journalSchema = z.object({
@@ -43,5 +45,14 @@ export async function createFreeCheckTestDb(): Promise<FreeCheckTestDb> {
     }
   }
 
-  return { raw, db: drizzle(raw, { schema }) };
+  const db = drizzle(raw, { schema });
+  // The D1 driver cannot batch raw `db.run(sql)` statements; libsql can.
+  const batch = db.batch.bind(db);
+  db.batch = (queries) => {
+    if (queries.some((query) => is(query, SQLiteRaw))) {
+      throw new TypeError("D1 cannot run db.run() inside db.batch()");
+    }
+    return batch(queries);
+  };
+  return { raw, db };
 }

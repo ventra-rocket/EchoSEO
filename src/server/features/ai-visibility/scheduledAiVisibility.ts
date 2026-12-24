@@ -1,7 +1,7 @@
 import { orgMayUsePaidFeatures } from "@/server/billing/subscription";
-import { resolveDataforseoCredentialAccess } from "@/server/lib/dataforseo/credential-access-policy";
-import { resolveDataforseoCredentials } from "@/server/lib/dataforseo/resolve-credentials";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { resolveAiEngineSources } from "@/server/lib/seo-data/ai-source";
+import type { AiEngineSources } from "@/shared/ai-answer-source";
 import {
   computeNextAiVisibilityCheckAt,
   type AiVisibilitySkipReason,
@@ -13,9 +13,9 @@ import {
 import { AiVisibilityTrackerRepository as trackers } from "./repositories/aiVisibilityTrackerRepository";
 
 /**
- * Runs started per tick. Each run is at most 25 prompts × 4 engines of paid
- * live calls, so a handful per 15-minute tick keeps the DataForSEO account
- * well inside its rate limits; the rest stay due and start next tick.
+ * Runs started per tick. Each run is at most 25 prompts × 6 engines of paid
+ * live calls, so a handful per 15-minute tick keeps the sources' accounts well
+ * inside their rate limits; the rest stay due and start next tick.
  */
 const STARTS_PER_TICK = 5;
 const TICK_DEADLINE_MS = 2 * 60 * 1000;
@@ -26,7 +26,7 @@ const TICK_DEADLINE_MS = 2 * 60 * 1000;
  * compare-and-set on the observed slot, so a tracker is claimed by one tick
  * only, and the slot is claimed before the run starts: a run that fails never
  * makes the tracker due again (no retry storm on a paid call). A tracker that
- * cannot run (no prompts, no plan, no key) moves to its next slot with the
+ * cannot run (no prompts, no plan, no source) moves to its next slot with the
  * reason recorded for the UI.
  */
 export async function runScheduledAiVisibility(env: {
@@ -37,22 +37,18 @@ export async function runScheduledAiVisibility(env: {
   const isHosted = await isHostedServerAuthMode();
   const deadline = Date.now() + TICK_DEADLINE_MS;
   // Per tick only: module scope would cache a denial across invocations.
-  const orgReady = new Map<string, Promise<AiVisibilitySkipReason | null>>();
-  const checkOrg = (organizationId: string) => {
-    let check = orgReady.get(organizationId);
-    if (!check) {
-      check = (async () => {
-        if (isHosted && !(await orgMayUsePaidFeatures(organizationId))) {
-          return "plan_required";
-        }
-        const access = await resolveDataforseoCredentialAccess(
-          await resolveDataforseoCredentials(organizationId),
-        );
-        return access === "unavailable" ? "key_missing" : null;
-      })();
-      orgReady.set(organizationId, check);
+  const orgSources = new Map<string, Promise<AiEngineSources | null>>();
+  /** The organization's engine sources, or null without a paid plan. */
+  const sourcesOf = (organizationId: string) => {
+    let sources = orgSources.get(organizationId);
+    if (!sources) {
+      sources = (async () =>
+        isHosted && !(await orgMayUsePaidFeatures(organizationId))
+          ? null
+          : resolveAiEngineSources(organizationId))();
+      orgSources.set(organizationId, sources);
     }
-    return check;
+    return sources;
   };
 
   const summary = { candidates: due.length, started: 0, skipped: 0, errors: 0 };
@@ -62,10 +58,15 @@ export async function runScheduledAiVisibility(env: {
     try {
       const observedNextCheckAt = tracker.nextCheckAt;
       const nextCheckAt = computeNextAiVisibilityCheckAt(observedNextCheckAt);
-      const skipReason =
-        (await trackers.listActivePrompts(tracker.projectId)).length === 0
-          ? "no_prompts"
-          : await checkOrg(tracker.organizationId);
+      const sources = await sourcesOf(tracker.organizationId);
+      let skipReason: AiVisibilitySkipReason | null = null;
+      if ((await trackers.listActivePrompts(tracker.projectId)).length === 0) {
+        skipReason = "no_prompts";
+      } else if (!sources) {
+        skipReason = "plan_required";
+      } else if (!tracker.engines.some((engine) => sources[engine])) {
+        skipReason = "key_missing";
+      }
       const claimed = await trackers.claimDueTracker({
         trackerId: tracker.id,
         observedNextCheckAt,
@@ -73,7 +74,7 @@ export async function runScheduledAiVisibility(env: {
         lastSkipReason: skipReason,
       });
       if (!claimed) continue;
-      if (skipReason) {
+      if (skipReason || !sources) {
         summary.skipped++;
         continue;
       }
@@ -81,6 +82,7 @@ export async function runScheduledAiVisibility(env: {
         projectId: tracker.projectId,
         trigger: "scheduled",
         workflow: env.AI_VISIBILITY_WORKFLOW,
+        sources,
         customer: {
           userId: "system",
           userEmail: "system@echoseo.ventrarocket.vn",

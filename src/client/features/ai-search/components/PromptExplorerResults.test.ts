@@ -35,6 +35,8 @@ const result: PromptExplorerResult = {
   results: [
     {
       status: "success",
+      source: "openrouter",
+      shown: true,
       model: "chat_gpt",
       modelName: "gpt-5",
       text: "Acme is a great SEO tool.",
@@ -53,6 +55,8 @@ const result: PromptExplorerResult = {
     },
     {
       status: "success",
+      source: "openrouter",
+      shown: true,
       model: "gemini",
       modelName: "gemini-2.5",
       text: "No mention of any specific brand.",
@@ -66,7 +70,6 @@ const result: PromptExplorerResult = {
       status: "error",
       model: "claude",
       errorCode: "UPSTREAM_ERROR",
-      message: "Claude API timed out",
     },
   ],
 };
@@ -86,7 +89,9 @@ describe("PromptExplorerResults", () => {
     expect(markup).toContain("web search");
     expect(markup).toContain("no Acme");
     expect(markup).toContain("Error");
-    expect(markup).toContain("Claude API timed out");
+    expect(markup).toContain(
+      en["aiPromptExplorer.results.error.UPSTREAM_ERROR"],
+    );
     expect(errors).toEqual([]);
   });
 
@@ -115,6 +120,8 @@ describe("PromptExplorerResults", () => {
       results: [
         {
           status: "success",
+          source: "openrouter",
+          shown: true,
           model: "chat_gpt",
           modelName: "gpt-5",
           text: "answer",

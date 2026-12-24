@@ -3,7 +3,7 @@ export const aiPromptExplorer = {
   // Page (PromptExplorerPage.tsx). The <h1> reuses nav.promptExplorer so the
   // sidebar and the heading can't disagree.
   "aiPromptExplorer.page.subtitle":
-    "Ask any prompt across ChatGPT, Claude, Gemini, and Perplexity side-by-side.",
+    "Ask one prompt across AI engines like ChatGPT, Gemini and Perplexity and compare the answers.",
   "aiPromptExplorer.page.recentSearches": "Recent searches",
 
   // useAiSearchAccess.ts — shared hook behind both BrandLookupPage and
@@ -58,6 +58,14 @@ export const aiPromptExplorer = {
   "aiPromptExplorer.results.relatedQueriesHeading":
     "Related queries the model considered",
   "aiPromptExplorer.results.errorBadge": "Error",
+  "aiPromptExplorer.results.error.UPSTREAM_ERROR":
+    "This model did not answer. Please try again.",
+  "aiPromptExplorer.results.error.SOURCE_REJECTED":
+    "The service behind this model refused the request. Check its API key and balance.",
+  "aiPromptExplorer.results.error.SOURCE_MISSING":
+    "No connected service can ask this model.",
+  "aiPromptExplorer.results.notShown":
+    "Google shows no AI Overview for this prompt.",
   "aiPromptExplorer.results.webSearchBadge": "web search",
   "aiPromptExplorer.results.tokensCount": "{count, number} tokens",
   "aiPromptExplorer.results.brandNotMentioned": "no {brand}",

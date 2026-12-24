@@ -107,12 +107,12 @@ export function PromptsCard({
           className="grid gap-2 md:grid-cols-[1fr_12rem_auto]"
           onSubmit={handleAdd}
         >
-          <label className="form-control">
+          <label className="flex flex-col">
             <span className="label-text mb-1 text-sm">
               <FormattedMessage id="aiVisibility.prompts.addLabel" />
             </span>
             <textarea
-              className="textarea textarea-bordered textarea-sm min-h-20"
+              className="textarea textarea-bordered textarea-sm min-h-20 w-full"
               value={draft}
               placeholder={intl.formatMessage({
                 id: "aiVisibility.prompts.addPlaceholder",
@@ -120,12 +120,12 @@ export function PromptsCard({
               onChange={(event) => setDraft(event.target.value)}
             />
           </label>
-          <label className="form-control">
+          <label className="flex flex-col">
             <span className="label-text mb-1 text-sm">
               <FormattedMessage id="aiVisibility.prompts.topic" />
             </span>
             <input
-              className="input input-bordered input-sm"
+              className="input input-bordered input-sm w-full"
               value={topic}
               maxLength={AI_VISIBILITY_MAX_TOPIC_LENGTH}
               onChange={(event) => setTopic(event.target.value)}

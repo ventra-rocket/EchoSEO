@@ -22,6 +22,8 @@ const ENGINE_COLORS: Record<AiVisibilityEngineValue, string> = {
   claude: "#f97316",
   gemini: "#0ea5e9",
   perplexity: "#8b5cf6",
+  google_ai_overview: "#f59e0b",
+  google_ai_mode: "#ec4899",
 };
 
 const CARD = "rounded-xl border border-base-300 bg-base-100 p-4";

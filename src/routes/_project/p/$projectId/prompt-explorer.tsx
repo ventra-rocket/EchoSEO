@@ -1,9 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useIntl } from "react-intl";
 import { PromptExplorerPage } from "@/client/features/ai-search/PromptExplorerPage";
-import {
-  PROMPT_EXPLORER_MODELS,
-  promptExplorerSearchSchema,
-} from "@/types/schemas/ai-search";
+import { promptExplorerSearchSchema } from "@/types/schemas/ai-search";
 
 export const Route = createFileRoute("/_project/p/$projectId/prompt-explorer")({
   validateSearch: promptExplorerSearchSchema,
@@ -14,6 +12,7 @@ function PromptExplorerRoute() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
+  const defaultCountry = useIntl().locale.startsWith("vi") ? "VN" : "US";
 
   return (
     <PromptExplorerPage
@@ -21,12 +20,9 @@ function PromptExplorerRoute() {
       urlState={{
         prompt: search.q ?? "",
         highlightBrand: search.hb ?? "",
-        models:
-          search.models && search.models.length > 0
-            ? search.models
-            : [...PROMPT_EXPLORER_MODELS],
+        models: search.models ?? [],
         webSearch: search.web ?? true,
-        webSearchCountryCode: search.cc ?? "US",
+        webSearchCountryCode: search.cc ?? defaultCountry,
       }}
       onSubmit={(values) => {
         void navigate({
@@ -34,10 +30,7 @@ function PromptExplorerRoute() {
             q: values.prompt,
             models: values.models,
             web: values.webSearch ? undefined : false,
-            cc:
-              values.webSearchCountryCode === "US"
-                ? undefined
-                : values.webSearchCountryCode,
+            cc: values.webSearchCountryCode,
             hb: values.highlightBrand || undefined,
           },
           replace: true,

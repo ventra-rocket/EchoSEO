@@ -52,6 +52,10 @@ export const common: Record<keyof typeof en, string> = {
     "Tài khoản DataForSEO đã kết nối đang gặp vấn đề về thanh toán hoặc số dư.",
   "common.error.code.dataforseoAuthFailed":
     "DataForSEO đã từ chối yêu cầu. Khóa API có thể không đúng, hoặc tài khoản DataForSEO chưa thể lấy dữ liệu — hãy kiểm tra cả hai trong phần Cài đặt.",
+  "common.error.code.aiSourceMissing":
+    "Chưa kết nối dịch vụ nào hỏi được các công cụ AI này. Hãy đặt CLORO_API_KEY hoặc OPENROUTER_API_KEY trên máy chủ, hoặc thêm khóa DataForSEO trong Cài đặt.",
+  "common.error.code.dataSourceRejected":
+    "Nhà cung cấp dữ liệu từ chối yêu cầu. Hãy kiểm tra khóa API và số dư còn lại.",
   "common.error.code.dataforseoKeyMissing":
     "Hãy thêm khóa API DataForSEO trong phần Cài đặt để tải dữ liệu từ khóa, backlink, tên miền và thứ hạng.",
   "common.error.code.rateLimited":

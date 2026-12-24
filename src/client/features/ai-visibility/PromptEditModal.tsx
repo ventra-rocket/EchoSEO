@@ -29,12 +29,12 @@ export function PromptEditModal({
       <h3 id="ai-visibility-edit-title" className="text-lg font-semibold">
         <FormattedMessage id="aiVisibility.prompts.editTitle" />
       </h3>
-      <label className="form-control">
+      <label className="flex flex-col">
         <span className="label-text mb-1 text-sm">
           <FormattedMessage id="aiVisibility.prompts.col.prompt" />
         </span>
         <textarea
-          className="textarea textarea-bordered textarea-sm min-h-20"
+          className="textarea textarea-bordered textarea-sm min-h-20 w-full"
           value={text}
           maxLength={AI_VISIBILITY_MAX_PROMPT_LENGTH}
           onChange={(event) => setText(event.target.value)}
@@ -43,12 +43,12 @@ export function PromptEditModal({
           <FormattedMessage id="aiVisibility.prompts.editTextHint" />
         </span>
       </label>
-      <label className="form-control">
+      <label className="flex flex-col">
         <span className="label-text mb-1 text-sm">
           <FormattedMessage id="aiVisibility.prompts.topic" />
         </span>
         <input
-          className="input input-bordered input-sm"
+          className="input input-bordered input-sm w-full"
           value={topic}
           maxLength={AI_VISIBILITY_MAX_TOPIC_LENGTH}
           onChange={(event) => setTopic(event.target.value)}

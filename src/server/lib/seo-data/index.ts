@@ -5,11 +5,22 @@ import {
   fetchCloroRankCheckTaskResult,
   postCloroRankCheckTasks,
 } from "@/server/lib/cloro/serp";
+import { fetchCloroAnswer } from "@/server/lib/cloro/ai-answer";
 import {
   createDataforseoClient,
   type PostedRankCheckTask,
 } from "@/server/lib/dataforseo";
+import {
+  llmResponseToAnswer,
+  toLlmResponsesInput,
+} from "@/server/lib/dataforseo/llm-answer";
+import { fetchOpenRouterAnswer } from "@/server/lib/openrouter-answer";
+import type {
+  AiAnswer,
+  AiAnswerRequest,
+} from "@/server/lib/seo-data/ai-answer";
 import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
+import type { AiAnswerSource } from "@/shared/ai-answer-source";
 
 /**
  * The capability surface an SEO data provider exposes to feature services and
@@ -29,7 +40,8 @@ type DataforseoSerp = ReturnType<typeof createDataforseoClient>["serp"];
 
 /**
  * Resolve the SEO data provider for a billing customer. DataForSEO serves every
- * domain except Google organic results, which Cloro can serve instead.
+ * domain except Google organic results, which Cloro can serve instead, and AI
+ * answers, which Cloro and OpenRouter can.
  */
 export function createSeoDataProvider(customer: BillingCustomerContext) {
   const dataforseo = createDataforseoClient(customer);
@@ -61,6 +73,26 @@ export function createSeoDataProvider(customer: BillingCustomerContext) {
         input.provider === "cloro"
           ? fetchCloroRankCheckTaskResult(input)
           : dataforseo.serp.rankCheckTaskGet(input),
+    },
+    aiSearch: {
+      ...dataforseo.aiSearch,
+      // The caller picks the source with `resolveAiEngineSources`, because it
+      // also stores it and stops asking a source that refuses the account.
+      answer: async (
+        source: AiAnswerSource,
+        input: AiAnswerRequest,
+      ): Promise<AiAnswer> => {
+        switch (source) {
+          case "cloro":
+            return fetchCloroAnswer(input);
+          case "openrouter":
+            return fetchOpenRouterAnswer(input);
+          case "dataforseo":
+            return llmResponseToAnswer(
+              await dataforseo.aiSearch.llmResponse(toLlmResponsesInput(input)),
+            );
+        }
+      },
     },
   };
 }

@@ -30,6 +30,7 @@ import { backlinksTables } from "./vi/backlinksTables";
 import { aiBrandLookup } from "./vi/aiBrandLookup";
 import { aiCitations } from "./vi/aiCitations";
 import { aiPromptExplorer } from "./vi/aiPromptExplorer";
+import { aiSource } from "./vi/aiSource";
 import { aiVisibility } from "./vi/aiVisibility";
 import { aiWorkspace } from "./vi/aiWorkspace";
 import { projectsSettings } from "./vi/projectsSettings";
@@ -74,6 +75,7 @@ export const vi: Messages = {
   ...aiBrandLookup,
   ...aiCitations,
   ...aiPromptExplorer,
+  ...aiSource,
   ...aiVisibility,
   ...aiWorkspace,
   ...projectsSettings,

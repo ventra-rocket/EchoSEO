@@ -33,13 +33,13 @@ Docker Compose passes `.env` values into the container, and `compose.yaml` enabl
 
 Optional env values:
 
-- `CLORO_API_KEY`: rank tracking and Google results from cloro.dev instead of DataForSEO, down to position 30
+- `CLORO_API_KEY`: rank tracking and Google results from cloro.dev instead of DataForSEO, down to position 30; also ChatGPT, Gemini and Google's AI results in Prompt Tracking and Prompt Explorer
 - `GOOGLE_PSI_API_KEY`: free Google key that site audits need to run Lighthouse
 - `LINK_INDEX_URL`: your own copy of the free backlink data instead of the project's; see [Free link index](LINK_INDEX.md)
 - `PORT` (defaults to `3001`)
 - `ALLOWED_HOST` (single reverse-proxy hostname to allow in Vite preview)
 - `AUTH_MODE=local_noauth` (already set in compose)
-- `OPENROUTER_API_KEY` (required for the in-app AI features — onboarding chat, assistant workspace, audit issue explainer; see [OpenRouter](https://openrouter.ai/settings/keys))
+- `OPENROUTER_API_KEY` (required for the in-app AI features — onboarding chat, assistant workspace, audit issue explainer; see [OpenRouter](https://openrouter.ai/settings/keys)). Also ChatGPT, Claude, Gemini and Perplexity in Prompt Tracking and Prompt Explorer; see [AI visibility sources](AI_VISIBILITY.md)
 - `OPENROUTER_MODEL`, `OPENROUTER_EXPLAINER_MODEL` (model slug overrides; sensible defaults otherwise)
 - `ECHOSEO_IMAGE` (defaults to `ghcr.io/ventra-rocket/echoseo:latest`)
 
