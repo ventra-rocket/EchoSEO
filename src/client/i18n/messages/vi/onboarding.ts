@@ -9,10 +9,19 @@ import type { onboarding as en } from "../en/onboarding";
 // words to translate, matching rank.charts.band.top4to10.
 export const onboarding: Record<keyof typeof en, string> = {
   "onboarding.progress.step": "Bước {step, number}/{total, number}",
+  "onboarding.progress.label": "Tiến độ thiết lập",
+  "onboarding.progress.interests": "Mục tiêu",
+  "onboarding.progress.workFor": "Website",
+  "onboarding.progress.source": "Về bạn",
+  "onboarding.progress.searchConsole": "Dữ liệu tìm kiếm",
+  "onboarding.progress.mcp": "Công cụ AI",
   "onboarding.welcome.title": "Chào mừng đến với EchoSEO!",
   "onboarding.welcome.namedTitle": "Chào mừng đến với EchoSEO, {firstName}!",
   "onboarding.welcome.helper":
     "Trả lời nhanh vài câu để chúng tôi thiết lập mọi thứ.",
+  "onboarding.returning.title": "Cho chúng tôi biết về công việc của bạn",
+  "onboarding.returning.helper":
+    "Vài thông tin giúp chúng tôi biết nên tập trung vào đâu. Bạn cũng có thể liên hệ tôi bất cứ lúc nào qua {email}.",
 
   "onboarding.upgrade.title": "Bạn đã tham gia thành công! 🎉",
   "onboarding.upgrade.subtitle": "Gói đăng ký của bạn đã được kích hoạt.",

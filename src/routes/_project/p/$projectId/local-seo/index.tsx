@@ -31,6 +31,7 @@ function LocalSeoIndex() {
           tracker={null}
           keywords={[]}
           defaultLocationCode={data?.defaultLocationCode}
+          source={data?.source ?? null}
           onClose={() => setShowForm(false)}
           onSaved={(trackerId) => {
             setShowForm(false);

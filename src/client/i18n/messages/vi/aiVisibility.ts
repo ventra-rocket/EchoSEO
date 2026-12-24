@@ -21,8 +21,6 @@ export const aiVisibility: Record<keyof typeof en, string> = {
 
   "aiVisibility.run.button": "Chạy kiểm tra",
   "aiVisibility.run.running": "Đang kiểm tra…",
-  "aiVisibility.run.needsPrompts":
-    "Thêm ít nhất một câu lệnh để chạy kiểm tra.",
   "aiVisibility.run.started":
     "Đã bắt đầu kiểm tra. Câu trả lời sẽ hiện ra khi về tới.",
   "aiVisibility.run.alreadyRunning": "Đang có một lượt kiểm tra chạy.",
@@ -30,15 +28,16 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.run.status.queued": "Đang chờ",
   "aiVisibility.run.status.running": "Đang chạy",
   "aiVisibility.run.status.completed": "Hoàn tất",
-  "aiVisibility.run.status.partial": "Một phần — vài câu trả lời bị lỗi",
+  "aiVisibility.run.status.partial": "Vài câu trả lời bị lỗi",
   "aiVisibility.run.status.failed": "Thất bại",
-  "aiVisibility.run.latest": "Lần kiểm tra gần nhất: {status} · {date}",
-  "aiVisibility.run.never": "Chưa có lượt kiểm tra nào.",
-  "aiVisibility.run.trigger.scheduled": "theo lịch",
-  "aiVisibility.run.trigger.manual": "thủ công",
-  "aiVisibility.run.schedule.on":
-    "Đang bật kiểm tra hằng tuần · lần tới {date}",
-  "aiVisibility.run.schedule.off": "Đang tắt kiểm tra hằng tuần",
+  "aiVisibility.run.latest": "Lần kiểm tra gần nhất",
+  "aiVisibility.run.never": "Chưa có lượt kiểm tra nào",
+  "aiVisibility.run.trigger.scheduled": "Theo lịch, {date}",
+  "aiVisibility.run.trigger.manual": "Chạy thủ công, {date}",
+  "aiVisibility.run.schedule": "Kiểm tra hằng tuần",
+  "aiVisibility.run.schedule.on": "Đang bật",
+  "aiVisibility.run.schedule.off": "Đang tắt",
+  "aiVisibility.run.schedule.next": "Lần tới {date}",
   "aiVisibility.run.skip.no_prompts":
     "Lượt kiểm tra theo lịch gần nhất bị bỏ qua: chưa có câu lệnh.",
   "aiVisibility.run.skip.plan_required":
@@ -84,11 +83,12 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.settings.validation":
     "Nhập tên thương hiệu, một tên miền hợp lệ, ít nhất một công cụ, cùng tên và tên miền hợp lệ cho từng đối thủ.",
   "aiVisibility.settings.edit": "Sửa thiết lập",
-  "aiVisibility.settings.close": "Đóng thiết lập",
 
   "aiVisibility.prompts.title": "Câu lệnh đang theo dõi",
   "aiVisibility.prompts.count": "{count, number}/{max, number} câu lệnh",
-  "aiVisibility.prompts.addLabel": "Thêm câu lệnh (mỗi dòng một câu)",
+  "aiVisibility.prompts.remaining":
+    "Bạn có thể thêm {count, number} câu lệnh nữa.",
+  "aiVisibility.prompts.addLabel": "Câu lệnh, mỗi dòng một câu",
   "aiVisibility.prompts.addPlaceholder":
     "phần mềm CRM tốt nhất cho doanh nghiệp nhỏ\nnên dùng công cụ quản lý dự án nào",
   "aiVisibility.prompts.topic": "Chủ đề (không bắt buộc)",
@@ -97,20 +97,25 @@ export const aiVisibility: Record<keyof typeof en, string> = {
     "Đã thêm {added, number} câu lệnh{skipped, plural, =0 {} other {, # câu đã được theo dõi từ trước}}.",
   "aiVisibility.prompts.addError": "Không thể thêm câu lệnh.",
   "aiVisibility.prompts.empty":
-    "Chưa có câu lệnh nào. Hãy thêm những câu khách hàng thường hỏi trợ lý AI.",
+    "Hãy thêm những câu khách hàng thường hỏi trợ lý AI.",
+  "aiVisibility.prompts.empty.title": "Chưa có câu lệnh nào",
   "aiVisibility.prompts.filter.all": "Tất cả",
-  "aiVisibility.prompts.filter.branded": "Có tên thương hiệu",
-  "aiVisibility.prompts.filter.nonBranded": "Không có tên thương hiệu",
+  "aiVisibility.prompts.filter.branded": "Có thương hiệu",
+  "aiVisibility.prompts.filter.nonBranded": "Câu chung",
+  "aiVisibility.prompts.filter.none": "Không có câu lệnh nào khớp bộ lọc này.",
+  "aiVisibility.prompts.filter.label": "Lọc câu lệnh",
   "aiVisibility.prompts.col.prompt": "Câu lệnh",
   "aiVisibility.prompts.col.overall": "Tỷ lệ được nhắc",
   "aiVisibility.prompts.col.competitors": "Đối thủ được nhắc",
   "aiVisibility.prompts.col.actions": "Thao tác",
   "aiVisibility.prompts.branded": "Có tên thương hiệu",
+  "aiVisibility.prompts.actionsFor": "Thao tác với {prompt}",
   "aiVisibility.prompts.edit": "Sửa",
   "aiVisibility.prompts.remove": "Xóa",
   "aiVisibility.prompts.removeConfirm":
-    "Ngừng theo dõi câu lệnh này? Các câu trả lời cũ vẫn được giữ trong những lượt kiểm tra trước.",
+    "Các câu trả lời cũ vẫn được giữ trong những lượt kiểm tra trước.",
   "aiVisibility.prompts.removed": "Đã xóa câu lệnh.",
+  "aiVisibility.prompts.removeTitle": "Ngừng theo dõi câu lệnh này?",
   "aiVisibility.prompts.updated": "Đã cập nhật câu lệnh.",
   "aiVisibility.prompts.updateError": "Không thể cập nhật câu lệnh.",
   "aiVisibility.prompts.editTitle": "Sửa câu lệnh",
@@ -138,18 +143,19 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.results.share": "Thị phần được nhắc",
   "aiVisibility.results.shareHint":
     "Số câu trả lời nhắc đến từng thương hiệu, tính theo tỷ lệ trên tổng số lần nhắc.",
+  "aiVisibility.results.shareCompared":
+    "{count, plural, =0 {Chưa có đối thủ để so sánh} other {So với # đối thủ}}",
   "aiVisibility.results.shareEmpty": "Chưa thương hiệu nào được nhắc đến.",
   "aiVisibility.results.shareYou": "Bạn",
   "aiVisibility.results.shareAnswers": "{count, number} câu trả lời",
   "aiVisibility.results.cited": "Tên miền được trích dẫn nhiều nhất",
+  "aiVisibility.results.citedHint":
+    "Các trang được câu trả lời dẫn link, xếp theo số câu trả lời.",
   "aiVisibility.results.citedEmpty": "Chưa có trích dẫn nào.",
-  "aiVisibility.results.citedAnswers":
-    "được trích dẫn trong {count, number} câu trả lời",
   "aiVisibility.results.citedOwn": "Trang của bạn",
   "aiVisibility.results.citedCompetitor": "Đối thủ: {name}",
 
   "aiVisibility.answers.title": "Câu trả lời",
-  "aiVisibility.answers.close": "Đóng",
   "aiVisibility.answers.loadError": "Không thể tải câu trả lời.",
   "aiVisibility.answers.empty": "Câu lệnh này chưa có câu trả lời.",
   "aiVisibility.answers.checkedAt": "Lượt kiểm tra lúc {date}",

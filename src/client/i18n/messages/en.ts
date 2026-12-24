@@ -10,6 +10,8 @@ import { auditOps } from "./en/auditOps";
 import { rankTable } from "./en/rankTable";
 import { rankConfig } from "./en/rankConfig";
 import { rankCharts } from "./en/rankCharts";
+import { uiKit } from "./en/uiKit";
+import { searchImprovement } from "./en/searchImprovement";
 import { searchPerformance } from "./en/searchPerformance";
 import { gsc } from "./en/gsc";
 import { keywordResearch } from "./en/keywordResearch";
@@ -55,6 +57,8 @@ export const en = {
   ...rankTable,
   ...rankConfig,
   ...rankCharts,
+  ...uiKit,
+  ...searchImprovement,
   ...searchPerformance,
   ...gsc,
   ...keywordResearch,

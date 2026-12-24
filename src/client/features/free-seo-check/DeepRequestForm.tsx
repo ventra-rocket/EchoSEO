@@ -4,10 +4,17 @@ import { FREE_SEO_CHECK_DEEP_START_PATH } from "@/shared/free-seo-check";
 import type { Locale } from "@/client/i18n/config";
 import { LEGAL_PRIVACY_PATH_BY_LOCALE } from "@/shared/legal";
 import { LEGAL_CHROME_COPY } from "@/client/features/legal/legal-chrome-copy";
+import { Button } from "@/client/ui/button";
+import { fieldClass } from "@/client/ui/field-class";
+import { cn, focusRing } from "@/client/ui/lib/utils";
+import { Skeleton } from "@/client/ui/skeleton";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
+import { STATUS_BADGE } from "./score-presentation";
 import { TurnstileWidget } from "./TurnstileWidget";
 import { DeepTierPitch } from "./DeepTierPitch";
 import { useTurnstileSiteKey } from "./use-turnstile-site-key";
+
+const ERROR_TEXT = "text-[13px] text-red-600 dark:text-red-400";
 
 /**
  * Email-gated entry point to the Deep report.
@@ -23,11 +30,13 @@ import { useTurnstileSiteKey } from "./use-turnstile-site-key";
 export function DeepRequestForm({
   url,
   metricCount,
+  as,
   locale,
 }: {
   /** The URL the visitor just ran the Lite check against. */
   url: string;
   metricCount: number;
+  as?: "h2" | "h3";
   locale: Locale;
 }) {
   const copy = CHECK_RESULT_COPY[locale].deepForm;
@@ -103,39 +112,47 @@ export function DeepRequestForm({
 
   if (status === "sent") {
     return (
-      <div className="rounded-box border border-success/30 bg-success/5 p-4">
-        <div className="flex items-start gap-3">
-          <MailCheck
-            className="mt-0.5 size-4 shrink-0 text-success"
-            aria-hidden="true"
-          />
-          <div className="text-sm">
-            <p className="font-medium">{copy.sentTitle}</p>
-            <p className="mt-0.5 text-base-content/70">
-              {copy.sentBodyBefore} <span className="font-mono">{email}</span>
-              {copy.sentBodyAfter}
-            </p>
-            {/* Our sending domain is new, so mail providers do not trust it yet
-                and this mail can land in spam. Nothing runs until the link is
-                clicked, so someone who never finds it waits forever for a report
-                that was never started — saying so costs a line and saves them. */}
-            <p className="mt-2 text-base-content/60">{copy.sentSpamHint}</p>
-          </div>
-        </div>
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+        <span
+          className={cn(
+            "grid size-9 place-items-center rounded-xl",
+            STATUS_BADGE.pass,
+          )}
+          aria-hidden="true"
+        >
+          <MailCheck className="size-4.5" />
+        </span>
+        <p className="mt-3 text-[15px] font-semibold tracking-tight">
+          {copy.sentTitle}
+        </p>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+          {copy.sentBodyBefore}{" "}
+          <span className="font-medium break-all text-foreground">{email}</span>
+          {copy.sentBodyAfter}
+        </p>
+        {/* Our sending domain is new, so mail providers do not trust it yet
+            and this mail can land in spam. Nothing runs until the link is
+            clicked, so someone who never finds it waits forever for a report
+            that was never started — saying so costs a line and saves them. */}
+        <p className="mt-3 border-t border-border pt-3 text-[13px] leading-relaxed text-muted-foreground">
+          {copy.sentSpamHint}
+        </p>
       </div>
     );
   }
 
+  const busy = status === "loading";
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-box border border-primary/30 bg-primary/5 p-4"
+      className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
     >
-      <DeepTierPitch metricCount={metricCount} locale={locale} />
+      <DeepTierPitch metricCount={metricCount} as={as} locale={locale} />
 
-      <div className="mt-4 space-y-3">
-        <label className="block">
-          <span className="sr-only">{copy.emailLabel}</span>
+      <div className="mt-4 space-y-3.5">
+        <label className="block space-y-1.5">
+          <span className="text-[13px] font-medium">{copy.emailLabel}</span>
           <input
             type="email"
             name="email"
@@ -144,7 +161,7 @@ export function DeepRequestForm({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder={copy.emailPlaceholder}
-            className="input input-bordered w-full"
+            className={cn(fieldClass, "h-10 px-3")}
             autoComplete="email"
             aria-describedby={errorMessage ? "fsc-deep-error" : undefined}
           />
@@ -153,13 +170,13 @@ export function DeepRequestForm({
         {/* `checkbox-sm`, not `-xs`: this is a consent control at 16px, under
             the 24px target size WCAG 2.2 asks for, and it gates a form that
             collects an email address. */}
-        <label className="flex cursor-pointer items-start gap-2 text-xs text-base-content/70">
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-muted-foreground">
           <input
             type="checkbox"
             name="consent"
             checked={consent}
             onChange={(event) => setConsent(event.target.checked)}
-            className="checkbox checkbox-sm mt-0.5"
+            className="checkbox checkbox-sm checkbox-primary mt-0.5"
           />
           <span>
             {copy.consentLabel}{" "}
@@ -169,7 +186,10 @@ export function DeepRequestForm({
               href={LEGAL_PRIVACY_PATH_BY_LOCALE[locale]}
               target="_blank"
               rel="noreferrer"
-              className="underline underline-offset-2 hover:text-base-content"
+              className={cn(
+                "rounded-sm text-foreground underline underline-offset-2",
+                focusRing,
+              )}
             >
               {LEGAL_CHROME_COPY[locale].privacyLinkLabel}
             </a>
@@ -177,17 +197,13 @@ export function DeepRequestForm({
         </label>
 
         {challengeFailed ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <p role="alert" className="text-sm text-error">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="alert" className={ERROR_TEXT}>
               {copy.challengeLoadError}
             </p>
-            <button
-              type="button"
-              onClick={retryChallenge}
-              className="btn btn-outline btn-xs"
-            >
+            <Button variant="secondary" size="sm" onClick={retryChallenge}>
               {copy.challengeRetry}
-            </button>
+            </Button>
           </div>
         ) : challenge.status === "ready" ? (
           <TurnstileWidget
@@ -205,16 +221,18 @@ export function DeepRequestForm({
             onLoadError={() => setChallengeFailed(true)}
           />
         ) : challenge.status === "unconfigured" ? (
-          <p className="text-xs text-base-content/60">{copy.unconfigured}</p>
+          <p className="text-[13px] text-muted-foreground">
+            {copy.unconfigured}
+          </p>
         ) : challenge.status === "unavailable" ? (
           // The config could not be loaded, which is not the same fact as
           // "not configured" — say so without promising a retry we don't have.
-          <p role="alert" className="text-sm text-error">
+          <p role="alert" className={ERROR_TEXT}>
             {copy.challengeLoadError}
           </p>
         ) : (
-          <div className="flex justify-center" role="status">
-            <span className="loading loading-spinner loading-sm" />
+          <div role="status">
+            <Skeleton className="h-[65px] w-full rounded-lg" />
           </div>
         )}
 
@@ -222,30 +240,20 @@ export function DeepRequestForm({
           // `role="alert"` so the failure is announced when it appears; the id
           // ties it to the email input above, which most of these errors
           // (disposable inbox, malformed address) are about.
-          <p id="fsc-deep-error" role="alert" className="text-sm text-error">
+          <p id="fsc-deep-error" role="alert" className={ERROR_TEXT}>
             {errorMessage}
           </p>
         ) : null}
 
-        <button
+        <Button
           type="submit"
-          className="btn btn-primary btn-sm w-full"
-          disabled={
-            status === "loading" ||
-            !consent ||
-            !turnstileToken ||
-            email.length === 0
-          }
+          size="lg"
+          className="h-10 w-full"
+          disabled={busy || !consent || !turnstileToken || email.length === 0}
+          iconRight={busy ? undefined : <ArrowRight />}
         >
-          {status === "loading" ? (
-            copy.submitLoading
-          ) : (
-            <>
-              {copy.submitIdle}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </>
-          )}
-        </button>
+          {busy ? copy.submitLoading : copy.submitIdle}
+        </Button>
       </div>
     </form>
   );

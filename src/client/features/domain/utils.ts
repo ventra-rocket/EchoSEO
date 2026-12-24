@@ -79,13 +79,9 @@ export function normalizeDomainTarget(input: string): string | null {
 }
 
 export function formatMetric(
-  intl: Pick<IntlShape, "formatNumber" | "formatMessage">,
+  intl: Pick<IntlShape, "formatNumber">,
   value: number | null | undefined,
-  hasData: boolean | undefined,
 ) {
-  if (!hasData) {
-    return intl.formatMessage({ id: "domainOverview.stats.noData" });
-  }
   if (value == null) return "-";
   return intl.formatNumber(Math.round(value));
 }

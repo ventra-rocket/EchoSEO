@@ -1,6 +1,7 @@
 import { useMemo, type MutableRefObject } from "react";
-import { ArrowUp, ArrowDown } from "lucide-react";
 import { useIntl } from "react-intl";
+import { Badge } from "@/client/ui/badge";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
@@ -11,9 +12,10 @@ import {
   DifficultyCell,
   GscCountCell,
   GscPositionCell,
-  SerpFeatureTags,
   VolumeCell,
 } from "./RankTrackingTableParts";
+import { HEADER_TOOLTIP_IDS, NUMERIC, SortableHeader } from "./RankTableHeader";
+import { SerpFeatureTags } from "./SerpFeatureTags";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import {
   PinButton,
@@ -21,70 +23,8 @@ import {
   type SetKeywordPinned,
 } from "./rankTrackingPins";
 
-/** Column id -> the message id for its header tooltip. Desktop and mobile
- *  position share one id: the position column's meaning does not change with
- *  the device, only which device it is reporting on. */
-const HEADER_TOOLTIP_IDS: Record<string, string> = {
-  keyword: "rank.table.tooltip.keyword",
-  volume: "rank.table.tooltip.volume",
-  kd: "rank.table.tooltip.kd",
-  cpc: "rank.table.tooltip.cpc",
-  desktopPosition: "rank.table.tooltip.position",
-  mobilePosition: "rank.table.tooltip.position",
-  url: "rank.table.tooltip.url",
-  serp: "rank.table.tooltip.serpFeatures",
-  gscClicks: "rank.table.tooltip.gscClicks",
-  gscImpressions: "rank.table.tooltip.gscImpressions",
-  gscPosition: "rank.table.tooltip.gscAvgPosition",
-};
-
-export function SortableHeader({
-  column,
-  label,
-  id,
-  tooltipId: tooltipIdOverride,
-}: {
-  column: {
-    getIsSorted: () => false | "asc" | "desc";
-    getToggleSortingHandler: () => ((event: unknown) => void) | undefined;
-  };
-  label: string;
-  id: string;
-  /**
-   * A message **id**, not a formatted string — named `tooltipId` because the
-   * first caller passed `intl.formatMessage(...)` into it and react-intl then
-   * looked up a Vietnamese sentence as an id, throwing
-   * `MissingTranslationError` on every render while the UI looked correct: the
-   * missing-id fallback returns the id, which happened to be the finished
-   * translation. Nothing about the `string` type could catch that; the name
-   * can. Unset falls back to `HEADER_TOOLTIP_IDS[id]`.
-   */
-  tooltipId?: string;
-}) {
-  const intl = useIntl();
-  const sorted = column.getIsSorted();
-  const tooltipId = tooltipIdOverride ?? HEADER_TOOLTIP_IDS[id];
-  return (
-    <button
-      type="button"
-      className="inline-flex items-center gap-1 text-xs uppercase tracking-wide font-medium text-base-content/60 transition-colors hover:text-base-content"
-      onClick={column.getToggleSortingHandler()}
-      title={tooltipId ? intl.formatMessage({ id: tooltipId }) : undefined}
-      aria-label={intl.formatMessage(
-        { id: "rank.table.column.sortByAriaLabel" },
-        { label },
-      )}
-      aria-pressed={!!sorted}
-    >
-      {label}
-      {sorted === "asc" ? (
-        <ArrowUp className="size-3 shrink-0" />
-      ) : sorted === "desc" ? (
-        <ArrowDown className="size-3 shrink-0" />
-      ) : null}
-    </button>
-  );
-}
+const STICKY =
+  "sticky left-0 z-10 bg-card max-md:shadow-[1px_0_0_var(--color-border)]";
 
 // Missing metrics sort last in BOTH directions via TanStack's `sortUndefined`,
 // which resolves undefined before the desc negation. A custom comparator that
@@ -103,10 +43,12 @@ const volumeColumn: ColumnDef<RankTrackingRow> = {
         column={column}
         label={intl.formatMessage({ id: "rank.table.column.volume" })}
         id="volume"
+        align="right"
       />
     );
   },
   size: 90,
+  meta: NUMERIC,
   cell: ({ getValue }) => (
     <VolumeCell value={getValue<number | undefined>() ?? null} />
   ),
@@ -123,10 +65,12 @@ const kdColumn: ColumnDef<RankTrackingRow> = {
         column={column}
         label={intl.formatMessage({ id: "rank.table.column.kd" })}
         id="kd"
+        align="right"
       />
     );
   },
   size: 70,
+  meta: NUMERIC,
   cell: ({ getValue }) => (
     <DifficultyCell value={getValue<number | undefined>() ?? null} />
   ),
@@ -143,10 +87,12 @@ const cpcColumn: ColumnDef<RankTrackingRow> = {
         column={column}
         label={intl.formatMessage({ id: "rank.table.column.cpc" })}
         id="cpc"
+        align="right"
       />
     );
   },
   size: 80,
+  meta: NUMERIC,
   cell: ({ getValue }) => (
     <CpcCell value={getValue<number | undefined>() ?? null} />
   ),
@@ -160,6 +106,11 @@ function makeKeywordColumn(
   return {
     id: "keyword",
     accessorKey: "keyword",
+    // Stays in view while the metrics scroll sideways on a phone.
+    meta: {
+      headerClassName: `${STICKY} pl-10`,
+      cellClassName: STICKY,
+    },
     header: ({ column }) => {
       const intl = useIntl();
       return (
@@ -173,11 +124,14 @@ function makeKeywordColumn(
     cell: ({ row }) => {
       const intl = useIntl();
       return (
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-36 items-center gap-1 md:whitespace-nowrap">
           <PinButton row={row.original} onSetPinned={onSetPinned} />
           <button
             type="button"
-            className="font-medium text-left link link-hover decoration-dotted underline-offset-2"
+            className={cn(
+              "cursor-pointer rounded-sm text-left font-medium underline-offset-2 hover:underline",
+              focusRing,
+            )}
             onClick={() => onKeywordClick(row.original)}
             title={intl.formatMessage({
               id: "rank.table.column.viewPositionHistory",
@@ -186,14 +140,15 @@ function makeKeywordColumn(
             {row.original.keyword}
           </button>
           {row.original.matchCase && (
-            <span
-              className="badge badge-xs cursor-help bg-base-300 border-0 text-base-content/70"
+            <Badge
+              size="sm"
+              className="cursor-help"
               title={intl.formatMessage({
                 id: "rank.table.matchCaseBadgeHint",
               })}
             >
               {intl.formatMessage({ id: "rank.table.matchCaseBadge" })}
-            </span>
+            </Badge>
           )}
         </div>
       );
@@ -220,7 +175,6 @@ function makeDeviceColumn(
       );
     },
     size: 120,
-    maxSize: 140,
     cell: ({ row }) => <DeviceRankCell result={row.original[device]} />,
     sortUndefined: "last",
   };
@@ -237,7 +191,7 @@ function makeUrlColumn(
       const intl = useIntl();
       return (
         <span
-          className="text-xs uppercase tracking-wide font-medium text-base-content/60 cursor-help"
+          className="cursor-help font-medium whitespace-nowrap"
           title={intl.formatMessage({ id: HEADER_TOOLTIP_IDS.url })}
         >
           {intl.formatMessage({ id: "rank.table.column.url" })}
@@ -261,7 +215,7 @@ function makeSerpColumn(
       const intl = useIntl();
       return (
         <span
-          className="text-xs uppercase tracking-wide font-medium text-base-content/60 cursor-help"
+          className="cursor-help font-medium whitespace-nowrap"
           title={intl.formatMessage({ id: HEADER_TOOLTIP_IDS.serp })}
         >
           {intl.formatMessage({ id: "rank.table.column.serpFeatures" })}
@@ -293,10 +247,12 @@ function makeGscColumns(complete: boolean): ColumnDef<RankTrackingRow>[] {
             column={column}
             label={intl.formatMessage({ id: "rank.table.column.gscClicks" })}
             id="gscClicks"
+            align="right"
           />
         );
       },
       size: 100,
+      meta: NUMERIC,
       cell: ({ row }) => (
         <GscCountCell value={row.original.gsc?.clicks} complete={complete} />
       ),
@@ -314,10 +270,12 @@ function makeGscColumns(complete: boolean): ColumnDef<RankTrackingRow>[] {
               id: "rank.table.column.gscImpressions",
             })}
             id="gscImpressions"
+            align="right"
           />
         );
       },
       size: 100,
+      meta: NUMERIC,
       cell: ({ row }) => (
         <GscCountCell
           value={row.original.gsc?.impressions}
@@ -338,10 +296,12 @@ function makeGscColumns(complete: boolean): ColumnDef<RankTrackingRow>[] {
               id: "rank.table.column.gscAvgPosition",
             })}
             id="gscPosition"
+            align="right"
           />
         );
       },
       size: 110,
+      meta: NUMERIC,
       cell: ({ row }) => (
         <GscPositionCell
           value={row.original.gsc?.position}

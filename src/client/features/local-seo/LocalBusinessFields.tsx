@@ -1,5 +1,8 @@
 import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { cn } from "@/client/ui/lib/utils";
 import { parseGoogleMapsLink } from "@/shared/local-seo-maps-link";
 import type { LocalTrackerDraft } from "./localTrackerDraft";
 
@@ -42,34 +45,43 @@ export function LocalBusinessFields({
 
   return (
     <>
-      <div className="rounded-lg bg-base-200/60 p-3">
-        <label htmlFor={`${fieldId}-1`} className="form-control">
-          <span className="label-text mb-1 text-xs font-medium">
-            <FormattedMessage id="localSeo.form.mapsLink" />
-          </span>
+      <div className="rounded-xl bg-muted/70 p-4">
+        <Field
+          id={`${fieldId}-1`}
+          label={intl.formatMessage({ id: "localSeo.form.mapsLink" })}
+          optional
+        >
           <div className="flex gap-2">
-            <input
+            <Input
               id={`${fieldId}-1`}
-              className="input input-bordered input-sm w-full"
               value={mapsLink}
               placeholder="https://www.google.com/maps/place/…"
+              aria-describedby={`${fieldId}-link-status`}
+              invalid={linkStatus === "unreadable"}
               onChange={(event) => {
                 setMapsLink(event.target.value);
                 setLinkStatus("idle");
               }}
             />
-            <button
-              type="button"
-              className="btn btn-sm"
+            <Button
+              variant="secondary"
               disabled={!mapsLink.trim()}
               onClick={readMapsLink}
             >
               <FormattedMessage id="localSeo.form.mapsLinkRead" />
-            </button>
+            </Button>
           </div>
-        </label>
+        </Field>
         <p
-          className={`mt-1 text-xs ${linkStatus === "unreadable" ? "text-error" : "text-base-content/60"}`}
+          id={`${fieldId}-link-status`}
+          className={cn(
+            "mt-2 text-xs",
+            linkStatus === "unreadable"
+              ? "text-red-600 dark:text-red-400"
+              : linkStatus === "read"
+                ? "text-emerald-700 dark:text-emerald-400"
+                : "text-muted-foreground",
+          )}
           role="status"
         >
           <FormattedMessage
@@ -84,30 +96,30 @@ export function LocalBusinessFields({
         </p>
       </div>
 
-      <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <legend className="mb-1 text-sm font-semibold">
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <legend className="mb-3 text-sm font-semibold">
           <FormattedMessage id="localSeo.form.business.heading" />
         </legend>
-        <label htmlFor={`${fieldId}-2`} className="form-control sm:col-span-2">
-          <span className="label-text mb-1 text-xs">
-            <FormattedMessage id="localSeo.form.businessName" />
-          </span>
-          <input
+        <Field
+          id={`${fieldId}-2`}
+          className="sm:col-span-2"
+          label={intl.formatMessage({ id: "localSeo.form.businessName" })}
+          required
+        >
+          <Input
             id={`${fieldId}-2`}
-            className="input input-bordered input-sm w-full"
             value={draft.businessName}
             onChange={(event) => onChange({ businessName: event.target.value })}
             maxLength={300}
             required
           />
-        </label>
-        <label htmlFor={`${fieldId}-3`} className="form-control">
-          <span className="label-text mb-1 text-xs">
-            <FormattedMessage id="localSeo.form.cid" />
-          </span>
-          <input
+        </Field>
+        <Field
+          id={`${fieldId}-3`}
+          label={intl.formatMessage({ id: "localSeo.form.cid" })}
+        >
+          <Input
             id={`${fieldId}-3`}
-            className="input input-bordered input-sm w-full font-mono"
             inputMode="numeric"
             value={draft.cid}
             onChange={(event) =>
@@ -115,36 +127,37 @@ export function LocalBusinessFields({
             }
             maxLength={20}
           />
-        </label>
-        <label htmlFor={`${fieldId}-4`} className="form-control">
-          <span className="label-text mb-1 text-xs">
-            <FormattedMessage id="localSeo.form.domain" />
-          </span>
-          <input
+        </Field>
+        <Field
+          id={`${fieldId}-4`}
+          label={intl.formatMessage({ id: "localSeo.form.domain" })}
+          optional
+        >
+          <Input
             id={`${fieldId}-4`}
-            className="input input-bordered input-sm w-full"
             value={draft.domain}
             placeholder={intl.formatMessage({
               id: "localSeo.form.domainPlaceholder",
             })}
             onChange={(event) => onChange({ domain: event.target.value })}
           />
-        </label>
-        <p className="text-xs text-base-content/60 sm:col-span-2">
+        </Field>
+        <p className="-mt-1 text-xs text-muted-foreground sm:col-span-2">
           <FormattedMessage id="localSeo.form.matchHint" />
         </p>
-        <label htmlFor={`${fieldId}-5`} className="form-control sm:col-span-2">
-          <span className="label-text mb-1 text-xs">
-            <FormattedMessage id="localSeo.form.address" />
-          </span>
-          <input
+        <Field
+          id={`${fieldId}-5`}
+          className="sm:col-span-2"
+          label={intl.formatMessage({ id: "localSeo.form.address" })}
+          optional
+        >
+          <Input
             id={`${fieldId}-5`}
-            className="input input-bordered input-sm w-full"
             value={draft.address}
             onChange={(event) => onChange({ address: event.target.value })}
             maxLength={500}
           />
-        </label>
+        </Field>
       </fieldset>
     </>
   );

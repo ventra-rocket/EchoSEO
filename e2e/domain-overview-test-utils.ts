@@ -8,7 +8,7 @@ import {
 } from "@playwright/test";
 
 export const PRIMARY_TEST_DOMAIN = "primary.example";
-export const SECONDARY_TEST_DOMAIN = "secondary.example";
+export const SECONDARY_TEST_DOMAIN = "secondary-example.com";
 const RESPONSIVE_TIMEOUT_MS = 1_500;
 const INPUT_LATENCY_BUDGET_MS = 8_000;
 

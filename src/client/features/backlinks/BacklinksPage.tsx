@@ -1,9 +1,13 @@
 import { useCallback, useMemo } from "react";
-import { FormattedMessage } from "react-intl";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { FormattedMessage, useIntl } from "react-intl";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { BacklinksSearchCard } from "./BacklinksSearchCard";
 import { BacklinksBody } from "./BacklinksPageContent";
+import { Page } from "@/client/components/Page";
 import { LinkViewTabs } from "@/client/features/link-index/LinkViewTabs";
+import { buttonClass } from "@/client/ui/button";
 import type { BacklinksPageProps } from "./backlinksPageTypes";
 import type { BacklinksSearchState } from "./backlinksPageTypes";
 import {
@@ -28,6 +32,7 @@ export function BacklinksPage({
   searchState,
   navigate,
 }: BacklinksPageProps) {
+  const intl = useIntl();
   const filters = useBacklinksFilters();
 
   // Sort lives in the URL so sort changes and the page reset commit in one
@@ -199,75 +204,91 @@ export function BacklinksPage({
     [],
   );
   return (
-    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="nav.backlinks" />
-            </h1>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="backlinksOverview.route.subtitle" />
-            </p>
-          </div>
-          <LinkViewTabs page="backlinks" projectId={projectId} active="paid" />
-        </div>
-
-        {!accessGate.isLoading &&
-        accessGate.enabled &&
-        !backlinksDisabledByError ? (
-          <BacklinksSearchCard
-            errorMessage={overviewErrorMessage}
-            initialValues={searchCardInitialValues}
-            onSubmit={(values) => {
-              searchTabs.openTab(toBacklinksTabInput(values));
-              navigateToBacklinksSearch(navigate, values);
-              addSearch({ target: values.target, scope: values.scope });
+    <Page
+      title={intl.formatMessage({ id: "nav.backlinks" })}
+      description={intl.formatMessage({
+        id: "backlinksOverview.route.subtitle",
+      })}
+      actions={
+        <LinkViewTabs page="backlinks" projectId={projectId} active="paid" />
+      }
+      back={
+        searchState.target ? (
+          <Link
+            to="/p/$projectId/backlinks"
+            params={{ projectId }}
+            search={{
+              target: undefined,
+              scope: undefined,
+              tab: undefined,
+              page: undefined,
+              size: undefined,
+              sort: undefined,
+              order: undefined,
             }}
-          />
-        ) : null}
-
-        <BacklinksBody
-          projectId={projectId}
-          accessGate={accessGate}
-          backlinksDisabledByError={backlinksDisabledByError}
-          history={history}
-          historyLoaded={historyLoaded}
-          overviewData={overviewQuery.data}
-          overviewError={overviewErrorMessage}
-          overviewLoading={overviewQuery.isLoading}
-          backlinksRowsPage={rowsQuery.data}
-          referringDomainsPage={referringDomainsQuery.data}
-          topPagesPage={topPagesQuery.data}
-          searchState={searchState}
-          filters={filters}
-          sorting={sorting}
-          domainExpansion={domainExpansion}
-          tabErrorMessage={activeTabErrorMessage}
-          tabLoading={activeTabQuery.isLoading}
-          tabFetching={activeTabQuery.isFetching}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          onRemoveHistoryItem={removeHistoryItem}
-          onRetryOverview={() => void overviewQuery.refetch()}
-          onSortingChange={handleSortingChange}
-          onTabChange={handleResultTabChange}
-          onViewChange={handleViewChange}
-          onIncludeSpamChange={handleIncludeSpamChange}
-          searchTabs={
-            searchState.target
-              ? {
-                  activeTabId: searchTabs.activeTabId,
-                  tabs: searchTabs.tabs,
-                  onSelect: searchTabs.selectTab,
-                  onClose: searchTabs.closeTab,
-                  onViewed: searchTabs.markTabViewed,
-                }
-              : null
-          }
-          seoKeyMissing={seoKeyMissing}
+            replace
+            className={buttonClass("quiet")}
+          >
+            <ArrowLeft />
+            <FormattedMessage id="backlinksOverview.nav.recentSearches" />
+          </Link>
+        ) : null
+      }
+    >
+      {!accessGate.isLoading &&
+      accessGate.enabled &&
+      !backlinksDisabledByError ? (
+        <BacklinksSearchCard
+          errorMessage={overviewErrorMessage}
+          initialValues={searchCardInitialValues}
+          onSubmit={(values) => {
+            searchTabs.openTab(toBacklinksTabInput(values));
+            navigateToBacklinksSearch(navigate, values);
+            addSearch({ target: values.target, scope: values.scope });
+          }}
         />
-      </div>
-    </div>
+      ) : null}
+
+      <BacklinksBody
+        projectId={projectId}
+        accessGate={accessGate}
+        backlinksDisabledByError={backlinksDisabledByError}
+        history={history}
+        historyLoaded={historyLoaded}
+        overviewData={overviewQuery.data}
+        overviewError={overviewErrorMessage}
+        overviewLoading={overviewQuery.isLoading}
+        backlinksRowsPage={rowsQuery.data}
+        referringDomainsPage={referringDomainsQuery.data}
+        topPagesPage={topPagesQuery.data}
+        searchState={searchState}
+        filters={filters}
+        sorting={sorting}
+        domainExpansion={domainExpansion}
+        tabErrorMessage={activeTabErrorMessage}
+        tabLoading={activeTabQuery.isLoading}
+        tabFetching={activeTabQuery.isFetching}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        onRemoveHistoryItem={removeHistoryItem}
+        onRetryOverview={() => void overviewQuery.refetch()}
+        onSortingChange={handleSortingChange}
+        onTabChange={handleResultTabChange}
+        onViewChange={handleViewChange}
+        onIncludeSpamChange={handleIncludeSpamChange}
+        searchTabs={
+          searchState.target
+            ? {
+                activeTabId: searchTabs.activeTabId,
+                tabs: searchTabs.tabs,
+                onSelect: searchTabs.selectTab,
+                onClose: searchTabs.closeTab,
+                onViewed: searchTabs.markTabViewed,
+              }
+            : null
+        }
+        seoKeyMissing={seoKeyMissing}
+      />
+    </Page>
   );
 }

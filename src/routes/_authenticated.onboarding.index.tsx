@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useIntl } from "react-intl";
 import { OnboardingAccountMenu } from "@/client/features/onboarding/OnboardingAccountMenu";
 import { PostSignupOnboarding } from "@/client/features/onboarding/PostSignupOnboarding";
 import {
@@ -17,6 +18,8 @@ import { useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 import { saveOnboardingAnswers } from "@/serverFunctions/onboarding";
+
+const SUPPORT_EMAIL = "ventrarocket.work@gmail.com";
 
 const ONBOARDING_EXISTING_USER_CUTOFF = "2026-05-27T00:00:00.000Z";
 
@@ -86,6 +89,7 @@ function OnboardingFlow({
   initialAnswers: OnboardingAnswers;
   email: string | undefined;
 }) {
+  const intl = useIntl();
   const navigate = useNavigate();
   const { step } = Route.useSearch();
   const [answers, setAnswers] = useState<OnboardingAnswers>(initialAnswers);
@@ -179,10 +183,17 @@ function OnboardingFlow({
   return (
     <PostSignupOnboarding
       firstName={firstName}
-      title={isExistingUser ? "Tell us about your work" : undefined}
+      title={
+        isExistingUser
+          ? intl.formatMessage({ id: "onboarding.returning.title" })
+          : undefined
+      }
       helperText={
         isExistingUser
-          ? "A little context helps us decide where to focus. You can also reach me anytime at ventrarocket.work@gmail.com."
+          ? intl.formatMessage(
+              { id: "onboarding.returning.helper" },
+              { email: SUPPORT_EMAIL },
+            )
           : undefined
       }
       step={step}

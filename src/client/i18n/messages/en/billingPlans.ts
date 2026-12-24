@@ -10,9 +10,9 @@ export const billingPlans = {
   // billing.tsx route.
   "billingPlans.page.title": "Billing",
   "billingPlans.pending.redirectingStripe": "Redirecting to Stripe...",
-  "billingPlans.credits.remaining": "{amount} remaining",
-  "billingPlans.credits.monthlyAmount": "Monthly {amount}",
-  "billingPlans.credits.topupAmount": "Top-ups {amount}",
+  "billingPlans.credits.total": "Credits left",
+  "billingPlans.credits.monthly": "Monthly credits left",
+  "billingPlans.credits.topup": "Top-up credits left",
   "billingPlans.credits.outOfCreditsFree":
     "You’ve used all your credits. Upgrade your plan to continue.",
   "billingPlans.credits.outOfCreditsPaid":
@@ -21,7 +21,6 @@ export const billingPlans = {
     "You’re running low on credits. Upgrade to get {amount}/month.",
   "billingPlans.credits.lowPaid":
     "You’re running low on credits. Buy more credits below.",
-  "billingPlans.plan.label": "Plan",
   "billingPlans.plan.free": "Free Plan",
   // Reused by subscribe.tsx's plan card — same plan, same name.
   "billingPlans.plan.base": "Base Plan",
@@ -41,6 +40,7 @@ export const billingPlans = {
   "billingPlans.topup.title": "Buy credits",
   "billingPlans.topup.description":
     "Top-up credits never expire and are used after your monthly credits.",
+  "billingPlans.topup.amount": "Amount",
   "billingPlans.topup.rangeHint": "Enter between {min}–{max}.",
   "billingPlans.topup.buyButton": "Buy credits",
   "billingPlans.footer.poweredByStripe": "Billing is powered by Stripe.",

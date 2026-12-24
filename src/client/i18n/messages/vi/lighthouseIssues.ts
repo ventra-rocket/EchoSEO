@@ -14,7 +14,7 @@ export const lighthouseIssues: Record<keyof typeof en, string> = {
   "lighthouseIssues.category.bestPractices": "Thực hành tốt nhất",
   "lighthouseIssues.category.seo": "SEO",
 
-  "lighthouseIssues.header.backTo": "← Quay lại {backLabel}",
+  "lighthouseIssues.header.backTo": "Quay lại {backLabel}",
   "lighthouseIssues.header.title": "Vấn đề Lighthouse",
   "lighthouseIssues.header.loadingUrl": "Đang tải URL…",
   "lighthouseIssues.header.scanned": "Quét lúc {date}",
@@ -36,9 +36,9 @@ export const lighthouseIssues: Record<keyof typeof en, string> = {
   "lighthouseIssues.export.menuButton": "Xuất",
   "lighthouseIssues.export.sheetsSectionTitle": "Xuất ra Sheets",
   "lighthouseIssues.export.sheetsCurrentCategory":
-    "Mở trong Sheets — {category}",
+    "Mở trong Sheets: {category}",
   "lighthouseIssues.export.sheetsAllActionable":
-    "Mở trong Sheets — tất cả vấn đề cần xử lý",
+    "Mở trong Sheets: tất cả vấn đề cần xử lý",
   "lighthouseIssues.export.copySectionTitle": "Sao chép",
   "lighthouseIssues.export.copyCurrentCategory": "Sao chép vấn đề {category}",
   "lighthouseIssues.export.copyAllActionable":

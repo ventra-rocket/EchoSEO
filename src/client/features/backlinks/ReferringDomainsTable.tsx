@@ -8,6 +8,11 @@ import {
   useAppTable,
 } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import {
+  FLUSH_TABLE_CLASS,
+  NUMBER_COLUMN,
+  TABLE_LINK_CLASS,
+} from "@/client/features/domain/components/tableStyles";
 import { HeaderHelpLabel } from "@/client/features/keywords/components";
 import { EmptyTableState } from "./BacklinksPageEmptyTableState";
 import type { ReferringDomainRow } from "./backlinksPageTypes";
@@ -54,7 +59,7 @@ function buildReferringDomainColumns(
           <SafeExternalLink
             url={getDomainWebsiteHref(domain)}
             label={domain}
-            className="link link-primary link-hover break-all inline-flex items-center gap-1"
+            className={TABLE_LINK_CLASS}
           />
         );
       },
@@ -68,9 +73,11 @@ function buildReferringDomainColumns(
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.domainsBacklinks",
           })}
+          align="right"
         />
       ),
       cell: ({ getValue }) => formatNumber(intl, getValue()),
+      meta: NUMBER_COLUMN,
       sortDescFirst: true,
     }),
     columnHelper.accessor("referringPages", {
@@ -84,9 +91,11 @@ function buildReferringDomainColumns(
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.referringPages",
           })}
+          align="right"
         />
       ),
       cell: ({ getValue }) => formatNumber(intl, getValue()),
+      meta: NUMBER_COLUMN,
       sortDescFirst: true,
     }),
     columnHelper.accessor("rank", {
@@ -98,9 +107,11 @@ function buildReferringDomainColumns(
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.domainsRank",
           })}
+          align="right"
         />
       ),
       cell: ({ getValue }) => formatNumber(intl, getValue()),
+      meta: NUMBER_COLUMN,
       sortDescFirst: true,
     }),
     columnHelper.accessor("spamScore", {
@@ -112,9 +123,11 @@ function buildReferringDomainColumns(
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.domainsSpam",
           })}
+          align="right"
         />
       ),
       cell: ({ getValue }) => formatDecimal(intl, getValue()),
+      meta: NUMBER_COLUMN,
       sortDescFirst: true,
     }),
     columnHelper.accessor("firstSeen", {
@@ -126,9 +139,11 @@ function buildReferringDomainColumns(
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.domainsFirstSeen",
           })}
+          align="right"
         />
       ),
       cell: ({ getValue }) => formatCompactDate(intl, getValue()),
+      meta: NUMBER_COLUMN,
       sortDescFirst: true,
     }),
     columnHelper.accessor("brokenBacklinks", {
@@ -140,17 +155,19 @@ function buildReferringDomainColumns(
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.issues",
           })}
+          align="right"
         />
       ),
+      meta: NUMBER_COLUMN,
       cell: ({ row }) => (
-        <div className="text-sm">
+        <div className="text-[13px]">
           <div>
             {intl.formatMessage(
               { id: "backlinksTables.issues.brokenLinks" },
               { count: formatNumber(intl, row.original.brokenBacklinks) },
             )}
           </div>
-          <div className="text-base-content/55">
+          <div className="text-muted-foreground">
             {intl.formatMessage(
               { id: "backlinksTables.issues.brokenPages" },
               { count: formatNumber(intl, row.original.brokenPages) },
@@ -167,6 +184,7 @@ function buildReferringDomainColumns(
   const ratings = domainRatings;
   const drColumn = columnHelper.display({
     id: "ahrefsDr",
+    meta: NUMBER_COLUMN,
     header: () => (
       <HeaderHelpLabel
         label={intl.formatMessage({ id: "backlinksTables.metric.ahrefsDr" })}
@@ -230,8 +248,9 @@ export function ReferringDomainsTable({
   return (
     <AppDataTable
       table={table}
+      className={FLUSH_TABLE_CLASS}
       getCellClassName={(_, columnId) =>
-        columnId === "domain" ? "font-medium break-all" : undefined
+        columnId === "domain" ? "min-w-44 font-medium break-all" : undefined
       }
     />
   );

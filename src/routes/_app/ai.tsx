@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { FormattedMessage } from "react-intl";
+import { Page, Section } from "@/client/components/Page";
 import { AiSetupGuides } from "@/client/features/ai-mcp/AiSetupGuides";
 import { AiSkillsSection } from "@/client/features/ai-mcp/AiSkillsSection";
 import { AvailableTools } from "@/client/features/ai-mcp/AvailableTools";
 import { ConnectedAgents } from "@/client/features/ai-mcp/ConnectedAgents";
 import { CopyButton } from "@/client/features/ai-mcp/SetupControls";
 import type { MessageId } from "@/client/i18n/messages";
+import { buttonClass } from "@/client/ui/button";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
@@ -37,119 +39,103 @@ function AiPage() {
       : `${window.location.origin}/mcp`;
 
   return (
-    <div className="h-full overflow-auto bg-base-100 px-4 py-12 md:px-6 md:py-16 pb-24 md:pb-12">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="text-2xl font-semibold">
-          <FormattedMessage id="nav.aiMcp" />
-        </h1>
-        <p className="mt-2 text-sm text-base-content/70 leading-relaxed">
-          <FormattedMessage id="aiWorkspace.page.subtitle" />
-        </p>
-
-        <section className="mt-8">
-          <div className="rounded-lg border border-base-300 bg-base-200 px-4 py-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-base-content/50">
-                <FormattedMessage id="aiWorkspace.mcpUrl.label" />
-              </p>
-              <CopyButton
-                value={mcpUrl}
-                successMessageId="aiWorkspace.mcpUrl.copied"
-              />
-            </div>
-            <code className="mt-2 block break-all font-mono text-sm text-base-content">
+    <Page
+      width="narrow"
+      title={<FormattedMessage id="nav.aiMcp" />}
+      description={<FormattedMessage id="aiWorkspace.page.subtitle" />}
+    >
+      <Section>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <h2 className="text-[13px] text-muted-foreground">
+              <FormattedMessage id="aiWorkspace.mcpUrl.label" />
+            </h2>
+            <code className="mt-1 block font-mono text-base font-medium break-all">
               {mcpUrl}
             </code>
           </div>
-          <p className="mt-2.5 text-xs text-base-content/55 leading-relaxed">
-            <FormattedMessage id="aiWorkspace.mcpUrl.description" />
-          </p>
-        </section>
+          <CopyButton
+            value={mcpUrl}
+            successMessageId="aiWorkspace.mcpUrl.copied"
+          />
+        </div>
+        <p className="mt-4 border-t border-border pt-4 text-[13px] text-pretty text-muted-foreground">
+          <FormattedMessage id="aiWorkspace.mcpUrl.description" />
+        </p>
+      </Section>
 
-        <AiSetupGuides mcpUrl={mcpUrl} />
+      <AiSetupGuides mcpUrl={mcpUrl} />
 
-        {/* OAuth grants exist only where the hosted OAuth provider issues
-            them; self-hosted MCP authenticates through Access or not at all. */}
-        {isHostedClientAuthMode() ? <ConnectedAgents /> : null}
+      {/* OAuth grants exist only where the hosted OAuth provider issues
+          them; self-hosted MCP authenticates through Access or not at all. */}
+      {isHostedClientAuthMode() ? <ConnectedAgents /> : null}
 
-        <AiSkillsSection />
+      <AiSkillsSection />
 
-        <section className="mt-12">
-          <h2 className="text-base font-semibold">
-            <FormattedMessage id="aiWorkspace.availableTools.heading" />
-          </h2>
-          <div className="mt-5">
-            <AvailableTools />
-          </div>
-        </section>
+      <Section
+        flush
+        title={<FormattedMessage id="aiWorkspace.availableTools.heading" />}
+      >
+        <AvailableTools />
+      </Section>
 
-        <section className="mt-12">
-          <h2 className="text-base font-semibold">
-            <FormattedMessage id="aiWorkspace.openSource.heading" />
-          </h2>
-          <p className="mt-1.5 text-sm text-base-content/70 leading-relaxed">
-            <FormattedMessage id="aiWorkspace.openSource.body" />
-          </p>
+      <Section title={<FormattedMessage id="aiWorkspace.roadmap.heading" />}>
+        <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          {ROADMAP_ITEMS.map((item) => (
+            <li key={item.titleId} className="text-sm">
+              <p className="font-medium">
+                <FormattedMessage id={item.titleId} />
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                <FormattedMessage id={item.descriptionId} />
+              </p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section
+        title={<FormattedMessage id="aiWorkspace.openSource.heading" />}
+        actions={
           <a
             href={SAM_GITHUB_URL}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-base-content transition-colors hover:text-base-content/60"
+            className={buttonClass("secondary")}
           >
             <FormattedMessage id="aiWorkspace.openSource.link" />
-            <ArrowUpRight className="size-3.5" />
+            <ArrowUpRight />
           </a>
-        </section>
-
-        <section className="mt-12">
-          <h2 className="text-base font-semibold">
-            <FormattedMessage id="aiWorkspace.roadmap.heading" />
-          </h2>
-          <ul className="mt-4 space-y-3">
-            {ROADMAP_ITEMS.map((item) => (
-              <li key={item.titleId} className="flex gap-2.5 text-sm">
-                <span className="mt-[2px] shrink-0 text-base-content/40">
-                  &mdash;
-                </span>
-                <span className="text-base-content/70">
-                  <span className="font-medium text-base-content">
-                    <FormattedMessage id={item.titleId} />
-                  </span>
-                  <br />
-                  <FormattedMessage id={item.descriptionId} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <p className="mt-12 text-xs text-base-content/55 leading-relaxed">
-          <FormattedMessage
-            id="aiWorkspace.footer.feedback"
-            values={{
-              discordLink: (chunks) => (
-                <a
-                  className="link link-primary"
-                  href={DISCORD_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {chunks}
-                </a>
-              ),
-              email: SUPPORT_EMAIL,
-              emailLink: (chunks) => (
-                <a
-                  className="link link-primary"
-                  href={`mailto:${SUPPORT_EMAIL}`}
-                >
-                  {chunks}
-                </a>
-              ),
-            }}
-          />
+        }
+      >
+        <p className="text-sm text-pretty text-muted-foreground">
+          <FormattedMessage id="aiWorkspace.openSource.body" />
         </p>
-      </div>
-    </div>
+      </Section>
+
+      <p className="text-[13px] text-muted-foreground">
+        <FormattedMessage
+          id="aiWorkspace.footer.feedback"
+          values={{
+            discordLink: (chunks) => (
+              <a
+                className="link link-primary"
+                href={DISCORD_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {chunks}
+              </a>
+            ),
+            email: SUPPORT_EMAIL,
+            emailLink: (chunks) => (
+              <a className="link link-primary" href={`mailto:${SUPPORT_EMAIL}`}>
+                {chunks}
+              </a>
+            ),
+          }}
+        />
+      </p>
+    </Page>
   );
 }

@@ -47,7 +47,7 @@ export function formatSavedKeywordNumber(
   intl: IntlShape,
   value: number | null | undefined,
 ) {
-  if (value == null) return "-";
+  if (value == null) return "–";
   return intl.formatNumber(value);
 }
 
@@ -59,6 +59,6 @@ export function formatSavedKeywordDate(
   intl: IntlShape,
   value: string | null | undefined,
 ) {
-  if (!value) return "-";
+  if (!value) return "–";
   return intl.formatDate(value, { dateStyle: "medium" });
 }

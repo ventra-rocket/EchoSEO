@@ -1,6 +1,7 @@
 import type { IntlShape } from "react-intl";
 import { buildCsv, type CsvValue } from "@/client/lib/csv";
 import type { MessageId } from "@/client/i18n/messages";
+import type { BadgeTone } from "@/client/ui/badge";
 import type { CategoryTab, LighthouseIssue } from "./types";
 
 // CSV/Sheets headers stay English on purpose, matching the precedent at
@@ -66,11 +67,13 @@ const SEVERITY_LABEL_ID: Record<LighthouseIssue["severity"], MessageId> = {
   info: "lighthouseIssues.severity.info",
 };
 
-/**
- * Shared by the header's severity-count badges and each row's severity badge
- * — the row renders the same label lowercase via a CSS utility class rather
- * than a second, differently-cased catalog entry.
- */
+export const SEVERITY_TONE: Record<LighthouseIssue["severity"], BadgeTone> = {
+  critical: "danger",
+  warning: "warning",
+  info: "info",
+};
+
+/** Shared by the header's severity counts and each row's severity. */
 export function severityLabel(
   intl: IntlShape,
   severity: LighthouseIssue["severity"],

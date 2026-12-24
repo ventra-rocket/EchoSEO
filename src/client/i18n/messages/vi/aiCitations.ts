@@ -33,7 +33,7 @@ export const aiCitations: Record<keyof typeof en, string> = {
     "Trang được trích dẫn làm nguồn trong câu trả lời AI, nơi thương hiệu hoặc tên miền tìm kiếm xuất hiện.",
   "aiCitations.table.column.platform": "Nền tảng",
   "aiCitations.table.column.platformHelp":
-    "Nền tảng AI nào đã tạo ra câu trả lời — ChatGPT hoặc Google AI Overview.",
+    "Nền tảng AI nào đã tạo ra câu trả lời: ChatGPT hoặc Google AI Overview.",
   "aiCitations.table.column.citedFor": "Được trích dẫn cho",
   "aiCitations.table.column.citedForHelp":
     "Các prompt ví dụ từ mẫu đã thu thập, nơi trang này được trích dẫn.",

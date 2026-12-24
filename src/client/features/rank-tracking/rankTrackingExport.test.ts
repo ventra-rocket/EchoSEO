@@ -31,6 +31,7 @@ function row(
       rankingUrl: "/a",
       serpFeatures: [],
       checkedAt: "2026-08-18 06:03:00",
+      suspectCheckedAt: "2026-08-19 06:00:00",
     },
     mobile: {
       position: null,
@@ -38,6 +39,7 @@ function row(
       rankingUrl: null,
       serpFeatures: [],
       checkedAt: null,
+      suspectCheckedAt: null,
     },
     gsc,
   };
@@ -121,5 +123,18 @@ describe("buildRankTrackingExport", () => {
     const mobileAt = headers.indexOf("Mobile Checked At (UTC)");
     expect(rows[0][desktopAt]).toBe("2026-08-18 06:03");
     expect(rows[0][mobileAt]).toBe("");
+  });
+
+  it("says when a newer check was not trusted, so the position is older", () => {
+    const { headers, rows } = buildRankTrackingExport(
+      [row("seo tools", null)],
+      true,
+      true,
+    );
+    const cell = (header: string) => rows[0][headers.indexOf(header)];
+    expect(cell("Desktop Newer Unreliable Check At (UTC)")).toBe(
+      "2026-08-19 06:00",
+    );
+    expect(cell("Mobile Newer Unreliable Check At (UTC)")).toBe("");
   });
 });

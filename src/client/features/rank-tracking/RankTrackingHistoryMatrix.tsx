@@ -1,16 +1,34 @@
 import { useMemo, useState } from "react";
-import { CircleSlash, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleSlash, History } from "lucide-react";
 import { useIntl } from "react-intl";
-import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
-import { formatDateTick } from "./RankTrackingTrendChart";
-import { parseRankTimestamp } from "./rankTimestamps";
 import { sort } from "remeda";
+import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
 import { TablePagination } from "@/client/components/table/TablePagination";
+import { Empty } from "@/client/ui/empty";
+import { cn } from "@/client/ui/lib/utils";
+import { SkeletonList } from "@/client/ui/skeleton";
+import { POSITION_BANDS } from "./positionBands";
+import { formatDateTick } from "./RankTrackingTrendChart";
+import { NoValue } from "./RankTrackingTableParts";
+import { UnusualResultsMark } from "./UnreliableCheck";
+import { parseRankTimestamp } from "./rankTimestamps";
 import {
   RANK_TABLE_DEFAULT_PAGE_SIZE,
   RANK_TABLE_PAGE_SIZES,
   visibleRankTablePage,
 } from "./rankTablePaging";
+
+/** The tint of a position, on the distribution chart's scale. */
+const TINTS = [
+  { max: 3, className: "bg-primary text-primary-foreground" },
+  { max: 10, className: "bg-primary/30" },
+  { max: 20, className: "bg-primary/12" },
+];
+
+/** Opens the table on the newest check, which is its last column. */
+function scrollToLatest(box: HTMLDivElement | null) {
+  if (box) box.scrollLeft = box.scrollWidth;
+}
 
 /**
  * "By date" view: keyword rows × recent check columns, each cell the position
@@ -39,37 +57,58 @@ export function RankTrackingHistoryMatrix({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <Loader2 className="size-5 animate-spin text-base-content/50" />
-      </div>
+      <SkeletonList
+        className="p-5"
+        label={intl.formatMessage({ id: "ui.loading" })}
+      />
     );
   }
 
   if (runs.length === 0 || keywords.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-base-300 p-10 text-center text-sm text-base-content/55">
-        {intl.formatMessage({ id: "rank.charts.historyMatrix.empty" })}
-      </div>
+      <Empty
+        icon={<History />}
+        title={intl.formatMessage({
+          id:
+            runs.length === 0
+              ? "rank.charts.empty.none"
+              : "rank.table.empty.noMatch",
+        })}
+        description={
+          runs.length === 0
+            ? intl.formatMessage({ id: "rank.charts.empty.noneBody" })
+            : undefined
+        }
+      />
     );
   }
 
   return (
-    <div className="rounded-lg border border-base-300">
-      <div className="overflow-x-auto">
-        <table className="table table-sm">
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-5 py-2.5 text-xs text-muted-foreground">
+        {POSITION_BANDS.slice(0, TINTS.length).map((band, index) => (
+          <span key={band.key} className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className={cn("size-3 rounded-[4px]", TINTS[index].className)}
+            />
+            {intl.formatMessage({ id: band.messageId })}
+          </span>
+        ))}
+      </div>
+      <div ref={scrollToLatest} className="overflow-x-auto">
+        <table className="table table-sm [&_tr>*:last-child]:pr-5">
           <thead>
             <tr>
               {/* Unconstrained keyword column absorbs the slack when only a few
                 check columns exist, so sparse history doesn't stretch oddly. */}
-              <th className="sticky left-0 z-10 bg-base-100 w-full">
-                {intl.formatMessage({
-                  id: "rank.charts.historyMatrix.keywordHeader",
-                })}
+              <th className="sticky left-0 z-10 w-full bg-card pl-5 max-md:shadow-[1px_0_0_var(--color-border)]">
+                {intl.formatMessage({ id: "rank.table.column.keyword" })}
               </th>
               {runs.map((r) => (
                 <th
                   key={r.runId}
-                  className="w-24 whitespace-nowrap text-right text-xs font-medium text-base-content/60"
+                  className="min-w-22 text-right whitespace-nowrap"
                 >
                   {formatDateTick(intl, parseRankTimestamp(r.checkedAt))}
                 </th>
@@ -83,25 +122,27 @@ export function RankTrackingHistoryMatrix({
                 const byRun = cellByKeyword.get(kw.trackingKeywordId);
                 return (
                   <tr key={kw.trackingKeywordId}>
-                    <td className="sticky left-0 z-10 bg-base-100 whitespace-nowrap font-medium">
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 min-w-36 bg-card pl-5 text-left font-medium max-md:shadow-[1px_0_0_var(--color-border)] md:whitespace-nowrap"
+                    >
                       {kw.keyword}
-                    </td>
+                    </th>
                     {runs.map((r, i) => {
                       // No cell at all means the keyword wasn't tracked yet.
                       const cell = byRun?.get(r.runId);
-                      const position = cell?.position ?? null;
-                      const previous =
-                        i > 0
-                          ? (byRun?.get(runs[i - 1].runId)?.position ?? null)
-                          : undefined;
                       return (
                         <td key={r.runId} className="text-right">
                           {cell?.checked === false ? (
                             <NotCheckedCell />
+                          ) : cell?.suspect ? (
+                            <span className="inline-grid w-7 place-items-center">
+                              <UnusualResultsMark />
+                            </span>
                           ) : (
                             <MatrixCell
-                              position={position}
-                              previous={previous}
+                              position={cell?.position ?? null}
+                              previous={previousTrustedPosition(byRun, runs, i)}
                             />
                           )}
                         </td>
@@ -129,7 +170,7 @@ export function RankTrackingHistoryMatrix({
           }
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -137,7 +178,8 @@ function NotCheckedCell() {
   const intl = useIntl();
   return (
     <span
-      className="inline-flex cursor-help align-middle text-base-content/40"
+      className="inline-grid w-7 cursor-help place-items-center align-middle text-muted-foreground/70"
+      role="img"
       aria-label={intl.formatMessage({ id: "rank.charts.notChecked" })}
       title={intl.formatMessage({ id: "rank.charts.notCheckedHint" })}
     >
@@ -151,32 +193,45 @@ function MatrixCell({
   previous,
 }: {
   position: number | null;
-  previous: number | null | undefined;
+  previous: number | null;
 }) {
   const intl = useIntl();
   if (position === null) {
     return (
-      <span
-        className="text-base-content/30"
-        title={intl.formatMessage({ id: "rank.charts.notFoundHint" })}
-      >
-        —
+      <span className="inline-grid w-7 place-items-center">
+        <NoValue
+          title={intl.formatMessage({ id: "rank.charts.notFoundHint" })}
+        />
       </span>
     );
   }
   // Only show a change arrow when both checks ranked (no subtracting through a
   // null, matching the rest of the rank-tracking UI).
-  const change =
-    previous != null && previous !== undefined ? previous - position : null;
+  const change = previous !== null ? previous - position : 0;
+  const Arrow = change > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className="inline-flex items-center justify-end gap-1 font-mono text-xs">
-      <span>{intl.formatNumber(position)}</span>
-      {change != null && change > 0 && (
-        <span className="text-success">▲{intl.formatNumber(change)}</span>
+    <span className="inline-flex items-center justify-end gap-1.5 text-[13px] tabular-nums">
+      {change !== 0 && (
+        <span
+          className={cn(
+            "inline-flex items-center text-[11px] font-medium [&_svg]:size-2.5",
+            change > 0
+              ? "text-emerald-700 dark:text-emerald-300"
+              : "text-red-700 dark:text-red-300",
+          )}
+        >
+          <Arrow aria-hidden />
+          {intl.formatNumber(Math.abs(change))}
+        </span>
       )}
-      {change != null && change < 0 && (
-        <span className="text-warning">▼{intl.formatNumber(-change)}</span>
-      )}
+      <span
+        className={cn(
+          "grid h-6 min-w-7 place-items-center rounded-md px-1 font-medium",
+          TINTS.find((tint) => position <= tint.max)?.className,
+        )}
+      >
+        {intl.formatNumber(position)}
+      </span>
     </span>
   );
 }
@@ -184,6 +239,22 @@ function MatrixCell({
 interface MatrixRun {
   runId: string;
   checkedAt: string;
+}
+
+/**
+ * The position in the check before run `index`, looking past checks that got an
+ * unusual results page so a real change after one still shows.
+ */
+export function previousTrustedPosition(
+  byRun: Map<string, RankPositionMatrixCell> | undefined,
+  runs: MatrixRun[],
+  index: number,
+): number | null {
+  for (let i = index - 1; i >= 0; i--) {
+    const cell = byRun?.get(runs[i].runId);
+    if (!cell?.suspect) return cell?.position ?? null;
+  }
+  return null;
 }
 
 /** Distinct completed runs in a matrix payload (= history columns). */

@@ -13,9 +13,7 @@ export const seoProvider = {
   "seoProvider.checking": "Checking…",
   "seoProvider.loadError": "We couldn't load the DataForSEO key status.",
   "seoProvider.save": "Save key",
-  "seoProvider.saving": "Saving…",
   "seoProvider.remove": "Remove",
-  "seoProvider.removing": "Removing…",
   "seoProvider.badge.org": "Your key",
   "seoProvider.badge.global": "Platform default",
   "seoProvider.badge.none": "Not set",
@@ -26,7 +24,7 @@ export const seoProvider = {
   "seoProvider.toast.savedReadinessUnknown":
     "Key saved. We couldn't check whether your DataForSEO account can fetch data.",
   "seoProvider.notice.notServing":
-    "DataForSEO accepts this key but refused a data request for the account behind it. That happens when a brand-new account has not started answering yet, when the balance is empty, or when the account is suspended or limited to specific IP addresses. Only the first of those clears on its own — check your DataForSEO dashboard to see which one you are in.",
+    "DataForSEO accepts this key but refused a data request for the account behind it. That happens when a brand-new account has not started answering yet, when the balance is empty, or when the account is suspended or limited to specific IP addresses. Only the first of those clears on its own. Check your DataForSEO dashboard to see which one you are in.",
   "seoProvider.notice.readinessUnknown":
     "We couldn't reach DataForSEO to check whether this account can fetch data, so the key is saved unverified. Open a page that uses provider data to find out.",
   "seoProvider.notice.helpLink": "More on DataForSEO account readiness",
@@ -40,6 +38,6 @@ export const seoProvider = {
   "seoProvider.toast.error": "We couldn't save the DataForSEO key.",
   "seoProvider.keyMissing.title": "No DataForSEO API key connected",
   "seoProvider.keyMissing.description":
-    "This data comes from DataForSEO. Nothing was requested, so there is nothing to report about it yet — add your key to see results.",
+    "This data comes from DataForSEO. Nothing was requested, so there is nothing to report about it yet. Add your key to see results.",
   "seoProvider.keyMissing.helpLink": "How to add your DataForSEO API key",
 } as const;

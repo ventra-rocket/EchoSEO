@@ -221,10 +221,6 @@ const promptExplorerCitationSchema = z.object({
   matchedBrand: z.boolean(),
 });
 
-export type PromptExplorerCitation = z.infer<
-  typeof promptExplorerCitationSchema
->;
-
 export const promptExplorerModelResultSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("success"),

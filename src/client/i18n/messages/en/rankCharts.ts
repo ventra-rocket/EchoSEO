@@ -2,10 +2,22 @@
 export const rankCharts = {
   // Overview — position distribution chart (RankTrackingOverview.tsx)
   "rank.charts.overview.title": "Position distribution",
-  "rank.charts.overview.empty.none":
-    "No history yet — run a check to start tracking positions over time.",
-  "rank.charts.overview.empty.one":
-    "Only 1 check so far — the trend fills in after the next check.",
+  "rank.charts.overview.description":
+    "Keywords in each position group, check by check",
+  "rank.charts.empty.none": "No history yet",
+  "rank.charts.empty.noneBody":
+    "Run a check to start following positions over time.",
+  "rank.charts.empty.one": "One check so far",
+  "rank.charts.empty.oneBody": "The trend appears after the next check.",
+  "rank.charts.stats.label": "Key numbers",
+  "rank.charts.stats.visibility": "Visibility",
+  "rank.charts.stats.visibilityDetail": "Estimated share of clicks",
+  "rank.charts.stats.ranking": "Keywords found",
+  "rank.charts.stats.ofKeywords": "of {total, number} tracked",
+  "rank.charts.stats.top3": "In the top 3",
+  "rank.charts.stats.top10": "In the top 10",
+  "rank.charts.stats.shareOfKeywords": "{share} of keywords",
+  "rank.charts.stats.moved": "Moved up / down",
 
   // Position bands — shared by the distribution legend and its tooltip. Fixed
   // at top 20 server-side (RankTrackingRepository.getConfigTrend), independent
@@ -15,39 +27,32 @@ export const rankCharts = {
   "rank.charts.band.top11to20": "11–20",
   "rank.charts.band.notRanking": "Not in top 20",
   // Missing data, not a ranking: the run set out to check these keywords and
-  // got no result for them on this device.
-  "rank.charts.band.notChecked": "Not checked",
-  "rank.charts.band.notCheckedHint":
-    "The check got no result for these keywords, so no position was recorded.",
+  // got no result, or an unusual results page, for them on this device.
+  "rank.charts.band.noReliableData": "No reliable data",
+  "rank.charts.band.noReliableDataHint":
+    "The check got no result for these keywords, or Google returned an unusual results page, so no position is counted.",
 
   // Trend chart axis (RankTrackingTrendChart.tsx) — shared by the overview
   // distribution chart and the per-keyword modal chart.
-  "rank.charts.trend.axisLabel": "Google position (1 = best)",
-  "rank.charts.trend.better": "Better",
+  "rank.charts.trend.axisLabel": "Google position, 1 is best",
+  "rank.charts.range.label": "Time range",
 
   // 30d / 90d / All range toggle — shared by the overview chart and the modal.
-  "rank.charts.range.thirtyDays": "30d",
-  "rank.charts.range.ninetyDays": "90d",
+  "rank.charts.range.thirtyDays": "30 days",
+  "rank.charts.range.ninetyDays": "90 days",
   "rank.charts.range.all": "All",
 
   // History matrix (RankTrackingHistoryMatrix.tsx)
-  "rank.charts.historyMatrix.empty":
-    "No history yet. Run a check to start building the timeline.",
-  "rank.charts.historyMatrix.keywordHeader": "Keyword",
 
   // Keyword trend modal (KeywordTrendModal.tsx)
   "rank.charts.trendModal.deviceDesktop": "Desktop",
   "rank.charts.trendModal.deviceMobile": "Mobile",
   "rank.charts.trendModal.subtitle":
     "{domain} · {location} · Position over time",
+  "rank.charts.trendModal.checks": "Every check",
   "rank.charts.trendModal.copy": "Copy",
   "rank.charts.trendModal.exportCsv": "Export CSV",
   "rank.charts.trendModal.copiedToast": "Copied to clipboard",
-  "rank.charts.trendModal.close": "Close",
-  "rank.charts.trendModal.empty.none":
-    "No history yet — run a check to start tracking position over time.",
-  "rank.charts.trendModal.empty.one":
-    "Only 1 check so far — the trend chart fills in after the next check.",
   // Column labels shared between the on-screen history table and the CSV
   // export headers (handleCopy/handleExport) — only the change column's
   // wording differs between the compact table (Δ) and the standalone file.
@@ -56,7 +61,7 @@ export const rankCharts = {
   "rank.charts.trendModal.colDateUtc": "Date (UTC)",
   "rank.charts.trendModal.colDevice": "Device",
   "rank.charts.trendModal.colPosition": "Position",
-  "rank.charts.trendModal.colChangeShort": "Δ vs previous check",
+  "rank.charts.trendModal.colChangeShort": "Change",
   "rank.charts.trendModal.colChangeFull": "Change vs previous",
   "rank.charts.trendModal.openOnGoogle": "Open on Google",
   "rank.charts.trendModal.openOnGoogleHint":
@@ -71,4 +76,7 @@ export const rankCharts = {
   "rank.charts.notChecked": "Not checked",
   "rank.charts.notCheckedHint":
     "Not checked: this check got no result for the keyword, so no position was recorded.",
+  // Google sometimes answers automated searches with the wrong websites.
+  "rank.charts.unusualResultsHint":
+    "Google returned an unusual results page for this check, so its position is not counted.",
 } as const;

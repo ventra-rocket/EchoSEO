@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
 import { useIntl } from "react-intl";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
+import { FilterToggleButton } from "@/client/features/domain/components/FilterToggleButton";
 import { TableLoadingRows } from "@/client/features/domain/components/TableLoadingRows";
-
-type DomainTableExportAction = {
-  label: string;
-  icon: ReactNode;
-  onClick: () => void;
-};
+import type { DomainTableExportAction } from "@/client/features/domain/components/useDomainExportActions";
+import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { buttonClass } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
 
 type Props = {
   showFilters: boolean;
@@ -21,6 +20,9 @@ type Props = {
   filterPanel?: ReactNode;
   isLoading: boolean;
   showTableLoading: boolean;
+  /** Set when the rows could not be loaded, so that is not shown as "no rows". */
+  error: unknown;
+  onRetry: () => void;
   children: ReactNode;
   pagination: ReactNode;
 };
@@ -34,47 +36,59 @@ export function DomainTableTabSurface({
   filterPanel,
   isLoading,
   showTableLoading,
+  error,
+  onRetry,
   children,
   pagination,
 }: Props) {
   const intl = useIntl();
   return (
     <>
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-base-300">
-        <button
-          className={`btn btn-ghost btn-sm gap-1.5 ${showFilters ? "btn-active" : ""}`}
-          onClick={onToggleFilters}
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+        <FilterToggleButton
+          label={intl.formatMessage({
+            id: "domainTables.toolbar.filtersLabel",
+          })}
           title={intl.formatMessage({
             id: "domainTables.toolbar.toggleFiltersTitle",
           })}
-          type="button"
-        >
-          <SlidersHorizontal className="size-3.5" />
-          {intl.formatMessage({ id: "domainTables.toolbar.filtersLabel" })}
-          {activeFilterCount > 0 ? (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              {intl.formatNumber(activeFilterCount)}
-            </span>
-          ) : null}
-        </button>
-        <span className="text-sm text-base-content/60">{resultSummary}</span>
+          open={showFilters}
+          activeCount={activeFilterCount}
+          onToggle={onToggleFilters}
+        />
+        {error ? null : (
+          <span className="text-[13px] text-muted-foreground tabular-nums">
+            {resultSummary}
+          </span>
+        )}
         <div className="flex-1" />
-        <TableExportMenu actions={exportActions} />
+        <TableExportMenu
+          actions={exportActions}
+          buttonClassName={buttonClass("ghost")}
+        />
       </div>
 
       {filterPanel}
 
-      <div className="p-4">
-        <div
-          className={
-            isLoading && !showTableLoading
-              ? "opacity-60 transition-opacity"
-              : "transition-opacity"
-          }
-        >
-          {showTableLoading ? <TableLoadingRows /> : children}
+      {showTableLoading ? (
+        <TableLoadingRows />
+      ) : error ? (
+        <div className="p-5">
+          <QueryErrorAlert
+            message={getLocalizedErrorMessage(
+              intl,
+              error,
+              intl.formatMessage({ id: "common.error.default" }),
+            )}
+            onRetry={onRetry}
+            isRetrying={isLoading}
+          />
         </div>
-      </div>
+      ) : (
+        <div className={cn("transition-opacity", isLoading && "opacity-60")}>
+          {children}
+        </div>
+      )}
 
       {pagination}
     </>

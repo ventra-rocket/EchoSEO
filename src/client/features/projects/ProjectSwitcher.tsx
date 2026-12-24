@@ -102,7 +102,7 @@ export function ProjectSwitcher({
         aria-label={intl.formatMessage({ id: "projectSwitcher.switch" })}
         className={
           isSidebar
-            ? "btn btn-ghost btn-sm w-full justify-between font-medium"
+            ? "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-1.5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
             : "flex h-10 max-w-[12rem] items-center gap-2 rounded-full px-3 text-left transition-colors hover:bg-base-200/80"
         }
       >
@@ -210,7 +210,7 @@ export function ProjectSwitcher({
                       ) : null}
                     </span>
                     {isActive ? (
-                      <Check className="size-4 shrink-0 text-primary" />
+                      <Check className="ml-auto size-4 shrink-0 text-primary" />
                     ) : null}
                   </button>
                 </li>

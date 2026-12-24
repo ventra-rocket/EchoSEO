@@ -1,9 +1,10 @@
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { ShareBarRow } from "@/client/features/ai-search/components/ShareBarRow";
 import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type ShareOfVoice = NonNullable<BrandLookupResult["shareOfVoice"]>;
-type ShareEntry = ShareOfVoice["entries"][number];
 
 const SHARE_PERCENT_OPTIONS = {
   style: "percent",
@@ -29,16 +30,14 @@ export function BrandLookupShareOfVoice({
   );
 
   return (
-    <section className="flex h-full flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100">
-      <div className="flex items-baseline justify-between gap-2 border-b border-base-300 px-4 py-3">
-        <h3 className="text-sm font-semibold">
-          <FormattedMessage id="aiBrandLookup.shareOfVoice.title" />
-        </h3>
-        {target ? (
-          <span className="text-xs text-base-content/50">
-            <span className="font-medium text-base-content/80">
-              {target.label}
-            </span>{" "}
+    <Section
+      flush
+      className="flex flex-col [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col"
+      title={<FormattedMessage id="aiBrandLookup.shareOfVoice.title" />}
+      actions={
+        target ? (
+          <span className="text-[13px] text-muted-foreground">
+            <span className="font-medium text-foreground">{target.label}</span>{" "}
             {target.sharePct == null ? (
               <FormattedMessage id="aiBrandLookup.shareOfVoice.noComparableData" />
             ) : (
@@ -53,23 +52,35 @@ export function BrandLookupShareOfVoice({
               />
             )}
           </span>
-        ) : null}
-      </div>
-
-      <ul className="flex-1 divide-y divide-base-200">
-        {shareOfVoice.entries.map((entry, index) => (
-          <LeaderboardRow
+        ) : null
+      }
+    >
+      <ul className="flex-1 divide-y divide-border">
+        {shareOfVoice.entries.map((entry) => (
+          <ShareBarRow
             key={entry.label}
-            entry={entry}
-            rank={index + 1}
-            maxPct={maxPct}
+            name={entry.label}
+            isOwn={entry.isTarget}
+            ownLabel={
+              <FormattedMessage id="aiBrandLookup.shareOfVoice.youBadge" />
+            }
+            barPct={maxPct > 0 ? ((entry.sharePct ?? 0) / maxPct) * 100 : 0}
+            // Null mentions = "no data"; render a dash, not zero.
+            count={
+              entry.mentions == null ? "—" : intl.formatNumber(entry.mentions)
+            }
+            share={
+              entry.mentions == null || entry.sharePct == null
+                ? "—"
+                : intl.formatNumber(entry.sharePct / 100, SHARE_PERCENT_OPTIONS)
+            }
           />
         ))}
       </ul>
 
       {/* Captions only the platforms actually summed — when one platform's
           cross_aggregated call failed, the leaderboard must not claim both. */}
-      <p className="border-t border-base-200 px-4 py-2 text-[11px] text-base-content/50">
+      <p className="border-t border-border bg-muted/30 px-5 py-2.5 text-xs text-muted-foreground">
         <FormattedMessage
           id="aiBrandLookup.shareOfVoice.footer"
           values={{
@@ -79,61 +90,6 @@ export function BrandLookupShareOfVoice({
           }}
         />
       </p>
-    </section>
-  );
-}
-
-function LeaderboardRow({
-  entry,
-  rank,
-  maxPct,
-}: {
-  entry: ShareEntry;
-  rank: number;
-  maxPct: number;
-}) {
-  const intl = useIntl();
-  const hasData = entry.mentions != null && entry.sharePct != null;
-  const barWidth =
-    hasData && maxPct > 0 ? ((entry.sharePct ?? 0) / maxPct) * 100 : 0;
-
-  return (
-    <li
-      className={`grid grid-cols-[1.25rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-2.5 ${
-        entry.isTarget ? "bg-primary/5" : ""
-      }`}
-    >
-      <span className="text-xs tabular-nums text-base-content/40">{rank}</span>
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-sm">{entry.label}</span>
-          {entry.isTarget ? (
-            <span className="badge badge-primary badge-xs border-0">
-              <FormattedMessage id="aiBrandLookup.shareOfVoice.youBadge" />
-            </span>
-          ) : null}
-          <span className="ml-auto shrink-0 text-xs tabular-nums text-base-content/50">
-            {/* Null mentions = "no data"; render a dash, not zero. */}
-            {entry.mentions == null ? "—" : intl.formatNumber(entry.mentions)}
-          </span>
-        </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-base-200">
-          <div
-            className={`h-full rounded-full ${
-              entry.isTarget ? "bg-primary" : "bg-base-content/25"
-            }`}
-            style={{ width: `${barWidth}%` }}
-          />
-        </div>
-      </div>
-      <span className="text-right text-sm font-medium tabular-nums">
-        {hasData
-          ? intl.formatNumber(
-              (entry.sharePct ?? 0) / 100,
-              SHARE_PERCENT_OPTIONS,
-            )
-          : "—"}
-      </span>
-    </li>
+    </Section>
   );
 }

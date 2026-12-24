@@ -1,15 +1,21 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { Globe, Scale } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page } from "@/client/components/Page";
 import { toRegistrableDomain } from "@/client/features/link-index/domainInput";
 import { FreeDomainResults } from "@/client/features/link-index/FreeDomainResults";
 import {
+  DomainField,
+  LinkIndexForm,
+} from "@/client/features/link-index/LinkIndexForm";
+import {
   LinkIndexError,
-  LinkIndexHint,
   LinkIndexLoading,
 } from "@/client/features/link-index/LinkIndexStates";
 import { LinkViewTabs } from "@/client/features/link-index/LinkViewTabs";
+import { Empty } from "@/client/ui/empty";
 import { getDomainComparison } from "@/serverFunctions/linkIndex";
 import { MAX_COMPARED_DOMAINS } from "@/shared/link-profile";
 
@@ -25,53 +31,51 @@ export function FreeDomainPage({
   domain: string;
   competitors: string;
 }) {
+  const intl = useIntl();
   const navigate = useNavigate({ from: "/p/$projectId/domain" });
 
   return (
-    <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="nav.domainOverview" />
-            </h1>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="linkIndex.domain.subtitle" />
-            </p>
-          </div>
-          <LinkViewTabs page="domain" projectId={projectId} active="free" />
-        </div>
-        {/* Remounted per search, so the form always shows what was searched. */}
-        <CompareForm
-          key={`${domain}|${competitors}`}
-          initial={[domain, ...splitDomains(competitors)]
-            .filter(Boolean)
-            .join(", ")}
-          onSearch={([first, ...others]) =>
-            void navigate({
-              search: {
-                linkView: "free",
-                domain: first,
-                vs: others.join(",") || undefined,
-              },
-            })
-          }
+    <Page
+      title={intl.formatMessage({ id: "nav.domainOverview" })}
+      description={intl.formatMessage({ id: "linkIndex.domain.subtitle" })}
+      actions={
+        <LinkViewTabs page="domain" projectId={projectId} active="free" />
+      }
+    >
+      {/* Remounted per search, so the form always shows what was searched. */}
+      <CompareForm
+        key={`${domain}|${competitors}`}
+        initial={[domain, ...splitDomains(competitors)]
+          .filter(Boolean)
+          .join(", ")}
+        onSearch={([first, ...others]) =>
+          void navigate({
+            search: {
+              linkView: "free",
+              domain: first,
+              vs: others.join(",") || undefined,
+            },
+          })
+        }
+      />
+      {domain ? (
+        <DomainContent
+          projectId={projectId}
+          domains={[domain, ...splitDomains(competitors)].slice(
+            0,
+            MAX_COMPARED_DOMAINS,
+          )}
         />
-        {domain ? (
-          <DomainContent
-            projectId={projectId}
-            domains={[domain, ...splitDomains(competitors)].slice(
-              0,
-              MAX_COMPARED_DOMAINS,
-            )}
-          />
-        ) : (
-          <LinkIndexHint>
-            <FormattedMessage id="linkIndex.domain.empty" />
-          </LinkIndexHint>
-        )}
-      </div>
-    </div>
+      ) : (
+        <Empty
+          bordered
+          size="lg"
+          icon={<Scale />}
+          title={intl.formatMessage({ id: "linkIndex.domain.emptyTitle" })}
+          description={intl.formatMessage({ id: "linkIndex.domain.empty" })}
+        />
+      )}
+    </Page>
   );
 }
 
@@ -85,16 +89,20 @@ function CompareForm({
   const intl = useIntl();
   const [draft, setDraft] = useState(initial);
   const [problem, setProblem] = useState<"invalid" | "tooMany" | null>(null);
-  const label = intl.formatMessage(
-    { id: "linkIndex.form.domains" },
-    { max: MAX_COMPARED_DOMAINS },
-  );
 
   return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
+    <LinkIndexForm
+      submitId="linkIndex.domain.submit"
+      disabled={splitDomains(draft).length === 0}
+      problem={
+        problem ? (
+          <FormattedMessage
+            id={`linkIndex.form.${problem}`}
+            values={{ max: MAX_COMPARED_DOMAINS }}
+          />
+        ) : null
+      }
+      onSubmit={() => {
         const entries = splitDomains(draft);
         const domains = entries.flatMap(
           (entry) => toRegistrableDomain(entry) ?? [],
@@ -104,34 +112,21 @@ function CompareForm({
         else onSearch(domains);
       }}
     >
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="input input-bordered w-full sm:flex-1"
-          value={draft}
-          placeholder={label}
-          aria-label={label}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button
-          className="btn btn-primary"
-          disabled={splitDomains(draft).length === 0}
-        >
-          <FormattedMessage id="linkIndex.domain.submit" />
-        </button>
-      </div>
-      {problem ? (
-        <p role="alert" className="text-sm text-error">
-          <FormattedMessage
-            id={`linkIndex.form.${problem}`}
-            values={{ max: MAX_COMPARED_DOMAINS }}
-          />
-        </p>
-      ) : null}
-    </form>
+      <DomainField
+        id="compare-domains"
+        icon={<Globe />}
+        label={intl.formatMessage(
+          { id: "linkIndex.form.domains" },
+          { max: MAX_COMPARED_DOMAINS },
+        )}
+        placeholder={intl.formatMessage({
+          id: "linkIndex.form.domainsExample",
+        })}
+        invalid={problem !== null}
+        value={draft}
+        onChange={setDraft}
+      />
+    </LinkIndexForm>
   );
 }
 
@@ -150,7 +145,9 @@ function DomainContent({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  if (comparisonQuery.isPending) return <LinkIndexLoading />;
+  if (comparisonQuery.isPending) {
+    return <LinkIndexLoading stats={domains.length === 1 ? 4 : 0} />;
+  }
   if (comparisonQuery.isError) {
     return (
       <LinkIndexError

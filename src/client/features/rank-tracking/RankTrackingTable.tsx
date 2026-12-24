@@ -2,8 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { SortingState } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
-import { FileDown, Loader2, Sheet, Trash2 } from "lucide-react";
-import { Modal } from "@/client/components/Modal";
+import { FileDown, SearchX, Sheet, Trash2 } from "lucide-react";
 import {
   AppDataTable,
   useAppTable,
@@ -20,9 +19,12 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { removeTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Empty } from "@/client/ui/empty";
+import { SkeletonList } from "@/client/ui/skeleton";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { useRankTrackingColumns } from "./RankTrackingColumns";
-import { RankTrackingSearchPerformanceHint } from "./RankTrackingSearchPerformanceHint";
 import {
   buildRankTrackingExport,
   type RankTrackingGscExport,
@@ -47,7 +49,6 @@ import {
 } from "./rankTablePaging";
 
 export function RankTrackingTable({
-  totalCount,
   rows,
   resultsLoading,
   showDesktop,
@@ -61,8 +62,8 @@ export function RankTrackingTable({
   serpDepth,
   gsc,
   pageResetKey,
+  onClearFilters,
 }: {
-  totalCount: number;
   rows: RankTrackingRow[];
   resultsLoading: boolean;
   showDesktop: boolean;
@@ -78,6 +79,7 @@ export function RankTrackingTable({
   gsc: RankTrackingGscExport | null;
   /** Changes with the filters, which returns the table to its first page. */
   pageResetKey: string;
+  onClearFilters: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -207,6 +209,7 @@ export function RankTrackingTable({
       );
     },
     onError: (error) => {
+      setShowConfirm(false);
       toast.error(
         getLocalizedErrorMessage(
           intl,
@@ -219,29 +222,26 @@ export function RankTrackingTable({
 
   if (resultsLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <Loader2 className="size-5 animate-spin text-base-content/50" />
-      </div>
+      <SkeletonList
+        className="p-5"
+        rows={8}
+        label={intl.formatMessage({ id: "ui.loading" })}
+      />
     );
   }
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-base-300 p-10 text-center text-sm text-base-content/55">
-        {totalCount === 0 ? (
-          <div className="space-y-3">
-            {/* No keywords, so a check has nothing to check. Name the action
-                that actually moves the user forward, and name it as the UI
-                labels it. */}
-            <p>
-              <FormattedMessage id="rank.table.empty.noKeywordsYet" />
-            </p>
-            <RankTrackingSearchPerformanceHint projectId={projectId} />
-          </div>
-        ) : (
-          <FormattedMessage id="rank.table.empty.noMatch" />
-        )}
-      </div>
+      <Empty
+        role="status"
+        icon={<SearchX />}
+        title={intl.formatMessage({ id: "rank.table.empty.noMatch" })}
+        actions={
+          <Button variant="secondary" onClick={onClearFilters}>
+            <FormattedMessage id="rank.config.domainList.filterEmpty.clear" />
+          </Button>
+        }
+      />
     );
   }
 
@@ -282,46 +282,35 @@ export function RankTrackingTable({
         }
       />
 
-      {/* Confirm modal */}
-      {showConfirm && (
-        <Modal
-          onClose={() => setShowConfirm(false)}
-          labelledBy="remove-keywords-title"
-        >
-          <h3 id="remove-keywords-title" className="text-lg font-semibold">
-            <FormattedMessage id="rank.table.bulk.removeConfirmTitle" />
-          </h3>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage
-              id="rank.table.bulk.removeConfirmBody"
-              values={{ count: selectedCount }}
-            />
-          </p>
-          <div className="flex justify-end gap-2">
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => setShowConfirm(false)}
-            >
+      <Dialog
+        sheet
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title={intl.formatMessage({ id: "rank.table.bulk.removeConfirmTitle" })}
+        description={intl.formatMessage(
+          { id: "rank.table.bulk.removeConfirmBody" },
+          { count: selectedCount },
+        )}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShowConfirm(false)}>
               <FormattedMessage id="rank.table.bulk.cancel" />
-            </button>
-            <button
-              className="btn btn-error btn-sm gap-1"
+            </Button>
+            <Button
+              variant="destructive"
+              loading={removeMutation.isPending}
               onClick={() =>
                 removeMutation.mutate(selectedRows.map((r) => r.id))
               }
-              disabled={removeMutation.isPending}
             >
-              {removeMutation.isPending && (
-                <Loader2 className="size-3 animate-spin" />
-              )}
               <FormattedMessage
                 id="rank.table.bulk.removeConfirmButton"
                 values={{ count: selectedCount }}
               />
-            </button>
-          </div>
-        </Modal>
-      )}
+            </Button>
+          </>
+        }
+      />
 
       {trendTarget && (
         <KeywordTrendModal
@@ -336,7 +325,10 @@ export function RankTrackingTable({
         />
       )}
 
-      <AppDataTable table={table} getCellClassName={() => "align-top"} />
+      <AppDataTable
+        table={table}
+        className="table table-sm [&_tr>*:first-child]:w-11 [&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-5"
+      />
       {rows.length > RANK_TABLE_PAGE_SIZES[0] && (
         <TablePagination
           page={page}
@@ -353,12 +345,6 @@ export function RankTrackingTable({
           }
         />
       )}
-      <p className="text-xs text-base-content/60 pt-2">
-        <FormattedMessage
-          id="rank.table.footer.count"
-          values={{ shown: rows.length, total: totalCount }}
-        />
-      </p>
     </>
   );
 }

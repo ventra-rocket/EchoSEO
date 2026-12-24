@@ -64,7 +64,8 @@ test("renders the six evidence layers in top-to-bottom order", async ({
     tops.push(box!.y);
   }
   for (let i = 1; i < tops.length; i += 1) {
-    expect(tops[i]).toBeGreaterThan(tops[i - 1]);
+    // Data health and the priority queue share a row on wide screens.
+    expect(tops[i]).toBeGreaterThanOrEqual(tops[i - 1]);
   }
 });
 

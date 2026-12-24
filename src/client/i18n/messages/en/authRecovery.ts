@@ -58,7 +58,6 @@ export const authRecovery = {
     "If an account exists for {email}, we sent a reset link.",
   "authRecovery.forgotPassword.successAlert":
     "If an account exists for that email, you'll receive password reset instructions shortly.",
-  "authRecovery.forgotPassword.emailPlaceholder": "Email address…",
   "authRecovery.forgotPassword.submit": "Send reset link",
   "authRecovery.forgotPassword.submitting": "Sending reset link…",
   "authRecovery.forgotPassword.submitError":
@@ -82,9 +81,8 @@ export const authRecovery = {
     "Your password has been updated. Sign in with your new password.",
   "authRecovery.resetPassword.continueToSignIn": "Continue to sign in",
   "authRecovery.resetPassword.requestNewLink": "Request a new reset link",
-  "authRecovery.resetPassword.passwordPlaceholder": "New password…",
-  "authRecovery.resetPassword.confirmPasswordPlaceholder":
-    "Confirm new password…",
+  "authRecovery.resetPassword.password": "New password",
+  "authRecovery.resetPassword.confirmPassword": "Confirm new password",
   "authRecovery.resetPassword.passwordTooShort":
     "Password must be at least {min, number} characters.",
   "authRecovery.resetPassword.passwordTooLong":

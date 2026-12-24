@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { LocationSelect } from "@/client/components/LocationSelect";
+import { Page } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { KeywordIdeasResults } from "@/client/features/keyword-ideas/KeywordIdeasResults";
+import { KeywordIdeasStart } from "@/client/features/keyword-ideas/KeywordIdeasStart";
 import { KeywordViewTabs } from "@/client/features/keyword-ideas/KeywordViewTabs";
 import { usePreferredKeywordLocation } from "@/client/features/keywords/hooks/usePreferredKeywordLocation";
 import {
@@ -12,6 +15,10 @@ import {
   getLanguageCode,
 } from "@/client/features/keywords/locations";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { Skeleton } from "@/client/ui/skeleton";
+import { Spinner } from "@/client/ui/spinner";
 import { getKeywordIdeas } from "@/serverFunctions/keywordIdeas";
 
 const VIETNAM_LOCATION_CODE = 2704;
@@ -35,41 +42,30 @@ export function KeywordIdeasPage({
   const searchedLocation = locationCode ?? DEFAULT_LOCATION_CODE;
 
   return (
-    <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="keywordResearch.page.title" />
-            </h1>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="keywordIdeas.subtitle" />
-            </p>
-          </div>
-          <KeywordViewTabs projectId={projectId} active="ideas" />
-        </div>
-        {/* Remounted per search, so the form always shows what was searched. */}
-        <SeedForm
-          key={`${seed}:${locationCode}`}
+    <Page
+      title={<FormattedMessage id="keywordResearch.page.title" />}
+      description={<FormattedMessage id="keywordIdeas.subtitle" />}
+      actions={<KeywordViewTabs projectId={projectId} active="ideas" />}
+    >
+      {/* Remounted per search, so the form always shows what was searched. */}
+      <SeedForm
+        key={`${seed}:${locationCode}`}
+        seed={seed}
+        locationCode={locationCode}
+        onSearch={search}
+      />
+      {seed ? (
+        <IdeasContent
+          key={`ideas:${seed}:${searchedLocation}`}
+          projectId={projectId}
           seed={seed}
-          locationCode={locationCode}
-          onSearch={search}
+          locationCode={searchedLocation}
+          onExplore={(keyword) => search(keyword, searchedLocation)}
         />
-        {seed ? (
-          <IdeasContent
-            key={`${seed}:${searchedLocation}`}
-            projectId={projectId}
-            seed={seed}
-            locationCode={searchedLocation}
-            onExplore={(keyword) => search(keyword, searchedLocation)}
-          />
-        ) : (
-          <p className="rounded-lg border border-dashed border-base-300 p-6 text-sm text-base-content/70">
-            <FormattedMessage id="keywordIdeas.empty" />
-          </p>
-        )}
-      </div>
-    </div>
+      ) : (
+        <KeywordIdeasStart />
+      )}
+    </Page>
   );
 }
 
@@ -95,35 +91,35 @@ function SeedForm({
 
   return (
     <form
-      className="flex flex-col gap-2 sm:flex-row"
+      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-3 shadow-xs sm:flex-row sm:p-4"
       onSubmit={(event) => {
         event.preventDefault();
         const nextSeed = draft.trim();
         if (nextSeed) onSearch(nextSeed, location);
       }}
     >
-      <label className="input input-bordered w-full sm:flex-1">
-        <Search className="size-4 text-base-content/50" />
-        <input
-          type="search"
-          value={draft}
-          maxLength={MAX_SEED_LENGTH}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={intl.formatMessage({ id: "keywordIdeas.placeholder" })}
-          aria-label={intl.formatMessage({ id: "keywordIdeas.seedLabel" })}
-        />
-      </label>
+      <Input
+        type="search"
+        size="lg"
+        icon={<Search />}
+        className="sm:flex-1"
+        value={draft}
+        maxLength={MAX_SEED_LENGTH}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder={intl.formatMessage({ id: "keywordIdeas.placeholder" })}
+        aria-label={intl.formatMessage({ id: "keywordIdeas.seedLabel" })}
+      />
       <LocationSelect
         value={location}
-        className="w-full sm:w-56"
+        className="w-full sm:w-52 sm:shrink-0"
         onChange={(next) => {
           setChosenLocation(next);
           setPreferredLocationCode(next);
         }}
       />
-      <button className="btn btn-primary" disabled={!draft.trim()}>
+      <Button type="submit" size="lg" disabled={!draft.trim()}>
         <FormattedMessage id="keywordIdeas.submit" />
-      </button>
+      </Button>
     </form>
   );
 }
@@ -156,35 +152,18 @@ function IdeasContent({
     refetchOnReconnect: false,
   });
 
-  if (ideasQuery.isPending) {
-    return (
-      <p
-        role="status"
-        className="flex items-center gap-2 p-6 text-sm text-base-content/70"
-      >
-        <Loader2 className="size-4 animate-spin" />
-        <FormattedMessage id="keywordIdeas.loading" />
-      </p>
-    );
-  }
+  if (ideasQuery.isPending) return <IdeasLoadingState />;
   if (ideasQuery.isError) {
     return (
-      <div role="alert" className="alert alert-error">
-        <span className="text-sm">
-          {getLocalizedErrorMessage(
-            intl,
-            ideasQuery.error,
-            intl.formatMessage({ id: "keywordIdeas.error" }),
-          )}
-        </span>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => void ideasQuery.refetch()}
-        >
-          <FormattedMessage id="common.action.retry" />
-        </button>
-      </div>
+      <QueryErrorAlert
+        message={getLocalizedErrorMessage(
+          intl,
+          ideasQuery.error,
+          intl.formatMessage({ id: "keywordIdeas.error" }),
+        )}
+        onRetry={() => void ideasQuery.refetch()}
+        isRetrying={ideasQuery.isFetching}
+      />
     );
   }
   return (
@@ -197,5 +176,42 @@ function IdeasContent({
       onLoadLetters={() => setLetters(true)}
       onExplore={onExplore}
     />
+  );
+}
+
+function IdeasLoadingState() {
+  return (
+    <section
+      aria-busy
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+    >
+      <div className="grid grid-cols-2 gap-px border-b border-border bg-border lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="bg-card px-5 py-4">
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="mt-3 h-6 w-12" />
+          </div>
+        ))}
+      </div>
+      <p
+        role="status"
+        className="flex items-center gap-2 border-b border-border px-5 py-3 text-[13px] text-muted-foreground"
+      >
+        <Spinner className="size-4" label="" />
+        <FormattedMessage id="keywordIdeas.loading" />
+      </p>
+      <div className="divide-y divide-border">
+        {Array.from({ length: 8 }, (_, index) => (
+          <div key={index} className="flex items-center gap-4 px-5 py-3.5">
+            <Skeleton className="size-4" />
+            <Skeleton
+              className="h-4 max-w-[45%]"
+              style={{ width: `${12 + ((index * 5) % 9)}rem` }}
+            />
+            <Skeleton className="ml-auto h-5 w-20" />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

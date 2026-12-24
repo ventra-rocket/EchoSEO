@@ -1,30 +1,7 @@
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createIntl, RawIntlProvider } from "react-intl";
-import { describe, expect, it, vi } from "vitest";
-
-// Same trade as AiSetupGuides.test.ts: Collapsible only renders its children
-// once expanded, and this test cares about that body copy, not the
-// expand/collapse interaction.
-vi.mock("@/client/features/ai-mcp/SetupControls", () => ({
-  Collapsible: ({
-    title,
-    subtitle,
-    children,
-  }: {
-    title: string;
-    subtitle?: string;
-    children: ReactNode;
-  }) =>
-    createElement(
-      "div",
-      null,
-      createElement("span", null, title),
-      subtitle ? createElement("span", null, subtitle) : null,
-      children,
-    ),
-  CodeBlock: ({ code }: { code: string }) => createElement("pre", null, code),
-}));
+import { describe, expect, it } from "vitest";
 
 import { AiSkillsSection } from "./AiSkillsSection";
 import { en } from "@/client/i18n/messages/en";

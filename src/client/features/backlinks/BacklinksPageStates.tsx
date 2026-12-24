@@ -1,6 +1,10 @@
-import { ShieldAlert } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
 import { AccessGate } from "@/client/features/access-gate/AccessGate";
+import { StatStripSkeleton } from "@/client/features/domain/components/StatStripSkeleton";
+import { TableLoadingRows } from "@/client/features/domain/components/TableLoadingRows";
+import { Alert } from "@/client/ui/alert";
+import { Skeleton } from "@/client/ui/skeleton";
 
 // EchoSEO's managed/hosted price for long-term backlinks access, quoted in
 // the DataForSEO setup gate below.
@@ -57,33 +61,23 @@ export function BacklinksSetupGate({
 
 export function BacklinksLoadingState() {
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, index) => (
-          <div key={index} className="card bg-base-100 border border-base-300">
-            <div className="card-body gap-3 p-4">
-              <div className="skeleton h-3 w-24" />
-              <div className="skeleton h-8 w-28" />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+    <div className="flex flex-col gap-6" aria-busy>
+      <StatStripSkeleton count={4} />
+      <div className="grid gap-6 lg:grid-cols-2">
         {Array.from({ length: 2 }).map((_, index) => (
-          <div key={index} className="card bg-base-100 border border-base-300">
-            <div className="card-body gap-3">
-              <div className="skeleton h-4 w-32" />
-              <div className="skeleton h-64 w-full" />
-            </div>
-          </div>
+          <Section key={index}>
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="mt-2 h-3 w-56" />
+            <Skeleton className="mt-5 h-52 w-full rounded-xl" />
+          </Section>
         ))}
       </div>
-      <div className="card bg-base-100 border border-base-300">
-        <div className="card-body gap-3">
-          <div className="skeleton h-8 w-60" />
-          <div className="skeleton h-80 w-full" />
+      <Section flush>
+        <div className="border-b border-border px-5 py-3">
+          <Skeleton className="h-8 w-72 rounded-[10px]" />
         </div>
-      </div>
+        <TableLoadingRows />
+      </Section>
     </div>
   );
 }
@@ -95,34 +89,27 @@ export function BacklinksErrorState({
   errorMessage: string | null;
   onRetry: () => void;
 }) {
+  const intl = useIntl();
   return (
-    <section className="rounded-2xl border border-error/30 bg-error/5 p-6 space-y-3">
-      <div className="flex items-start gap-3">
-        <div className="rounded-xl bg-error/10 p-2.5 text-error shrink-0">
-          <ShieldAlert className="size-5" />
-        </div>
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">
-            <FormattedMessage id="backlinksOverview.state.errorTitle" />
-          </h2>
-          <p className="text-sm text-base-content/70">
-            {errorMessage ?? (
-              <FormattedMessage id="backlinksOverview.state.errorFallback" />
-            )}
-          </p>
-        </div>
-      </div>
-      <button className="btn btn-outline btn-sm" onClick={onRetry}>
-        <FormattedMessage id="common.action.retry" />
-      </button>
-    </section>
+    <Alert
+      tone="danger"
+      title={intl.formatMessage({ id: "backlinksOverview.state.errorTitle" })}
+      action={{
+        label: intl.formatMessage({ id: "common.action.retry" }),
+        onClick: onRetry,
+      }}
+    >
+      {errorMessage ?? (
+        <FormattedMessage id="backlinksOverview.state.errorFallback" />
+      )}
+    </Alert>
   );
 }
 
 function InlineManagedOpenSeoLink() {
   return (
     <a
-      className="underline underline-offset-2 hover:text-base-content/70"
+      className="underline underline-offset-4 hover:text-foreground"
       href="https://echoseo.ventrarocket.vn/?utm_source=self_hosted_app&utm_medium=access_gate&utm_campaign=backlinks"
       target="_blank"
       rel="noreferrer"

@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Play } from "lucide-react";
 import { useIntl, type IntlShape } from "react-intl";
+import { ScoreRing } from "@/client/components/ScoreRing";
+import { Badge } from "@/client/ui/badge";
+import { buttonClass } from "@/client/ui/button";
 import type { SiteCard as SiteCardData } from "@/server/features/audit/services/SiteCardService";
 
 /**
@@ -37,24 +40,24 @@ export function SiteCard({
     : (domain ?? intl.formatMessage({ id: "audit.cards.noDomainSet" }));
 
   return (
-    <div className="rounded-box border border-base-300 bg-base-100 p-4">
-      <div className="flex items-start justify-between gap-3">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <div className="flex items-start justify-between gap-3 px-5 pt-4.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Link
               to="/p/$projectId/settings"
               params={{ projectId }}
-              className="truncate font-medium hover:underline"
+              className="truncate text-[15px] font-semibold tracking-tight hover:underline"
             >
               {projectName}
             </Link>
             {isCurrent ? (
-              <span className="shrink-0 rounded-full bg-base-300 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-base-content/60">
+              <Badge tone="success" dot>
                 {intl.formatMessage({ id: "audit.cards.currentBadge" })}
-              </span>
+              </Badge>
             ) : null}
           </div>
-          <div className="truncate font-mono text-xs text-base-content/60">
+          <div className="truncate text-[13px] text-muted-foreground">
             {host}
           </div>
         </div>
@@ -62,19 +65,19 @@ export function SiteCard({
           <Link
             to="/p/$projectId/audit"
             params={{ projectId }}
-            className="btn btn-ghost btn-xs shrink-0 gap-1"
+            className={buttonClass("secondary", "sm")}
           >
             {intl.formatMessage({ id: "audit.cards.reportLink" })}
-            <ChevronRight className="size-3.5" />
+            <ChevronRight />
           </Link>
         ) : null}
       </div>
 
       {crawl ? (
         <>
-          <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-4">
+          <div className="space-y-4 px-5 py-4">
             <HealthBlock health={card?.health ?? null} />
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+            <dl className="grid grid-cols-4 items-end gap-x-4">
               <Counter
                 label={intl.formatMessage({
                   id: "audit.cards.counter.crawled",
@@ -100,7 +103,7 @@ export function SiteCard({
             </dl>
           </div>
 
-          <p className="mt-4 border-t border-base-300 pt-2.5 text-xs text-base-content/60">
+          <p className="border-t border-border px-5 py-2.5 text-xs text-muted-foreground">
             {intl.formatMessage(
               { id: "audit.cards.footer" },
               { date: formatSealedAt(crawl.sealedAt, intl) },
@@ -129,16 +132,16 @@ function Counter({ label, value }: { label: string; value: number | null }) {
   const intl = useIntl();
   return (
     <div>
-      <dt className="text-xs text-base-content/60">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
-        className="font-mono text-lg font-bold tabular-nums"
+        className="mt-0.5 text-lg font-semibold tracking-tight tabular-nums"
         title={
           value === null
             ? intl.formatMessage({ id: "audit.cards.notMeasuredTitle" })
             : undefined
         }
       >
-        {value === null ? "—" : intl.formatNumber(value)}
+        {value === null ? "-" : intl.formatNumber(value)}
       </dd>
     </div>
   );
@@ -150,53 +153,51 @@ function HealthBlock({ health }: { health: SiteCardData["health"] }) {
     // A sealed crawl whose issues were never materialized. Scoring it 100 would
     // congratulate the owner for a site nobody examined.
     return (
-      <div className="min-w-40">
-        <div className="font-mono text-3xl font-bold tabular-nums text-base-content/40">
-          —
-        </div>
-        <div className="text-xs text-base-content/60">
-          {intl.formatMessage({ id: "audit.cards.health.notAnalysed" })}
-        </div>
-      </div>
+      <p className="text-[13px] text-muted-foreground">
+        {intl.formatMessage({ id: "audit.cards.health.notAnalysed" })}
+      </p>
     );
   }
 
   return (
-    <div className="min-w-40">
-      <div
-        className={`font-mono text-3xl font-bold tabular-nums ${scoreTone(health.score)}`}
-      >
-        {health.score}
-      </div>
-      <div className="text-xs text-base-content/60">
-        {intl.formatMessage(
-          { id: "audit.cards.health.scoreDescription" },
-          {
-            score: health.score,
-            clean: intl.formatNumber(health.pagesClean),
-            crawled: intl.formatNumber(health.pagesCrawled),
-          },
+    <div className="flex min-w-0 items-center gap-4">
+      <ScoreRing
+        size={64}
+        value={health.score}
+        label={intl.formatMessage(
+          { id: "audit.results.health.scoreLabel" },
+          { score: health.score },
         )}
-      </div>
-      <div className="mt-1 flex flex-wrap gap-x-3 font-mono text-xs text-base-content/70">
-        <span>
+      >
+        <span className="text-lg font-semibold">{health.score}</span>
+      </ScoreRing>
+      <div className="min-w-0">
+        <p className="text-[13px] text-pretty text-muted-foreground">
           {intl.formatMessage(
-            { id: "audit.cards.health.critical" },
-            { count: health.severity.critical },
+            { id: "audit.results.health.scoreBody" },
+            { clean: health.pagesClean, crawled: health.pagesCrawled },
           )}
-        </span>
-        <span>
-          {intl.formatMessage(
-            { id: "audit.cards.health.high" },
-            { count: health.severity.high },
-          )}
-        </span>
-        <span>
-          {intl.formatMessage(
-            { id: "audit.cards.health.low" },
-            { count: health.severity.low },
-          )}
-        </span>
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <Badge tone="danger" dot>
+            {intl.formatMessage(
+              { id: "audit.cards.health.critical" },
+              { count: health.severity.critical },
+            )}
+          </Badge>
+          <Badge tone="warning" dot>
+            {intl.formatMessage(
+              { id: "audit.cards.health.high" },
+              { count: health.severity.high },
+            )}
+          </Badge>
+          <Badge dot>
+            {intl.formatMessage(
+              { id: "audit.cards.health.low" },
+              { count: health.severity.low },
+            )}
+          </Badge>
+        </div>
       </div>
     </div>
   );
@@ -205,26 +206,20 @@ function HealthBlock({ health }: { health: SiteCardData["health"] }) {
 function EmptyState({ projectId }: { projectId: string }) {
   const intl = useIntl();
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-box bg-base-200/40 px-3 py-2.5">
-      <p className="text-xs text-base-content/70">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-3 pb-4.5">
+      <p className="text-[13px] text-muted-foreground">
         {intl.formatMessage({ id: "audit.cards.emptyState.body" })}
       </p>
       <Link
         to="/p/$projectId/audit"
         params={{ projectId }}
-        className="btn btn-primary btn-xs gap-1"
+        className={buttonClass("secondary", "sm")}
       >
-        <Play className="size-3" />
+        <Play />
         {intl.formatMessage({ id: "audit.cards.emptyState.cta" })}
       </Link>
     </div>
   );
-}
-
-function scoreTone(score: number): string {
-  if (score >= 90) return "text-success";
-  if (score >= 70) return "text-warning";
-  return "text-error";
 }
 
 /**

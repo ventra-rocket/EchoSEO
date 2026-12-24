@@ -1,60 +1,19 @@
 import { useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ChartColumn } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import type { TooltipContentProps } from "recharts";
+import { Section } from "@/client/components/Page";
+import { Chart } from "@/client/ui/chart/chart";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 import { getRankConfigTrend } from "@/serverFunctions/rank-tracking";
-import {
-  formatDateTick,
-  TrendRangeToggle,
-  useChartWidth,
-} from "./RankTrackingTrendChart";
+import { POSITION_BANDS } from "./positionBands";
 import { parseRankTimestamp } from "./rankTimestamps";
-import type { MessageId } from "@/client/i18n/messages";
+import { formatDateTick, TrendRangeToggle } from "./RankTrackingTrendChart";
 
-type Bucket = {
-  key: "top3" | "top4to10" | "top11to20" | "notRanking" | "notChecked";
-  messageId: MessageId;
-  color: string;
-  hintId?: MessageId;
-};
-
-const BUCKETS: readonly Bucket[] = [
-  { key: "top3", messageId: "rank.charts.band.top3", color: "#16a34a" },
-  { key: "top4to10", messageId: "rank.charts.band.top4to10", color: "#2563eb" },
-  {
-    key: "top11to20",
-    messageId: "rank.charts.band.top11to20",
-    color: "#f59e0b",
-  },
-  {
-    key: "notRanking",
-    messageId: "rank.charts.band.notRanking",
-    color: "#6b7280",
-  },
-  // Missing data, not a ranking: a lighter fill so it doesn't read as lost
-  // positions.
-  {
-    key: "notChecked",
-    messageId: "rank.charts.band.notChecked",
-    color: "#d1d5db",
-    hintId: "rank.charts.band.notCheckedHint",
-  },
-];
-
-/** Narrowed recharts tooltip payload entry (typed `any` upstream). */
-interface PayloadEntry {
-  dataKey?: string | number;
-  value?: number | string | null;
-}
+const CHART_HEIGHT = 220;
+// One bar per check reads best until the bars get too thin to tell apart.
+const MAX_BARS = 60;
 
 export function RankTrackingOverview({
   device,
@@ -68,7 +27,7 @@ export function RankTrackingOverview({
   const [sinceDays, setSinceDays] = useState(730);
   const intl = useIntl();
 
-  const { data: trend, isLoading: trendLoading } = useQuery({
+  const { data: trend, isLoading } = useQuery({
     queryKey: ["rankConfigTrend", projectId, configId, device, sinceDays],
     queryFn: () =>
       getRankConfigTrend({
@@ -78,166 +37,77 @@ export function RankTrackingOverview({
 
   const chartData = useMemo(
     () =>
-      (trend ?? []).map((p) => ({
-        checkedAt: parseRankTimestamp(p.checkedAt).getTime(),
-        top3: p.top3,
-        top4to10: p.top4to10,
-        top11to20: p.top11to20,
-        notRanking: p.notRanking,
-        notChecked: p.notChecked,
+      (trend ?? []).map((point) => ({
+        checkedAt: point.checkedAt,
+        top3: point.top3,
+        top4to10: point.top4to10,
+        top11to20: point.top11to20,
+        notRanking: point.notRanking,
+        noReliableData: point.noReliableData,
       })),
     [trend],
   );
-
-  const { containerRef, width } = useChartWidth();
+  const hasUnreliable = chartData.some((point) => point.noReliableData > 0);
+  const title = intl.formatMessage({ id: "rank.charts.overview.title" });
 
   return (
-    <div className="px-4 pt-4 pb-4">
-      <div className="rounded-lg border border-base-300 p-3 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium">
-            {intl.formatMessage({ id: "rank.charts.overview.title" })}
-          </span>
-          <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
-        </div>
-
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
-          {BUCKETS.map((b) => (
-            <span
-              key={b.key}
-              className={`inline-flex items-center gap-1 text-[11px] text-base-content/60${b.hintId ? " cursor-help underline decoration-dotted underline-offset-2" : ""}`}
-              title={
-                b.hintId ? intl.formatMessage({ id: b.hintId }) : undefined
-              }
-            >
-              <span
-                className="size-2 rounded-sm"
-                style={{ backgroundColor: b.color }}
-              />
-              {intl.formatMessage({ id: b.messageId })}
-            </span>
-          ))}
-        </div>
-
-        {trendLoading ? (
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="size-4 animate-spin text-base-content/50" />
-          </div>
-        ) : chartData.length <= 1 ? (
-          <div className="rounded-lg border border-dashed border-base-300 p-8 text-center text-xs text-base-content/60">
-            {intl.formatMessage({
-              id:
-                chartData.length === 0
-                  ? "rank.charts.overview.empty.none"
-                  : "rank.charts.overview.empty.one",
-            })}
-          </div>
-        ) : (
-          <div
-            ref={containerRef}
-            className="w-full min-w-0"
-            style={{ height: 220 }}
-          >
-            {width > 0 ? (
-              <AreaChart
-                width={width}
-                height={220}
-                data={chartData}
-                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="currentColor"
-                  opacity={0.1}
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="checkedAt"
-                  type="number"
-                  scale="time"
-                  domain={["dataMin", "dataMax"]}
-                  tickFormatter={(value: number) => formatDateTick(intl, value)}
-                  tick={{ fontSize: 10, fill: "#888" }}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={32}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fontSize: 10, fill: "#888" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={28}
-                />
-                <Tooltip
-                  content={(props: TooltipContentProps<number, string>) => {
-                    const { active, payload, label } = props;
-                    if (
-                      !active ||
-                      !payload?.length ||
-                      typeof label !== "number"
-                    ) {
-                      return null;
-                    }
-                    const byKey = new Map(
-                      payload.map((p: PayloadEntry) => [
-                        String(p.dataKey),
-                        typeof p.value === "number" ? p.value : 0,
-                      ]),
-                    );
-                    return <DistributionTooltip label={label} byKey={byKey} />;
-                  }}
-                  cursor={{ stroke: "rgba(150,150,150,0.3)" }}
-                />
-                {BUCKETS.map((b) => (
-                  <Area
-                    key={b.key}
-                    type="monotone"
-                    dataKey={b.key}
-                    name={intl.formatMessage({ id: b.messageId })}
-                    stackId="positions"
-                    stroke={b.color}
-                    fill={b.color}
-                    fillOpacity={0.7}
-                    isAnimationActive={false}
-                  />
-                ))}
-              </AreaChart>
-            ) : null}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function DistributionTooltip({
-  label,
-  byKey,
-}: {
-  label: number;
-  byKey: Map<string, number>;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm space-y-0.5">
-      <p className="text-xs text-base-content/60">
-        {intl.formatDate(label, { dateStyle: "medium" })}
-      </p>
-      {BUCKETS.map((b) => (
-        <p key={b.key} className="text-xs flex items-center gap-1.5">
-          <span
-            className="size-2 rounded-sm"
-            style={{ backgroundColor: b.color }}
+    <Section
+      title={title}
+      description={intl.formatMessage({
+        id: "rank.charts.overview.description",
+      })}
+      actions={<TrendRangeToggle value={sinceDays} onChange={setSinceDays} />}
+    >
+      {isLoading ? (
+        <Skeleton className="h-55 w-full rounded-xl" />
+      ) : chartData.length <= 1 ? (
+        <Empty
+          bordered
+          size="sm"
+          icon={<ChartColumn />}
+          title={intl.formatMessage({
+            id:
+              chartData.length === 0
+                ? "rank.charts.empty.none"
+                : "rank.charts.empty.one",
+          })}
+          description={intl.formatMessage({
+            id:
+              chartData.length === 0
+                ? "rank.charts.empty.noneBody"
+                : "rank.charts.empty.oneBody",
+          })}
+        />
+      ) : (
+        <>
+          <Chart
+            type={chartData.length > MAX_BARS ? "area" : "bar"}
+            stacked
+            height={CHART_HEIGHT}
+            x="checkedAt"
+            label={title}
+            data={chartData}
+            series={POSITION_BANDS.filter(
+              (band) => band.key !== "noReliableData" || hasUnreliable,
+            ).map((band) => ({
+              key: band.key,
+              label: intl.formatMessage({ id: band.messageId }),
+              color: band.color,
+            }))}
+            format={(value) => intl.formatNumber(value)}
+            formatX={(checkedAt) =>
+              formatDateTick(intl, parseRankTimestamp(checkedAt))
+            }
           />
-          <span className="text-base-content/60">
-            {intl.formatMessage({ id: b.messageId })}:
-          </span>
-          <span className="font-medium tabular-nums">
-            {intl.formatNumber(byKey.get(b.key) ?? 0)}
-          </span>
-        </p>
-      ))}
-    </div>
+          {hasUnreliable && (
+            <p className="mt-3 text-[13px] text-pretty text-muted-foreground">
+              {intl.formatMessage({
+                id: "rank.charts.band.noReliableDataHint",
+              })}
+            </p>
+          )}
+        </>
+      )}
+    </Section>
   );
 }

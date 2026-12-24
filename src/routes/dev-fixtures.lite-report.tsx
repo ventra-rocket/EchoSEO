@@ -57,8 +57,8 @@ function FixturePage() {
     // clipped and unreachable. Note the consequence for anything capturing
     // this page — Playwright's `fullPage` screenshots the document, which here
     // is one viewport tall, so a capture must target this container instead.
-    <div className="h-full overflow-auto bg-base-200">
-      <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="h-full overflow-auto bg-background">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {tier === "deep" ? (
           <DeepReportView report={DEEP_REPORT_FIXTURE} locale={locale} />
         ) : (

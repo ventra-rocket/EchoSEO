@@ -1,6 +1,6 @@
-import { AlertTriangle } from "lucide-react";
 import { useIntl } from "react-intl";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import { Alert } from "@/client/ui/alert";
 import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
 
 /**
@@ -10,21 +10,17 @@ import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
 export function SelfHostedSetupWarning() {
   const intl = useIntl();
   return (
-    <div className="alert alert-warning items-start text-sm">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-      <div className="space-y-1">
-        <p className="font-medium">
-          {intl.formatMessage({ id: "gsc.selfHosted.title" })}
-        </p>
-        <p className="text-base-content/70">
-          {intl.formatMessage({ id: "gsc.selfHosted.body" })}
-        </p>
-        <SafeExternalLink
-          url={GSC_SELF_HOSTED_SETUP_DOCS_URL}
-          label={intl.formatMessage({ id: "gsc.selfHosted.setupGuideLabel" })}
-          className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-        />
-      </div>
-    </div>
+    <Alert
+      tone="warning"
+      className="border-transparent bg-muted/60"
+      title={intl.formatMessage({ id: "gsc.selfHosted.title" })}
+    >
+      <p>{intl.formatMessage({ id: "gsc.selfHosted.body" })}</p>
+      <SafeExternalLink
+        url={GSC_SELF_HOSTED_SETUP_DOCS_URL}
+        label={intl.formatMessage({ id: "gsc.selfHosted.setupGuideLabel" })}
+        className="mt-1.5 inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"
+      />
+    </Alert>
   );
 }

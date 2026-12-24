@@ -1,31 +1,24 @@
-type Props = {
-  modelCount: number;
-};
+import { useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { EngineName } from "@/client/features/ai-search/components/EngineName";
+import { SkeletonText } from "@/client/ui/skeleton";
+import type { PromptExplorerModel } from "@/types/schemas/ai-search";
 
-export function PromptExplorerLoadingState({ modelCount }: Props) {
-  const count = Math.max(1, modelCount);
+/** The answers' places, each already naming the engine it waits for. */
+export function PromptExplorerLoadingState({
+  models,
+}: {
+  models: PromptExplorerModel[];
+}) {
+  const label = useIntl().formatMessage({
+    id: "aiPromptExplorer.form.submitting",
+  });
   return (
-    <div className="space-y-5" aria-busy>
-      {Array.from({ length: count }).map((_, index) => (
-        <article
-          key={index}
-          className="overflow-hidden rounded-r-lg border border-base-300 border-l-4 border-l-base-300 bg-base-100"
-        >
-          <header className="flex items-center justify-between border-b border-base-200 bg-base-200/40 px-5 py-3">
-            <div className="flex items-center gap-2">
-              <div className="skeleton size-2 rounded-full" />
-              <div className="skeleton h-4 w-20" />
-              <div className="skeleton h-3 w-32" />
-            </div>
-            <div className="skeleton h-3 w-16" />
-          </header>
-          <div className="space-y-2 px-5 py-5">
-            <div className="skeleton h-3 w-full" />
-            <div className="skeleton h-3 w-11/12" />
-            <div className="skeleton h-3 w-10/12" />
-            <div className="skeleton h-3 w-9/12" />
-          </div>
-        </article>
+    <div className="grid items-start gap-6 lg:grid-cols-2" aria-busy>
+      {models.map((model) => (
+        <Section key={model} flush title={<EngineName engine={model} />}>
+          <SkeletonText lines={5} label={label} className="p-5" />
+        </Section>
       ))}
     </div>
   );

@@ -3,13 +3,19 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
+  AUTH_ACTION,
+  AUTH_LINK,
+  AuthFormError,
   AuthPageCard,
   AuthTextField,
   AuthMethodChooser,
   authRedirectSearchSchema,
+  localizedFieldError,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
-import { getFieldError, getFormError } from "@/client/lib/forms";
+import { getFormError } from "@/client/lib/forms";
+import { Button } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -184,12 +190,17 @@ function SignUpPage() {
   return (
     <AuthPageCard
       title={intl.formatMessage({ id: "auth.signUp.title" })}
+      helperText={
+        isHostedMode
+          ? undefined
+          : intl.formatMessage({ id: "auth.notAvailable" })
+      }
       footer={
         isHostedMode ? (
           showEmailForm ? (
             <button
               type="button"
-              className="text-sm text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+              className={cn(AUTH_LINK, "cursor-pointer")}
               onClick={() => {
                 setShowEmailForm(false);
                 setSocialError(null);
@@ -198,8 +209,8 @@ function SignUpPage() {
               {intl.formatMessage({ id: "auth.signUp.backToChooser" })}
             </button>
           ) : (
-            <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-base-content/60">
+            <div className="space-y-3">
+              <p className="leading-relaxed text-pretty">
                 {/* Relative, never absolute: each deployment must link to the
                     documents that actually govern it. An absolute URL here
                     points a self-hoster's users at someone else's terms. */}
@@ -211,7 +222,7 @@ function SignUpPage() {
                         href={LEGAL_TERMS_PATH}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                        className={AUTH_LINK}
                       >
                         {chunks}
                       </a>
@@ -221,7 +232,7 @@ function SignUpPage() {
                         href={LEGAL_PRIVACY_PATH}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                        className={AUTH_LINK}
                       >
                         {chunks}
                       </a>
@@ -230,7 +241,7 @@ function SignUpPage() {
                 />
               </p>
 
-              <p className="text-sm text-base-content/50">
+              <p>
                 <FormattedMessage
                   id="auth.signUp.alreadyHaveAccount"
                   values={{
@@ -238,7 +249,7 @@ function SignUpPage() {
                       <Link
                         to="/sign-in"
                         search={getSignInSearch(redirectTo)}
-                        className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                        className={AUTH_LINK}
                       >
                         {chunks}
                       </Link>
@@ -267,9 +278,7 @@ function SignUpPage() {
               setSocialError(null);
             }}
           />
-          {socialError ? (
-            <p className="text-sm text-error">{socialError}</p>
-          ) : null}
+          {socialError ? <AuthFormError>{socialError}</AuthFormError> : null}
         </>
       ) : (
         <form
@@ -283,12 +292,13 @@ function SignUpPage() {
             {(field) => (
               <AuthTextField
                 type="text"
-                placeholderId="auth.signUp.field.namePlaceholder"
+                labelId="auth.signUp.field.name"
+                optional
                 value={field.state.value}
                 onChange={field.handleChange}
                 autoComplete="name"
                 disabled={!isHostedMode}
-                errorId={getFieldError(field.state.meta.errors)}
+                error={localizedFieldError(intl, field.state.meta.errors)}
               />
             )}
           </form.Field>
@@ -297,13 +307,14 @@ function SignUpPage() {
             {(field) => (
               <AuthTextField
                 type="email"
-                placeholderId="auth.field.emailPlaceholder"
+                labelId="auth.field.email"
+                placeholderId="auth.field.emailExample"
                 value={field.state.value}
                 onChange={field.handleChange}
                 autoComplete="email"
                 disabled={!isHostedMode}
                 required
-                errorId={getFieldError(field.state.meta.errors)}
+                error={localizedFieldError(intl, field.state.meta.errors)}
               />
             )}
           </form.Field>
@@ -312,7 +323,7 @@ function SignUpPage() {
             {(field) => (
               <AuthTextField
                 type="password"
-                placeholderId="auth.field.passwordPlaceholder"
+                labelId="auth.field.password"
                 value={field.state.value}
                 onChange={field.handleChange}
                 autoComplete="new-password"
@@ -320,11 +331,10 @@ function SignUpPage() {
                 required
                 minLength={HOSTED_PASSWORD_MIN_LENGTH}
                 maxLength={HOSTED_PASSWORD_MAX_LENGTH}
-                errorId={getFieldError(field.state.meta.errors)}
-                errorValues={{
+                error={localizedFieldError(intl, field.state.meta.errors, {
                   min: HOSTED_PASSWORD_MIN_LENGTH,
                   max: HOSTED_PASSWORD_MAX_LENGTH,
-                }}
+                })}
               />
             )}
           </form.Field>
@@ -333,7 +343,7 @@ function SignUpPage() {
             {(field) => (
               <AuthTextField
                 type="password"
-                placeholderId="auth.signUp.field.confirmPasswordPlaceholder"
+                labelId="auth.signUp.field.confirmPassword"
                 value={field.state.value}
                 onChange={field.handleChange}
                 autoComplete="new-password"
@@ -341,7 +351,7 @@ function SignUpPage() {
                 required
                 minLength={HOSTED_PASSWORD_MIN_LENGTH}
                 maxLength={HOSTED_PASSWORD_MAX_LENGTH}
-                errorId={getFieldError(field.state.meta.errors)}
+                error={localizedFieldError(intl, field.state.meta.errors)}
               />
             )}
           </form.Field>
@@ -357,16 +367,18 @@ function SignUpPage() {
               return (
                 <>
                   {errorMessage ? (
-                    <p className="text-sm text-error">{errorMessage}</p>
+                    <AuthFormError>{errorMessage}</AuthFormError>
                   ) : null}
-                  <button
-                    className="btn btn-soft w-full"
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className={AUTH_ACTION}
                     disabled={!isHostedMode || isSubmitting}
                   >
                     {isSubmitting
                       ? intl.formatMessage({ id: "auth.signUp.submitPending" })
                       : intl.formatMessage({ id: "auth.createAccount" })}
-                  </button>
+                  </Button>
                 </>
               );
             }}

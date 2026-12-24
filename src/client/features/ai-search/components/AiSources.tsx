@@ -1,7 +1,10 @@
-import { KeyRound } from "lucide-react";
+import type { ReactNode } from "react";
+import { ExternalLink, KeyRound } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
 import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
 import type { MessageId } from "@/client/i18n/messages";
+import { buttonClass } from "@/client/ui/button";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import {
   estimateAiSourceUsage,
@@ -67,16 +70,24 @@ export function AiSourceMissingState() {
   // Hosted workspaces cannot set server keys; their way in is DataForSEO.
   if (isHostedClientAuthMode()) return <DataforseoKeyMissingState />;
   return (
-    <section className="space-y-3 rounded-2xl border border-dashed border-base-300 bg-base-100/70 p-6">
-      <h2 className="flex items-center gap-2 font-medium">
-        <KeyRound className="size-5 shrink-0 text-base-content/50" />
-        <FormattedMessage id="aiSource.missing.title" />
-      </h2>
-      <p className="max-w-2xl text-sm text-base-content/70">
-        <FormattedMessage id="aiSource.missing.body" />
-      </p>
-      <ul className="max-w-2xl list-disc space-y-1.5 pl-5 text-sm text-base-content/70">
-        <li>
+    <Section
+      flush
+      title={<FormattedMessage id="aiSource.missing.title" />}
+      description={<FormattedMessage id="aiSource.missing.body" />}
+      actions={
+        <a
+          href={SETUP_GUIDE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonClass("primary", "lg")}
+        >
+          <FormattedMessage id="aiSource.missing.docs" />
+          <ExternalLink aria-hidden />
+        </a>
+      }
+    >
+      <ul className="divide-y divide-border">
+        <KeyRow name="OPENROUTER_API_KEY">
           <FormattedMessage
             id="aiSource.missing.openrouter"
             values={{
@@ -84,23 +95,36 @@ export function AiSourceMissingState() {
               high: formatUsd(OPENROUTER_ANSWER_USD.high),
             }}
           />
-        </li>
-        <li>
+        </KeyRow>
+        <KeyRow name="CLORO_API_KEY">
           <FormattedMessage id="aiSource.missing.cloro" />
-        </li>
-        <li>
+        </KeyRow>
+        <KeyRow name="DATAFORSEO_API_KEY">
           <FormattedMessage id="aiSource.missing.dataforseo" />
-        </li>
+        </KeyRow>
       </ul>
-      <a
-        href={SETUP_GUIDE_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="link link-primary inline-block text-sm font-medium"
+    </Section>
+  );
+}
+
+function KeyRow({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3.5 px-5 py-4">
+      <span
+        aria-hidden
+        className="flex size-9 flex-none items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4"
       >
-        <FormattedMessage id="aiSource.missing.docs" />
-      </a>
-    </section>
+        <KeyRound />
+      </span>
+      <div className="min-w-0 text-sm">
+        <code className="font-mono text-[13px] font-medium break-all">
+          {name}
+        </code>
+        <p className="mt-0.5 max-w-2xl text-[13px] text-pretty text-muted-foreground">
+          {children}
+        </p>
+      </div>
+    </li>
   );
 }
 

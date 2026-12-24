@@ -44,6 +44,7 @@ function makeRow(
       rankingUrl: null,
       serpFeatures: [],
       checkedAt: null,
+      suspectCheckedAt: null,
     },
     mobile: {
       position: mobilePosition,
@@ -51,6 +52,7 @@ function makeRow(
       rankingUrl: null,
       serpFeatures: [],
       checkedAt: null,
+      suspectCheckedAt: null,
     },
   };
 }

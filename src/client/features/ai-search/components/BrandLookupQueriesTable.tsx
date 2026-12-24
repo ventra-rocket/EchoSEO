@@ -1,21 +1,24 @@
 import { createColumnHelper, type Table } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { SearchX, Sparkles } from "lucide-react";
 import { useIntl, type IntlShape } from "react-intl";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { numericNullsLast } from "@/client/components/table/nullSafeSort";
 import {
   BrandLookupTable,
   formatCount,
-  HeaderWithHelp,
   PlatformCell,
 } from "@/client/features/ai-search/components/BrandLookupCitationTables";
+import { HeaderHelpLabel } from "@/client/features/keywords/components";
+import { buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Tooltip } from "@/client/ui/tooltip";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 // Split out of BrandLookupCitationTables.tsx to stay under the 400-line
 // max-lines ceiling: the queries column builder + table is a self-contained
 // unit with one job, the same move as LighthouseIssuesExportMenu.tsx. Shares
-// HeaderWithHelp / PlatformCell / formatCount / BrandLookupTable with the
+// PlatformCell / formatCount / BrandLookupTable with the
 // pages variant rather than duplicating them.
 
 type TopQueryRow = BrandLookupResult["topQueries"][number];
@@ -37,7 +40,7 @@ export function buildTopQueriesColumns({
     queriesHelper.accessor("question", {
       id: "question",
       header: () => (
-        <HeaderWithHelp
+        <HeaderHelpLabel
           label={intl.formatMessage({ id: "aiCitations.table.column.query" })}
           helpText={intl.formatMessage({
             id: "aiCitations.table.column.queryHelp",
@@ -47,9 +50,11 @@ export function buildTopQueriesColumns({
       enableSorting: false,
       cell: ({ row }) => (
         <>
-          <p className="break-words font-medium">{row.original.question}</p>
+          <p className="text-sm font-medium break-words">
+            {row.original.question}
+          </p>
           {row.original.brandsMentioned.length > 0 ? (
-            <p className="mt-0.5 text-xs text-base-content/50">
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
               {intl.formatMessage(
                 { id: "aiCitations.table.brandsMentioned" },
                 {
@@ -66,7 +71,7 @@ export function buildTopQueriesColumns({
           queriesHelper.accessor("platform", {
             id: "platform",
             header: () => (
-              <HeaderWithHelp
+              <HeaderHelpLabel
                 label={intl.formatMessage({
                   id: "aiCitations.table.column.platform",
                 })}
@@ -107,27 +112,24 @@ export function buildTopQueriesColumns({
           {intl.formatMessage({ id: "aiCitations.table.column.actions" })}
         </span>
       ),
-      meta: { cellClassName: "w-px whitespace-nowrap text-right align-top" },
+      meta: { cellClassName: "w-px whitespace-nowrap text-right align-middle" },
       cell: ({ row }) => {
         const runPromptTitle = intl.formatMessage(
           { id: "aiCitations.table.runPromptTitle" },
           { promptExplorer: intl.formatMessage({ id: "nav.promptExplorer" }) },
         );
         return (
-          <span
-            className="tooltip tooltip-left opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
-            data-tip={runPromptTitle}
-          >
+          <Tooltip content={runPromptTitle} side="left">
             <Link
               to="/p/$projectId/prompt-explorer"
               params={{ projectId }}
               search={{ q: row.original.question, hb: brand || undefined }}
-              className="btn btn-ghost btn-xs gap-1"
+              className={buttonClass("ghost", "sm", true)}
               aria-label={runPromptTitle}
             >
-              <Sparkles className="size-3.5" />
+              <Sparkles />
             </Link>
-          </span>
+          </Tooltip>
         );
       },
     }),
@@ -138,9 +140,12 @@ export function TopQueriesTable({ table }: { table: Table<TopQueryRow> }) {
   const intl = useIntl();
   if (table.getRowModel().rows.length === 0) {
     return (
-      <p className="p-6 text-center text-sm text-base-content/60">
-        {intl.formatMessage({ id: "aiCitations.table.queriesEmpty" })}
-      </p>
+      <Empty
+        size="sm"
+        role="status"
+        icon={<SearchX />}
+        title={intl.formatMessage({ id: "aiCitations.table.queriesEmpty" })}
+      />
     );
   }
 

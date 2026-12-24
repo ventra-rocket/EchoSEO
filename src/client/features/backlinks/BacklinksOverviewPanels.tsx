@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { StatStrip } from "@/client/components/StatStrip";
 import type { MessageId } from "@/client/i18n/messages";
 import { HeaderHelpLabel } from "@/client/features/keywords/components";
 import {
@@ -9,6 +9,8 @@ import {
   BacklinksTrendChart,
 } from "./BacklinksPageCharts";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
+import { Alert } from "@/client/ui/alert";
+import { Badge } from "@/client/ui/badge";
 
 type SummaryStat = {
   id: string;
@@ -136,11 +138,12 @@ function formatUpdatedAt(intl: IntlShape, value: string): string {
   });
 }
 
+/** How many of the stats lead; the rest are link health, set smaller below. */
+const LEAD_STATS = 4;
+
 export function BacklinksOverviewPanels({
-  projectId,
   data,
 }: {
-  projectId: string;
   data: BacklinksOverviewData;
 }) {
   const intl = useIntl();
@@ -151,158 +154,81 @@ export function BacklinksOverviewPanels({
 
   return (
     <>
-      <div>
-        <Link
-          to="/p/$projectId/backlinks"
-          params={{ projectId }}
-          search={{
-            target: undefined,
-            scope: undefined,
-            tab: undefined,
-            page: undefined,
-            size: undefined,
-            sort: undefined,
-            order: undefined,
-          }}
-          replace
-          className="btn btn-ghost btn-sm gap-2 px-0 text-base-content/70 hover:bg-transparent"
-        >
-          <ArrowLeft className="size-4" />
-          <FormattedMessage id="backlinksOverview.nav.recentSearches" />
-        </Link>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm text-base-content/65">
-        <span className="badge badge-outline">
-          <FormattedMessage
-            id={
-              data.scope === "domain"
-                ? "backlinksOverview.scope.domain"
-                : "backlinksOverview.scope.page"
-            }
-          />
-        </span>
-        <span>
-          <FormattedMessage
-            id="backlinksOverview.overview.target"
-            values={{ target: data.displayTarget }}
-          />
-        </span>
-        <span>-</span>
-        <span>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground">
+          <span className="text-[15px] font-semibold tracking-tight break-all text-foreground">
+            {data.displayTarget}
+          </span>
+          <Badge>
+            <FormattedMessage
+              id={
+                data.scope === "domain"
+                  ? "backlinksOverview.scope.domain"
+                  : "backlinksOverview.scope.page"
+              }
+            />
+          </Badge>
           <FormattedMessage
             id="backlinksOverview.overview.updated"
             values={{ date: formatUpdatedAt(intl, data.fetchedAt) }}
           />
-        </span>
-      </div>
-      <OverviewGrid data={data} summaryStats={summaryStats} />
-      {data.scope === "page" ? (
-        <div className="alert alert-info">
-          <span>
-            <FormattedMessage id="backlinksOverview.overview.pageScopeNotice" />
-          </span>
         </div>
-      ) : null}
-    </>
-  );
-}
-
-function OverviewGrid({
-  data,
-  summaryStats,
-}: {
-  data: BacklinksOverviewData;
-  summaryStats: SummaryStat[];
-}) {
-  const domainScope = data.scope === "domain";
-
-  return (
-    <div
-      className={`grid grid-cols-1 gap-3 ${domainScope ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}
-    >
-      <SummaryStatsGrid data={data} summaryStats={summaryStats} />
-      {domainScope ? <TrendPanels data={data} /> : null}
-    </div>
-  );
-}
-
-function SummaryStatsGrid({
-  data,
-  summaryStats,
-}: {
-  data: BacklinksOverviewData;
-  summaryStats: SummaryStat[];
-}) {
-  const cardClassName = `card bg-base-100 border border-base-300 ${data.scope === "domain" ? "md:col-span-2 xl:col-span-1" : ""}`;
-
-  return (
-    <div className={cardClassName}>
-      <div className="card-body p-4 xl:h-full">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 xl:gap-y-6">
-          {summaryStats.map((item) => (
-            <div key={item.id}>
-              <div className="text-xs uppercase tracking-wide text-base-content/55">
+        <StatStrip
+          label={data.displayTarget}
+          stats={summaryStats.slice(0, LEAD_STATS).map((stat) => ({
+            label: (
+              <HeaderHelpLabel label={stat.label} helpText={stat.description} />
+            ),
+            value: stat.value,
+          }))}
+        />
+        <dl className="grid gap-x-8 rounded-2xl border border-border bg-card px-5 py-2 shadow-xs sm:grid-cols-2 xl:grid-cols-4">
+          {summaryStats.slice(LEAD_STATS).map((stat) => (
+            <div
+              key={stat.id}
+              className="flex items-center justify-between gap-3 py-2 text-[13px]"
+            >
+              <dt className="text-muted-foreground">
                 <HeaderHelpLabel
-                  label={item.label}
-                  helpText={item.description}
+                  label={stat.label}
+                  helpText={stat.description}
                 />
-              </div>
-              <p className="text-2xl font-semibold">{item.value}</p>
+              </dt>
+              <dd className="text-sm font-semibold tabular-nums">
+                {stat.value}
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
-    </div>
-  );
-}
-
-function TrendPanels({ data }: { data: BacklinksOverviewData }) {
-  const intl = useIntl();
-
-  return (
-    <>
-      <TrendCard
-        title={intl.formatMessage({
-          id: "backlinksOverview.chart.growth.title",
-        })}
-        description={intl.formatMessage({
-          id: "backlinksOverview.chart.growth.description",
-        })}
-      >
-        <BacklinksTrendChart data={data.trends} />
-      </TrendCard>
-      <TrendCard
-        title={intl.formatMessage({
-          id: "backlinksOverview.chart.newVsLost.title",
-        })}
-        description={intl.formatMessage({
-          id: "backlinksOverview.chart.newVsLost.description",
-        })}
-      >
-        <BacklinksNewLostChart data={data.newLostTrends} />
-      </TrendCard>
+      {data.scope === "page" ? (
+        <Alert>
+          <FormattedMessage id="backlinksOverview.overview.pageScopeNotice" />
+        </Alert>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Section
+            title={intl.formatMessage({
+              id: "backlinksOverview.chart.growth.title",
+            })}
+            description={intl.formatMessage({
+              id: "backlinksOverview.chart.growth.description",
+            })}
+          >
+            <BacklinksTrendChart data={data.trends} />
+          </Section>
+          <Section
+            title={intl.formatMessage({
+              id: "backlinksOverview.chart.newVsLost.title",
+            })}
+            description={intl.formatMessage({
+              id: "backlinksOverview.chart.newVsLost.description",
+            })}
+          >
+            <BacklinksNewLostChart data={data.newLostTrends} />
+          </Section>
+        </div>
+      )}
     </>
-  );
-}
-
-function TrendCard({
-  children,
-  description,
-  title,
-}: {
-  children: React.ReactNode;
-  description: string;
-  title: string;
-}) {
-  return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-2 p-4">
-        <div>
-          <h2 className="text-sm font-medium">{title}</h2>
-          <p className="text-xs text-base-content/55">{description}</p>
-        </div>
-        {children}
-      </div>
-    </div>
   );
 }

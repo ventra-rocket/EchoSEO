@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createColumnHelper, type Table } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, SearchX } from "lucide-react";
 import { useIntl, type IntlShape } from "react-intl";
 import { AppDataTable } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
@@ -12,29 +12,14 @@ import {
   PLATFORM_SHORT_LABEL,
 } from "@/client/features/ai-search/platformLabels";
 import { formatUrlForDisplay } from "@/client/components/table/url";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { cn } from "@/client/ui/lib/utils";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type TopPageRow = BrandLookupResult["topPages"][number];
 type PlatformKey = TopPageRow["platform"];
-
-/**
- * Uppercase column header with a hover/focus popover explaining the column.
- * Exported: BrandLookupQueriesTable.tsx (split out to stay under the 400-line
- * max-lines ceiling) shares this and the three helpers below it.
- */
-export function HeaderWithHelp({
-  label,
-  helpText,
-}: {
-  label: string;
-  helpText: string;
-}) {
-  return (
-    <span className="uppercase tracking-wider">
-      <HeaderHelpLabel label={label} helpText={helpText} />
-    </span>
-  );
-}
 
 /**
  * Platform indicator used only when a table actually spans >1 platform. A dot +
@@ -43,9 +28,10 @@ export function HeaderWithHelp({
  */
 export function PlatformCell({ platform }: { platform: PlatformKey }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-base-content/70">
+    <span className="inline-flex items-center gap-1.5 text-[13px]">
       <span
-        className={`size-1.5 rounded-full ${PLATFORM_DOT_CLASS[platform]}`}
+        aria-hidden
+        className={cn("size-2 rounded-full", PLATFORM_DOT_CLASS[platform])}
       />
       {PLATFORM_SHORT_LABEL[platform]}
     </span>
@@ -109,18 +95,18 @@ function PageUrlCell({
       className="group block max-w-xl"
     >
       <span className="inline-flex items-center gap-1.5">
-        <span className="font-medium text-base-content group-hover:underline">
+        <span className="text-sm font-medium underline-offset-2 group-hover:underline">
           {row.domain ?? formatUrlForDisplay(row.url)}
         </span>
         {isOwn ? (
-          <span className="badge badge-primary badge-xs border-0">
+          <Badge size="sm" tone="success">
             {intl.formatMessage({ id: "aiCitations.table.you" })}
-          </span>
+          </Badge>
         ) : null}
-        <ExternalLink className="size-3 shrink-0 text-base-content/40" />
+        <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
       </span>
       {path ? (
-        <span className="block truncate text-xs text-base-content/50">
+        <span className="block truncate text-[13px] text-muted-foreground">
           {path}
         </span>
       ) : null}
@@ -146,7 +132,7 @@ function KeywordsCell({
   const [expanded, setExpanded] = useState(false);
 
   if (keywords.length === 0) {
-    return <span className="text-base-content/40">—</span>;
+    return <span className="text-muted-foreground">—</span>;
   }
 
   const visible = expanded ? keywords : keywords.slice(0, 3);
@@ -159,22 +145,22 @@ function KeywordsCell({
   );
 
   return (
-    <div className="space-y-1">
-      <ul className="space-y-0.5">
+    <div className="space-y-1.5">
+      <ul className="space-y-1">
         {visible.map((keyword) => (
           <li key={keyword.question}>
             <Link
               to="/p/$projectId/prompt-explorer"
               params={{ projectId }}
               search={{ q: keyword.question, hb: brand || undefined }}
-              className="group/kw inline-flex items-baseline gap-2 text-xs"
+              className="group/kw inline-flex items-baseline gap-2 text-[13px]"
               title={runPromptTitle}
             >
-              <span className="text-base-content/80 group-hover/kw:underline">
+              <span className="underline-offset-2 group-hover/kw:underline">
                 {keyword.question}
               </span>
               <span
-                className="shrink-0 tabular-nums text-base-content/40"
+                className="shrink-0 text-xs text-muted-foreground tabular-nums"
                 title={intl.formatMessage({
                   id: "aiCitations.table.volumeTooltip",
                 })}
@@ -189,10 +175,11 @@ function KeywordsCell({
         ))}
       </ul>
       {keywords.length > 3 ? (
-        <button
-          type="button"
+        <Button
+          variant="quiet"
+          size="sm"
+          aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
-          className="text-xs text-base-content/50 hover:text-base-content"
         >
           {expanded
             ? intl.formatMessage({ id: "aiCitations.table.keywordsShowLess" })
@@ -200,7 +187,7 @@ function KeywordsCell({
                 { id: "aiCitations.table.keywordsMore" },
                 { count: remaining },
               )}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -225,7 +212,7 @@ export function buildTopPagesColumns({
     pagesHelper.accessor("url", {
       id: "url",
       header: () => (
-        <HeaderWithHelp
+        <HeaderHelpLabel
           label={intl.formatMessage({ id: "aiCitations.table.column.source" })}
           helpText={intl.formatMessage({
             id: "aiCitations.table.column.sourceHelp",
@@ -242,7 +229,7 @@ export function buildTopPagesColumns({
           pagesHelper.accessor("platform", {
             id: "platform",
             header: () => (
-              <HeaderWithHelp
+              <HeaderHelpLabel
                 label={intl.formatMessage({
                   id: "aiCitations.table.column.platform",
                 })}
@@ -259,7 +246,7 @@ export function buildTopPagesColumns({
     pagesHelper.display({
       id: "keywords",
       header: () => (
-        <HeaderWithHelp
+        <HeaderHelpLabel
           label={intl.formatMessage({
             id: "aiCitations.table.column.citedFor",
           })}
@@ -303,9 +290,12 @@ export function TopPagesTable({ table }: { table: Table<TopPageRow> }) {
   const intl = useIntl();
   if (table.getRowModel().rows.length === 0) {
     return (
-      <p className="p-6 text-center text-sm text-base-content/60">
-        {intl.formatMessage({ id: "aiCitations.table.pagesEmpty" })}
-      </p>
+      <Empty
+        size="sm"
+        role="status"
+        icon={<SearchX />}
+        title={intl.formatMessage({ id: "aiCitations.table.pagesEmpty" })}
+      />
     );
   }
 
@@ -326,7 +316,7 @@ export function BrandLookupTable<T>({
   return (
     <AppDataTable
       table={table}
-      getRowClassName={() => "group transition-colors hover:bg-base-200/40"}
+      className="table table-sm [&_td]:py-3 [&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-5"
       getCellClassName={(_, columnId) =>
         cellClassName(
           columnId,
@@ -344,10 +334,10 @@ function cellClassName(
   isNumeric: boolean,
 ): string {
   if (columnId === urlLikeColumnId) {
-    return "min-w-80 max-w-2xl align-top";
+    return "min-w-72 max-w-2xl align-top";
   }
   if (columnId === "keywords") {
-    return "max-w-lg align-top";
+    return "min-w-72 max-w-lg align-top";
   }
   if (isNumeric) {
     return "whitespace-nowrap text-right align-top";

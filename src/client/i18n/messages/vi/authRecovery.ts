@@ -47,7 +47,6 @@ export const authRecovery: Record<keyof typeof en, string> = {
     "Nếu có tài khoản gắn với {email}, chúng tôi đã gửi một liên kết đặt lại mật khẩu.",
   "authRecovery.forgotPassword.successAlert":
     "Nếu có tài khoản gắn với email đó, bạn sẽ sớm nhận được hướng dẫn đặt lại mật khẩu.",
-  "authRecovery.forgotPassword.emailPlaceholder": "Địa chỉ email…",
   "authRecovery.forgotPassword.submit": "Gửi liên kết đặt lại",
   "authRecovery.forgotPassword.submitting": "Đang gửi liên kết đặt lại…",
   "authRecovery.forgotPassword.submitError":
@@ -71,9 +70,8 @@ export const authRecovery: Record<keyof typeof en, string> = {
     "Mật khẩu của bạn đã được cập nhật. Hãy đăng nhập bằng mật khẩu mới.",
   "authRecovery.resetPassword.continueToSignIn": "Tiếp tục đến trang đăng nhập",
   "authRecovery.resetPassword.requestNewLink": "Yêu cầu liên kết đặt lại mới",
-  "authRecovery.resetPassword.passwordPlaceholder": "Mật khẩu mới…",
-  "authRecovery.resetPassword.confirmPasswordPlaceholder":
-    "Xác nhận mật khẩu mới…",
+  "authRecovery.resetPassword.password": "Mật khẩu mới",
+  "authRecovery.resetPassword.confirmPassword": "Xác nhận mật khẩu mới",
   "authRecovery.resetPassword.passwordTooShort":
     "Mật khẩu phải có ít nhất {min, number} ký tự.",
   "authRecovery.resetPassword.passwordTooLong":

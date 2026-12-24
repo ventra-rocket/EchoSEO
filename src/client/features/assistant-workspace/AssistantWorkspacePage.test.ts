@@ -112,11 +112,8 @@ describe("AssistantWorkspacePage", () => {
     const { markup, errors } = renderPage("vi");
 
     expect(errors).toEqual([]);
-    // Eyebrow reuses nav.assistantWorkspace; the <h1> carries its own copy.
     expect(markup).toContain("Không gian AI");
-    expect(markup).toContain("Quy trình SEO có hỗ trợ AI");
     expect(markup).toContain("Chỉ dành riêng cho bạn trong Demo Project.");
-    expect(markup).toContain("Thiết lập MCP");
     expect(markup).toContain("Cần thiết lập AI");
     expect(markup).toContain(
       "Thêm OPENROUTER_API_KEY để bật không gian làm việc AI riêng tư.",
@@ -164,6 +161,7 @@ describe("AssistantWorkspacePage", () => {
 
     expect(errors).toEqual([]);
     expect(markup).toContain("conversation-stub");
+    expect(markup).toContain("Thiết lập MCP");
     expect(markup).not.toContain("Cần thiết lập AI");
   });
 });

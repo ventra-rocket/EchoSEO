@@ -1,10 +1,18 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AutumnProvider, useCustomer } from "autumn-js/react";
 import { useEffect, useState } from "react";
-import { ArrowRight, Settings, User } from "lucide-react";
+import { ArrowLeft, Check, Settings, TriangleAlert, User } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { ThemePreferenceMenuItems } from "@/client/components/ThemePreferenceMenuItems";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
+import {
+  AUTH_ACTION,
+  AUTH_LINK,
+  AuthFormError,
+  AuthPageCard,
+} from "@/client/features/auth/AuthPage";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Spinner } from "@/client/ui/spinner";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getStoredRedditAttribution } from "@/client/lib/reddit-attribution";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
@@ -151,62 +159,51 @@ function SubscribePageContent() {
 
   if (subscribeRouteState === "finalizing") {
     return (
-      <div className="w-full max-w-xs space-y-4 text-center">
-        <EchoSeoLogo className="mx-auto size-10" />
-        <h1 className="text-xl font-semibold">
-          <FormattedMessage id="billingPlans.finalizing.title" />
-        </h1>
-        <span className="loading loading-spinner loading-md" />
-        <p className="text-sm text-base-content/60">
-          <FormattedMessage id="billingPlans.finalizing.hint" />
-        </p>
-        <p className="text-xs text-base-content/50">
+      <AuthPageCard
+        title={intl.formatMessage({ id: "billingPlans.finalizing.title" })}
+        helperText={intl.formatMessage({ id: "billingPlans.finalizing.hint" })}
+        icon={<Spinner label="" />}
+      >
+        <p className="text-center text-[13px] text-muted-foreground">
           <FormattedMessage
             id="billingPlans.finalizing.supportPrompt"
             values={{
               email: SUPPORT_EMAIL,
               link: (chunks) => (
-                <a className="link" href={`mailto:${SUPPORT_EMAIL}`}>
+                <a className={AUTH_LINK} href={`mailto:${SUPPORT_EMAIL}`}>
                   {chunks}
                 </a>
               ),
             }}
           />
         </p>
-      </div>
+      </AuthPageCard>
     );
   }
 
   if (subscribeRouteState === "error") {
     return (
-      <div className="w-full max-w-xs space-y-4">
-        <div className="text-center space-y-3">
-          <EchoSeoLogo className="mx-auto size-10" />
-          <h1 className="text-xl font-semibold">
-            <FormattedMessage id="billingPlans.error.title" />
-          </h1>
-        </div>
-
-        <p className="text-sm text-center text-base-content/70">
-          {getLocalizedErrorMessage(
-            intl,
-            customerQuery.error,
-            intl.formatMessage({
-              id: "billingPlans.subscribe.error.verifyFailed",
-            }),
-          )}
-        </p>
-
-        <button
-          type="button"
-          className="btn btn-soft w-full"
+      <AuthPageCard
+        icon={<TriangleAlert />}
+        title={intl.formatMessage({ id: "billingPlans.error.title" })}
+        helperText={getLocalizedErrorMessage(
+          intl,
+          customerQuery.error,
+          intl.formatMessage({
+            id: "billingPlans.subscribe.error.verifyFailed",
+          }),
+        )}
+      >
+        <Button
+          size="lg"
+          className={AUTH_ACTION}
           onClick={() => {
             void customerQuery.refetch();
           }}
         >
           <FormattedMessage id="common.action.retry" />
-        </button>
-      </div>
+        </Button>
+      </AuthPageCard>
     );
   }
 
@@ -246,12 +243,12 @@ function SubscribePageContent() {
   });
 
   return (
-    <div className="w-full max-w-sm space-y-6">
+    <div className="w-full max-w-md space-y-6 py-12 sm:py-6">
       <SubscribePageAccountMenu email={session?.user?.email} />
 
-      <div className="text-center space-y-3">
+      <div className="text-center">
         <EchoSeoLogo className="mx-auto size-10" />
-        <h1 className="text-xl font-semibold">
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-balance">
           {isUpgradeFlow ? (
             <FormattedMessage id="billingPlans.subscribe.upgradeTitle" />
           ) : firstName ? (
@@ -263,17 +260,17 @@ function SubscribePageContent() {
             <FormattedMessage id="billingPlans.subscribe.welcome" />
           )}
         </h1>
-        <p className="text-sm text-base-content/60">
+        <p className="mt-1.5 text-sm leading-relaxed text-balance text-muted-foreground">
           <FormattedMessage id="billingPlans.subscribe.tagline" />
         </p>
       </div>
 
-      <div className="rounded-lg border border-base-300 p-5 space-y-4">
+      <div className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <div className="flex items-baseline justify-between gap-4">
-          <span className="font-semibold">
+          <span className="text-[15px] font-semibold tracking-tight">
             <FormattedMessage id="billingPlans.plan.base" />
           </span>
-          <span className="text-lg font-semibold tabular-nums">
+          <span className="text-2xl font-semibold tracking-tight tabular-nums">
             <FormattedMessage
               id="billingPlans.plan.priceLabel"
               values={{ amount: priceDisplay }}
@@ -281,21 +278,25 @@ function SubscribePageContent() {
           </span>
         </div>
 
-        <ul className="space-y-2">
+        <ul className="space-y-3 border-t border-border pt-5">
           {PLAN_FEATURE_IDS.map((id) => (
-            <li key={id} className="flex gap-2.5 text-sm text-base-content/70">
-              <span className="text-base-content/40 mt-[2px] shrink-0">
-                &mdash;
+            <li key={id} className="flex gap-2.5 text-sm leading-snug">
+              <Check
+                className="mt-0.5 size-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <span>
+                <FormattedMessage id={id} values={{ amount: priceDisplay }} />
               </span>
-              <FormattedMessage id={id} values={{ amount: priceDisplay }} />
             </li>
           ))}
         </ul>
 
-        {error ? <p className="text-sm text-error">{error}</p> : null}
+        {error ? <AuthFormError>{error}</AuthFormError> : null}
 
-        <button
-          className="btn btn-soft w-full"
+        <Button
+          size="lg"
+          className={AUTH_ACTION}
           disabled={isAttaching}
           onClick={() => void handleSubscribe()}
         >
@@ -306,9 +307,9 @@ function SubscribePageContent() {
                 : "billingPlans.subscribe.subscribeButton"
             }
           />
-        </button>
+        </Button>
 
-        <p className="text-center text-xs text-base-content/50">
+        <p className="text-center text-[13px] text-muted-foreground">
           <FormattedMessage
             id="billingPlans.subscribe.guaranteeSentence"
             values={{
@@ -330,14 +331,14 @@ function SubscribePageContent() {
         </p>
       </div>
 
-      <div className="text-center space-y-2">
-        <p className="text-sm text-base-content/60">
+      <div className="space-y-3 text-center text-[13px]">
+        <p className="text-muted-foreground">
           <FormattedMessage
             id="billingPlans.subscribe.questionsPrompt"
             values={{
               email: SUPPORT_EMAIL,
               link: (chunks) => (
-                <a className="link" href={`mailto:${SUPPORT_EMAIL}`}>
+                <a className={AUTH_LINK} href={`mailto:${SUPPORT_EMAIL}`}>
                   {chunks}
                 </a>
               ),
@@ -345,14 +346,13 @@ function SubscribePageContent() {
           />
         </p>
         {isUpgradeFlow ? (
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-base-content/70 hover:text-base-content transition-colors"
+          <Button
+            variant="ghost"
+            icon={<ArrowLeft />}
             onClick={() => void navigate({ to: "/", replace: true })}
           >
-            <ArrowRight className="size-3.5 rotate-180" />
             <FormattedMessage id="billingPlans.subscribe.backToApp" />
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
@@ -366,30 +366,30 @@ function SubscribePageAccountMenu({ email }: { email: string | undefined }) {
   const handleSignOut = () => signOutAndRedirect();
 
   return (
-    <div className="fixed top-4 right-4">
+    <div className="fixed top-4 right-4 z-20">
       <div className="dropdown dropdown-end">
         <button
           type="button"
           tabIndex={0}
-          className="btn btn-ghost btn-circle"
+          className={buttonClass("secondary", "lg", true, "rounded-full")}
           aria-label={intl.formatMessage({
             id: "billingPlans.accountMenu.openAria",
           })}
         >
-          <User className="h-5 w-5" />
+          <User aria-hidden="true" />
         </button>
         <ul
           tabIndex={0}
-          className="dropdown-content z-20 menu mt-3 min-w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+          className="dropdown-content menu z-20 mt-2 w-60 border border-border bg-popover p-2"
         >
           <li className="menu-title max-w-full">
-            <span className="truncate text-base-content" data-ph-mask>
+            <span className="truncate text-foreground" data-ph-mask>
               {email}
             </span>
           </li>
           <li>
             <Link to="/settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
+              <Settings className="size-4" />
               <FormattedMessage id="billingPlans.accountMenu.settingsLink" />
             </Link>
           </li>
@@ -397,7 +397,7 @@ function SubscribePageAccountMenu({ email }: { email: string | undefined }) {
           <li>
             <button
               type="button"
-              className="text-error"
+              className="text-red-600 dark:text-red-400"
               onClick={handleSignOut}
             >
               <FormattedMessage id="billingPlans.accountMenu.signOut" />

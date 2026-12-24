@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Download, Loader2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { KeywordIdeasTable } from "@/client/features/keyword-ideas/KeywordIdeasTable";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import {
   commonPhrases,
   containsPhrase,
@@ -93,77 +96,108 @@ export function KeywordIdeasResults({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {result.partial ? (
-        <p role="status" className="alert alert-warning text-sm">
+        <Alert tone="warning">
           <FormattedMessage id="keywordIdeas.partial" />
-        </p>
+        </Alert>
       ) : null}
-      <SiteDataNote projectId={projectId} siteData={result.siteData} />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="tabs tabs-box w-fit">
-          {FILTERS.filter((option) => option !== "site" || hasSiteData).map(
-            (option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={option === filter}
-                className={`tab ${option === filter ? "tab-active" : ""}`}
-                onClick={() => setFilter(option)}
-              >
-                <FormattedMessage
-                  id={`keywordIdeas.filter.${option}`}
-                  values={{
-                    count: ideas.filter((idea) => matchesFilter(idea, option))
-                      .length,
-                  }}
-                />
-              </button>
-            ),
-          )}
-        </div>
-        <div className="ml-auto flex gap-2">
-          {!letters || isLoadingLetters ? (
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={isLoadingLetters}
-              onClick={onLoadLetters}
-            >
-              {isLoadingLetters ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : null}
-              <FormattedMessage id="keywordIdeas.loadLetters" />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={visible.length === 0}
-            onClick={() => exportIdeas(seed, visible)}
-          >
-            <Download className="size-3.5" />
-            <FormattedMessage id="keywordIdeas.export" />
-          </button>
-        </div>
-      </div>
-
-      {phrases.length > 0 ? (
-        <PhraseFilter
-          phrases={phrases}
-          selected={phrase}
-          onSelect={setPhrase}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <GroupPicker
+          ideas={ideas}
+          filters={FILTERS.filter((option) => option !== "site" || hasSiteData)}
+          selected={filter}
+          onSelect={setFilter}
         />
-      ) : null}
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-3.5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+          {phrases.length > 0 ? (
+            <PhraseFilter
+              phrases={phrases}
+              selected={phrase}
+              onSelect={setPhrase}
+            />
+          ) : null}
+          <div className="flex shrink-0 flex-wrap gap-2 lg:ml-auto">
+            {!letters || isLoadingLetters ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={isLoadingLetters}
+                onClick={onLoadLetters}
+              >
+                <FormattedMessage id="keywordIdeas.loadLetters" />
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Download />}
+              disabled={visible.length === 0}
+              onClick={() => exportIdeas(seed, visible)}
+            >
+              <FormattedMessage id="keywordIdeas.export" />
+            </Button>
+          </div>
+        </div>
+        <KeywordIdeasTable
+          projectId={projectId}
+          seed={seed}
+          ideas={visible}
+          market={market}
+          showSiteData={hasSiteData}
+          onExplore={onExplore}
+        />
+      </section>
+      <SiteDataNote projectId={projectId} siteData={result.siteData} />
+    </>
+  );
+}
 
-      <KeywordIdeasTable
-        projectId={projectId}
-        ideas={visible}
-        market={market}
-        showSiteData={hasSiteData}
-        onExplore={onExplore}
-      />
+/** How many ideas there are of each kind; picking one filters the table. */
+function GroupPicker({
+  ideas,
+  filters,
+  selected,
+  onSelect,
+}: {
+  ideas: KeywordIdea[];
+  filters: IdeaFilter[];
+  selected: IdeaFilter;
+  onSelect: (filter: IdeaFilter) => void;
+}) {
+  const intl = useIntl();
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-px border-b border-border bg-border",
+        filters.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+      )}
+    >
+      {filters.map((option, index) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === selected}
+          onClick={() => onSelect(option)}
+          className={cn(
+            "relative cursor-pointer bg-card px-5 py-3.5 text-left outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--color-muted)_60%,var(--color-card))] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+            "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary after:opacity-0 after:transition-opacity aria-pressed:after:opacity-100",
+            // The last of an odd number fills its row on phones.
+            filters.length % 2 === 1 &&
+              index === filters.length - 1 &&
+              "col-span-2 lg:col-span-1",
+          )}
+        >
+          <span className="block truncate text-[13px] text-muted-foreground">
+            <FormattedMessage id={`keywordIdeas.filter.${option}`} />
+          </span>
+          <span className="mt-1 block text-[1.5rem] leading-tight font-semibold tracking-tight tabular-nums">
+            {intl.formatNumber(
+              ideas.filter((idea) => matchesFilter(idea, option)).length,
+            )}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -182,9 +216,10 @@ function PhraseFilter({
     <div
       role="group"
       aria-label={intl.formatMessage({ id: "keywordIdeas.phrases" })}
-      className="flex flex-wrap items-center gap-1.5"
+      // One scrolling row on phones, so the table stays close.
+      className="flex min-w-0 items-center gap-1.5 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:py-0.5 sm:flex-wrap"
     >
-      <span className="mr-1 text-xs text-base-content/60">
+      <span className="mr-1 shrink-0 text-[13px] text-muted-foreground">
         <FormattedMessage id="keywordIdeas.phrases" />
       </span>
       {phrases.map(({ phrase, count }) => (
@@ -192,11 +227,24 @@ function PhraseFilter({
           key={phrase}
           type="button"
           aria-pressed={phrase === selected}
-          className={`btn btn-xs ${phrase === selected ? "btn-primary" : ""}`}
+          className={cn(
+            "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+            focusRing,
+            phrase === selected
+              ? "border-primary/40 bg-primary/10 text-primary"
+              : "border-border hover:bg-muted",
+          )}
           onClick={() => onSelect(phrase === selected ? null : phrase)}
         >
           {phrase}
-          <span className="opacity-60">{intl.formatNumber(count)}</span>
+          <span
+            className={cn(
+              "font-normal tabular-nums",
+              phrase !== selected && "text-muted-foreground",
+            )}
+          >
+            {intl.formatNumber(count)}
+          </span>
         </button>
       ))}
     </div>
@@ -215,7 +263,7 @@ function SiteDataNote({
   const day = (value: string) =>
     intl.formatDate(value, { dateStyle: "medium", timeZone: "UTC" });
   return (
-    <p className="text-sm text-base-content/70">
+    <p className="max-w-3xl text-[13px] text-pretty text-muted-foreground">
       {siteData.state === "ready" ? (
         <FormattedMessage
           id="keywordIdeas.site.ready"
@@ -235,7 +283,7 @@ function SiteDataNote({
               <Link
                 to="/p/$projectId/search-performance"
                 params={{ projectId }}
-                className="link link-primary"
+                className="font-medium text-primary underline-offset-2 hover:underline"
               >
                 {chunks}
               </Link>

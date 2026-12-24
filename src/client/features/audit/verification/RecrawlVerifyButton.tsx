@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
 import { getAuditAccess, startAudit } from "@/serverFunctions/audit";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Button } from "@/client/ui/button";
 
 /**
  * Re-crawls this audit's target to verify fixes, recording the current audit as
@@ -69,18 +70,14 @@ export function RecrawlVerifyButton({
   if (!accessQuery.data?.canLaunch) return null;
 
   return (
-    <button
-      type="button"
-      className="btn btn-sm btn-outline gap-2"
-      disabled={recrawl.isPending}
+    <Button
+      variant="secondary"
+      size="lg"
+      icon={<RefreshCw />}
+      loading={recrawl.isPending}
       onClick={() => recrawl.mutate()}
     >
-      {recrawl.isPending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <RefreshCw className="size-4" />
-      )}
       <FormattedMessage id="audit.verification.recrawlButton" />
-    </button>
+    </Button>
   );
 }

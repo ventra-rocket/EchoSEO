@@ -1,13 +1,20 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bot, ExternalLink, Loader2 } from "lucide-react";
-import { FormattedMessage } from "react-intl";
+import { KeyRound, Plug } from "lucide-react";
+import { FormattedMessage, useIntl } from "react-intl";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import { buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { SkeletonText } from "@/client/ui/skeleton";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getProjectAccess } from "@/serverFunctions/projects";
 import { getAssistantWorkspaceIdentity } from "@/serverFunctions/assistant-workspace";
 import { AssistantWorkspaceConversation } from "./AssistantWorkspaceConversation";
 
 export function AssistantWorkspacePage({ projectId }: { projectId: string }) {
+  const intl = useIntl();
   const project = useQuery({
     queryKey: ["project-access", projectId],
     queryFn: () => getProjectAccess({ data: { projectId } }),
@@ -16,75 +23,104 @@ export function AssistantWorkspacePage({ projectId }: { projectId: string }) {
     queryKey: ["assistant-workspace-identity", projectId],
     queryFn: () => getAssistantWorkspaceIdentity({ data: { projectId } }),
   });
-  if (project.isLoading || identity.isLoading)
+
+  if (project.isLoading || identity.isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="size-6 animate-spin" />
-      </div>
+      <WorkspacePage>
+        <Section>
+          <SkeletonText
+            lines={6}
+            className="max-w-2xl py-2"
+            label={intl.formatMessage({ id: "ui.loading" })}
+          />
+        </Section>
+      </WorkspacePage>
     );
-  if (project.isError || identity.isError || !project.data || !identity.data)
+  }
+  if (project.isError || identity.isError || !project.data || !identity.data) {
     return (
-      <div className="alert alert-error mx-4 my-6" role="alert">
-        <FormattedMessage id="aiWorkspace.workspace.unavailable" />
-      </div>
+      <WorkspacePage>
+        <QueryErrorAlert
+          message={intl.formatMessage({
+            id: "aiWorkspace.workspace.unavailable",
+          })}
+          onRetry={() => {
+            void project.refetch();
+            void identity.refetch();
+          }}
+          isRetrying={project.isFetching || identity.isFetching}
+        />
+      </WorkspacePage>
     );
+  }
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8"
-    >
-      <div className="mx-auto max-w-5xl space-y-4">
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-medium uppercase tracking-wide text-base-content/60">
-              <FormattedMessage id="nav.assistantWorkspace" />
-            </p>
-            <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold">
-              <Bot className="size-6 text-primary" aria-hidden="true" />
-              <FormattedMessage id="aiWorkspace.workspace.title" />
-            </h1>
-            <p className="mt-1 text-sm text-base-content/70">
-              <FormattedMessage
-                id="aiWorkspace.workspace.privateTo"
-                values={{ projectName: project.data.name }}
-              />
-            </p>
-          </div>
-          <Link to="/ai" className="btn btn-ghost min-h-11 sm:btn-sm">
-            <FormattedMessage id="aiWorkspace.workspace.mcpSetupLink" />{" "}
-            <ExternalLink className="size-4" aria-hidden="true" />
+    <WorkspacePage
+      description={
+        <FormattedMessage
+          id="aiWorkspace.workspace.privateTo"
+          values={{ projectName: project.data.name }}
+        />
+      }
+      actions={
+        identity.data.available ? (
+          <Link to="/ai" className={buttonClass("secondary", "lg")}>
+            <Plug />
+            <FormattedMessage id="aiWorkspace.workspace.mcpSetupLink" />
           </Link>
-        </header>
-        {identity.data.available ? (
-          <section className="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
-            <AssistantWorkspaceConversation
-              projectId={projectId}
-              userId={identity.data.userId}
+        ) : null
+      }
+    >
+      {identity.data.available ? (
+        <Section flush>
+          <AssistantWorkspaceConversation
+            projectId={projectId}
+            userId={identity.data.userId}
+          />
+        </Section>
+      ) : (
+        <Empty
+          bordered
+          size="lg"
+          icon={<KeyRound />}
+          title={
+            <FormattedMessage id="aiWorkspace.workspace.setupRequired.title" />
+          }
+          description={
+            <FormattedMessage
+              id={
+                isHostedClientAuthMode()
+                  ? "aiWorkspace.workspace.setupRequired.hostedReason"
+                  : "aiWorkspace.workspace.setupRequired.missingKeyReason"
+              }
             />
-          </section>
-        ) : (
-          <section className="card border border-base-300 bg-base-100 shadow-sm">
-            <div className="card-body gap-3">
-              <h2 className="font-semibold">
-                <FormattedMessage id="aiWorkspace.workspace.setupRequired.title" />
-              </h2>
-              <p className="text-sm text-base-content/70">
-                <FormattedMessage
-                  id={
-                    isHostedClientAuthMode()
-                      ? "aiWorkspace.workspace.setupRequired.hostedReason"
-                      : "aiWorkspace.workspace.setupRequired.missingKeyReason"
-                  }
-                />
-              </p>
-              <Link to="/ai" className="btn btn-primary min-h-11 w-fit">
-                <FormattedMessage id="aiWorkspace.workspace.setupRequired.openLink" />
-              </Link>
-            </div>
-          </section>
-        )}
-      </div>
-    </main>
+          }
+          actions={
+            <Link to="/ai" className={buttonClass("primary", "lg")}>
+              <FormattedMessage id="aiWorkspace.workspace.setupRequired.openLink" />
+            </Link>
+          }
+        />
+      )}
+    </WorkspacePage>
+  );
+}
+
+function WorkspacePage({
+  description,
+  actions,
+  children,
+}: {
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Page
+      title={<FormattedMessage id="nav.assistantWorkspace" />}
+      description={description}
+      actions={actions}
+    >
+      {children}
+    </Page>
   );
 }

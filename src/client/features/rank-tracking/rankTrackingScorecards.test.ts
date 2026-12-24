@@ -15,6 +15,7 @@ function device(
     rankingUrl: null,
     serpFeatures: [],
     checkedAt: null,
+    suspectCheckedAt: null,
   };
 }
 

@@ -1,5 +1,6 @@
 import { useIntl } from "react-intl";
 import { parseAuditTimestamp } from "@/client/features/audit/shared";
+import { Select } from "@/client/ui/select";
 import type { ComparableSnapshot } from "@/server/features/audit/services/AuditComparisonService";
 
 /**
@@ -36,47 +37,46 @@ export function BaselineSelector({
   if (options.length === 0) return null;
 
   return (
-    <div className="flex justify-end">
-      <label className="flex items-center gap-2 text-xs text-base-content/60">
-        <span>
-          {intl.formatMessage({ id: "audit.history.baselineSelector.label" })}
-        </span>
-        <select
-          className="select select-xs select-bordered"
-          value={value ?? ""}
-          onChange={(event) => onChange(event.target.value || undefined)}
-        >
-          <option value="">
-            {intl.formatMessage({ id: "audit.history.baselineSelector.auto" })}
-          </option>
-          {options.map((snapshot) => {
+    <label className="flex flex-none items-center gap-2 text-[13px] text-muted-foreground">
+      <span className="whitespace-nowrap">
+        {intl.formatMessage({ id: "audit.history.baselineSelector.label" })}
+      </span>
+      <Select
+        size="sm"
+        className="max-w-60"
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value || undefined)}
+        options={[
+          {
+            value: "",
+            label: intl.formatMessage({
+              id: "audit.history.baselineSelector.auto",
+            }),
+          },
+          ...options.map((snapshot) => {
             const disabled = requireMaterialized && !snapshot.materialized;
-            return (
-              <option
-                key={snapshot.auditId}
-                value={snapshot.auditId}
-                disabled={disabled}
-              >
-                {intl.formatMessage(
-                  { id: "audit.history.baselineSelector.option" },
-                  {
-                    date: intl.formatDate(
-                      parseAuditTimestamp(snapshot.sealedAt),
-                      { dateStyle: "medium" },
-                    ),
-                    count: snapshot.pagesCrawled,
-                  },
-                )}
-                {disabled
-                  ? intl.formatMessage({
-                      id: "audit.history.baselineSelector.analysisPending",
-                    })
-                  : ""}
-              </option>
+            const label = intl.formatMessage(
+              { id: "audit.history.baselineSelector.option" },
+              {
+                date: intl.formatDate(parseAuditTimestamp(snapshot.sealedAt), {
+                  dateStyle: "medium",
+                }),
+                count: snapshot.pagesCrawled,
+              },
             );
-          })}
-        </select>
-      </label>
-    </div>
+            return {
+              value: snapshot.auditId,
+              disabled,
+              label: disabled
+                ? label +
+                  intl.formatMessage({
+                    id: "audit.history.baselineSelector.analysisPending",
+                  })
+                : label,
+            };
+          }),
+        ]}
+      />
+    </label>
   );
 }

@@ -10,40 +10,34 @@ export const savedTable: Record<keyof typeof en, string> = {
   "saved.table.column.difficulty": "Độ khó",
   "saved.table.column.intent": "Ý định",
   "saved.table.column.tags": "Thẻ",
-  "saved.table.column.lastFetched": "Lần lấy gần nhất",
+  "saved.table.column.lastFetched": "Cập nhật",
   "saved.table.tooltip.competition":
     "Mức độ cạnh tranh quảng cáo tìm kiếm từ Google Ads (0-1): giá trị càng cao nghĩa là càng nhiều nhà quảng cáo tham gia đấu giá.",
   "saved.table.tooltip.difficulty":
     "Độ khó xếp hạng tự nhiên (0-100): giá trị càng cao thì càng khó lọt vào top 10 kết quả tìm kiếm của Google.",
 
   // Empty states
-  "saved.table.empty.noMatch":
-    "Không có từ khóa đã lưu nào khớp với bộ lọc hiện tại.",
-  "saved.table.empty.noneYet":
-    "Chưa có từ khóa đã lưu nào. Dùng trang Nghiên cứu từ khóa để tìm và lưu từ khóa.",
+  "saved.table.empty.noMatch": "Không có từ khóa đã lưu nào khớp bộ lọc",
+  "saved.table.empty.title": "Chưa có từ khóa đã lưu",
+  "saved.table.empty.body":
+    "Lưu từ khóa từ trang Nghiên cứu từ khóa để giữ lại ở đây, gắn thẻ và xuất ra bảng tính.",
+  "saved.table.empty.find": "Tìm từ khóa",
 
   // Filter panel
-  "saved.table.filter.refineResults": "Tinh chỉnh kết quả",
-  "saved.table.filter.activeCount": "{count, number} đang áp dụng",
-  "saved.table.filter.clearAll": "Xóa hết",
-  "saved.table.filter.include": "Bao gồm",
-  "saved.table.filter.includePlaceholder": "Phải chứa… vd: audit",
-  "saved.table.filter.exclude": "Loại trừ",
-  "saved.table.filter.excludePlaceholder": "Không được chứa… vd: jobs",
+  "saved.table.filter.include": "Có chứa",
+  "saved.table.filter.includePlaceholder": "audit, checker",
+  "saved.table.filter.exclude": "Không chứa",
+  "saved.table.filter.excludePlaceholder": "jobs, salary",
   "saved.table.filter.removeTerm": "Xóa {term}",
   "saved.table.filter.searchVolume": "Lượng tìm kiếm",
   "saved.table.filter.cpcUsd": "CPC (USD)",
-  "saved.table.filter.min": "Tối thiểu",
-  "saved.table.filter.max": "Tối đa",
 
   // Filters toolbar
-  "saved.table.filter.toggleTooltip": "Bật/tắt bộ lọc bảng",
   "saved.table.filter.filtersLabel": "Bộ lọc",
 
   // Tag filter
   "saved.table.tagFilter.label": "Thẻ",
   "saved.table.tagFilter.removeFilterTitle": "Bỏ lọc",
-  "saved.table.tagFilter.clearSelected": "Xóa",
   "saved.table.tagFilter.searchPlaceholder": "Tìm thẻ…",
   "saved.table.tagFilter.noTagsYet":
     "Chưa có thẻ nào. Thêm thẻ từ một nhóm từ khóa đã chọn.",

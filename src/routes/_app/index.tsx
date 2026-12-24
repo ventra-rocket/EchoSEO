@@ -12,7 +12,9 @@ import {
   getLocalizedErrorMessage,
 } from "@/client/lib/error-messages";
 import { AuthConfigErrorCard } from "@/client/components/AuthConfigErrorCard";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { UnauthenticatedErrorCard } from "@/client/components/UnauthenticatedErrorCard";
+import { Spinner } from "@/client/ui/spinner";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 
 export const Route = createFileRoute("/_app/")({
@@ -23,7 +25,7 @@ function IndexRedirect() {
   const intl = useIntl();
   const navigate = useNavigate();
 
-  const { data, error, isError, refetch } = useQuery({
+  const { data, error, isError, isFetching, refetch } = useQuery({
     queryKey: ["projects"],
     queryFn: () => getProjects(),
     retry: false,
@@ -101,25 +103,27 @@ function IndexRedirect() {
     if (errorCode === "PAYMENT_REQUIRED") {
       return (
         <div className="flex items-center justify-center h-full p-4">
-          <div className="flex flex-col items-center gap-3 max-w-xl text-center">
-            <p className="text-base-content/80">
-              {intl.formatMessage({ id: "common.auth.redirectingBilling" })}
-            </p>
-          </div>
+          <p className="max-w-xl text-center text-sm text-muted-foreground">
+            {intl.formatMessage({ id: "common.auth.redirectingBilling" })}
+          </p>
         </div>
       );
     }
 
     return (
       <div className="flex items-center justify-center h-full p-4">
-        <div className="flex flex-col items-center gap-3 max-w-xl">
-          <p className="text-error text-center">
-            {getLocalizedErrorMessage(
+        <div className="w-full max-w-xl">
+          <QueryErrorAlert
+            message={getLocalizedErrorMessage(
               intl,
               error,
               intl.formatMessage({ id: "common.error.code.internal" }),
             )}
-          </p>
+            onRetry={() => {
+              void refetch();
+            }}
+            isRetrying={isFetching}
+          />
         </div>
       </div>
     );
@@ -127,7 +131,7 @@ function IndexRedirect() {
 
   return (
     <div className="flex items-center justify-center h-full">
-      <span className="loading loading-spinner loading-md" />
+      <Spinner className="size-5 text-muted-foreground" />
     </div>
   );
 }

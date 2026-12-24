@@ -1,12 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
+import type { ReactNode } from "react";
 import {
-  Activity,
   AlertTriangle,
   CheckCircle2,
   CircleAlert,
-  Database,
+  Sparkles,
 } from "lucide-react";
+import { Section } from "@/client/components/Page";
+import { Badge } from "@/client/ui/badge";
+import { Button, buttonClass } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
 import type {
   CommandCenterView,
   IssuesView,
@@ -31,91 +35,116 @@ export function NextActionCard({
 
   if (nextAction.state === "complete") {
     return (
-      <section className="signal-panel p-4 sm:p-5">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-success">
-            <CheckCircle2 className="size-5" aria-hidden="true" />
-            <h2 className="font-semibold text-base-content">
-              {intl.formatMessage({
-                id: "commandCenter.nextAction.completeTitle",
-              })}
-            </h2>
-          </div>
-          <p className="text-sm text-base-content/70">
-            {intl.formatMessage({
-              id: "commandCenter.nextAction.completeBody",
-            })}
-          </p>
-        </div>
-      </section>
+      <ActionPanel
+        icon={<CheckCircle2 />}
+        tone="success"
+        title={intl.formatMessage({
+          id: "commandCenter.nextAction.completeTitle",
+        })}
+        body={intl.formatMessage({
+          id: "commandCenter.nextAction.completeBody",
+        })}
+      />
     );
   }
 
   if (nextAction.state === "incomplete") {
     return (
-      <section className="signal-panel p-4 sm:p-5" role="status">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-warning">
-            <AlertTriangle className="size-5" aria-hidden="true" />
-            <h2 className="font-semibold text-base-content">
-              {intl.formatMessage({
-                id: "commandCenter.nextAction.incompleteTitle",
-              })}
-            </h2>
-          </div>
-          <p className="text-sm text-base-content/70">
-            {intl.formatMessage({
-              id: "commandCenter.nextAction.incompleteBody",
-            })}
-          </p>
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost w-fit"
-            onClick={onRetry}
-          >
+      <ActionPanel
+        role="status"
+        icon={<AlertTriangle />}
+        tone="warning"
+        title={intl.formatMessage({
+          id: "commandCenter.nextAction.incompleteTitle",
+        })}
+        body={intl.formatMessage({
+          id: "commandCenter.nextAction.incompleteBody",
+        })}
+        action={
+          <Button variant="secondary" size="lg" onClick={onRetry}>
             {intl.formatMessage({ id: "commandCenter.retry" })}
-          </button>
-        </div>
-      </section>
+          </Button>
+        }
+      />
     );
   }
 
   const { primary, secondary } = nextAction;
-  const titleValues = { critical: criticalCount, high: highCount };
-
   return (
-    <section className="signal-panel p-4 sm:p-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2 text-primary">
-          <Activity className="size-5" aria-hidden="true" />
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-            {intl.formatMessage({ id: "commandCenter.nextAction.eyebrow" })}
+    <ActionPanel
+      icon={<Sparkles />}
+      tone="primary"
+      eyebrow={intl.formatMessage({ id: "commandCenter.nextAction.eyebrow" })}
+      title={intl.formatMessage({ id: ACTION_MESSAGE_IDS[primary.id].title })}
+      body={intl.formatMessage(
+        { id: ACTION_MESSAGE_IDS[primary.id].body },
+        { critical: criticalCount, high: highCount },
+      )}
+      action={<ActionLink action={primary} projectId={projectId} primary />}
+    >
+      {secondary.length > 0 ? (
+        <div className="flex flex-wrap gap-2 border-t border-border bg-muted/30 px-5 py-3">
+          {secondary.map((action) => (
+            <ActionLink key={action.id} action={action} projectId={projectId} />
+          ))}
+        </div>
+      ) : null}
+    </ActionPanel>
+  );
+}
+
+const PANEL_TONES = {
+  primary: "bg-primary/12 text-primary",
+  success: "bg-success/12 text-success",
+  warning: "bg-warning/12 text-warning",
+} as const;
+
+function ActionPanel({
+  icon,
+  tone,
+  eyebrow,
+  title,
+  body,
+  action,
+  role,
+  children,
+}: {
+  icon: ReactNode;
+  tone: keyof typeof PANEL_TONES;
+  eyebrow?: string;
+  title: string;
+  body: string;
+  action?: ReactNode;
+  role?: "status";
+  children?: ReactNode;
+}) {
+  return (
+    <section
+      role={role}
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+    >
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5",
+            PANEL_TONES[tone],
+          )}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          {eyebrow ? (
+            <p className="text-[13px] text-muted-foreground">{eyebrow}</p>
+          ) : null}
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
+            {body}
           </p>
         </div>
-        <div>
-          <h2 className="text-xl font-semibold text-base-content">
-            {intl.formatMessage({ id: ACTION_MESSAGE_IDS[primary.id].title })}
-          </h2>
-          <p className="mt-1 text-sm text-base-content/70">
-            {intl.formatMessage(
-              { id: ACTION_MESSAGE_IDS[primary.id].body },
-              titleValues,
-            )}
-          </p>
-        </div>
-        <ActionLink action={primary} projectId={projectId} primary />
-        {secondary.length > 0 && (
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {secondary.map((action) => (
-              <ActionLink
-                key={action.id}
-                action={action}
-                projectId={projectId}
-              />
-            ))}
-          </div>
-        )}
+        {action}
       </div>
+      {children}
     </section>
   );
 }
@@ -178,17 +207,11 @@ export function DataHealthCard({
   })();
 
   return (
-    <section className="signal-panel p-4 sm:p-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <Database
-            className="size-5 text-base-content/70"
-            aria-hidden="true"
-          />
-          <h2 className="font-semibold">
-            {intl.formatMessage({ id: "commandCenter.health.title" })}
-          </h2>
-        </div>
+    <Section
+      flush
+      title={intl.formatMessage({ id: "commandCenter.health.title" })}
+    >
+      <div className="divide-y divide-border">
         <HealthRow
           label={intl.formatMessage({
             id: "commandCenter.health.searchConsole",
@@ -218,7 +241,7 @@ export function DataHealthCard({
           projectId={projectId}
         />
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -232,28 +255,21 @@ export function PriorityQueue({
   const intl = useIntl();
 
   return (
-    <section className="signal-panel p-4 sm:p-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="signal-label">
-              {intl.formatMessage({ id: "commandCenter.priority.eyebrow" })}
-            </p>
-            <h2 className="mt-1 text-lg font-semibold">
-              {intl.formatMessage({ id: "commandCenter.priority.heading" })}
-            </h2>
-          </div>
-          <Link
-            to="/p/$projectId/audit"
-            params={{ projectId }}
-            className="btn btn-ghost btn-sm"
-          >
-            {intl.formatMessage({ id: "commandCenter.priority.openAudit" })}
-          </Link>
-        </div>
-        <PriorityBody issues={issues} />
-      </div>
-    </section>
+    <Section
+      title={intl.formatMessage({ id: "commandCenter.priority.heading" })}
+      description={intl.formatMessage({ id: "commandCenter.priority.eyebrow" })}
+      actions={
+        <Link
+          to="/p/$projectId/audit"
+          params={{ projectId }}
+          className={buttonClass("secondary", "sm")}
+        >
+          {intl.formatMessage({ id: "commandCenter.priority.openAudit" })}
+        </Link>
+      }
+    >
+      <PriorityBody issues={issues} />
+    </Section>
   );
 }
 
@@ -273,7 +289,7 @@ function PriorityBody({ issues }: { issues: IssuesView }) {
 
   if (issues.state === "no-audit") {
     return (
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-muted-foreground">
         {intl.formatMessage({ id: "commandCenter.priority.runAudit" })}
       </p>
     );
@@ -281,7 +297,7 @@ function PriorityBody({ issues }: { issues: IssuesView }) {
 
   if (issues.state === "materializing") {
     return (
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-muted-foreground">
         {intl.formatMessage({ id: "commandCenter.priority.materializing" })}
       </p>
     );
@@ -289,7 +305,7 @@ function PriorityBody({ issues }: { issues: IssuesView }) {
 
   if (issues.priorityCount === 0) {
     return (
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-muted-foreground">
         {intl.formatMessage({ id: "commandCenter.priority.clean" })}
       </p>
     );
@@ -300,7 +316,7 @@ function PriorityBody({ issues }: { issues: IssuesView }) {
       <PriorityRow
         label={intl.formatMessage({ id: "commandCenter.priority.critical" })}
         value={issues.criticalCount}
-        tone="error"
+        tone="danger"
       />
       <PriorityRow
         label={intl.formatMessage({ id: "commandCenter.priority.high" })}
@@ -328,12 +344,14 @@ function PriorityRow({
 }: {
   label: string;
   value: number;
-  tone: "error" | "warning";
+  tone: "danger" | "warning";
 }) {
   return (
-    <div className="signal-row rounded-lg border border-base-300 px-3 py-2">
-      <span className="text-sm text-base-content/75">{label}</span>
-      <span className={`badge badge-${tone} tabular-nums`}>{value}</span>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3 text-sm">
+      <span>{label}</span>
+      <Badge tone={tone} className="tabular-nums">
+        {value}
+      </Badge>
     </div>
   );
 }
@@ -358,12 +376,12 @@ function HealthRow({
     <Link
       to={to}
       params={{ projectId }}
-      className="signal-row signal-interactive -mx-2 rounded-lg px-2 hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="flex min-h-12 items-center justify-between gap-3 px-5 py-2.5 text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
     >
-      <span className="text-sm text-base-content/70">{label}</span>
-      <span className={`badge ${ok ? "badge-success" : "badge-ghost"}`}>
+      <span>{label}</span>
+      <Badge tone={ok ? "success" : "neutral"} dot={ok}>
         {value}
-      </span>
+      </Badge>
     </Link>
   );
 }

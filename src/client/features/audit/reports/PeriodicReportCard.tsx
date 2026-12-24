@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { CalendarClock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 import {
   getReportSubscription,
   saveReportSubscription,
@@ -107,25 +111,41 @@ export function PeriodicReportCard({
   const optedOut = Boolean(subscription?.unsubscribedAt);
 
   return (
-    <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-3 p-4">
-        <div>
-          <h2 className="flex items-center gap-2 font-medium">
-            <CalendarClock className="size-4" />
-            {intl.formatMessage({ id: "audit.reports.heading" })}
-          </h2>
-          <p className="text-xs text-base-content/60">
-            {intl.formatMessage({ id: "audit.reports.description" })}
-          </p>
-        </div>
-
-        <label className="form-control w-full max-w-sm">
-          <span className="label-text text-xs">
-            {intl.formatMessage({ id: "audit.reports.recipientLabel" })}
-          </span>
-          <input
+    <Section
+      title={
+        <span className="flex items-center gap-2">
+          {intl.formatMessage({ id: "audit.reports.heading" })}
+          {subscription ? (
+            <Badge
+              dot
+              tone={subscription.enabled && !optedOut ? "success" : "neutral"}
+            >
+              {intl.formatMessage({
+                id:
+                  subscription.enabled && !optedOut
+                    ? "audit.reports.stateOn"
+                    : "audit.reports.stateOff",
+              })}
+            </Badge>
+          ) : null}
+        </span>
+      }
+      description={intl.formatMessage({ id: "audit.reports.description" })}
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy && emailIsValid) save.mutate();
+        }}
+      >
+        <Field
+          id="weekly-report-email"
+          label={intl.formatMessage({ id: "audit.reports.recipientLabel" })}
+        >
+          <Input
+            id="weekly-report-email"
             type="email"
-            className="input input-sm input-bordered w-full"
             placeholder={intl.formatMessage({
               id: "audit.reports.emailPlaceholder",
             })}
@@ -133,39 +153,37 @@ export function PeriodicReportCard({
             onChange={(event) => setEmail(event.target.value)}
             disabled={busy}
           />
-        </label>
+        </Field>
 
-        <label className="form-control w-full max-w-sm">
-          <span className="label-text text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[13px] font-medium">
             {intl.formatMessage({ id: "language.label" })}
           </span>
-          <select
-            className="select select-sm select-bordered w-full"
+          <SegmentedControl
+            aria-label={intl.formatMessage({ id: "language.label" })}
             value={locale}
-            onChange={(event) =>
-              setLocale(event.target.value === "vi" ? "vi" : "en")
-            }
+            onValueChange={(next) => setLocale(next === "vi" ? "vi" : "en")}
             disabled={busy}
-          >
-            <option value="en">
-              {intl.formatMessage({ id: "language.english" })}
-            </option>
-            <option value="vi">
-              {intl.formatMessage({ id: "language.vietnamese" })}
-            </option>
-          </select>
-        </label>
+            options={[
+              {
+                value: "en",
+                label: intl.formatMessage({ id: "language.english" }),
+              },
+              {
+                value: "vi",
+                label: intl.formatMessage({ id: "language.vietnamese" }),
+              },
+            ]}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="btn btn-sm btn-primary gap-2"
+          <Button
+            type="submit"
+            variant="secondary"
+            loading={save.isPending}
             disabled={busy || !emailIsValid}
-            onClick={() => save.mutate()}
           >
-            {save.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : null}
             {intl.formatMessage({
               id: subscription
                 ? optedOut
@@ -173,29 +191,26 @@ export function PeriodicReportCard({
                   : "audit.reports.saveButton"
                 : "audit.reports.turnOnButton",
             })}
-          </button>
+          </Button>
 
           {subscription && !optedOut ? (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline gap-2"
+            <Button
+              variant="ghost"
+              loading={toggle.isPending}
               disabled={busy}
               onClick={() => toggle.mutate(!subscription.enabled)}
             >
-              {toggle.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
               {intl.formatMessage({
                 id: subscription.enabled
                   ? "audit.reports.pauseButton"
                   : "audit.reports.resumeButton",
               })}
-            </button>
+            </Button>
           ) : null}
         </div>
 
         {subscription ? (
-          <p className="text-xs text-base-content/60">
+          <p className="text-[13px] text-muted-foreground">
             {optedOut
               ? intl.formatMessage(
                   { id: "audit.reports.unsubscribedStatus" },
@@ -224,7 +239,7 @@ export function PeriodicReportCard({
               : null}
           </p>
         ) : null}
-      </div>
-    </div>
+      </form>
+    </Section>
   );
 }

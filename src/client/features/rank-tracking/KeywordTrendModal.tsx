@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
-import { Copy, Download, ExternalLink, Loader2 } from "lucide-react";
+import { Copy, Download, ExternalLink, LineChart } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { Modal } from "@/client/components/Modal";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
@@ -14,8 +17,9 @@ import {
   slugify,
 } from "./keywordTrendData";
 import { LOCATIONS } from "@/client/features/keywords/locations";
-import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
+import { csvChange, NoValue, RankMove } from "./RankTrackingTableParts";
 import { googleSerpUrl } from "./googleSerpUrl";
+import { UnusualResultsMark } from "./UnreliableCheck";
 import { formatExportTimestamp, parseRankTimestamp } from "./rankTimestamps";
 import {
   RankTrendChart,
@@ -29,11 +33,11 @@ const DEVICE_STYLE: Record<
 > = {
   desktop: {
     messageId: "rank.charts.trendModal.deviceDesktop",
-    color: "#2563eb",
+    color: "var(--color-info)",
   },
   mobile: {
     messageId: "rank.charts.trendModal.deviceMobile",
-    color: "#14b8a6",
+    color: "var(--color-primary)",
   },
 };
 
@@ -103,7 +107,6 @@ export function KeywordTrendModal({
     dataKey: device,
     name: intl.formatMessage({ id: DEVICE_STYLE[device].messageId }),
     color: DEVICE_STYLE[device].color,
-    strokeDasharray: "4 3",
   }));
 
   const chartData = useMemo(
@@ -117,7 +120,7 @@ export function KeywordTrendModal({
   const bottomBandKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const p of points) {
-      if (p.position === null) {
+      if (p.position === null && !p.suspect) {
         keys.add(`${parseRankTimestamp(p.checkedAt).getTime()}:${p.device}`);
       }
     }
@@ -126,22 +129,24 @@ export function KeywordTrendModal({
 
   const historyRows = useMemo(() => buildHistoryRows(points), [points]);
 
-  const exportRows = () =>
-    historyRows.map((r) => [
-      formatExportTimestamp(r.checkedAt),
-      intl.formatMessage({ id: DEVICE_STYLE[r.device].messageId }),
-      r.position ?? "",
-      csvChange(r.position, r.previousPosition),
-    ]);
+  const historyCsv = () =>
+    buildCsv(
+      [
+        intl.formatMessage({ id: "rank.charts.trendModal.colDateUtc" }),
+        intl.formatMessage({ id: "rank.charts.trendModal.colDevice" }),
+        intl.formatMessage({ id: "rank.charts.trendModal.colPosition" }),
+        intl.formatMessage({ id: "rank.charts.trendModal.colChangeFull" }),
+      ],
+      historyRows.map((r) => [
+        formatExportTimestamp(r.checkedAt),
+        intl.formatMessage({ id: DEVICE_STYLE[r.device].messageId }),
+        r.position ?? "",
+        r.suspect ? "unreliable" : csvChange(r.position, r.previousPosition),
+      ]),
+    );
 
   const handleCopy = () => {
-    const headers = [
-      intl.formatMessage({ id: "rank.charts.trendModal.colDateUtc" }),
-      intl.formatMessage({ id: "rank.charts.trendModal.colDevice" }),
-      intl.formatMessage({ id: "rank.charts.trendModal.colPosition" }),
-      intl.formatMessage({ id: "rank.charts.trendModal.colChangeFull" }),
-    ];
-    void navigator.clipboard.writeText(buildCsv(headers, exportRows()));
+    void navigator.clipboard.writeText(historyCsv());
     toast.success(
       intl.formatMessage({ id: "rank.charts.trendModal.copiedToast" }),
     );
@@ -149,40 +154,28 @@ export function KeywordTrendModal({
   };
 
   const handleExport = () => {
-    const headers = [
-      intl.formatMessage({ id: "rank.charts.trendModal.colDateUtc" }),
-      intl.formatMessage({ id: "rank.charts.trendModal.colDevice" }),
-      intl.formatMessage({ id: "rank.charts.trendModal.colPosition" }),
-      intl.formatMessage({ id: "rank.charts.trendModal.colChangeFull" }),
-    ];
-    downloadCsv(
-      `rank-history-${slugify(target.keyword)}.csv`,
-      buildCsv(headers, exportRows()),
-    );
+    downloadCsv(`rank-history-${slugify(target.keyword)}.csv`, historyCsv());
     captureClientEvent("rank_tracking:keyword_trend_export");
   };
 
   return (
-    <Modal
-      onClose={onClose}
-      labelledBy="keyword-trend-title"
-      maxWidth="max-w-3xl"
+    <Dialog
+      open
+      sheet
+      size="lg"
+      className="sm:max-w-3xl"
+      onOpenChange={onClose}
+      title={target.keyword}
+      description={intl.formatMessage(
+        { id: "rank.charts.trendModal.subtitle" },
+        { domain, location: LOCATIONS[locationCode] ?? "US" },
+      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 id="keyword-trend-title" className="text-lg font-semibold">
-            {target.keyword}
-          </h3>
-          <p className="text-xs text-base-content/60">
-            {intl.formatMessage(
-              { id: "rank.charts.trendModal.subtitle" },
-              { domain, location: LOCATIONS[locationCode] ?? "US" },
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="space-y-5 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
           <a
-            className="btn btn-outline btn-xs gap-1"
+            className={buttonClass("secondary", "sm")}
             href={googleSerpUrl(target.keyword, { locationCode, languageCode })}
             target="_blank"
             rel="noopener noreferrer"
@@ -190,169 +183,162 @@ export function KeywordTrendModal({
               id: "rank.charts.trendModal.openOnGoogleHint",
             })}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink aria-hidden />
             {intl.formatMessage({ id: "rank.charts.trendModal.openOnGoogle" })}
           </a>
-          <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
         </div>
-      </div>
 
-      {isLoading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="size-5 animate-spin text-base-content/50" />
-        </div>
-      ) : maxPerDevice <= 1 ? (
-        <EmptyState count={maxPerDevice} />
-      ) : (
-        <>
-          <RankTrendChart
-            data={chartData}
-            series={series}
-            serpDepth={serpDepth}
-            showBottomBand
-            renderTooltip={(label, entries) => (
-              <ChartTooltip
-                label={label}
-                entries={entries}
-                bottomBandKeys={bottomBandKeys}
-              />
-            )}
+        {isLoading ? (
+          <div
+            role="status"
+            aria-label={intl.formatMessage({ id: "ui.loading" })}
+            className="space-y-5"
+          >
+            <Skeleton className="h-60 w-full rounded-xl" />
+            <Skeleton className="h-40 w-full rounded-xl" />
+          </div>
+        ) : maxPerDevice <= 1 ? (
+          <Empty
+            bordered
+            icon={<LineChart />}
+            title={intl.formatMessage({
+              id:
+                maxPerDevice === 0
+                  ? "rank.charts.empty.none"
+                  : "rank.charts.empty.one",
+            })}
+            description={intl.formatMessage({
+              id:
+                maxPerDevice === 0
+                  ? "rank.charts.empty.noneBody"
+                  : "rank.charts.empty.oneBody",
+            })}
           />
+        ) : (
+          <>
+            <RankTrendChart
+              data={chartData}
+              series={series}
+              serpDepth={serpDepth}
+              renderTooltip={(label, entries) => (
+                <ChartTooltip
+                  label={label}
+                  entries={entries}
+                  bottomBandKeys={bottomBandKeys}
+                />
+              )}
+            />
 
-          <div className="flex items-center justify-end gap-2">
-            <button className="btn btn-ghost btn-xs gap-1" onClick={handleCopy}>
-              <Copy className="size-3.5" />
-              {intl.formatMessage({ id: "rank.charts.trendModal.copy" })}
-            </button>
-            <button
-              className="btn btn-ghost btn-xs gap-1"
-              onClick={handleExport}
-            >
-              <Download className="size-3.5" />
-              {intl.formatMessage({ id: "rank.charts.trendModal.exportCsv" })}
-            </button>
-          </div>
-
-          <div className="max-h-64 overflow-auto rounded-lg border border-base-300">
-            <table className="table table-sm">
-              <thead className="sticky top-0 bg-base-100">
-                <tr>
-                  <th>
+            <div className="overflow-hidden rounded-xl border border-border">
+              <div className="flex items-center justify-between gap-2 border-b border-border py-1.5 pr-1.5 pl-4">
+                <h3 className="text-[13px] font-medium">
+                  {intl.formatMessage({ id: "rank.charts.trendModal.checks" })}
+                </h3>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Copy />}
+                    onClick={handleCopy}
+                  >
+                    {intl.formatMessage({ id: "rank.charts.trendModal.copy" })}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Download />}
+                    onClick={handleExport}
+                  >
                     {intl.formatMessage({
-                      id: "rank.charts.trendModal.colDate",
+                      id: "rank.charts.trendModal.exportCsv",
                     })}
-                  </th>
-                  {devices.length > 1 && (
-                    <th>
-                      {intl.formatMessage({
-                        id: "rank.charts.trendModal.colDevice",
-                      })}
-                    </th>
-                  )}
-                  <th>
-                    {intl.formatMessage({
-                      id: "rank.charts.trendModal.colPosition",
-                    })}
-                  </th>
-                  <th>
-                    {intl.formatMessage({
-                      id: "rank.charts.trendModal.colChangeShort",
-                    })}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {historyRows.map((r, idx) => {
-                  // No prior ranking to compare against (first check, or the
-                  // previous check was unranked): show the lone position as a
-                  // centered neutral pill so it doesn't look like a stray number
-                  // next to the "before → after" rows.
-                  const noPrevious =
-                    r.position !== null && r.previousPosition === null;
-                  return (
-                    <tr key={`${r.device}-${r.checkedAt}-${idx}`}>
-                      <td className="whitespace-nowrap text-xs">
-                        {intl.formatDate(parseRankTimestamp(r.checkedAt), {
-                          dateStyle: "medium",
-                        })}
-                      </td>
-                      {devices.length > 1 && (
-                        <td className="text-xs">
-                          {intl.formatMessage({
-                            id: DEVICE_STYLE[r.device].messageId,
-                          })}
-                        </td>
-                      )}
-                      <td>
-                        {r.position === null ? (
-                          <span
-                            className="text-base-content/40 text-xs cursor-help underline decoration-dotted underline-offset-2"
-                            title={intl.formatMessage({
-                              id: "rank.charts.notFoundHint",
-                            })}
-                          >
-                            {intl.formatMessage({ id: "rank.charts.notFound" })}
-                          </span>
-                        ) : (
-                          <span className="font-mono text-sm">
-                            {intl.formatNumber(r.position)}
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        {noPrevious ? (
-                          // Invisible placeholders matching the "before → after"
-                          // layout so the lone pill lines up under the position
-                          // badge column instead of floating.
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="w-6" aria-hidden />
-                            <span aria-hidden className="opacity-0">
-                              →
-                            </span>
-                            <span className="font-mono rounded bg-base-200 px-1.5 py-0.5 text-xs font-semibold text-base-content/70">
-                              {intl.formatNumber(r.position!)}
-                            </span>
-                          </span>
-                        ) : (
-                          <DeviceRankCell
-                            result={{
-                              position: r.position,
-                              previousPosition: r.previousPosition,
-                              rankingUrl: null,
-                              serpFeatures: [],
-                              checkedAt: r.checkedAt,
-                            }}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
-      <div className="flex justify-end">
-        <button className="btn btn-ghost btn-sm" onClick={onClose}>
-          {intl.formatMessage({ id: "rank.charts.trendModal.close" })}
-        </button>
+                  </Button>
+                </div>
+              </div>
+              <HistoryTable
+                rows={historyRows}
+                showDevice={devices.length > 1}
+              />
+            </div>
+          </>
+        )}
       </div>
-    </Modal>
+    </Dialog>
   );
 }
 
-function EmptyState({ count }: { count: number }) {
+function HistoryTable({
+  rows,
+  showDevice,
+}: {
+  rows: ReturnType<typeof buildHistoryRows>;
+  showDevice: boolean;
+}) {
   const intl = useIntl();
   return (
-    <div className="rounded-lg border border-dashed border-base-300 p-10 text-center text-sm text-base-content/60">
-      {intl.formatMessage({
-        id:
-          count === 0
-            ? "rank.charts.trendModal.empty.none"
-            : "rank.charts.trendModal.empty.one",
-      })}
+    <div className="max-h-64 overflow-auto">
+      <table className="table table-sm [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
+        <thead className="sticky top-0 z-10 bg-popover">
+          <tr>
+            <th>
+              {intl.formatMessage({ id: "rank.charts.trendModal.colDate" })}
+            </th>
+            {showDevice && (
+              <th>
+                {intl.formatMessage({ id: "rank.charts.trendModal.colDevice" })}
+              </th>
+            )}
+            <th className="text-right">
+              {intl.formatMessage({ id: "rank.charts.trendModal.colPosition" })}
+            </th>
+            <th className="text-right">
+              {intl.formatMessage({
+                id: "rank.charts.trendModal.colChangeShort",
+              })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, idx) => (
+            <tr key={`${r.device}-${r.checkedAt}-${idx}`}>
+              <td className="whitespace-nowrap">
+                {intl.formatDate(parseRankTimestamp(r.checkedAt), {
+                  dateStyle: "medium",
+                })}
+              </td>
+              {showDevice && (
+                <td className="text-muted-foreground">
+                  {intl.formatMessage({ id: DEVICE_STYLE[r.device].messageId })}
+                </td>
+              )}
+              <td className="text-right font-medium tabular-nums">
+                {r.suspect ? (
+                  <UnusualResultsMark />
+                ) : r.position === null ? (
+                  <span
+                    className="cursor-help font-normal text-muted-foreground underline decoration-dotted underline-offset-2"
+                    title={intl.formatMessage({
+                      id: "rank.charts.notFoundHint",
+                    })}
+                  >
+                    {intl.formatMessage({ id: "rank.charts.notFound" })}
+                  </span>
+                ) : (
+                  intl.formatNumber(r.position)
+                )}
+              </td>
+              <td className="text-right">
+                {r.previousPosition === null ||
+                r.previousPosition === r.position ? (
+                  <NoValue />
+                ) : (
+                  <RankMove {...r} />
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -368,25 +354,38 @@ function ChartTooltip({
 }) {
   const intl = useIntl();
   return (
-    <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm space-y-0.5">
-      <p className="text-xs text-base-content/60">
+    <div className="min-w-36 space-y-1 rounded-xl border border-border/80 bg-popover/95 px-3 py-2 text-[12.5px] text-popover-foreground tabular-nums shadow-[0_8px_24px_rgb(0_0_0/0.12)] backdrop-blur-md">
+      <p className="text-muted-foreground">
         {intl.formatDate(label, { dateStyle: "medium" })}
       </p>
       {entries.map((e) => {
         const device =
           e.dataKey === "desktop" || e.dataKey === "mobile"
-            ? intl.formatMessage({ id: DEVICE_STYLE[e.dataKey].messageId })
-            : String(e.dataKey ?? "");
+            ? DEVICE_STYLE[e.dataKey]
+            : null;
+        if (!device) return null;
         const inBottomBand = bottomBandKeys.has(`${label}:${e.dataKey}`);
         return (
-          <p key={String(e.dataKey)} className="text-sm font-medium">
-            {device}:{" "}
+          <p
+            key={String(e.dataKey)}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="size-2 rounded-full"
+                style={{ backgroundColor: device.color }}
+              />
+              {intl.formatMessage({ id: device.messageId })}
+            </span>
             {inBottomBand ? (
-              <span className="text-base-content/60">
+              <span className="text-muted-foreground">
                 {intl.formatMessage({ id: "rank.charts.notFound" })}
               </span>
             ) : (
-              intl.formatNumber(e.value ?? 0)
+              <span className="font-semibold">
+                {intl.formatNumber(e.value ?? 0)}
+              </span>
             )}
           </p>
         );

@@ -18,7 +18,7 @@ export function RankTrackingSearchPerformanceHint({
   projectId: string;
 }) {
   return (
-    <p className="text-sm">
+    <p className="mt-1 text-[13px]">
       <FormattedMessage
         id="rank.table.searchPerfHint.body"
         values={{

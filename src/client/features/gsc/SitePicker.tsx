@@ -1,6 +1,12 @@
+import { useId } from "react";
 import { useIntl } from "react-intl";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import type { MessageId } from "@/client/i18n/messages";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Field } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
+import { SkeletonText } from "@/client/ui/skeleton";
 import type { GscGrantFailureReason } from "@/shared/gsc";
 
 type SiteOption = {
@@ -85,113 +91,96 @@ export function SitePicker({
   secondaryAction?: SecondaryAction;
 }) {
   const intl = useIntl();
+  const fieldId = useId();
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-sm text-base-content/50">
-        <span className="loading loading-spinner loading-sm" />
-        {intl.formatMessage({ id: "gsc.sitePicker.loading" })}
-      </div>
+      <SkeletonText
+        lines={3}
+        label={intl.formatMessage({ id: "gsc.sitePicker.loading" })}
+      />
     );
   }
   if (failure) {
     const { messageId, action } = GSC_FAILURE_COPY[failure];
     return (
-      <div className="space-y-3">
-        <p className="text-sm text-error">
+      <div className="space-y-4">
+        <Alert
+          tone={action === "connect" ? "info" : "warning"}
+          className="border-transparent bg-muted/60"
+        >
           {intl.formatMessage({ id: messageId })}
-        </p>
+        </Alert>
         {action === "retry" ? (
-          <button type="button" onClick={onRetry} className="btn btn-sm">
+          <Button variant="secondary" onClick={onRetry}>
             {intl.formatMessage({ id: "gsc.tryAgain" })}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<GoogleGlyph />}
             onClick={onConnect}
-            className="inline-flex items-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold shadow-sm transition hover:bg-base-200"
           >
-            <GoogleGlyph className="size-[18px]" />
             {intl.formatMessage({
               id:
                 action === "connect"
                   ? "gsc.connectWithGoogle"
                   : "gsc.reconnectWithGoogle",
             })}
-          </button>
+          </Button>
         )}
       </div>
     );
   }
   return (
     <div className="space-y-4">
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-medium text-base-content/80">
-          {intl.formatMessage({ id: "gsc.sitePicker.propertyLabel" })}
-        </span>
-        <select
-          className="select select-bordered w-full max-w-md"
+      <Field
+        id={fieldId}
+        className="max-w-md"
+        label={intl.formatMessage({ id: "gsc.sitePicker.propertyLabel" })}
+      >
+        <Select
+          id={fieldId}
+          size="lg"
           value={selectedSiteUrl}
-          onChange={(e) => onSelect(e.target.value)}
-        >
-          <option value="" disabled>
-            {intl.formatMessage({ id: "gsc.sitePicker.selectPlaceholder" })}
-          </option>
-          {sites.map((site) => (
-            <option
-              key={site.siteUrl}
-              value={site.siteUrl}
-              disabled={!site.selectable}
-            >
-              {site.siteUrl}
-              {site.selectable
-                ? ""
-                : intl.formatMessage({ id: "gsc.sitePicker.noAccessSuffix" })}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={onSave}
-          disabled={!selectedSiteUrl || saving}
-        >
-          {intl.formatMessage({
-            id: saving
-              ? "gsc.sitePicker.saving"
-              : "gsc.sitePicker.saveProperty",
+          onChange={(event) => onSelect(event.target.value)}
+          placeholder={intl.formatMessage({
+            id: "gsc.sitePicker.selectPlaceholder",
           })}
-        </button>
+          options={sites.map((site) => ({
+            value: site.siteUrl,
+            label: site.selectable
+              ? site.siteUrl
+              : `${site.siteUrl}${intl.formatMessage({ id: "gsc.sitePicker.noAccessSuffix" })}`,
+            disabled: !site.selectable,
+          }))}
+        />
+      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={onSave} disabled={!selectedSiteUrl} loading={saving}>
+          {intl.formatMessage({ id: "gsc.sitePicker.saveProperty" })}
+        </Button>
         {secondaryAction ? (
-          <button
-            type="button"
-            className={[
-              "btn btn-ghost btn-sm",
-              secondaryAction.destructive ? "text-error hover:bg-error/10" : "",
-            ].join(" ")}
+          <Button
+            variant={secondaryAction.destructive ? "destructive" : "ghost"}
             onClick={secondaryAction.onClick}
             disabled={secondaryAction.disabled}
           >
             {secondaryAction.label}
-          </button>
+          </Button>
         ) : null}
       </div>
       {/* A property missing from this list may live on another Google
           account: reconnecting with Google's account chooser replaces the
           grant, so the hint says the user's other projects move with it. */}
-      <div className="space-y-1 border-t border-base-300 pt-3">
-        <button
-          type="button"
-          className="btn btn-link btn-sm h-auto min-h-0 px-0"
-          onClick={onConnect}
-        >
-          {intl.formatMessage({ id: "gsc.sitePicker.switchAccount" })}
-        </button>
-        <p className="text-xs text-base-content/55">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <p className="min-w-0 flex-1 basis-60 text-[13px] text-muted-foreground">
           {intl.formatMessage({ id: "gsc.sitePicker.switchAccountHint" })}
         </p>
+        <Button variant="secondary" size="sm" onClick={onConnect}>
+          {intl.formatMessage({ id: "gsc.sitePicker.switchAccount" })}
+        </Button>
       </div>
     </div>
   );

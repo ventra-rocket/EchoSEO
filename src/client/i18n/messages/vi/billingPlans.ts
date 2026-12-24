@@ -8,9 +8,9 @@ export const billingPlans: Record<keyof typeof en, string> = {
 
   "billingPlans.page.title": "Thanh toán",
   "billingPlans.pending.redirectingStripe": "Đang chuyển hướng đến Stripe...",
-  "billingPlans.credits.remaining": "Còn lại {amount}",
-  "billingPlans.credits.monthlyAmount": "Hàng tháng {amount}",
-  "billingPlans.credits.topupAmount": "Nạp thêm {amount}",
+  "billingPlans.credits.total": "Credit còn lại",
+  "billingPlans.credits.monthly": "Credit hàng tháng còn lại",
+  "billingPlans.credits.topup": "Credit nạp thêm còn lại",
   "billingPlans.credits.outOfCreditsFree":
     "Bạn đã dùng hết credit. Nâng cấp gói để tiếp tục.",
   "billingPlans.credits.outOfCreditsPaid":
@@ -19,7 +19,6 @@ export const billingPlans: Record<keyof typeof en, string> = {
     "Credit của bạn sắp hết. Nâng cấp để nhận {amount}/tháng.",
   "billingPlans.credits.lowPaid":
     "Credit của bạn sắp hết. Mua thêm credit bên dưới.",
-  "billingPlans.plan.label": "Gói",
   "billingPlans.plan.free": "Gói miễn phí",
   "billingPlans.plan.base": "Gói Base",
   "billingPlans.plan.priceLabel": "{amount}/tháng",
@@ -35,6 +34,7 @@ export const billingPlans: Record<keyof typeof en, string> = {
   "billingPlans.topup.title": "Mua credit",
   "billingPlans.topup.description":
     "Credit nạp thêm không bao giờ hết hạn và được dùng sau khi hết credit hàng tháng.",
+  "billingPlans.topup.amount": "Số tiền",
   "billingPlans.topup.rangeHint": "Nhập giá trị từ {min}–{max}.",
   "billingPlans.topup.buyButton": "Mua credit",
   "billingPlans.footer.poweredByStripe": "Thanh toán được hỗ trợ bởi Stripe.",

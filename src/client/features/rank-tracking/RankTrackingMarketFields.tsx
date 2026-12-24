@@ -1,5 +1,5 @@
 import { FormattedMessage, useIntl } from "react-intl";
-import { Info } from "lucide-react";
+import { Lock } from "lucide-react";
 import {
   LOCATIONS,
   SERP_LANGUAGE_OPTIONS,
@@ -24,19 +24,17 @@ export function marketLabel(
  */
 export function LockedMarketField({ config }: { config: RankTrackingConfig }) {
   return (
-    <div className="form-control">
-      <label className="label">
-        <span className="label-text font-medium">
-          <FormattedMessage id="rank.config.market.label" />
-        </span>
-      </label>
-      <div className="text-sm">{marketLabel(config)}</div>
-      <div className="mt-1.5 flex items-start gap-1.5 text-xs text-base-content/50">
-        <Info className="size-3.5 shrink-0 mt-0.5" />
-        <span>
-          <FormattedMessage id="rank.config.market.lockedHint" />
-        </span>
-      </div>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium">
+        <FormattedMessage id="rank.config.market.label" />
+      </span>
+      <p className="flex items-center gap-2 text-sm">
+        <Lock className="size-3.5 text-muted-foreground" aria-hidden />
+        {marketLabel(config)}
+      </p>
+      <p className="text-xs text-pretty text-muted-foreground">
+        <FormattedMessage id="rank.config.market.lockedHint" />
+      </p>
     </div>
   );
 }
@@ -72,35 +70,35 @@ export function CopyKeywordsField({
     serpSource,
   );
   return (
-    <div className="form-control">
-      <label className="label cursor-pointer justify-start gap-2 p-0">
-        <input
-          type="checkbox"
-          className="checkbox checkbox-sm"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span className="label-text">
+    <label className="flex cursor-pointer items-start gap-2.5">
+      <input
+        type="checkbox"
+        className="checkbox checkbox-sm mt-0.5"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>
+        <span className="font-medium">
           <FormattedMessage
             id="rank.config.addLocation.copyKeywords"
             values={{ count: keywordCount, market: marketLabel(source) }}
           />
         </span>
-      </label>
-      {checked && (
-        <div className="mt-1.5 text-xs text-base-content/50">
-          <FormattedMessage
-            id="rank.config.addLocation.checkCost"
-            values={{
-              count: keywordCount,
-              amount: intl.formatNumber(costUsd, {
-                style: "currency",
-                currency: "USD",
-              }),
-            }}
-          />
-        </div>
-      )}
-    </div>
+        {checked && (
+          <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">
+            <FormattedMessage
+              id="rank.config.addLocation.checkCost"
+              values={{
+                count: keywordCount,
+                amount: intl.formatNumber(costUsd, {
+                  style: "currency",
+                  currency: "USD",
+                }),
+              }}
+            />
+          </span>
+        )}
+      </span>
+    </label>
   );
 }

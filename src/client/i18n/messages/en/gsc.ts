@@ -34,7 +34,6 @@ export const gsc = {
   "gsc.sitePicker.propertyLabel": "Property",
   "gsc.sitePicker.selectPlaceholder": "Select a property…",
   "gsc.sitePicker.noAccessSuffix": "  (no access)",
-  "gsc.sitePicker.saving": "Saving…",
   "gsc.sitePicker.saveProperty": "Save property",
   // Re-runs the connect with Google's account chooser. The grant is one per
   // EchoSEO user, so the hint must say the other projects move with it.
@@ -47,7 +46,7 @@ export const gsc = {
     "Google refused Search Console access for this account. If your organisation manages the account, an admin has to allow this app; otherwise reconnect and accept the Search Console permission.",
   "gsc.failure.grantExpired": "Connection expired. Reconnect to continue.",
   "gsc.failure.providerError":
-    "Search Console did not answer. This is usually a short rate limit — try again in a minute.",
+    "Search Console did not answer. This is usually a short rate limit. Try again in a minute.",
   // A deployment setup fault, never the user's: reconnecting cannot fix it,
   // so the copy must not suggest it.
   "gsc.failure.apiDisabled":
@@ -70,7 +69,7 @@ export const gsc = {
   // GscImportModal.tsx — bulk import, one project per Search Console property.
   "gsc.import.title": "Import from Search Console",
   "gsc.import.description":
-    "Each property becomes its own project, connected to that property — which is what lets its Search Console numbers, audits and reports be about one site.",
+    "Each property becomes its own project, connected to that property, so its Search Console numbers, audits and reports are about one site.",
   "gsc.import.loadError": "Could not read your Search Console properties.",
   "gsc.import.empty": "This Google account has no Search Console properties.",
   "gsc.import.clearSelection": "Clear selection",
@@ -91,7 +90,7 @@ export const gsc = {
   // fix (which property kinds do cover the origin) — not soften it into a
   // bare "cannot be imported".
   "gsc.import.candidate.pathScopedReason":
-    "Search Console reports only on this property's own path — connect a Domain property or a root-prefix property to import this site",
+    "Search Console reports only on this property's own path. Connect a Domain property or a root-prefix property to import this site",
   "gsc.import.candidate.notCrawlable": "Not a site this app can crawl",
   "gsc.import.startAudits.label": "Run a first crawl on each imported site",
   "gsc.import.startAudits.hint":
@@ -101,7 +100,7 @@ export const gsc = {
   "gsc.import.submitButtonCount": "Import {count}",
   "gsc.import.outcome.title": "Import result",
   "gsc.import.outcome.created": "Project {host} created",
-  "gsc.import.outcome.duplicate": "Already imported — left alone",
+  "gsc.import.outcome.duplicate": "Already imported, left as it is",
   "gsc.import.outcome.failedDefault": "Could not be imported",
   "gsc.import.outcome.auditStarted": " · first crawl running",
   "gsc.import.outcome.auditThrottled":

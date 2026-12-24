@@ -3,6 +3,7 @@ import {
   appendTabWithEviction,
   parseStoredState,
   replaceTabInput,
+  tabInputKey,
 } from "./useSearchTabs";
 import type { KeywordSearchTabInput, SearchTab } from "./types";
 
@@ -179,5 +180,26 @@ describe("replaceTabInput", () => {
     );
 
     expect(next).toEqual({ tabs: [grouped], activeTabId: "grouped" });
+  });
+});
+
+describe("tabInputKey", () => {
+  it("still matches a keyword tab after it was read back from storage", () => {
+    const input: KeywordSearchTabInput = {
+      type: "keyword",
+      keyword: "backlinks",
+      locationCode: 2840,
+      resultLimit: 150,
+      mode: "auto",
+      clickstream: false,
+      groupKeywords: false,
+    };
+    const state = parseStoredState({
+      activeTabId: null,
+      tabs: [{ ...persisted(searchTab(1)), input }],
+    });
+
+    const [restored] = state.tabs;
+    expect(restored && tabInputKey(restored.input)).toBe(tabInputKey(input));
   });
 });

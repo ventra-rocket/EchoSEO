@@ -58,7 +58,7 @@ export interface LandingCopy {
   metaTitle: string;
   metaDescription: string;
   /**
-   * Mono line above the h1 — carries the teal accent so the h1 itself can
+   * Short line above the h1 — carries the teal accent so the h1 itself can
    * stay one contiguous keyword string for the SSR tripwire. A concrete scope
    * readout, not a slogan: three abstract verbs in a row is the stock
    * AI-landing register this page is trying to shed.
@@ -66,9 +66,9 @@ export interface LandingCopy {
   heroEyebrow: string;
   heroHeading: string;
   /**
-   * The subtitle renders as before + accent + after (accent in teal). The three
+   * The subtitle renders as before + accent + after (accent in full ink). The three
    * parts concatenate to the exact sentence crawlers have already indexed — the
-   * split exists only so a keyword can carry the brand color.
+   * split exists only so a keyword can carry the emphasis.
    */
   heroSubtitleBefore: string;
   heroSubtitleAccent: string;
@@ -79,7 +79,7 @@ export interface LandingCopy {
    */
   languageSwitchLabel: string;
   languageSwitchAria: string;
-  /** Short mono facts under the form. Every claim must stay true of the tool. */
+  /** Short facts under the form. Every claim must stay true of the tool. */
   trustSignals: readonly string[];
   samplePreview: SampleReportCopy;
   urlLabel: string;
@@ -115,7 +115,6 @@ export interface LandingCopy {
   skipToContent: string;
   /** Footer: one line saying what EchoSEO is, beyond this single tool. */
   footerProductLine: string;
-  footerHomeAria: string;
   turnstileUnconfigured: string;
   turnstileLoadError: string;
   /** API error code → message; falls back to `errorDefault`. */
@@ -126,7 +125,7 @@ export interface LandingCopy {
   errorUnfinished: string;
   intro: string;
   /**
-   * Mono uppercase kickers over each editorial section heading — the h2 tier is
+   * Short kickers over each editorial section heading — the h2 tier is
    * eyebrow + heading, so sections read as chapters rather than more cards.
    */
   whatWeCheckEyebrow: string;
@@ -215,7 +214,6 @@ const EN: LandingCopy = {
   skipToContent: "Skip to main content",
   footerProductLine:
     "EchoSEO is an open, agent-native SEO platform. This checker is free — self-hostable, your data stays private, and reports auto-delete after 30 days.",
-  footerHomeAria: "EchoSEO home",
   turnstileUnconfigured: "Turnstile is not configured for this deployment yet.",
   turnstileLoadError: "Couldn't load verification — please refresh the page.",
   errors: {
@@ -398,7 +396,6 @@ const VI: LandingCopy = {
   skipToContent: "Bỏ qua tới nội dung chính",
   footerProductLine:
     "EchoSEO là nền tảng SEO mở, thiết kế cho AI agent. Công cụ kiểm tra này miễn phí — bạn có thể tự triển khai, dữ liệu của bạn được bảo mật và báo cáo tự động xoá sau 30 ngày.",
-  footerHomeAria: "Trang chủ EchoSEO",
   turnstileUnconfigured:
     "Xác minh Turnstile chưa được cấu hình cho bản triển khai này.",
   turnstileLoadError: "Không tải được phần xác minh — vui lòng tải lại trang.",

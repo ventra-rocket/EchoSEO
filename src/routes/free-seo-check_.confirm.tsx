@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FREE_SEO_CHECK_CONFIRM_PATH } from "@/shared/free-seo-check";
+import { CircleCheck, MailCheck, TriangleAlert } from "lucide-react";
+import {
+  FREE_SEO_CHECK_CONFIRM_PATH,
+  FREE_SEO_CHECK_LANDING_PATH,
+  FREE_SEO_CHECK_VI_LANDING_PATH,
+} from "@/shared/free-seo-check";
 import type { Locale } from "@/client/i18n/config";
+import { CHECK_RESULT_COPY } from "@/client/features/free-seo-check/check-result-copy";
+import { LANDING_COPY } from "@/client/features/free-seo-check/landing-copy";
+import { PublicShell } from "@/client/features/free-seo-check/PublicShell";
+import { STATUS_BADGE } from "@/client/features/free-seo-check/score-presentation";
+import { Button, buttonClass } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
 
 // Trailing underscore on the file (free-seo-check_.confirm) keeps the URL
 // /free-seo-check/confirm but opts OUT of nesting under the Lite checker route,
@@ -113,46 +124,112 @@ function ConfirmDeepCheckPage() {
     }
   }
 
-  return (
-    <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-6 px-4 py-16 text-center">
-      <h1 className="text-2xl font-semibold">{copy.heading}</h1>
+  const Icon =
+    status === "confirmed"
+      ? CircleCheck
+      : status === "error"
+        ? TriangleAlert
+        : MailCheck;
 
-      {status === "confirmed" ? (
-        // Hand over the link immediately: the browser is the primary delivery
-        // channel. Never tell the visitor to go wait for an email — email is a
-        // convenience, and a send can silently fail.
-        <div className="space-y-4">
-          <p className="text-base-content/80">{copy.confirmedThanks}</p>
-          {reportId ? (
+  return (
+    <PublicShell
+      locale={lang}
+      footerLine={LANDING_COPY[lang].footerProductLine}
+    >
+      <main className="grid flex-1 place-items-center px-4 py-12 sm:py-16">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-8">
+          <span
+            className={cn(
+              "mx-auto grid size-11 place-items-center rounded-xl",
+              status === "confirmed"
+                ? STATUS_BADGE.pass
+                : status === "error"
+                  ? STATUS_BADGE.fail
+                  : "bg-primary/12 text-primary",
+            )}
+            aria-hidden="true"
+          >
+            <Icon className="size-5.5" />
+          </span>
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-balance">
+            {copy.heading}
+          </h1>
+
+          {status === "confirmed" ? (
+            // Hand over the link immediately: the browser is the primary delivery
+            // channel. Never tell the visitor to go wait for an email — email is a
+            // convenience, and a send can silently fail.
+            <div role="status">
+              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
+                {copy.confirmedThanks}
+              </p>
+              {reportId ? (
+                <>
+                  <Link
+                    to="/r/$id"
+                    params={{ id: reportId }}
+                    className={buttonClass(
+                      "primary",
+                      "lg",
+                      false,
+                      "mt-6 h-10 w-full",
+                    )}
+                  >
+                    {copy.openReport}
+                  </Link>
+                  <p className="mt-3 text-[13px] text-muted-foreground">
+                    {copy.bookmark}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-3 text-[13px] text-muted-foreground">
+                  {copy.emailFallback}
+                </p>
+              )}
+            </div>
+          ) : status === "error" ? (
             <>
-              <Link
-                to="/r/$id"
-                params={{ id: reportId }}
-                className="btn btn-primary"
+              <p
+                role="alert"
+                className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground"
               >
-                {copy.openReport}
-              </Link>
-              <p className="text-xs text-base-content/50">{copy.bookmark}</p>
+                {copy.errorText}
+              </p>
+              <a
+                href={
+                  lang === "vi"
+                    ? FREE_SEO_CHECK_VI_LANDING_PATH
+                    : FREE_SEO_CHECK_LANDING_PATH
+                }
+                className={buttonClass(
+                  "primary",
+                  "lg",
+                  false,
+                  "mt-6 h-10 w-full",
+                )}
+              >
+                {CHECK_RESULT_COPY[lang].reportPage.headerCta}
+              </a>
             </>
           ) : (
-            <p className="text-sm text-base-content/60">{copy.emailFallback}</p>
+            <>
+              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
+                {copy.idlePrompt}
+              </p>
+              <Button
+                size="lg"
+                className="mt-6 h-10 w-full"
+                onClick={confirm}
+                disabled={status === "loading" || token.length === 0}
+              >
+                {status === "loading"
+                  ? copy.confirmingButton
+                  : copy.confirmButton}
+              </Button>
+            </>
           )}
         </div>
-      ) : status === "error" ? (
-        <p className="text-error">{copy.errorText}</p>
-      ) : (
-        <>
-          <p className="text-base-content/80">{copy.idlePrompt}</p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={confirm}
-            disabled={status === "loading" || token.length === 0}
-          >
-            {status === "loading" ? copy.confirmingButton : copy.confirmButton}
-          </button>
-        </>
-      )}
-    </main>
+      </main>
+    </PublicShell>
   );
 }

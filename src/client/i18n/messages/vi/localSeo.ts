@@ -10,7 +10,6 @@ export const localSeo: Record<keyof typeof en, string> = {
   "localSeo.action.addBusiness": "Thêm doanh nghiệp",
   "localSeo.action.back": "Quay lại danh sách",
   "localSeo.action.cancel": "Hủy",
-  "localSeo.action.close": "Đóng",
   "localSeo.action.create": "Tạo theo dõi",
   "localSeo.action.save": "Lưu thay đổi",
   "localSeo.action.delete": "Xóa",
@@ -37,6 +36,8 @@ export const localSeo: Record<keyof typeof en, string> = {
     "Lần chạy theo lịch gần nhất bị bỏ qua: gói của workspace không bao gồm tính năng này.",
   "localSeo.skip.key_missing":
     "Lần chạy theo lịch gần nhất bị bỏ qua: chưa kết nối khóa DataForSEO.",
+  "localSeo.skip.source_missing":
+    "Lần chạy theo lịch gần nhất bị bỏ qua: chưa kết nối dịch vụ nào tìm được trên Google Maps. Hãy đặt BRIGHTDATA_API_KEY và BRIGHTDATA_SERP_ZONE trên máy chủ, hoặc thêm khóa DataForSEO.",
   "localSeo.skip.no_keywords":
     "Lần chạy theo lịch gần nhất bị bỏ qua: chưa có từ khóa nào.",
 
@@ -51,18 +52,37 @@ export const localSeo: Record<keyof typeof en, string> = {
   "localSeo.run.startError": "Không thể bắt đầu lần chạy.",
   "localSeo.run.confirmTitle": "Chạy lưới ngay bây giờ?",
   "localSeo.run.confirmBody":
-    "Lần chạy này thực hiện {searches} lượt tìm trên Google Maps ({points} điểm × {keywords} từ khóa), khoảng {cost} trên tài khoản DataForSEO của bạn.",
+    "Lần chạy này thực hiện {searches} lượt tìm trên Google Maps ({points} điểm × {keywords} từ khóa).",
   "localSeo.run.confirmNote":
     "Lượt tìm bị lỗi sẽ không được thử lại, nên không bị tính phí hai lần. Điểm lỗi sẽ hiện là lỗi trên lưới.",
   "localSeo.run.confirmAction": "Chạy tìm kiếm",
   "localSeo.run.center": "Tâm {lat}, {lng}",
+  "localSeo.run.depthSame":
+    "Mỗi lượt tìm trả về {max} kết quả. Nơi doanh nghiệp đứng sau kết quả cuối cùng được tính là không thấy và không đưa vào thứ hạng trung bình.",
+  "localSeo.run.depthRange":
+    "Các lượt tìm trả về từ {min} đến {max} kết quả. Nơi doanh nghiệp đứng sau kết quả cuối cùng được tính là không thấy và không đưa vào thứ hạng trung bình.",
   "localSeo.error.runActive":
     "Doanh nghiệp này đang có một lần chạy. Hãy đợi nó xong.",
 
   "localSeo.estimate.perRun":
-    "Mỗi lần chạy: {points} điểm × {keywords} từ khóa = {searches} lượt tìm, khoảng {cost} trên tài khoản DataForSEO của bạn.",
+    "Mỗi lần chạy: {points} điểm × {keywords} từ khóa = {searches} lượt tìm.",
   "localSeo.estimate.scheduled":
     "Lần chạy theo lịch sẽ tự thực hiện đúng các lượt tìm này mỗi khi đến hạn.",
+  "localSeo.cost.dataforseo":
+    "Tốn khoảng {cost} trên tài khoản DataForSEO của bạn.",
+  "localSeo.cost.brightdata":
+    "Mỗi lượt tìm là một yêu cầu trên tài khoản Bright Data của bạn. Mỗi tháng miễn phí {free, number} yêu cầu đầu tiên, sau đó {price} cho mỗi 1.000 yêu cầu.",
+
+  "localSeo.source.brightdata": "Dữ liệu từ Bright Data",
+  "localSeo.source.dataforseo": "Dữ liệu từ DataForSEO",
+  "localSeo.source.missing.title": "Kết nối dịch vụ tìm kiếm trên Google Maps",
+  "localSeo.source.missing.body":
+    "Để chạy lưới, bạn cần một trong hai dịch vụ sau. Bạn trả tiền trực tiếp cho dịch vụ đó.",
+  "localSeo.source.missing.brightdata":
+    "BRIGHTDATA_API_KEY và BRIGHTDATA_SERP_ZONE trên máy chủ: miễn phí {free, number} yêu cầu mỗi tháng, sau đó {price} cho mỗi 1.000 yêu cầu. Khởi động lại máy chủ sau khi đặt.",
+  "localSeo.source.missing.dataforseo":
+    "Khóa DataForSEO, thêm trong Cài đặt hoặc đặt DATAFORSEO_API_KEY trên máy chủ: khoảng {price} mỗi lượt tìm.",
+  "localSeo.source.missing.docs": "Hướng dẫn thiết lập",
 
   "localSeo.pointError.provider_error":
     "Nhà cung cấp dữ liệu không hoàn tất được lượt tìm này.",
@@ -72,33 +92,46 @@ export const localSeo: Record<keyof typeof en, string> = {
     "DataForSEO từ chối khóa nên lần chạy đã dừng. Hãy kiểm tra khóa trong phần cài đặt.",
   "localSeo.pointError.insufficient_credits":
     "Hết credit nên lần chạy đã dừng.",
+  "localSeo.pointError.brightdata.key_missing":
+    "BRIGHTDATA_API_KEY hoặc BRIGHTDATA_SERP_ZONE không còn được đặt trên máy chủ nên lần chạy đã dừng.",
+  "localSeo.pointError.brightdata.auth_failed":
+    "Bright Data từ chối khóa hoặc zone nên lần chạy đã dừng. Hãy kiểm tra BRIGHTDATA_API_KEY và BRIGHTDATA_SERP_ZONE trên máy chủ.",
+  "localSeo.pointError.brightdata.insufficient_credits":
+    "Tài khoản Bright Data bị tạm khóa hoặc hết tiền nên lần chạy đã dừng. Hãy kiểm tra trang thanh toán của tài khoản đó.",
+  "localSeo.pointError.cid_missing":
+    "Một số kết quả trả về không có CID nên không biết doanh nghiệp này có trong đó hay không.",
   "localSeo.pointError.run_stopped": "Lần chạy đã dừng trước khi tìm điểm này.",
 
   "localSeo.detail.notFound":
     "Doanh nghiệp này không được theo dõi trong dự án này.",
-  "localSeo.detail.cid": "CID {cid}",
   "localSeo.detail.nextRun": "Lần chạy theo lịch kế tiếp: {date}",
   "localSeo.detail.noRuns":
-    "Chưa có lần chạy nào. Hãy chạy lưới để xem doanh nghiệp đứng ở đâu.",
+    "Hãy chạy lưới để xem doanh nghiệp đứng thứ mấy tại từng điểm này.",
+
+  "localSeo.setup.heading": "Mỗi lần chạy tìm gì",
+  "localSeo.setup.keywords": "Từ khóa",
+  "localSeo.setup.cid": "Google CID",
 
   "localSeo.stat.averageRank": "Thứ hạng trung bình",
   "localSeo.stat.top3": "Tỉ lệ top 3",
-  "localSeo.stat.found": "Xuất hiện tại",
-  "localSeo.stat.foundValue": "{found} / {total} điểm",
+  "localSeo.stat.found": "Số điểm xuất hiện",
+  "localSeo.stat.foundValue": "{found}/{total}",
   "localSeo.stat.failed": "Lượt tìm lỗi",
 
+  "localSeo.heatmap.heading": "Lưới thứ hạng",
+  "localSeo.heatmap.north": "B",
   "localSeo.heatmap.label": "Thứ hạng tại từng điểm của lưới, phía bắc ở trên",
   "localSeo.legend.top3": "Hạng 1–3",
   "localSeo.legend.top10": "Hạng 4–10",
-  "localSeo.legend.top20": "Hạng 11–20",
+  "localSeo.legend.below10": "Từ hạng 11 trở xuống",
   "localSeo.legend.none": "Không thấy",
   "localSeo.legend.failed": "Tìm lỗi",
   "localSeo.legend.center": "Tâm",
+  "localSeo.point.heading": "Điểm đang chọn",
   "localSeo.cell.position": "Hàng {row}, cột {col}",
   "localSeo.cell.rank": "Hạng #{rank}",
-  "localSeo.cell.notFound": "không có trong kết quả",
-  "localSeo.cell.notFoundDetail":
-    "Không nằm trong {count} kết quả trả về tại đây",
+  "localSeo.cell.notFound":
+    "{count, plural, =0 {Không có địa điểm nào được trả về tại đây} other {Không thấy trong # kết quả trả về tại đây}}",
   "localSeo.cell.failed": "tìm lỗi",
   "localSeo.cell.pending": "Đang chờ kết quả tìm",
   "localSeo.cell.pickHint":
@@ -118,10 +151,10 @@ export const localSeo: Record<keyof typeof en, string> = {
   "localSeo.competitors.top3": "Trong top 3",
   "localSeo.competitors.averageRank": "Hạng TB",
   "localSeo.competitors.rating": "Đánh giá",
-  "localSeo.competitors.ratingValue": "{rating} ★ ({reviews})",
+  "localSeo.competitors.ratingValue": "{rating, number} ★ ({reviews, number})",
 
   "localSeo.history.heading": "Lịch sử chạy",
-  "localSeo.history.empty": "Chưa có lần chạy nào.",
+  "localSeo.history.empty": "Chưa có lần chạy nào",
   "localSeo.history.manual": "Thủ công",
   "localSeo.history.scheduled": "Theo lịch",
   "localSeo.history.progress": "{done}/{total} lượt tìm",
@@ -139,7 +172,7 @@ export const localSeo: Record<keyof typeof en, string> = {
   "localSeo.form.createdToast": "Đã tạo theo dõi.",
   "localSeo.form.updatedToast": "Đã cập nhật theo dõi.",
   "localSeo.form.saveError": "Không thể lưu theo dõi.",
-  "localSeo.form.mapsLink": "Liên kết Google Maps (không bắt buộc)",
+  "localSeo.form.mapsLink": "Liên kết Google Maps",
   "localSeo.form.mapsLinkRead": "Điền tự động",
   "localSeo.form.mapsLinkHint":
     "Dán liên kết Google Maps đầy đủ của doanh nghiệp để điền tên, CID và vị trí. Liên kết rút gọn maps.app.goo.gl không chứa các thông tin này.",
@@ -150,11 +183,11 @@ export const localSeo: Record<keyof typeof en, string> = {
   "localSeo.form.business.heading": "Doanh nghiệp",
   "localSeo.form.businessName": "Tên doanh nghiệp",
   "localSeo.form.cid": "Google CID (nên có)",
-  "localSeo.form.domain": "Tên miền website (không bắt buộc)",
+  "localSeo.form.domain": "Tên miền website",
   "localSeo.form.domainPlaceholder": "example.com",
   "localSeo.form.matchHint":
     "Có CID thì chỉ đúng địa điểm đó được tính, không bao giờ tính nhầm doanh nghiệp trùng tên. Không có CID thì tên phải khớp chính xác, và cả website nếu bạn nhập.",
-  "localSeo.form.address": "Địa chỉ (không bắt buộc)",
+  "localSeo.form.address": "Địa chỉ",
   "localSeo.form.area.heading": "Khu vực",
   "localSeo.form.latitude": "Vĩ độ tâm",
   "localSeo.form.longitude": "Kinh độ tâm",

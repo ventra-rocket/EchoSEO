@@ -5,8 +5,12 @@ export const auth = {
   "auth.continueWithGoogle": "Continue with Google",
   "auth.continueWithEmail": "Continue with email",
   "auth.createAccount": "Create account",
-  "auth.field.emailPlaceholder": "Email address...",
-  "auth.field.passwordPlaceholder": "Password...",
+  "auth.field.email": "Email address",
+  "auth.field.emailExample": "you@company.com",
+  "auth.field.password": "Password",
+  // Shown instead of a dead form on installs that sign people in another way.
+  "auth.notAvailable":
+    "Email and Google sign-in are turned off on this server.",
   "auth.validation.email": "Enter a valid email address.",
 
   "auth.signIn.title": "Sign in",
@@ -25,8 +29,8 @@ export const auth = {
   "auth.signUp.title": "Create your account",
   "auth.signUp.backToChooser": "Back to signup",
   "auth.signUp.submitPending": "Creating account...",
-  "auth.signUp.field.namePlaceholder": "Name (optional)...",
-  "auth.signUp.field.confirmPasswordPlaceholder": "Confirm password...",
+  "auth.signUp.field.name": "Name",
+  "auth.signUp.field.confirmPassword": "Confirm password",
   "auth.signUp.validation.passwordTooShort":
     "Password must be at least {min, number} characters.",
   "auth.signUp.validation.passwordTooLong":

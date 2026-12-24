@@ -1,4 +1,5 @@
 import { FormattedMessage, useIntl } from "react-intl";
+import { Select } from "@/client/ui/select";
 import {
   nextScheduledRun,
   scheduleTimeFromConfig,
@@ -27,39 +28,37 @@ export function ScheduleTimeField({
   const nextRun = nextScheduledRun(schedule, draft, Date.now());
 
   return (
-    <div className="mt-3 space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm">
+    <div className="mt-1.5 space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span>
           <FormattedMessage id="rank.config.runTime.label" />
         </span>
         {schedule === "weekly" && (
-          <select
-            className="select select-bordered select-sm w-auto"
+          <Select
+            className="w-auto"
             aria-label={intl.formatMessage({ id: "rank.config.runTime.day" })}
-            value={draft.weekday}
+            value={String(draft.weekday)}
             onChange={(e) =>
               onChange({ ...draft, weekday: Number(e.target.value) })
             }
-          >
-            {[1, 2, 3, 4, 5, 6, 0].map((weekday) => (
-              <option key={weekday} value={weekday}>
-                {intl.formatDate(SUNDAY_UTC + weekday * 86_400_000, {
-                  weekday: "long",
-                  timeZone: "UTC",
-                })}
-              </option>
-            ))}
-          </select>
+            options={[1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
+              value: String(weekday),
+              label: intl.formatDate(SUNDAY_UTC + weekday * 86_400_000, {
+                weekday: "long",
+                timeZone: "UTC",
+              }),
+            }))}
+          />
         )}
         {schedule === "monthly" && (
-          <span className="text-sm text-base-content/70">
+          <span className="text-muted-foreground">
             <FormattedMessage id="rank.config.runTime.lastDayOfMonth" />
           </span>
         )}
-        <select
-          className="select select-bordered select-sm w-auto"
+        <Select
+          className="w-auto"
           aria-label={intl.formatMessage({ id: "rank.config.runTime.time" })}
-          value={minutes}
+          value={String(minutes)}
           onChange={(e) => {
             const value = Number(e.target.value);
             onChange({
@@ -68,22 +67,20 @@ export function ScheduleTimeField({
               minute: value % 60,
             });
           }}
-        >
-          {scheduleTimeSlots(minutes).map((slot) => (
-            <option key={slot} value={slot}>
-              {intl.formatTime(SUNDAY_UTC + slot * 60_000, {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "UTC",
-              })}
-            </option>
-          ))}
-        </select>
-        <span className="text-xs text-base-content/60">
+          options={scheduleTimeSlots(minutes).map((slot) => ({
+            value: String(slot),
+            label: intl.formatTime(SUNDAY_UTC + slot * 60_000, {
+              hour: "2-digit",
+              minute: "2-digit",
+              timeZone: "UTC",
+            }),
+          }))}
+        />
+        <span className="text-xs text-muted-foreground">
           {draft.timeZone.replaceAll("_", " ")}
         </span>
       </div>
-      <div className="text-xs text-base-content/50">
+      <p className="text-xs text-muted-foreground">
         <FormattedMessage
           id="rank.config.runTime.nextRun"
           values={{
@@ -97,7 +94,7 @@ export function ScheduleTimeField({
             }),
           }}
         />
-      </div>
+      </p>
     </div>
   );
 }

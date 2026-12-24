@@ -16,7 +16,7 @@ export function FloatingTooltip({
     <span
       id={id}
       role="tooltip"
-      className="pointer-events-none fixed z-[1000] w-max max-w-64 -translate-x-1/2 -translate-y-full rounded-md border border-base-300 bg-base-100 px-2.5 py-2 text-[11px] font-normal normal-case leading-snug text-base-content shadow-md"
+      className="pointer-events-none fixed z-[1000] w-max max-w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-border bg-popover px-3 py-2 text-xs font-normal whitespace-normal leading-snug text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.25)]"
       style={{ left: position.left, top: position.top }}
     >
       {children}

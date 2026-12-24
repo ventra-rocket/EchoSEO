@@ -17,12 +17,12 @@ export const backlinksOverview = {
 
   // Search scope — shared by the search card's toggle, the overview panel's
   // scope badge, and the history list's per-item subtitle.
+  "backlinksOverview.scope.label": "What to look up",
   "backlinksOverview.scope.domain": "Site-wide",
   "backlinksOverview.scope.page": "Exact page",
 
   // Overview panels (BacklinksOverviewPanels.tsx)
   "backlinksOverview.nav.recentSearches": "Recent searches",
-  "backlinksOverview.overview.target": "Target: {target}",
   "backlinksOverview.overview.updated": "Updated {date}",
   // formatRelativeTimestamp's un-parseable-date fallback.
   "backlinksOverview.overview.updatedFallback": "recently",
@@ -72,6 +72,10 @@ export const backlinksOverview = {
 
   // History section (BacklinksHistorySection.tsx)
   "backlinksOverview.history.empty": "Enter a domain or URL to get started",
+  "backlinksOverview.history.emptyDescription":
+    "You get the websites that link to it, how that changed over the last year and its most linked pages.",
+  "backlinksOverview.history.removeAriaLabel":
+    "Remove recent search for {target}",
   "backlinksOverview.history.count":
     "{count, plural, one {# recent search} other {# recent searches}}",
 

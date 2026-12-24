@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { Clock, Info, RotateCw, TriangleAlert, Unlink } from "lucide-react";
 import type { ReportView } from "@/server/services/seo-check/report-view";
 import {
   FREE_SEO_CHECK_LANDING_PATH,
   FREE_SEO_CHECK_REPORT_PATH,
   FREE_SEO_CHECK_VI_LANDING_PATH,
-  marketingHomeUrl,
 } from "@/shared/free-seo-check";
-import {
-  LEGAL_PRIVACY_PATH_BY_LOCALE,
-  LEGAL_TERMS_PATH_BY_LOCALE,
-} from "@/shared/legal";
-// One source for the legal link labels and the home aria, shared with the
-// landing and the legal pages so this chrome cannot drift from theirs.
-import { LEGAL_CHROME_COPY } from "@/client/features/legal/legal-chrome-copy";
 import type { Locale } from "@/client/i18n/config";
 import { CHECK_RESULT_COPY } from "@/client/features/free-seo-check/check-result-copy";
 import { DeepReportView } from "@/client/features/free-seo-check/DeepReportView";
-import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
+import { PublicShell } from "@/client/features/free-seo-check/PublicShell";
+import { ReportGhost } from "@/client/features/free-seo-check/ReportSkeleton";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 
 // A report link is a bearer capability — anyone holding it can read the report.
 // The response also carries `Referrer-Policy: no-referrer` + `X-Robots-Tag:
@@ -59,7 +55,6 @@ function SharedReportPage() {
   // default.
   const locale: Locale = state.kind === "view" ? state.view.locale : "en";
   const copy = CHECK_RESULT_COPY[locale].reportPage;
-  const chrome = LEGAL_CHROME_COPY[locale];
   const landingPath =
     locale === "vi"
       ? FREE_SEO_CHECK_VI_LANDING_PATH
@@ -112,70 +107,43 @@ function SharedReportPage() {
     };
   }, [load]);
 
-  // The same shell as the landing: `html`/`body` are pinned (overflow: hidden
-  // in app.css), so this wrapper is the page's actual scroll container. It also
-  // hangs the brand chrome a forwarded link previously arrived without — the
-  // first mark of who made this report used to be the CTA at maximum scroll
-  // depth.
+  // The same shell as the landing, so a forwarded link arrives with the brand
+  // that made the report.
   return (
-    <div className="fsc-root h-full overflow-auto bg-base-200">
-      <div className="flex min-h-full flex-col">
-        <header className="border-b border-base-300 bg-base-100">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3">
-            <a href={marketingHomeUrl(locale)} aria-label={chrome.homeAria}>
-              <EchoSeoLogo variant="lockup" className="text-base" />
-            </a>
-            <a
-              href={landingPath}
-              className="btn btn-ghost btn-sm gap-1.5 font-mono text-xs font-normal"
-            >
-              {copy.headerCta}
-            </a>
-          </div>
-        </header>
+    <PublicShell
+      locale={locale}
+      footerLine={copy.footerLine}
+      action={
+        <a href={landingPath} className={buttonClass("secondary")}>
+          {copy.headerCta}
+        </a>
+      }
+    >
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-10">
+        <ReportBody state={state} locale={locale} />
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
-          <ReportBody state={state} locale={locale} />
-
-          <div className="mt-10 rounded-box border border-primary/30 bg-primary/5 p-6 text-center">
-            <p className="text-lg font-semibold">{copy.ctaHeading}</p>
-            <p className="mx-auto mt-1 max-w-xl text-sm text-base-content/70">
+        <div className="mt-10 flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6 md:flex-row md:items-center md:justify-between md:gap-10">
+          <div>
+            <p className="text-lg font-semibold tracking-tight">
+              {copy.ctaHeading}
+            </p>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-pretty text-muted-foreground">
               {copy.ctaBody}
             </p>
-            {/* Two intents, honestly separated: the primary cashes the
-                heading's promise (the product), the ghost repeats the tool. */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <a href={landingPath} className="btn btn-primary btn-sm">
-                {copy.ctaPrimary}
-              </a>
-              <a href={landingPath} className="btn btn-ghost btn-sm">
-                {copy.ctaLink}
-              </a>
-            </div>
           </div>
-        </main>
-
-        <footer className="border-t border-base-300 bg-base-100">
-          <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-8 text-sm text-base-content/60">
-            <p className="leading-relaxed">{copy.footerLine}</p>
-            <p className="flex flex-wrap gap-x-4 gap-y-1">
-              <a
-                href={LEGAL_TERMS_PATH_BY_LOCALE[locale]}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {chrome.termsLinkLabel}
-              </a>
-              <a
-                href={LEGAL_PRIVACY_PATH_BY_LOCALE[locale]}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {chrome.privacyLinkLabel}
-              </a>
-            </p>
+          {/* Two intents, honestly separated: the primary cashes the
+              heading's promise (the product), the other repeats the tool. */}
+          <div className="flex shrink-0 flex-wrap gap-2.5">
+            <a href={landingPath} className={buttonClass("primary", "lg")}>
+              {copy.ctaPrimary}
+            </a>
+            <a href={landingPath} className={buttonClass("secondary", "lg")}>
+              {copy.ctaLink}
+            </a>
           </div>
-        </footer>
-      </div>
-    </div>
+        </div>
+      </main>
+    </PublicShell>
   );
 }
 
@@ -184,32 +152,41 @@ function ReportBody({ state, locale }: { state: PageState; locale: Locale }) {
 
   if (state.kind === "loading") {
     return (
-      <p className="py-16 text-center text-base-content/60">{copy.loading}</p>
+      <>
+        <p className="mb-6 text-sm text-muted-foreground" role="status">
+          {copy.loading}
+        </p>
+        <ReportGhost />
+      </>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <div className="py-16 text-center">
-        <p className="text-error">
-          {copy.errors[state.code] ?? copy.errorDefault}
-        </p>
-      </div>
+      <Empty
+        size="lg"
+        icon={<Unlink />}
+        title={copy.errors[state.code] ?? copy.errorDefault}
+      />
     );
   }
 
   if (state.kind === "stalled") {
     return (
-      <div className="py-16 text-center">
-        <p className="text-base-content/80">{copy.stalledBody}</p>
-        <button
-          type="button"
-          className="btn btn-sm mt-4"
-          onClick={() => window.location.reload()}
-        >
-          {copy.stalledRefresh}
-        </button>
-      </div>
+      <Empty
+        size="lg"
+        icon={<Clock />}
+        title={copy.stalledBody}
+        actions={
+          <Button
+            size="lg"
+            icon={<RotateCw />}
+            onClick={() => window.location.reload()}
+          >
+            {copy.stalledRefresh}
+          </Button>
+        }
+      />
     );
   }
 
@@ -217,25 +194,27 @@ function ReportBody({ state, locale }: { state: PageState; locale: Locale }) {
 
   if (view.status === "pending") {
     return (
-      <div className="py-16 text-center">
-        <span className="loading loading-spinner loading-lg text-primary" />
-        <p className="mt-4 text-base-content/80">{copy.pendingTitle}</p>
-        <p className="mt-1 text-sm text-base-content/50">{copy.pendingHint}</p>
-      </div>
+      <Empty
+        size="lg"
+        role="status"
+        icon={<span className="loading loading-spinner loading-sm" />}
+        title={copy.pendingTitle}
+        description={copy.pendingHint}
+      />
     );
   }
 
   if (view.status === "failed") {
     return (
-      <div className="py-16 text-center">
-        {/* Translate the specific server message (kill-switch/quota) when we
-            recognize it — those carry actionable guidance ("try again
-            tomorrow") — and fall back to the generic line otherwise. */}
-        <p className="text-error">
-          {copy.failedMessages[view.message] ?? copy.failedTitle}
-        </p>
-        <p className="mt-2 text-sm text-base-content/60">{copy.failedHint}</p>
-      </div>
+      <Empty
+        size="lg"
+        icon={<TriangleAlert />}
+        // Translate the specific server message (kill-switch/quota) when we
+        // recognize it — those carry actionable guidance ("try again
+        // tomorrow") — and fall back to the generic line otherwise.
+        title={copy.failedMessages[view.message] ?? copy.failedTitle}
+        description={copy.failedHint}
+      />
     );
   }
 
@@ -244,7 +223,11 @@ function ReportBody({ state, locale }: { state: PageState; locale: Locale }) {
       {view.deduped ? (
         // The (domain, day) dedupe can resolve to another page of the same
         // site. Say so rather than passing it off as the exact page requested.
-        <p className="mb-6 rounded-box border border-base-300 bg-base-200 px-4 py-3 text-sm text-base-content/70">
+        <p className="mb-6 flex gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-sm">
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           {copy.dedupedNotice}
         </p>
       ) : null}

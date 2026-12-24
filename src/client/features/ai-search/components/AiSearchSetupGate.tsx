@@ -57,7 +57,7 @@ export function AiSearchSetupGate({
 function InlineManagedOpenSeoLink() {
   return (
     <a
-      className="underline underline-offset-2 hover:text-base-content/70"
+      className="underline underline-offset-2 hover:text-foreground"
       href="https://echoseo.ventrarocket.vn/?utm_source=self_hosted_app&utm_medium=access_gate&utm_campaign=llm_mentions"
       target="_blank"
       rel="noreferrer"

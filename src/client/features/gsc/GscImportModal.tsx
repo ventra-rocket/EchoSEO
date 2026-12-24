@@ -1,29 +1,18 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Globe } from "lucide-react";
 import { useIntl } from "react-intl";
-import { Modal } from "@/client/components/Modal";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
+import { CandidateRow, OutcomeRow } from "@/client/features/gsc/GscImportRows";
 import { startGscLink } from "@/client/features/gsc/startGscLink";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
-import type { MessageId } from "@/client/i18n/messages";
-import type {
-  GscImportCandidate,
-  GscImportRow,
-} from "@/server/features/gsc/services/GscSiteImportService";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Empty } from "@/client/ui/empty";
+import { SkeletonList } from "@/client/ui/skeleton";
+import type { GscImportRow } from "@/server/features/gsc/services/GscSiteImportService";
 import { importGscSites, listGscImportCandidates } from "@/serverFunctions/gsc";
-
-// Message ids, not sentences: the block reason is resolved through react-intl
-// at render, matching GSC_FAILURE_COPY in SitePicker.tsx.
-const BLOCK_LABEL_ID: Record<
-  NonNullable<GscImportCandidate["block"]>,
-  MessageId
-> = {
-  already_imported: "gsc.import.block.alreadyImported",
-  unverified: "gsc.import.block.unverified",
-  unsupported: "gsc.import.block.unsupported",
-  path_scoped: "gsc.import.block.pathScoped",
-};
 
 /**
  * Bulk import of Search Console properties, one project per property.
@@ -74,68 +63,117 @@ export function GscImportModal({ onClose }: { onClose: () => void }) {
 
   if (rows) {
     return (
-      <Modal
-        maxWidth="max-w-2xl"
-        onClose={onClose}
-        labelledBy="gsc-import-title"
+      <Dialog
+        open
+        sheet
+        size="lg"
+        className="max-h-[calc(100dvh-2rem)]"
+        bodyClassName="border-t border-border"
+        onOpenChange={onClose}
+        title={intl.formatMessage({ id: "gsc.import.outcome.title" })}
+        footer={
+          <Button onClick={onClose}>
+            {intl.formatMessage({ id: "gsc.import.outcome.done" })}
+          </Button>
+        }
       >
-        <ImportOutcome rows={rows} onClose={onClose} />
-      </Modal>
+        <ul className="divide-y divide-border">
+          {rows.map((row) => (
+            <OutcomeRow key={row.siteUrl} row={row} />
+          ))}
+        </ul>
+      </Dialog>
     );
   }
 
-  return (
-    <Modal
-      maxWidth="max-w-2xl"
-      onClose={busy ? undefined : onClose}
-      labelledBy="gsc-import-title"
-    >
-      <div className="space-y-4">
-        <div>
-          <h2
-            id="gsc-import-title"
-            className="flex items-center gap-2 text-lg font-semibold"
-          >
-            <GoogleGlyph className="size-4" />
-            {intl.formatMessage({ id: "gsc.import.title" })}
-          </h2>
-          <p className="mt-1 text-sm text-base-content/60">
-            {intl.formatMessage({ id: "gsc.import.description" })}
-          </p>
-        </div>
+  const hasList =
+    !candidatesQuery.isLoading &&
+    !candidatesQuery.data?.apiDisabled &&
+    !requiresReconnect &&
+    !candidatesQuery.isError &&
+    candidates.length > 0;
+  const allSelected =
+    importable.length > 0 && selectedUrls.length === importable.length;
 
-        {candidatesQuery.isLoading ? (
-          <div className="flex justify-center py-8">
-            <span className="loading loading-spinner loading-md" />
-          </div>
-        ) : candidatesQuery.data?.apiDisabled ? (
-          <p className="rounded-box border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
-            {intl.formatMessage({ id: "gsc.failure.apiDisabled" })}
-          </p>
-        ) : requiresReconnect ? (
-          <ReconnectPrompt />
-        ) : candidatesQuery.isError ? (
-          <p className="rounded-box border border-error/40 bg-error/10 px-4 py-3 text-sm">
-            {getLocalizedErrorMessage(
-              intl,
-              candidatesQuery.error,
-              intl.formatMessage({ id: "gsc.import.loadError" }),
-            )}
-          </p>
-        ) : candidates.length === 0 ? (
-          <p className="rounded-box border border-base-300 px-4 py-3 text-sm text-base-content/70">
-            {intl.formatMessage({ id: "gsc.import.empty" })}
-          </p>
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs"
+  return (
+    <Dialog
+      open
+      sheet
+      size="lg"
+      className="max-h-[calc(100dvh-2rem)]"
+      bodyClassName="px-5 pt-2 pb-4"
+      onOpenChange={() => {
+        if (!busy) onClose();
+      }}
+      title={intl.formatMessage({ id: "gsc.import.title" })}
+      description={intl.formatMessage({ id: "gsc.import.description" })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {intl.formatMessage({ id: "gsc.cancel" })}
+          </Button>
+          {hasList ? (
+            <Button
+              loading={busy}
+              disabled={selectedUrls.length === 0}
+              onClick={() => importMutation.mutate()}
+            >
+              {selectedUrls.length > 0
+                ? intl.formatMessage(
+                    { id: "gsc.import.submitButtonCount" },
+                    { count: selectedUrls.length },
+                  )
+                : intl.formatMessage({ id: "gsc.import.submitButton" })}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      {candidatesQuery.isLoading ? (
+        <SkeletonList rows={4} />
+      ) : candidatesQuery.data?.apiDisabled ? (
+        <Alert tone="warning">
+          {intl.formatMessage({ id: "gsc.failure.apiDisabled" })}
+        </Alert>
+      ) : requiresReconnect ? (
+        <div className="space-y-4">
+          <Alert tone="warning">
+            {intl.formatMessage({ id: "gsc.import.reconnectPrompt.body" })}
+          </Alert>
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<GoogleGlyph />}
+            onClick={() => void startGscLink(window.location.href)}
+          >
+            {intl.formatMessage({ id: "gsc.import.reconnectPrompt.button" })}
+          </Button>
+        </div>
+      ) : candidatesQuery.isError ? (
+        <Alert tone="danger">
+          {getLocalizedErrorMessage(
+            intl,
+            candidatesQuery.error,
+            intl.formatMessage({ id: "gsc.import.loadError" }),
+          )}
+        </Alert>
+      ) : candidates.length === 0 ? (
+        <Empty
+          size="sm"
+          icon={<Globe />}
+          title={intl.formatMessage({ id: "gsc.import.empty" })}
+        />
+      ) : (
+        <div className="space-y-4">
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={busy || importable.length === 0}
                 onClick={() =>
                   setSelected(
-                    selectedUrls.length === importable.length
+                    allSelected
                       ? {}
                       : Object.fromEntries(
                           importable.map((candidate) => [
@@ -146,23 +184,21 @@ export function GscImportModal({ onClose }: { onClose: () => void }) {
                   )
                 }
               >
-                {selectedUrls.length === importable.length &&
-                importable.length > 0
+                {allSelected
                   ? intl.formatMessage({ id: "gsc.import.clearSelection" })
                   : intl.formatMessage(
                       { id: "gsc.import.selectAll" },
                       { count: importable.length },
                     )}
-              </button>
-              <span className="text-xs text-base-content/60">
+              </Button>
+              <span className="text-[13px] text-muted-foreground tabular-nums">
                 {intl.formatMessage(
                   { id: "gsc.import.selectedCount" },
                   { count: selectedUrls.length },
                 )}
               </span>
             </div>
-
-            <ul className="max-h-72 divide-y divide-base-300 overflow-y-auto rounded-box border border-base-300">
+            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border">
               {candidates.map((candidate) => (
                 <CandidateRow
                   key={candidate.siteUrl}
@@ -183,224 +219,35 @@ export function GscImportModal({ onClose }: { onClose: () => void }) {
                 />
               ))}
             </ul>
+          </div>
 
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-sm mt-0.5"
-                checked={startAudits}
-                disabled={busy}
-                onChange={(event) => setStartAudits(event.target.checked)}
-              />
-              <span>
-                {intl.formatMessage({ id: "gsc.import.startAudits.label" })}
-                <span className="block text-xs text-base-content/60">
-                  {intl.formatMessage({ id: "gsc.import.startAudits.hint" })}
-                </span>
-              </span>
-            </label>
-
-            {importMutation.isError ? (
-              <p className="rounded-box border border-error/40 bg-error/10 px-4 py-3 text-sm">
-                {getLocalizedErrorMessage(
-                  intl,
-                  importMutation.error,
-                  intl.formatMessage({ id: "gsc.import.submitError" }),
-                )}
-              </p>
-            ) : null}
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={onClose}
-                disabled={busy}
-              >
-                {intl.formatMessage({ id: "gsc.cancel" })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm gap-2"
-                disabled={busy || selectedUrls.length === 0}
-                onClick={() => importMutation.mutate()}
-              >
-                {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                {selectedUrls.length > 0
-                  ? intl.formatMessage(
-                      { id: "gsc.import.submitButtonCount" },
-                      { count: selectedUrls.length },
-                    )
-                  : intl.formatMessage({ id: "gsc.import.submitButton" })}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-function CandidateRow({
-  candidate,
-  checked,
-  disabled,
-  onToggle,
-}: {
-  candidate: GscImportCandidate;
-  checked: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-}) {
-  const intl = useIntl();
-  const blocked = candidate.block !== null;
-
-  return (
-    <li>
-      <label
-        className={`flex items-start gap-3 px-3 py-2.5 ${
-          blocked ? "opacity-60" : "cursor-pointer hover:bg-base-200/40"
-        }`}
-      >
-        <input
-          type="checkbox"
-          className="checkbox checkbox-sm mt-0.5"
-          checked={checked}
-          disabled={disabled || blocked}
-          onChange={onToggle}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-mono text-sm">
-            {candidate.siteUrl}
-          </span>
-          <span className="block text-xs text-base-content/60">
-            {candidate.host
-              ? intl.formatMessage(
-                  { id: "gsc.import.candidate.propertyMeta" },
-                  {
-                    kind: intl.formatMessage({
-                      id:
-                        candidate.kind === "domain"
-                          ? "gsc.import.candidate.kind.domain"
-                          : "gsc.import.candidate.kind.urlPrefix",
-                    }),
-                    host: candidate.host,
-                  },
-                )
-              : candidate.block === "path_scoped"
-                ? intl.formatMessage({
-                    id: "gsc.import.candidate.pathScopedReason",
-                  })
-                : intl.formatMessage({
-                    id: "gsc.import.candidate.notCrawlable",
-                  })}
-          </span>
-        </span>
-        {candidate.block ? (
-          <span className="badge badge-ghost badge-sm shrink-0">
-            {candidate.block === "already_imported" &&
-            candidate.existingProjectName
-              ? candidate.existingProjectName
-              : intl.formatMessage({ id: BLOCK_LABEL_ID[candidate.block] })}
-          </span>
-        ) : null}
-      </label>
-    </li>
-  );
-}
-
-function ImportOutcome({
-  rows,
-  onClose,
-}: {
-  rows: GscImportRow[];
-  onClose: () => void;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="space-y-4">
-      <h2 id="gsc-import-title" className="text-lg font-semibold">
-        {intl.formatMessage({ id: "gsc.import.outcome.title" })}
-      </h2>
-
-      <ul className="max-h-80 divide-y divide-base-300 overflow-y-auto rounded-box border border-base-300">
-        {rows.map((row) => (
-          <li key={row.siteUrl} className="flex items-start gap-3 px-3 py-2.5">
-            {row.outcome === "created" ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
-            ) : row.outcome === "failed" ? (
-              <XCircle className="mt-0.5 size-4 shrink-0 text-error" />
-            ) : (
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-base-300" />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-mono text-sm">
-                {row.siteUrl}
-              </span>
-              <span className="block text-xs text-base-content/60">
-                {row.outcome === "created"
-                  ? intl.formatMessage(
-                      { id: "gsc.import.outcome.created" },
-                      { host: row.host },
-                    )
-                  : row.outcome === "skipped_duplicate"
-                    ? intl.formatMessage({ id: "gsc.import.outcome.duplicate" })
-                    : (row.detail ??
-                      intl.formatMessage({
-                        id: "gsc.import.outcome.failedDefault",
-                      }))}
-                {row.outcome === "created" && row.detail
-                  ? ` · ${row.detail}`
-                  : null}
-                {row.audit === "started"
-                  ? intl.formatMessage({
-                      id: "gsc.import.outcome.auditStarted",
-                    })
-                  : null}
-                {row.audit === "throttled"
-                  ? intl.formatMessage({
-                      id: "gsc.import.outcome.auditThrottled",
-                    })
-                  : null}
-                {row.audit === "unavailable"
-                  ? intl.formatMessage({
-                      id: "gsc.import.outcome.auditUnavailable",
-                    })
-                  : null}
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="checkbox checkbox-sm mt-0.5"
+              checked={startAudits}
+              disabled={busy}
+              onChange={(event) => setStartAudits(event.target.checked)}
+            />
+            <span className="text-sm">
+              {intl.formatMessage({ id: "gsc.import.startAudits.label" })}
+              <span className="block text-[13px] text-muted-foreground">
+                {intl.formatMessage({ id: "gsc.import.startAudits.hint" })}
               </span>
             </span>
-          </li>
-        ))}
-      </ul>
+          </label>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={onClose}
-        >
-          {intl.formatMessage({ id: "gsc.import.outcome.done" })}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ReconnectPrompt() {
-  const intl = useIntl();
-  return (
-    <div className="space-y-3 rounded-box border border-warning/40 bg-warning/10 px-4 py-3">
-      <p className="text-sm">
-        {intl.formatMessage({ id: "gsc.import.reconnectPrompt.body" })}
-      </p>
-      <button
-        type="button"
-        className="btn btn-sm gap-2"
-        onClick={() => void startGscLink(window.location.href)}
-      >
-        <GoogleGlyph className="size-4" />
-        {intl.formatMessage({ id: "gsc.import.reconnectPrompt.button" })}
-      </button>
-    </div>
+          {importMutation.isError ? (
+            <Alert tone="danger">
+              {getLocalizedErrorMessage(
+                intl,
+                importMutation.error,
+                intl.formatMessage({ id: "gsc.import.submitError" }),
+              )}
+            </Alert>
+          ) : null}
+        </div>
+      )}
+    </Dialog>
   );
 }

@@ -1,5 +1,10 @@
-import { RotateCcw } from "lucide-react";
+import { useId, type ReactNode } from "react";
+import { RotateCcw, Search } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Field, Input, InputGroup } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
 import type {
   DomainListFilterOption,
   DomainListFilters,
@@ -18,63 +23,41 @@ export function FilterPanel({
   onReset: () => void;
 }) {
   const intl = useIntl();
+  const id = useId();
   const update = (key: keyof Filters, value: string) =>
     setFilters({ ...filters, [key]: value });
 
   return (
-    <div className="shrink-0 border-b border-base-300 bg-gradient-to-b from-base-100 to-base-200/30 px-4 py-3 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">
-            <FormattedMessage id="rank.table.filter.refineResults" />
-          </p>
-          {activeFilterCount > 0 && (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              <FormattedMessage
-                id="rank.table.filter.activeCount"
-                values={{ count: activeFilterCount }}
-              />
-            </span>
-          )}
-        </div>
-        <button
-          className="btn btn-xs btn-ghost gap-1"
-          onClick={onReset}
-          disabled={activeFilterCount === 0}
+    <div className="space-y-4 border-b border-border bg-muted/30 px-5 py-4">
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <Field
+          id={`${id}-include`}
+          label={intl.formatMessage({ id: "rank.table.filter.include" })}
         >
-          <RotateCcw className="size-3" />
-          <FormattedMessage id="rank.table.filter.clearAll" />
-        </button>
-      </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-            <FormattedMessage id="rank.table.filter.include" />
-          </p>
-          <input
-            className="input input-bordered input-sm w-full bg-base-100"
+          <Input
+            id={`${id}-include`}
             placeholder={intl.formatMessage({
               id: "rank.table.filter.includePlaceholder",
             })}
             value={filters.include}
             onChange={(e) => update("include", e.target.value)}
           />
-        </div>
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-            <FormattedMessage id="rank.table.filter.exclude" />
-          </p>
-          <input
-            className="input input-bordered input-sm w-full bg-base-100"
+        </Field>
+        <Field
+          id={`${id}-exclude`}
+          label={intl.formatMessage({ id: "rank.table.filter.exclude" })}
+        >
+          <Input
+            id={`${id}-exclude`}
             placeholder={intl.formatMessage({
               id: "rank.table.filter.excludePlaceholder",
             })}
             value={filters.exclude}
             onChange={(e) => update("exclude", e.target.value)}
           />
-        </div>
+        </Field>
       </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3 lg:grid-cols-5">
         <RangeFilter
           title={intl.formatMessage({
             id: "rank.table.filter.desktopPosition",
@@ -91,8 +74,6 @@ export function FilterPanel({
           onMinChange={(v) => update("minMobilePos", v)}
           onMaxChange={(v) => update("maxMobilePos", v)}
         />
-      </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <RangeFilter
           title={intl.formatMessage({ id: "rank.table.filter.volume" })}
           minValue={filters.minVolume}
@@ -118,7 +99,35 @@ export function FilterPanel({
           step="0.01"
         />
       </div>
+      {activeFilterCount > 0 && (
+        <ClearFiltersButton count={activeFilterCount} onClick={onReset}>
+          <FormattedMessage id="rank.table.filter.clearAll" />
+        </ClearFiltersButton>
+      )}
     </div>
+  );
+}
+
+function ClearFiltersButton({
+  count,
+  onClick,
+  children,
+}: {
+  count: number;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const intl = useIntl();
+  return (
+    <Button
+      variant="ghost"
+      className="-ml-2 self-start"
+      icon={<RotateCcw />}
+      iconRight={<Badge size="sm">{intl.formatNumber(count)}</Badge>}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -140,88 +149,72 @@ export function DomainListFilterBar({
 }) {
   const intl = useIntl();
   return (
-    <div className="border-t border-base-300 px-5 py-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-        <label className="form-control flex-1 gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-            <FormattedMessage id="rank.table.domainFilter.search" />
-          </span>
-          <input
-            className="input input-bordered input-sm w-full bg-base-100"
-            placeholder={intl.formatMessage({
-              id: "rank.table.domainFilter.searchPlaceholder",
-            })}
-            value={filters.query}
-            onChange={(event) =>
-              onChange({ ...filters, query: event.target.value })
-            }
-          />
-        </label>
-        <label className="form-control gap-1.5 lg:w-44">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-            <FormattedMessage id="rank.table.domainFilter.device" />
-          </span>
-          <select
-            className="select select-bordered select-sm w-full bg-base-100"
-            value={filters.device}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (
-                value === "all" ||
-                value === "both" ||
-                value === "desktop" ||
-                value === "mobile"
-              ) {
-                onChange({ ...filters, device: value });
-              }
-            }}
-          >
-            <option value="all">
-              {intl.formatMessage({ id: "rank.table.domainFilter.allDevices" })}
-            </option>
-            {options.devices.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-control gap-1.5 lg:w-52">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-            <FormattedMessage id="rank.table.domainFilter.country" />
-          </span>
-          <select
-            className="select select-bordered select-sm w-full bg-base-100"
-            value={filters.locationCode}
-            onChange={(event) =>
-              onChange({ ...filters, locationCode: event.target.value })
-            }
-          >
-            <option value="all">
-              {intl.formatMessage({
-                id: "rank.table.domainFilter.allCountries",
-              })}
-            </option>
-            {options.locations.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {activeFilterCount > 0 && (
-          <button
-            className="btn btn-ghost btn-sm gap-1.5 self-start lg:self-auto"
-            onClick={onReset}
-          >
-            <RotateCcw className="size-3" />
-            <FormattedMessage id="rank.table.domainFilter.clear" />
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              {activeFilterCount}
-            </span>
-          </button>
-        )}
-      </div>
+    <div className="flex flex-col gap-2 border-b border-border px-5 py-3 md:flex-row md:items-center">
+      <Input
+        type="search"
+        icon={<Search />}
+        aria-label={intl.formatMessage({
+          id: "rank.table.domainFilter.search",
+        })}
+        placeholder={intl.formatMessage({
+          id: "rank.table.domainFilter.searchPlaceholder",
+        })}
+        value={filters.query}
+        onChange={(event) =>
+          onChange({ ...filters, query: event.target.value })
+        }
+      />
+      <Select
+        className="md:w-44 md:flex-none"
+        aria-label={intl.formatMessage({
+          id: "rank.table.domainFilter.device",
+        })}
+        value={filters.device}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (
+            value === "all" ||
+            value === "both" ||
+            value === "desktop" ||
+            value === "mobile"
+          ) {
+            onChange({ ...filters, device: value });
+          }
+        }}
+        options={[
+          {
+            value: "all",
+            label: intl.formatMessage({
+              id: "rank.table.domainFilter.allDevices",
+            }),
+          },
+          ...options.devices,
+        ]}
+      />
+      <Select
+        className="md:w-52 md:flex-none"
+        aria-label={intl.formatMessage({
+          id: "rank.table.domainFilter.country",
+        })}
+        value={filters.locationCode}
+        onChange={(event) =>
+          onChange({ ...filters, locationCode: event.target.value })
+        }
+        options={[
+          {
+            value: "all",
+            label: intl.formatMessage({
+              id: "rank.table.domainFilter.allCountries",
+            }),
+          },
+          ...options.locations,
+        ]}
+      />
+      {activeFilterCount > 0 && (
+        <ClearFiltersButton count={activeFilterCount} onClick={onReset}>
+          <FormattedMessage id="rank.table.domainFilter.clear" />
+        </ClearFiltersButton>
+      )}
     </div>
   );
 }
@@ -242,29 +235,29 @@ function RangeFilter({
   step?: string;
 }) {
   const intl = useIntl();
+  const min = intl.formatMessage({ id: "rank.table.filter.min" });
+  const max = intl.formatMessage({ id: "rank.table.filter.max" });
   return (
-    <div className="rounded-lg border border-base-300 bg-base-100 p-2.5 space-y-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-        {title}
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <input
-          className="input input-bordered input-xs bg-base-100"
-          placeholder={intl.formatMessage({ id: "rank.table.filter.min" })}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-[13px] font-medium">{title}</span>
+      <InputGroup aria-label={title}>
+        <Input
+          aria-label={`${title}: ${min}`}
+          placeholder={min}
           type="number"
           step={step}
           value={minValue}
           onChange={(e) => onMinChange(e.target.value)}
         />
-        <input
-          className="input input-bordered input-xs bg-base-100"
-          placeholder={intl.formatMessage({ id: "rank.table.filter.max" })}
+        <Input
+          aria-label={`${title}: ${max}`}
+          placeholder={max}
           type="number"
           step={step}
           value={maxValue}
           onChange={(e) => onMaxChange(e.target.value)}
         />
-      </div>
+      </InputGroup>
     </div>
   );
 }

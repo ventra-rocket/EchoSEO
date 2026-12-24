@@ -3,12 +3,18 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
+import { CircleCheck, KeyRound } from "lucide-react";
 import {
+  AUTH_ACTION,
+  AUTH_LINK,
+  AuthFormError,
   AuthPageCard,
   AuthPageShell,
+  AuthTextField,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
 import { getFieldError, getFormError } from "@/client/lib/forms";
+import { Button, buttonClass } from "@/client/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
@@ -221,12 +227,13 @@ function ResetPasswordPage() {
             <AuthPageCard
               title={pageCopy.title}
               helperText={pageCopy.helperText}
+              icon={isComplete ? <CircleCheck /> : <KeyRound />}
               footer={
-                <p className="text-sm">
+                <p>
                   <Link
                     to="/sign-in"
                     search={getSignInSearch(redirectTo)}
-                    className="text-base-content/50 hover:text-base-content transition-colors"
+                    className={AUTH_LINK}
                   >
                     {intl.formatMessage({ id: "authRecovery.signIn" })}
                   </Link>
@@ -240,7 +247,7 @@ function ResetPasswordPage() {
                       ? "/sign-in"
                       : `/sign-in?redirect=${encodeURIComponent(redirectTo)}`
                   }
-                  className="btn btn-soft w-full"
+                  className={buttonClass("primary", "lg", false, AUTH_ACTION)}
                 >
                   {intl.formatMessage({
                     id: "authRecovery.resetPassword.continueToSignIn",
@@ -250,7 +257,7 @@ function ResetPasswordPage() {
                 <Link
                   to="/forgot-password"
                   search={getSignInSearch(redirectTo)}
-                  className="btn btn-soft w-full"
+                  className={buttonClass("primary", "lg", false, AUTH_ACTION)}
                 >
                   {intl.formatMessage({
                     id: "authRecovery.resetPassword.requestNewLink",
@@ -265,68 +272,44 @@ function ResetPasswordPage() {
                   }}
                 >
                   <form.Field name="password">
-                    {(field) => {
-                      const error = getFieldError(field.state.meta.errors);
-
-                      return (
-                        <div>
-                          <input
-                            type="password"
-                            className="input input-bordered w-full"
-                            placeholder={intl.formatMessage({
-                              id: "authRecovery.resetPassword.passwordPlaceholder",
-                            })}
-                            value={field.state.value}
-                            onChange={(event) =>
-                              field.handleChange(event.target.value)
-                            }
-                            autoComplete="new-password"
-                            minLength={HOSTED_PASSWORD_MIN_LENGTH}
-                            maxLength={HOSTED_PASSWORD_MAX_LENGTH}
-                            required
-                          />
-                          {error ? (
-                            <p className="mt-1 text-sm text-error">{error}</p>
-                          ) : null}
-                        </div>
-                      );
-                    }}
+                    {(field) => (
+                      <AuthTextField
+                        type="password"
+                        labelId="authRecovery.resetPassword.password"
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        autoComplete="new-password"
+                        minLength={HOSTED_PASSWORD_MIN_LENGTH}
+                        maxLength={HOSTED_PASSWORD_MAX_LENGTH}
+                        required
+                        error={getFieldError(field.state.meta.errors)}
+                      />
+                    )}
                   </form.Field>
 
                   <form.Field name="confirmPassword">
-                    {(field) => {
-                      const error = getFieldError(field.state.meta.errors);
-
-                      return (
-                        <div>
-                          <input
-                            type="password"
-                            className="input input-bordered w-full"
-                            placeholder={intl.formatMessage({
-                              id: "authRecovery.resetPassword.confirmPasswordPlaceholder",
-                            })}
-                            value={field.state.value}
-                            onChange={(event) =>
-                              field.handleChange(event.target.value)
-                            }
-                            autoComplete="new-password"
-                            minLength={HOSTED_PASSWORD_MIN_LENGTH}
-                            maxLength={HOSTED_PASSWORD_MAX_LENGTH}
-                            required
-                          />
-                          {error ? (
-                            <p className="mt-1 text-sm text-error">{error}</p>
-                          ) : null}
-                        </div>
-                      );
-                    }}
+                    {(field) => (
+                      <AuthTextField
+                        type="password"
+                        labelId="authRecovery.resetPassword.confirmPassword"
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        autoComplete="new-password"
+                        minLength={HOSTED_PASSWORD_MIN_LENGTH}
+                        maxLength={HOSTED_PASSWORD_MAX_LENGTH}
+                        required
+                        error={getFieldError(field.state.meta.errors)}
+                      />
+                    )}
                   </form.Field>
 
                   {errorMessage ? (
-                    <p className="text-sm text-error">{errorMessage}</p>
+                    <AuthFormError>{errorMessage}</AuthFormError>
                   ) : null}
-                  <button
-                    className="btn btn-soft w-full"
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className={AUTH_ACTION}
                     disabled={isSubmitting}
                   >
                     {isSubmitting
@@ -336,7 +319,7 @@ function ResetPasswordPage() {
                       : intl.formatMessage({
                           id: "authRecovery.resetPassword.submit",
                         })}
-                  </button>
+                  </Button>
                 </form>
               )}
             </AuthPageCard>

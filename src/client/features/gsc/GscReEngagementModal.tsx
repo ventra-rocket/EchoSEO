@@ -1,11 +1,12 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { Modal } from "@/client/components/Modal";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { startGscLink } from "@/client/features/gsc/startGscLink";
 import { onboardingAnswersQueryOptions } from "@/client/features/onboarding/onboardingModel";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getGscGrantStatus } from "@/serverFunctions/gsc";
 import { dismissGscNudge } from "@/serverFunctions/onboarding";
@@ -92,33 +93,26 @@ export function GscReEngagementModal({
   }
 
   return (
-    <Modal
-      maxWidth="max-w-lg"
-      onClose={handleDismiss}
-      labelledBy="gsc-nudge-title"
-    >
-      <div className="space-y-1">
-        <h2 id="gsc-nudge-title" className="text-lg font-semibold">
-          {intl.formatMessage({ id: "gsc.reEngagement.title" })}
-        </h2>
-        <p className="text-sm text-base-content/70">
-          {intl.formatMessage({ id: "gsc.reEngagement.body" })}
-        </p>
-      </div>
-
-      <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button type="button" className="btn btn-ghost" onClick={handleDismiss}>
-          {intl.formatMessage({ id: "gsc.reEngagement.maybeLater" })}
-        </button>
-        <button
-          type="button"
-          onClick={handleConnect}
-          className="inline-flex items-center justify-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <GoogleGlyph className="size-[18px]" />
-          {intl.formatMessage({ id: "gsc.connectWithGoogle" })}
-        </button>
-      </div>
-    </Modal>
+    <Dialog
+      open
+      sheet
+      onOpenChange={handleDismiss}
+      title={intl.formatMessage({ id: "gsc.reEngagement.title" })}
+      description={intl.formatMessage({ id: "gsc.reEngagement.body" })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={handleDismiss}>
+            {intl.formatMessage({ id: "gsc.reEngagement.maybeLater" })}
+          </Button>
+          <Button
+            variant="secondary"
+            icon={<GoogleGlyph />}
+            onClick={handleConnect}
+          >
+            {intl.formatMessage({ id: "gsc.connectWithGoogle" })}
+          </Button>
+        </>
+      }
+    />
   );
 }

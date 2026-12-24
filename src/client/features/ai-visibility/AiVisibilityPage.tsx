@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { AlertCircle, Quote, Swords, TrendingUp } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Quote, Settings2, Swords, TrendingUp } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { AccessGateLoadingState } from "@/client/features/access-gate/AccessGate";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import { AiGateLoadingState } from "@/client/features/ai-search/components/AiGateLoadingState";
 import { AiSearchPaidPlanGate } from "@/client/features/ai-search/components/AiSearchPaidPlanGate";
 import { AiSearchSetupGate } from "@/client/features/ai-search/components/AiSearchSetupGate";
 import { AiSourceMissingState } from "@/client/features/ai-search/components/AiSources";
@@ -11,18 +13,19 @@ import {
   type HostedPlanGateState,
 } from "@/client/features/billing/HostedPlanGate";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Skeleton, SkeletonList } from "@/client/ui/skeleton";
 import type { AiEngineSources } from "@/shared/ai-answer-source";
 import type { AiVisibilityPromptRow } from "@/types/schemas/ai-visibility";
 import { AnswerDrawer } from "./AnswerDrawer";
 import { PromptsCard } from "./PromptsCard";
+import { CitedDomainsCard, ShareCard, TrendCard } from "./ResultsPanels";
+import { RunCheckButton, RunSummary } from "./RunControls";
 import {
-  CitedDomainsCard,
-  OverallCard,
-  ShareCard,
-  TrendCard,
-} from "./ResultsPanels";
-import { RunControls } from "./RunControls";
-import { TrackerSettingsForm } from "./TrackerSettingsForm";
+  TRACKER_SETTINGS_FORM_ID,
+  TrackerSettingsForm,
+} from "./TrackerSettingsForm";
 import {
   useAiVisibilityActions,
   useAiVisibilityOverview,
@@ -63,38 +66,53 @@ function PageInner({
 }) {
   const access = useAiEngineAccess(projectId);
 
-  if (planGate.isLoading) return null;
-
-  return (
-    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <FormattedMessage id="nav.aiVisibility" />
-          </h1>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="aiVisibility.page.subtitle" />
-          </p>
-        </div>
-        {access.isLoading ? (
-          <AccessGateLoadingState />
-        ) : !access.enabled ? (
+  if (!planGate.isLoading && !access.isLoading) {
+    if (!access.enabled) {
+      return (
+        <TrackingPage>
           <AiSearchSetupGate
             errorMessage={access.errorMessage ?? access.statusErrorMessage}
             isRefetching={access.isRefetching}
             onRetry={access.onRetry}
           />
-        ) : planGate.isFreePlan ? (
+        </TrackingPage>
+      );
+    }
+    if (planGate.isFreePlan) {
+      return (
+        <TrackingPage>
           <AiSearchPaidPlanGate
             featureId="nav.aiVisibility"
             descriptionId="aiVisibility.page.paidGate.description"
-            bullets={[...PAID_GATE_BULLETS]}
+            bullets={PAID_GATE_BULLETS}
           />
-        ) : (
-          <TrackerContent projectId={projectId} sources={access.engines} />
-        )}
-      </div>
-    </div>
+        </TrackingPage>
+      );
+    }
+    return <TrackerContent projectId={projectId} sources={access.engines} />;
+  }
+  return (
+    <TrackingPage>
+      <AiGateLoadingState />
+    </TrackingPage>
+  );
+}
+
+function TrackingPage({
+  actions,
+  children,
+}: {
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Page
+      title={<FormattedMessage id="nav.aiVisibility" />}
+      description={<FormattedMessage id="aiVisibility.page.subtitle" />}
+      actions={actions}
+    >
+      {children}
+    </Page>
   );
 }
 
@@ -114,35 +132,37 @@ function TrackerContent({
   );
   const noSource = Object.keys(sources).length === 0;
 
-  if (overviewQuery.isPending) return <AccessGateLoadingState />;
+  if (overviewQuery.isPending) {
+    return (
+      <TrackingPage>
+        <TrackerLoadingState />
+      </TrackingPage>
+    );
+  }
   if (overviewQuery.isError) {
     return (
-      <div
-        role="alert"
-        className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error"
-      >
-        <AlertCircle className="mt-0.5 size-4 shrink-0" />
-        <span>
-          {getLocalizedErrorMessage(
+      <TrackingPage>
+        <QueryErrorAlert
+          message={getLocalizedErrorMessage(
             intl,
             overviewQuery.error,
             intl.formatMessage({ id: "aiVisibility.page.loadError" }),
           )}
-        </span>
-      </div>
+          onRetry={() => void overviewQuery.refetch()}
+          isRetrying={overviewQuery.isFetching}
+        />
+      </TrackingPage>
     );
   }
 
   const overview = overviewQuery.data;
   const settingsForm = (
     <TrackerSettingsForm
-      key={overview.configured ? "saved" : "new"}
       projectId={projectId}
       settings={overview.settings}
       isNew={!overview.configured}
       sources={sources}
       promptCount={overview.promptCount}
-      isSaving={actions.saveSettings.isPending}
       onSave={(input) =>
         actions.saveSettings.mutate(input, {
           onSuccess: () => setShowSettings(false),
@@ -150,76 +170,104 @@ function TrackerContent({
       }
     />
   );
+  const saveButton = (
+    <Button
+      type="submit"
+      form={TRACKER_SETTINGS_FORM_ID}
+      loading={actions.saveSettings.isPending}
+    >
+      <FormattedMessage id="aiVisibility.settings.save" />
+    </Button>
+  );
 
   if (!overview.configured) {
-    // Setting up a tracker nothing can run would only fail later.
-    if (noSource) return <AiSourceMissingState />;
     return (
-      <section className="space-y-4 rounded-xl border border-base-300 bg-base-100 p-4">
-        <div>
-          <h2 className="font-semibold">
-            <FormattedMessage id="aiVisibility.settings.setupTitle" />
-          </h2>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="aiVisibility.settings.setupBody" />
-          </p>
-        </div>
-        {settingsForm}
-      </section>
+      <TrackingPage>
+        {/* Setting up a tracker nothing can run would only fail later. */}
+        {noSource ? (
+          <AiSourceMissingState />
+        ) : (
+          <Section
+            className="max-w-4xl"
+            title={<FormattedMessage id="aiVisibility.settings.setupTitle" />}
+            description={
+              <FormattedMessage id="aiVisibility.settings.setupBody" />
+            }
+          >
+            <div className="pt-2">{settingsForm}</div>
+            <div className="mt-6 flex justify-end border-t border-border pt-4">
+              {saveButton}
+            </div>
+          </Section>
+        )}
+      </TrackingPage>
     );
   }
 
+  const { results, settings } = overview;
   return (
-    <>
-      {noSource ? <AiSourceMissingState /> : null}
-      <RunControls
-        overview={overview}
-        sources={sources}
-        isStarting={actions.runCheck.isPending}
-        onRun={() => actions.runCheck.mutate(undefined)}
-      />
-      <section className="rounded-xl border border-base-300 bg-base-100 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">
-            <FormattedMessage id="aiVisibility.settings.title" />
-          </h2>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            aria-expanded={showSettings}
-            onClick={() => setShowSettings((value) => !value)}
+    <TrackingPage
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<Settings2 />}
+            onClick={() => setShowSettings(true)}
           >
-            <FormattedMessage
-              id={
-                showSettings
-                  ? "aiVisibility.settings.close"
-                  : "aiVisibility.settings.edit"
-              }
+            <FormattedMessage id="aiVisibility.settings.edit" />
+          </Button>
+          {/* Without prompts the page's one action is adding them. */}
+          {overview.promptCount > 0 ? (
+            <RunCheckButton
+              overview={overview}
+              sources={sources}
+              isStarting={actions.runCheck.isPending}
+              onRun={() => actions.runCheck.mutate(undefined)}
             />
-          </button>
-        </div>
-        {showSettings ? <div className="mt-4">{settingsForm}</div> : null}
-      </section>
-      <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
-        <OverallCard results={overview.results} />
-        <TrendCard
-          results={overview.results}
-          engines={overview.settings.engines}
-        />
-      </div>
+          ) : null}
+        </>
+      }
+    >
+      {noSource ? <AiSourceMissingState /> : null}
+      <RunSummary overview={overview} />
+      {overview.promptCount > 0 ? (
+        <TrendCard results={results} engines={settings.engines} />
+      ) : null}
       <PromptsCard
-        prompts={overview.results.prompts}
-        engines={overview.settings.engines}
+        prompts={results.prompts}
+        engines={settings.engines}
         isAdding={actions.addPrompts.isPending}
         onAdd={(input) => actions.addPrompts.mutateAsync(input)}
         onUpdate={(input) => actions.updatePrompt.mutate(input)}
         onRemove={(promptId) => actions.removePrompt.mutate(promptId)}
         onOpen={setOpenPrompt}
       />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ShareCard results={overview.results} />
-        <CitedDomainsCard results={overview.results} />
-      </div>
+      {results.overall.completed > 0 ? (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <ShareCard results={results} />
+          <CitedDomainsCard results={results} />
+        </div>
+      ) : null}
+      {showSettings ? (
+        <Dialog
+          sheet
+          open
+          size="lg"
+          onOpenChange={setShowSettings}
+          title={<FormattedMessage id="aiVisibility.settings.title" />}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setShowSettings(false)}>
+                <FormattedMessage id="common.action.cancel" />
+              </Button>
+              {saveButton}
+            </>
+          }
+        >
+          {settingsForm}
+        </Dialog>
+      ) : null}
       {openPrompt ? (
         <AnswerDrawer
           projectId={projectId}
@@ -227,6 +275,19 @@ function TrackerContent({
           onClose={() => setOpenPrompt(null)}
         />
       ) : null}
+    </TrackingPage>
+  );
+}
+
+function TrackerLoadingState() {
+  const label = useIntl().formatMessage({ id: "ui.loading" });
+  return (
+    <>
+      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-72 w-full rounded-2xl" />
+      <Section>
+        <SkeletonList rows={4} label={label} />
+      </Section>
     </>
   );
 }

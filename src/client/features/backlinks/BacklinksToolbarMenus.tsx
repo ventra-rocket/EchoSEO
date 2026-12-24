@@ -7,6 +7,7 @@ import {
   Sheet,
 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { buttonClass } from "@/client/ui/button";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
 import type { BacklinksSearchState } from "./backlinksPageTypes";
@@ -46,7 +47,12 @@ export function BacklinksExportMenu({
       <div
         tabIndex={0}
         role="button"
-        className={`btn btn-sm btn-ghost gap-1 ${rows.length === 0 ? "btn-disabled" : ""}`}
+        className={buttonClass(
+          "ghost",
+          "md",
+          false,
+          rows.length === 0 ? "pointer-events-none opacity-50" : undefined,
+        )}
         aria-label={intl.formatMessage({
           id: "backlinksTables.export.ariaLabel",
         })}
@@ -88,7 +94,7 @@ export function BacklinksExportMenu({
             disabled={rows.length === 0}
           >
             <Download className="size-4" />
-            <FormattedMessage id="saved.table.bulk.exportCsv" />
+            <FormattedMessage id="linkIndex.export" />
           </button>
         </li>
       </ul>
@@ -114,7 +120,7 @@ export function BacklinksActionsMenu({
       <div
         tabIndex={0}
         role="button"
-        className="btn btn-sm btn-ghost btn-square"
+        className={buttonClass("ghost", "md", true)}
         aria-label={actionsLabel}
         title={actionsLabel}
       >

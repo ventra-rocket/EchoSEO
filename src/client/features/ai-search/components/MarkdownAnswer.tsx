@@ -4,23 +4,20 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FormattedMessage } from "react-intl";
 import { MARKDOWN_COMPONENTS } from "@/client/components/Markdown";
+import { Button } from "@/client/ui/button";
 
 type Props = {
   text: string;
 };
 
-/**
- * Collapsed-state max height in px. Roughly 9 lines of body text — enough
- * to convey the shape of an answer without dominating the page when four
- * models are stacked.
- */
-const COLLAPSED_MAX_PX = 240;
+/** Collapsed height in px: the shape of an answer, with its neighbours still in view. */
+const COLLAPSED_MAX_PX = 280;
 
 /**
  * Render an LLM's markdown answer with explicit per-element Tailwind classes.
  *
- * Long answers collapse to ~12 lines with a fade-out gradient and a
- * "Read more" toggle so a side-by-side comparison of four models stays
+ * Long answers collapse to ~12 lines that fade out, with a "Read more"
+ * toggle, so a side-by-side comparison of several engines stays
  * scannable. We measure the rendered scroll height to decide whether the
  * toggle is needed.
  *
@@ -44,7 +41,7 @@ export function MarkdownAnswer({ text }: Props) {
 
   if (normalized.trim().length === 0 && thinking.length === 0) {
     return (
-      <p className="text-sm text-base-content/60 italic">
+      <p className="text-sm text-muted-foreground">
         <FormattedMessage id="aiPromptExplorer.markdown.emptyResponse" />
       </p>
     );
@@ -59,50 +56,43 @@ export function MarkdownAnswer({ text }: Props) {
       ))}
 
       {normalized.trim().length > 0 ? (
-        <div className="relative">
-          <div
-            ref={contentRef}
-            style={
-              isCollapsed ? { maxHeight: `${COLLAPSED_MAX_PX}px` } : undefined
-            }
-            className={isCollapsed ? "overflow-hidden" : undefined}
+        <div
+          ref={contentRef}
+          style={
+            isCollapsed ? { maxHeight: `${COLLAPSED_MAX_PX}px` } : undefined
+          }
+          className={
+            isCollapsed
+              ? "overflow-hidden [mask-image:linear-gradient(black_70%,transparent)]"
+              : undefined
+          }
+        >
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={MARKDOWN_COMPONENTS}
           >
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={MARKDOWN_COMPONENTS}
-            >
-              {normalized}
-            </ReactMarkdown>
-          </div>
-
-          {isCollapsed ? (
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-base-100 to-transparent"
-            />
-          ) : null}
+            {normalized}
+          </ReactMarkdown>
         </div>
       ) : null}
 
       {needsCollapse ? (
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-3"
           aria-expanded={expanded}
+          iconRight={expanded ? <ChevronUp /> : <ChevronDown />}
+          onClick={() => setExpanded((prev) => !prev)}
         >
-          {expanded ? (
-            <>
-              <ChevronUp className="size-3.5" />
-              <FormattedMessage id="aiPromptExplorer.markdown.showLess" />
-            </>
-          ) : (
-            <>
-              <ChevronDown className="size-3.5" />
-              <FormattedMessage id="aiPromptExplorer.markdown.readMore" />
-            </>
-          )}
-        </button>
+          <FormattedMessage
+            id={
+              expanded
+                ? "aiPromptExplorer.markdown.showLess"
+                : "aiPromptExplorer.markdown.readMore"
+            }
+          />
+        </Button>
       ) : null}
     </div>
   );
@@ -110,15 +100,12 @@ export function MarkdownAnswer({ text }: Props) {
 
 function ThinkingBlock({ text }: { text: string }) {
   return (
-    <details
-      open
-      className="group mb-3 rounded-lg border border-base-300 bg-base-200/40"
-    >
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-base-content/70 hover:text-base-content">
+    <details open className="group mb-4 rounded-xl border border-border">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium text-muted-foreground hover:text-foreground">
         <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
         <FormattedMessage id="aiPromptExplorer.markdown.modelThinking" />
       </summary>
-      <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-b-lg border-t border-base-300 bg-base-200/60 px-3 py-2.5 text-xs font-mono text-base-content/80">
+      <pre className="max-h-60 overflow-auto border-t border-border px-3 py-2.5 font-sans text-[13px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">
         {text}
       </pre>
     </details>

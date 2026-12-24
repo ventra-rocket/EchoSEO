@@ -133,13 +133,13 @@ describe("BrandLookupResults", () => {
         ),
       );
 
-      // Stat labels + tooltips (data-tip) + values through IntlShape, not the
+      // Stat labels + tooltips + values through IntlShape, not the
       // locale-blind `formatCount` helper (hardcoded to "en-US").
       expect(markup).toContain(
         catalog["aiBrandLookup.results.stat.mentions.label"],
       );
       expect(markup).toContain(
-        `data-tip="${catalog["aiBrandLookup.results.stat.mentions.tooltip"]}"`,
+        `aria-label="${catalog["aiBrandLookup.results.stat.mentions.tooltip"]}"`,
       );
       expect(markup).toContain(intl.formatNumber(1234));
       expect(markup).toContain(intl.formatNumber(5600));
@@ -150,7 +150,7 @@ describe("BrandLookupResults", () => {
         catalog["aiBrandLookup.results.platformUnavailable"],
       );
       expect(markup).toContain(
-        `data-tip="${catalog["aiBrandLookup.results.chatGptCountryTooltip"]}"`,
+        `aria-label="${catalog["aiBrandLookup.results.chatGptCountryTooltip"]}"`,
       );
 
       // Mention trend + Share of Voice render under their translated

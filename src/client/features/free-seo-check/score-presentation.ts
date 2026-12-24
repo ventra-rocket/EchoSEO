@@ -27,40 +27,39 @@ export function scoreGrade(score: number): string {
   return "F";
 }
 
-/** Tailwind text-color utility per band (daisyUI semantic tokens). */
-export const BAND_TEXT: Record<ScoreBand, string> = {
-  good: "text-success",
-  fair: "text-warning",
-  poor: "text-error",
+/** Badge tint per band, for the grade. */
+export const BAND_BADGE: Record<ScoreBand, string> = {
+  good: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+  fair: "bg-amber-500/14 text-amber-800 dark:text-amber-300",
+  poor: "bg-red-500/12 text-red-700 dark:text-red-300",
 };
 
-/** CSS color value per band — for SVG stroke / inline styles where a utility class is awkward. */
-export const BAND_COLOR_VAR: Record<ScoreBand, string> = {
-  good: "var(--color-success)",
-  fair: "var(--color-warning)",
-  poor: "var(--color-error)",
+/** The dial's arc per band. */
+export const BAND_STROKE: Record<ScoreBand, string> = {
+  good: "stroke-emerald-500",
+  fair: "stroke-amber-500",
+  poor: "stroke-red-500",
 };
 
-/** Tailwind text-color per signal status (for the row icon). */
+/** Fill of a small score bar per band. */
+export const BAND_FILL: Record<ScoreBand, string> = {
+  good: "bg-emerald-500",
+  fair: "bg-amber-500",
+  poor: "bg-red-500",
+};
+
+/** Row icon colour per signal status. */
 export const STATUS_TEXT: Record<SignalStatus, string> = {
-  pass: "text-success",
-  warn: "text-warning",
-  fail: "text-error",
+  pass: "text-emerald-600 dark:text-emerald-400",
+  warn: "text-amber-600 dark:text-amber-400",
+  fail: "text-red-600 dark:text-red-400",
 };
 
-/**
- * Verdict chip class per signal status.
- *
- * Not daisyUI's solid `badge-success|warning|error`: those put white text on
- * the theme's mid-tone hues, which measures under WCAG AA on the light theme —
- * on the badge that states the finding. The `fsc-verdict-*` classes in app.css
- * are the tinted tag-chip treatment the rest of the app already uses for
- * exactly this problem.
- */
+/** Verdict chip per signal status: a tint with dark ink, readable in both themes. */
 export const STATUS_BADGE: Record<SignalStatus, string> = {
-  pass: "fsc-verdict-pass",
-  warn: "fsc-verdict-warn",
-  fail: "fsc-verdict-fail",
+  pass: BAND_BADGE.good,
+  warn: BAND_BADGE.fair,
+  fail: BAND_BADGE.poor,
 };
 
 /** Short human summary shown under the gauge, in the visitor's language. */

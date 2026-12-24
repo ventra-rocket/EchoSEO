@@ -1,23 +1,17 @@
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
+import { Badge, type BadgeTone } from "@/client/ui/badge";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import type { KeywordIntent } from "@/types/keywords";
 import { FloatingTooltip, useFloatingTooltip } from "./FloatingTooltip";
 
-const COLORS: Record<KeywordIntent, string> = {
-  informational: "border-info/30 bg-info/15 text-info",
-  commercial: "border-warning/35 bg-warning/20 text-warning",
-  transactional: "border-success/30 bg-success/15 text-success",
-  navigational: "border-primary/30 bg-primary/15 text-primary",
-  unknown: "border-base-300 bg-base-200 text-base-content/60",
-};
-
-const SHORT_LABEL_IDS: Record<KeywordIntent, MessageId> = {
-  informational: "keywordUi.intent.informational.short",
-  commercial: "keywordUi.intent.commercial.short",
-  transactional: "keywordUi.intent.transactional.short",
-  navigational: "keywordUi.intent.navigational.short",
-  unknown: "keywordUi.intent.unknown.short",
+const TONES: Record<KeywordIntent, BadgeTone> = {
+  informational: "info",
+  commercial: "warning",
+  transactional: "success",
+  navigational: "neutral",
+  unknown: "neutral",
 };
 
 const DESCRIPTION_IDS: Record<
@@ -56,7 +50,7 @@ export function IntentBadge({ intent }: { intent: KeywordIntent }) {
   return (
     <span
       ref={tooltip.triggerRef}
-      className={`inline-flex h-6 min-w-11 cursor-help items-center justify-center rounded-full border px-2 text-xs font-semibold leading-none ${COLORS[intent]}`}
+      className={cn("inline-flex cursor-help rounded-md", focusRing)}
       tabIndex={0}
       aria-label={intl.formatMessage(
         { id: "keywordUi.intent.ariaLabel" },
@@ -71,7 +65,13 @@ export function IntentBadge({ intent }: { intent: KeywordIntent }) {
         if (e.key === "Escape") tooltip.close();
       }}
     >
-      {intl.formatMessage({ id: SHORT_LABEL_IDS[intent] })}
+      {intent === "unknown" ? (
+        <span className="px-1.5 text-muted-foreground">–</span>
+      ) : (
+        <Badge size="sm" tone={TONES[intent]}>
+          {label}
+        </Badge>
+      )}
       {tooltip.isOpen && typeof document !== "undefined"
         ? createPortal(
             <FloatingTooltip id={tooltip.tooltipId} position={tooltip.position}>

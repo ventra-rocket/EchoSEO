@@ -2,6 +2,11 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import type { MessageId } from "@/client/i18n/messages";
+import { Badge, type BadgeTone } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { SkeletonText } from "@/client/ui/skeleton";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -125,10 +130,10 @@ export function SearchConsoleConnectionCard({
       }
     >
       {connectionQuery.isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-base-content/50">
-          <span className="loading loading-spinner loading-sm" />
-          {intl.formatMessage({ id: "gsc.card.checking" })}
-        </div>
+        <SkeletonText
+          lines={2}
+          label={intl.formatMessage({ id: "gsc.card.checking" })}
+        />
       ) : selfHostedNeedsSetup ? (
         <SelfHostedSetupWarning />
       ) : connected && !picking ? (
@@ -171,96 +176,61 @@ export function SearchConsoleConnectionCard({
         />
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-base-content/70">
+          <p className="text-sm text-muted-foreground">
             {intl.formatMessage({ id: "gsc.card.pitch" })}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<GoogleGlyph />}
             onClick={handleConnect}
-            className="inline-flex items-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <GoogleGlyph className="size-[18px]" />
             {intl.formatMessage({ id: "gsc.connectWithGoogle" })}
-          </button>
+          </Button>
         </div>
       )}
     </IntegrationCard>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Card shell
-// ---------------------------------------------------------------------------
+type ConnectionStatus = "connected" | "disconnected" | "setup_required";
+
+const STATUS: Record<
+  ConnectionStatus,
+  { messageId: MessageId; tone: BadgeTone }
+> = {
+  connected: { messageId: "gsc.card.status.connected", tone: "success" },
+  disconnected: { messageId: "gsc.card.status.notConnected", tone: "neutral" },
+  setup_required: {
+    messageId: "gsc.card.status.setupRequired",
+    tone: "warning",
+  },
+};
 
 function IntegrationCard({
   status,
   children,
 }: {
-  status?: "connected" | "disconnected" | "setup_required";
+  status?: ConnectionStatus;
   children: React.ReactNode;
 }) {
   const intl = useIntl();
   return (
-    <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
-      <div className="flex items-start justify-between gap-4 p-5 sm:p-6">
-        <div>
-          <h2 className="text-base font-semibold leading-tight">
-            {intl.formatMessage({ id: "gsc.card.title" })}
-          </h2>
-          <p className="mt-0.5 text-sm text-base-content/55">
-            {intl.formatMessage({ id: "gsc.card.subtitle" })}
-          </p>
-        </div>
-        {status ? <StatusPill status={status} /> : null}
-      </div>
-      <div className="border-t border-base-300 p-5 sm:p-6">{children}</div>
-    </div>
-  );
-}
-
-function StatusPill({
-  status,
-}: {
-  status: "connected" | "disconnected" | "setup_required";
-}) {
-  const intl = useIntl();
-  const connected = status === "connected";
-  const setupRequired = status === "setup_required";
-  return (
-    <span
-      className={[
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
-        connected
-          ? "border-success/30 bg-success/10 text-success"
-          : setupRequired
-            ? "border-warning/30 bg-warning/10 text-warning"
-            : "border-base-300 bg-base-200 text-base-content/60",
-      ].join(" ")}
+    <Section
+      title={intl.formatMessage({ id: "gsc.card.title" })}
+      description={intl.formatMessage({ id: "gsc.card.subtitle" })}
+      actions={
+        status ? (
+          <Badge dot tone={STATUS[status].tone}>
+            {intl.formatMessage({ id: STATUS[status].messageId })}
+          </Badge>
+        ) : null
+      }
     >
-      <span
-        className={[
-          "size-1.5 rounded-full",
-          connected
-            ? "bg-success"
-            : setupRequired
-              ? "bg-warning"
-              : "bg-base-content/40",
-        ].join(" ")}
-      />
-      {intl.formatMessage({
-        id: connected
-          ? "gsc.card.status.connected"
-          : setupRequired
-            ? "gsc.card.status.setupRequired"
-            : "gsc.card.status.notConnected",
-      })}
-    </span>
+      {children}
+    </Section>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Connected state
-// ---------------------------------------------------------------------------
 
 function ConnectedState({
   siteUrl,
@@ -277,15 +247,17 @@ function ConnectedState({
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3 rounded-lg border border-base-300 bg-base-200/40 p-3.5">
-        <div className="grid size-9 shrink-0 place-items-center rounded-md border border-base-300 bg-base-100">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-border pt-4">
+      <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted">
           <GoogleGlyph className="size-[18px]" />
         </div>
         <div className="min-w-0">
-          <p className="truncate font-mono text-sm">{siteUrl}</p>
+          <p className="truncate text-sm font-medium" title={siteUrl}>
+            {siteUrl}
+          </p>
           {connectedByEmail ? (
-            <p className="truncate text-xs text-base-content/55">
+            <p className="truncate text-[13px] text-muted-foreground">
               {intl.formatMessage(
                 { id: "gsc.connectedState.connectedBy" },
                 { email: connectedByEmail },
@@ -294,22 +266,17 @@ function ConnectedState({
           ) : null}
         </div>
       </div>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={onChange}
-        >
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" onClick={onChange}>
           {intl.formatMessage({ id: "gsc.connectedState.changeProperty" })}
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm text-error hover:bg-error/10"
+        </Button>
+        <Button
+          variant="destructive"
           onClick={onDisconnect}
-          disabled={disconnecting}
+          loading={disconnecting}
         >
           {intl.formatMessage({ id: "gsc.disconnect" })}
-        </button>
+        </Button>
       </div>
     </div>
   );

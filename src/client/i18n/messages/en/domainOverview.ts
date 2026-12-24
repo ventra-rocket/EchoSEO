@@ -10,6 +10,7 @@ export const domainOverview = {
 
   // Search card (DomainSearchCard.tsx)
   "domainOverview.search.domainPlaceholder": "Enter a domain",
+  "domainOverview.search.sortLabel": "Sort results",
   "domainOverview.search.sort.rank": "By Rank",
   "domainOverview.search.sort.traffic": "By Traffic",
   "domainOverview.search.sort.volume": "By Volume",
@@ -32,13 +33,11 @@ export const domainOverview = {
   "domainOverview.search.lookupFailed": "Lookup failed.",
   "domainOverview.search.notEnoughDataToast": "Not enough data for this domain",
 
-  // Stat cards (StatCard.tsx via DomainOverviewPage.tsx)
+  // Key numbers (DomainOverviewPage.tsx)
   "domainOverview.stats.organicTraffic": "Estimated Organic Traffic",
   "domainOverview.stats.organicKeywords": "Organic Keywords",
-  // formatMetric's no-data fallback (utils.ts)
-  "domainOverview.stats.noData": "Not enough data",
 
-  // Result state below the stat cards (DomainOverviewPage.tsx)
+  // Shown in place of the key numbers (DomainOverviewPage.tsx)
   "domainOverview.result.notEnoughData":
     "Not enough data for this domain yet. Try another domain or include subdomains.",
 
@@ -49,6 +48,8 @@ export const domainOverview = {
   // History section (DomainHistorySection.tsx). The no-key state renders the
   // shared `seoProvider.keyMissing.*` gate instead of a local copy.
   "domainOverview.history.emptyPrompt": "Enter a domain to get started",
+  "domainOverview.history.emptyDescription":
+    "You get its estimated search traffic, the keywords it ranks for and its strongest pages.",
   "domainOverview.history.recentCount":
     "{count, plural, one {# recent search} other {# recent searches}}",
   "domainOverview.history.rootDomainOnly": "Root domain only",

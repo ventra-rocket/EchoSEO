@@ -278,7 +278,6 @@ describe("TopQueriesTable", () => {
         { id: "aiCitations.table.runPromptTitle" },
         { promptExplorer: catalog["nav.promptExplorer"] },
       );
-      expect(markup).toContain(`data-tip="${runPromptTitle}"`);
       expect(markup).toContain(`aria-label="${runPromptTitle}"`);
     },
   );

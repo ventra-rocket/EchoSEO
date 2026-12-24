@@ -22,21 +22,22 @@ export const aiVisibility = {
   // Run controls and status (RunControls.tsx)
   "aiVisibility.run.button": "Run check",
   "aiVisibility.run.running": "Checking…",
-  "aiVisibility.run.needsPrompts": "Add at least one prompt to run a check.",
   "aiVisibility.run.started": "Check started. Answers appear as they arrive.",
   "aiVisibility.run.alreadyRunning": "A check is already running.",
   "aiVisibility.run.errorDefault": "Could not start the check.",
   "aiVisibility.run.status.queued": "Queued",
   "aiVisibility.run.status.running": "Running",
   "aiVisibility.run.status.completed": "Completed",
-  "aiVisibility.run.status.partial": "Partial — some answers failed",
+  "aiVisibility.run.status.partial": "Some answers failed",
   "aiVisibility.run.status.failed": "Failed",
-  "aiVisibility.run.latest": "Latest check: {status} · {date}",
-  "aiVisibility.run.never": "No checks yet.",
-  "aiVisibility.run.trigger.scheduled": "scheduled",
-  "aiVisibility.run.trigger.manual": "manual",
-  "aiVisibility.run.schedule.on": "Weekly check on · next {date}",
-  "aiVisibility.run.schedule.off": "Weekly check off",
+  "aiVisibility.run.latest": "Latest check",
+  "aiVisibility.run.never": "No checks yet",
+  "aiVisibility.run.trigger.scheduled": "On schedule, {date}",
+  "aiVisibility.run.trigger.manual": "Run by hand, {date}",
+  "aiVisibility.run.schedule": "Weekly check",
+  "aiVisibility.run.schedule.on": "On",
+  "aiVisibility.run.schedule.off": "Off",
+  "aiVisibility.run.schedule.next": "Next on {date}",
   "aiVisibility.run.skip.no_prompts":
     "The last scheduled check was skipped: no prompts.",
   "aiVisibility.run.skip.plan_required":
@@ -44,7 +45,7 @@ export const aiVisibility = {
   "aiVisibility.run.skip.key_missing":
     "The last scheduled check was skipped: no connected service can ask the chosen engines.",
 
-  // Credit warning (RunConfirmModal.tsx)
+  // Credit warning (RunControls.tsx)
   "aiVisibility.confirm.title": "Run a check now?",
   "aiVisibility.confirm.body":
     "This asks {answers, plural, one {# answer} other {# answers}} ({prompts, plural, one {# prompt} other {# prompts}} × {engines, plural, one {# engine} other {# engines}}).",
@@ -84,12 +85,13 @@ export const aiVisibility = {
   "aiVisibility.settings.validation":
     "Enter a brand name, a valid domain, at least one engine, and a name and valid domain for each competitor.",
   "aiVisibility.settings.edit": "Edit settings",
-  "aiVisibility.settings.close": "Close settings",
 
-  // Prompts (PromptsCard.tsx)
+  // Prompts (PromptsCard.tsx, PromptDialogs.tsx)
   "aiVisibility.prompts.title": "Tracked prompts",
   "aiVisibility.prompts.count": "{count, number} of {max, number} prompts",
-  "aiVisibility.prompts.addLabel": "Add prompts (one per line)",
+  "aiVisibility.prompts.remaining":
+    "{count, plural, one {You can add # more prompt.} other {You can add # more prompts.}}",
+  "aiVisibility.prompts.addLabel": "Prompts, one per line",
   "aiVisibility.prompts.addPlaceholder":
     "best CRM for small businesses\nwhich project management tool should I use",
   "aiVisibility.prompts.topic": "Topic (optional)",
@@ -98,20 +100,25 @@ export const aiVisibility = {
     "{added, plural, one {# prompt added} other {# prompts added}}{skipped, plural, =0 {} other {, # already tracked}}.",
   "aiVisibility.prompts.addError": "Could not add the prompts.",
   "aiVisibility.prompts.empty":
-    "No prompts yet. Add the questions your customers ask an AI assistant.",
+    "Add the questions your customers ask an AI assistant.",
+  "aiVisibility.prompts.empty.title": "No prompts yet",
   "aiVisibility.prompts.filter.all": "All",
   "aiVisibility.prompts.filter.branded": "Branded",
   "aiVisibility.prompts.filter.nonBranded": "Non-branded",
+  "aiVisibility.prompts.filter.none": "No tracked prompt matches this filter.",
+  "aiVisibility.prompts.filter.label": "Filter prompts",
   "aiVisibility.prompts.col.prompt": "Prompt",
   "aiVisibility.prompts.col.overall": "Mention rate",
   "aiVisibility.prompts.col.competitors": "Competitors named",
   "aiVisibility.prompts.col.actions": "Actions",
   "aiVisibility.prompts.branded": "Branded",
+  "aiVisibility.prompts.actionsFor": "Actions for {prompt}",
   "aiVisibility.prompts.edit": "Edit",
   "aiVisibility.prompts.remove": "Remove",
   "aiVisibility.prompts.removeConfirm":
-    "Stop tracking this prompt? Its past answers stay in earlier checks.",
+    "Its past answers stay in earlier checks.",
   "aiVisibility.prompts.removed": "Prompt removed.",
+  "aiVisibility.prompts.removeTitle": "Stop tracking this prompt?",
   "aiVisibility.prompts.updated": "Prompt updated.",
   "aiVisibility.prompts.updateError": "Could not update the prompt.",
   "aiVisibility.prompts.editTitle": "Edit prompt",
@@ -128,7 +135,7 @@ export const aiVisibility = {
   "aiVisibility.prompts.cell.none": "Not asked yet",
   "aiVisibility.prompts.openAnswers": "Show answers for {prompt}",
 
-  // Results (AiVisibilityResultsPanels.tsx)
+  // Results (ResultsPanels.tsx)
   "aiVisibility.results.overall": "Brand mention rate",
   "aiVisibility.results.overallHint":
     "{mentioned, number} of {completed, number} answers over the last {runs, plural, one {# check} other {# checks}}",
@@ -140,20 +147,21 @@ export const aiVisibility = {
   "aiVisibility.results.share": "Share of mentions",
   "aiVisibility.results.shareHint":
     "Answers that name each brand, as a share of all brand mentions.",
+  "aiVisibility.results.shareCompared":
+    "{count, plural, =0 {No competitors to compare with} one {Against # competitor} other {Against # competitors}}",
   "aiVisibility.results.shareEmpty": "No brand has been mentioned yet.",
   "aiVisibility.results.shareYou": "You",
   "aiVisibility.results.shareAnswers":
     "{count, plural, one {# answer} other {# answers}}",
   "aiVisibility.results.cited": "Most cited domains",
+  "aiVisibility.results.citedHint":
+    "Sites the answers link to, by how many answers link to them.",
   "aiVisibility.results.citedEmpty": "No citations yet.",
-  "aiVisibility.results.citedAnswers":
-    "{count, plural, one {cited in # answer} other {cited in # answers}}",
   "aiVisibility.results.citedOwn": "Your site",
   "aiVisibility.results.citedCompetitor": "Competitor: {name}",
 
   // Answer drawer (AnswerDrawer.tsx)
   "aiVisibility.answers.title": "Answers",
-  "aiVisibility.answers.close": "Close",
   "aiVisibility.answers.loadError": "Could not load the answers.",
   "aiVisibility.answers.empty": "No answers for this prompt yet.",
   "aiVisibility.answers.checkedAt": "Check of {date}",

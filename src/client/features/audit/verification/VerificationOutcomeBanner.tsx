@@ -6,15 +6,10 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { StatBody } from "@/client/components/StatStrip";
+import { Alert } from "@/client/ui/alert";
 import { getAuditVerificationOutcome } from "@/serverFunctions/audit";
-
-function InfoNote({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="alert alert-info alert-sm">
-      <span>{children}</span>
-    </div>
-  );
-}
 
 /**
  * On a re-crawl launched to verify fixes, summarizes what happened to the issues
@@ -40,16 +35,16 @@ export function VerificationOutcomeBanner({
   if (!data || data.state === "no_baseline") return null;
   if (data.state === "pending") {
     return (
-      <InfoNote>
+      <Alert>
         <FormattedMessage id="audit.verification.pending" />
-      </InfoNote>
+      </Alert>
     );
   }
   if (data.state === "baseline_unavailable") {
     return (
-      <InfoNote>
+      <Alert>
         <FormattedMessage id="audit.verification.baselineUnavailable" />
-      </InfoNote>
+      </Alert>
     );
   }
 
@@ -58,111 +53,79 @@ export function VerificationOutcomeBanner({
     ? intl.formatDate(data.baseline.completedAt, { dateStyle: "medium" })
     : null;
 
+  const stats = [
+    {
+      icon: <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />,
+      label: intl.formatMessage({ id: "audit.verification.stats.resolved" }),
+      value: counts.resolved,
+    },
+    {
+      icon: <AlertTriangle className="text-amber-600 dark:text-amber-400" />,
+      label: intl.formatMessage({
+        id: "audit.verification.stats.stillPresent",
+      }),
+      value: counts.stillPresent,
+    },
+    {
+      icon: <HelpCircle />,
+      label: intl.formatMessage({
+        id: "audit.verification.stats.inconclusive",
+      }),
+      value: counts.inconclusive,
+    },
+    {
+      icon: <ShieldAlert className="text-red-600 dark:text-red-400" />,
+      label: intl.formatMessage({ id: "audit.verification.stats.regressions" }),
+      value: counts.regressions,
+    },
+  ];
+
   return (
-    <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-medium">
-            <FormattedMessage id="audit.verification.title" />
-          </h2>
-          {baselineDate && (
-            <span className="text-xs text-base-content/60">
-              {intl.formatMessage(
-                { id: "audit.verification.baselineDate" },
-                { date: baselineDate },
-              )}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <StatChip
-            icon={<CheckCircle2 className="size-4" />}
-            tone="success"
-            label={intl.formatMessage({
-              id: "audit.verification.stats.resolved",
-            })}
-            value={counts.resolved}
-          />
-          <StatChip
-            icon={<AlertTriangle className="size-4" />}
-            tone="warning"
-            label={intl.formatMessage({
-              id: "audit.verification.stats.stillPresent",
-            })}
-            value={counts.stillPresent}
-          />
-          <StatChip
-            icon={<HelpCircle className="size-4" />}
-            tone="neutral"
-            label={intl.formatMessage({
-              id: "audit.verification.stats.inconclusive",
-            })}
-            value={counts.inconclusive}
-          />
-          <StatChip
-            icon={<ShieldAlert className="size-4" />}
-            tone="error"
-            label={intl.formatMessage({
-              id: "audit.verification.stats.regressions",
-            })}
-            value={counts.regressions}
-          />
-        </div>
-
-        {counts.inconclusive > 0 && (
-          <div className="space-y-1">
-            <p className="text-xs text-base-content/60">
-              <FormattedMessage id="audit.verification.inconclusiveNote" />
-              {truncated ? (
-                <>
-                  {" "}
-                  <FormattedMessage id="audit.verification.inconclusiveTruncated" />
-                </>
-              ) : null}
-              :
-            </p>
-            <ul className="max-h-40 overflow-y-auto rounded border border-base-300 divide-y divide-base-300 text-xs">
-              {inconclusive.map((issue) => (
-                <li
-                  key={`${issue.ruleId}\n${issue.url}`}
-                  className="truncate px-2 py-1 text-base-content/70"
-                  title={issue.url}
-                >
-                  {issue.url}
-                </li>
-              ))}
-            </ul>
+    <Section
+      flush
+      title={intl.formatMessage({ id: "audit.verification.title" })}
+      description={
+        baselineDate
+          ? intl.formatMessage(
+              { id: "audit.verification.baselineDate" },
+              { date: baselineDate },
+            )
+          : undefined
+      }
+    >
+      <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+        {stats.map((stat) => (
+          <div key={stat.label} className="bg-card px-5 py-4">
+            <StatBody {...stat} value={intl.formatNumber(stat.value)} />
           </div>
-        )}
+        ))}
       </div>
-    </div>
-  );
-}
 
-function StatChip({
-  icon,
-  tone,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  tone: "success" | "warning" | "neutral" | "error";
-  label: string;
-  value: number;
-}) {
-  const toneClass = {
-    success: "text-success",
-    warning: "text-warning",
-    neutral: "text-base-content/70",
-    error: "text-error",
-  }[tone];
-
-  return (
-    <div className="flex items-center gap-2 rounded-lg border border-base-300 px-3 py-1.5">
-      <span className={toneClass}>{icon}</span>
-      <span className="text-sm font-medium">{value}</span>
-      <span className="text-xs text-base-content/60">{label}</span>
-    </div>
+      {counts.inconclusive > 0 && (
+        <div className="border-t border-border">
+          <p className="px-5 py-3 text-[13px] text-muted-foreground">
+            <FormattedMessage id="audit.verification.inconclusiveNote" />
+            {truncated ? (
+              <>
+                {" "}
+                <FormattedMessage id="audit.verification.inconclusiveTruncated" />
+              </>
+            ) : null}
+            :
+          </p>
+          <ul className="max-h-40 divide-y divide-border overflow-y-auto border-t border-border text-[13px]">
+            {inconclusive.map((issue) => (
+              <li
+                key={`${issue.ruleId}\n${issue.url}`}
+                className="truncate px-5 py-2"
+                title={issue.url}
+              >
+                {issue.url}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Section>
   );
 }

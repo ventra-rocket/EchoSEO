@@ -1,138 +1,112 @@
-import { CalendarDays, Loader2, SlidersHorizontal, Table } from "lucide-react";
+import type { ComponentProps } from "react";
+import { CalendarDays, SlidersHorizontal, Table } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { SegmentedToggle } from "@/client/components/SegmentedToggle";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
+import { Progress } from "@/client/ui/progress";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 import { ExportMenu, MoreMenu } from "./ToolbarMenus";
 
 export function RankTrackingTableToolbar({
   showFilters,
   onToggleFilters,
   activeFilterCount,
-  isRunning,
-  latestRun,
-  keywordCount,
   viewMode,
   onViewModeChange,
   historyAvailable,
-  onExport,
-  onExportToSheets,
-  onCopyKeywords,
-  onCheckNow,
-  onRefreshMetrics,
-  metricsRefreshing,
-  checkBusy,
-  checkDisabled,
-  hasData,
+  exportMenu,
+  moreMenu,
 }: {
   showFilters: boolean;
   onToggleFilters: () => void;
   activeFilterCount: number;
-  isRunning: boolean;
-  latestRun:
-    | { status: string; keywordsChecked: number; keywordsTotal: number }
-    | null
-    | undefined;
-  keywordCount: number;
   viewMode: "table" | "history";
   onViewModeChange: (v: "table" | "history") => void;
   historyAvailable: boolean;
-  onExport: () => void;
-  onExportToSheets: () => void;
-  onCopyKeywords: () => void;
-  onCheckNow: () => void;
-  onRefreshMetrics: () => void;
-  metricsRefreshing: boolean;
-  checkBusy: boolean;
-  checkDisabled: boolean;
-  hasData: boolean;
+  exportMenu: ComponentProps<typeof ExportMenu>;
+  moreMenu: ComponentProps<typeof MoreMenu>;
 }) {
   const intl = useIntl();
   return (
-    <div className="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2 border-y border-base-300">
+    <div className="-my-1 flex flex-wrap items-center gap-1 sm:gap-1.5">
       {/* History needs at least two checks to compare; until then the toggle
           would only offer a worse copy of the Latest table. */}
       {historyAvailable && (
-        <SegmentedToggle
-          showLabels
-          items={[
+        <SegmentedControl
+          className="sm:mr-1"
+          aria-label={intl.formatMessage({ id: "rank.table.toolbar.view" })}
+          options={[
             {
-              value: "table" as const,
-              icon: <Table className="size-3.5" />,
+              value: "table",
+              icon: <Table />,
               label: intl.formatMessage({ id: "rank.table.toolbar.latest" }),
             },
             {
-              value: "history" as const,
-              icon: <CalendarDays className="size-3.5" />,
+              value: "history",
+              icon: <CalendarDays />,
               label: intl.formatMessage({ id: "rank.table.toolbar.history" }),
             },
           ]}
           value={viewMode}
-          onChange={onViewModeChange}
+          onValueChange={(value) =>
+            onViewModeChange(value === "history" ? "history" : "table")
+          }
         />
       )}
-
-      <button
-        className={`btn btn-ghost btn-sm gap-1.5 ${showFilters ? "btn-active" : ""}`}
+      <Button
+        variant="ghost"
+        icon={<SlidersHorizontal />}
+        iconRight={
+          activeFilterCount > 0 ? (
+            <Badge size="sm" className="bg-primary/12 text-primary">
+              {intl.formatNumber(activeFilterCount)}
+            </Badge>
+          ) : undefined
+        }
+        className={cn("max-sm:px-2", showFilters && "bg-muted text-foreground")}
+        aria-expanded={showFilters}
         onClick={onToggleFilters}
         title={intl.formatMessage({
           id: "rank.table.toolbar.filtersToggleTooltip",
         })}
       >
-        <SlidersHorizontal className="size-3.5" />
-        <FormattedMessage id="rank.table.toolbar.filters" />
-        {activeFilterCount > 0 && (
-          <span className="badge badge-xs badge-primary border-0 text-primary-content">
-            {activeFilterCount}
-          </span>
-        )}
-      </button>
-
-      {isRunning && latestRun ? (
-        <div className="flex items-center gap-2 text-sm text-base-content/70">
-          <Loader2 className="size-3.5 animate-spin text-primary" />
-          <span>
-            {latestRun.status === "pending" ? (
-              <FormattedMessage id="rank.table.toolbar.preparing" />
-            ) : (
-              <FormattedMessage
-                id="rank.table.toolbar.gettingRankings"
-                values={{ total: latestRun.keywordsTotal }}
-              />
-            )}{" "}
-            {latestRun.keywordsChecked}/{latestRun.keywordsTotal || "?"}
-          </span>
-          {latestRun.keywordsTotal > 0 && (
-            <progress
-              className="progress progress-primary w-24"
-              value={latestRun.keywordsChecked}
-              max={latestRun.keywordsTotal}
-            />
-          )}
-        </div>
-      ) : (
-        <span className="text-sm text-base-content/60">
-          <FormattedMessage
-            id="rank.table.toolbar.keywordCount"
-            values={{ count: keywordCount }}
-          />
+        <span className="max-sm:sr-only">
+          <FormattedMessage id="rank.table.toolbar.filters" />
         </span>
-      )}
+      </Button>
+      <ExportMenu {...exportMenu} />
+      <MoreMenu {...moreMenu} />
+    </div>
+  );
+}
 
-      <div className="flex-1" />
-
-      <ExportMenu
-        onExport={onExport}
-        onExportToSheets={onExportToSheets}
-        onCopyKeywords={onCopyKeywords}
-        hasData={hasData}
-      />
-
-      <MoreMenu
-        onCheckNow={onCheckNow}
-        checkBusy={checkBusy}
-        checkDisabled={checkDisabled}
-        onRefreshMetrics={onRefreshMetrics}
-        metricsRefreshing={metricsRefreshing}
-        hasData={hasData}
+/** How far the check that is running has got. */
+export function RankRunProgress({
+  run,
+}: {
+  run: { status: string; keywordsChecked: number; keywordsTotal: number };
+}) {
+  const intl = useIntl();
+  return (
+    <div className="border-b border-border px-5 py-3">
+      <Progress
+        value={run.keywordsChecked}
+        max={run.keywordsTotal}
+        // The total is not known until the run has read its keywords.
+        indeterminate={run.keywordsTotal === 0}
+        valueLabel="top"
+        format={(checked) =>
+          `${intl.formatNumber(checked)}/${intl.formatNumber(run.keywordsTotal)}`
+        }
+        label={
+          run.status === "pending"
+            ? intl.formatMessage({ id: "rank.table.toolbar.preparing" })
+            : intl.formatMessage(
+                { id: "rank.table.toolbar.gettingRankings" },
+                { total: run.keywordsTotal },
+              )
+        }
       />
     </div>
   );

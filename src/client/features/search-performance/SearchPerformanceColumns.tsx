@@ -3,6 +3,8 @@ import type { MutableRefObject } from "react";
 import type { IntlShape } from "react-intl";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { ImproveButton } from "@/client/features/search-improvement/ImproveButton";
+import { readableUrl } from "@/client/lib/readable-url";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
   getSearchPerformanceReport,
@@ -63,7 +65,7 @@ export function buildDimensionColumns(
       header: () => keyLabel,
       cell: ({ getValue }) => (
         <span className="block max-w-xl truncate" title={getValue()}>
-          {getValue()}
+          {readableUrl(getValue())}
         </span>
       ),
     }),
@@ -123,6 +125,7 @@ const strikingHelper = createColumnHelper<StrikingRow>();
 export function buildStrikingColumns(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
   intl: IntlShape,
+  projectId: string,
 ): ColumnDef<StrikingRow>[] {
   return [
     makeSelectionColumn<StrikingRow>(anchorRef),
@@ -146,10 +149,10 @@ export function buildStrikingColumns(
             href={getValue()}
             target="_blank"
             rel="noreferrer"
-            className="link link-hover block max-w-sm truncate"
+            className="block max-w-sm truncate text-muted-foreground hover:text-foreground hover:underline"
             title={getValue()}
           >
-            {getValue()}
+            {readableUrl(getValue())}
           </a>
         ) : (
           <span className="block max-w-sm truncate" title={getValue()}>
@@ -188,6 +191,17 @@ export function buildStrikingColumns(
         />
       ),
       cell: ({ getValue }) => formatPosition(intl, getValue()),
+      meta: rightAligned,
+    }),
+    strikingHelper.display({
+      id: "improve",
+      cell: ({ row }) => (
+        <ImproveButton
+          projectId={projectId}
+          pageUrl={row.original.page}
+          query={row.original.query}
+        />
+      ),
       meta: rightAligned,
     }),
   ];

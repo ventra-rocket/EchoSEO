@@ -41,17 +41,17 @@ export function BrandLookupHistorySection({ projectId, ...props }: Props) {
         </Link>
       )}
       renderItem={(item) => (
-        <div className="min-w-0">
-          <p className="truncate font-medium text-base-content">{item.query}</p>
+        <>
+          <p className="truncate text-sm font-medium">{item.query}</p>
           {item.competitors.length > 0 ? (
-            <p className="truncate text-xs text-base-content/50">
+            <p className="truncate text-[13px] text-muted-foreground">
               {intl.formatMessage(
                 { id: "aiBrandLookup.history.competitorsPrefix" },
                 { competitors: item.competitors.join(", ") },
               )}
             </p>
           ) : null}
-        </div>
+        </>
       )}
     />
   );

@@ -3,7 +3,12 @@
 export const auditOps = {
   // Audit — exports (src/client/features/audit/exports/**)
   "audit.exports.heading": "Export",
-  "audit.exports.subheading": "current view · one export at a time",
+  "audit.exports.dialogTitle": "Export issues",
+  "audit.exports.create": "Create",
+  "audit.exports.createFormat": "Create {format}",
+  "audit.exports.recent": "Recent exports",
+  "audit.exports.subheading":
+    "Exports the issues in the current view, one file at a time.",
   "audit.exports.reportLanguageLabel": "Report language",
   "audit.exports.startError": "Could not start the export",
   "audit.exports.format.zip": "Issue data (CSV + JSON)",
@@ -19,7 +24,7 @@ export const auditOps = {
   // Audit — indexnow (src/client/features/audit/indexnow/**)
   "audit.indexnow.heading": "IndexNow",
   "audit.indexnow.description":
-    "Notify participating engines (Bing, Yandex, and others — not Google) that your indexable pages changed. A receipt means accepted, not indexed.",
+    "Tell Bing, Yandex and other engines (not Google) that your indexable pages changed. A receipt means accepted, not indexed.",
   "audit.indexnow.setupButton": "Set up IndexNow",
   "audit.indexnow.setupError": "Could not set up IndexNow.",
   "audit.indexnow.hostFileInstructions":
@@ -55,13 +60,15 @@ export const auditOps = {
   "audit.indexnow.recentSubmissionsHeading": "Recent submissions",
   "audit.indexnow.actionSubmittedCount":
     "{count, plural, one {# URL} other {# URLs}}",
-  "audit.indexnow.action.succeeded": "succeeded",
-  "audit.indexnow.action.failed": "failed",
+  "audit.indexnow.action.succeeded": "Succeeded",
+  "audit.indexnow.action.failed": "Failed",
 
   // Audit — reports (src/client/features/audit/reports/**)
   "audit.reports.heading": "Weekly report",
+  "audit.reports.stateOn": "On",
+  "audit.reports.stateOff": "Off",
   "audit.reports.description":
-    "Every Monday at 08:00 (UTC+7) we re-crawl this site, then email what changed — new issues with the exact fix steps first, Search Console numbers underneath. Critical problems are emailed as soon as a crawl finds them, at most once a day.",
+    "Every Monday at 08:00 (UTC+7) we re-crawl this site and email what changed: new issues with their fix steps first, then Search Console numbers. Critical problems are emailed as soon as a crawl finds them, at most once a day.",
   "audit.reports.recipientLabel": "Send the report to",
   "audit.reports.emailPlaceholder": "seo@example.com",
   "audit.reports.askAgainButton": "Ask again",

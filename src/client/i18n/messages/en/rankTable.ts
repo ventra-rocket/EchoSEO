@@ -18,7 +18,7 @@ export const rankTable = {
   "rank.table.tooltip.keyword": "The search term being tracked in Google",
   "rank.table.tooltip.volume": "Estimated monthly search volume from Google",
   "rank.table.tooltip.kd":
-    "Keyword difficulty score (0-100) — higher means harder to rank",
+    "Keyword difficulty score (0-100): higher means harder to rank",
   "rank.table.tooltip.cpc": "Average cost per click in Google Ads (USD)",
   "rank.table.tooltip.position":
     "Current Google ranking position, showing change from the comparison period",
@@ -26,7 +26,7 @@ export const rankTable = {
   "rank.table.tooltip.serpFeatures":
     "Special result features appearing on the search results page (e.g. AI Overview, People Also Ask)",
   "rank.table.tooltip.gscClicks":
-    "Clicks Search Console recorded for this exact query over the last 28 days — Google's own data, not a SERP check",
+    "Clicks Search Console recorded for this exact query over the last 28 days, from Google's own data rather than a SERP check",
   "rank.table.tooltip.gscImpressions":
     "Impressions Search Console recorded for this exact query over the last 28 days",
   "rank.table.tooltip.gscAvgPosition":
@@ -43,22 +43,29 @@ export const rankTable = {
   "rank.table.serp.shopping.short": "Shop",
   "rank.table.serp.topStories.short": "News",
   "rank.table.serp.featuredSnippet.tooltip":
-    "Featured Snippet — highlighted answer box at top of results",
+    "Featured Snippet: highlighted answer box at top of results",
   "rank.table.serp.peopleAlsoAsk.tooltip":
-    "People Also Ask — expandable related questions",
+    "People Also Ask: expandable related questions",
   "rank.table.serp.aiOverview.tooltip":
-    "AI Overview — AI-generated summary at top of search",
+    "AI Overview: AI-generated summary at top of search",
   "rank.table.serp.localPack.tooltip":
-    "Local Pack — map with local business listings",
+    "Local Pack: map with local business listings",
   "rank.table.serp.knowledgePanel.tooltip":
-    "Knowledge Panel — info box about an entity",
-  "rank.table.serp.video.tooltip": "Video — video results shown in the SERP",
-  "rank.table.serp.images.tooltip": "Images — image results shown in the SERP",
-  "rank.table.serp.shopping.tooltip": "Shopping — product listings with prices",
-  "rank.table.serp.topStories.tooltip": "Top Stories — news articles carousel",
+    "Knowledge Panel: info box about an entity",
+  "rank.table.serp.video.tooltip": "Video: video results shown in the SERP",
+  "rank.table.serp.images.tooltip": "Images: image results shown in the SERP",
+  "rank.table.serp.shopping.tooltip": "Shopping: product listings with prices",
+  "rank.table.serp.topStories.tooltip": "Top Stories: news articles carousel",
 
   // Position cell
   "rank.table.rank.lost": "lost",
+  "rank.table.rank.before": "Before: {position, number}",
+  // The latest check got a results page Google made up for automated searches.
+  "rank.table.unreliable.showingLast":
+    "Google returned an unusual results page on {date}. Showing the last reliable check, from {lastDate}.",
+  "rank.table.unreliable.noData": "No reliable data",
+  "rank.table.unreliable.noDataHint":
+    "Google returned an unusual results page on {date}, and there is no earlier reliable check to show.",
   // Badge beside a keyword tracked with its own capitalization.
   "rank.table.matchCaseBadge": "Aa",
   "rank.table.matchCaseBadgeHint": "Tracked exactly as typed, not lowercased",
@@ -68,20 +75,21 @@ export const rankTable = {
   // complete read, so the "complete" copy must never claim a proven zero. See
   // GscCountCell's own comment.
   "rank.table.gsc.tooltip.countComplete":
-    "Google reported nothing for this query in the window — shown as 0, though very rare queries are omitted from Search Console entirely and would look the same",
+    "Google reported nothing for this query in the window. Shown as 0, though very rare queries are omitted from Search Console entirely and would look the same",
   "rank.table.gsc.tooltip.countTruncated":
-    "Outside the queries read from Search Console — unknown, not zero",
+    "Outside the queries read from Search Console: unknown, not zero",
   "rank.table.gsc.tooltip.positionComplete":
-    "Google reported nothing for this query in the window, so there is no average position to show — very rare queries are omitted from Search Console entirely and would look the same",
+    "Google reported nothing for this query in the window, so there is no average position to show. Very rare queries are omitted from Search Console entirely and would look the same",
   "rank.table.gsc.tooltip.positionTruncated":
-    "Outside the queries read from Search Console — no measurement available",
+    "Outside the queries read from Search Console: no measurement available",
 
   "rank.table.export.noData": "No data to export",
+  "rank.table.empty.title": "No keywords tracked yet",
+  "rank.table.empty.body":
+    "Add the searches you want to be found for, then run a check to see where you rank.",
 
   // Table shell, empty states, bulk actions (RankTrackingTable.tsx)
-  "rank.table.empty.noKeywordsYet":
-    'No keywords tracked yet. Use "Add Keywords" to start, then run a check.',
-  "rank.table.empty.noMatch": "No keywords match your search.",
+  "rank.table.empty.noMatch": "No keywords match these filters",
   "rank.table.bulk.selectedLabel": "selected",
   "rank.table.bulk.remove": "Remove",
   "rank.table.bulk.removeConfirmTitle": "Remove keywords?",
@@ -93,10 +101,10 @@ export const rankTable = {
   "rank.table.remove.success":
     "{removed, plural, one {# keyword} other {# keywords}} removed",
   "rank.table.remove.errorDefault": "Failed to remove keywords",
-  "rank.table.footer.count":
-    "{shown} of {total, plural, one {# keyword} other {# keywords}}",
+  "rank.table.shownOfTotal": "{shown, number} of {total, number}",
   "rank.table.export.toSheets": "Export to Sheets",
   "rank.table.export.csv": "Export CSV",
+  "rank.table.toolbar.view": "Table view",
 
   // Toolbar (RankTrackingTableToolbar.tsx)
   "rank.table.toolbar.latest": "Latest",
@@ -108,8 +116,6 @@ export const rankTable = {
   // shown as "?", not a proven zero keywords in flight.
   "rank.table.toolbar.gettingRankings":
     "Getting rankings for {total, plural, =0 {? keywords} one {# keyword} other {# keywords}}...",
-  "rank.table.toolbar.keywordCount":
-    "{count, plural, one {# keyword} other {# keywords}}",
 
   // Toolbar menus (ToolbarMenus.tsx)
   "rank.table.menu.moreActions": "More actions",
@@ -119,13 +125,11 @@ export const rankTable = {
   "rank.table.menu.updateStats": "Update keyword stats",
   "rank.table.menu.updateStatsRunning": "Refreshing...",
   "rank.table.menu.updateStatsDescription":
-    "Volume, difficulty & CPC — not rankings",
+    "Volume, difficulty & CPC, not rankings",
   "rank.table.menu.export": "Export",
   "rank.table.menu.copyKeywords": "Copy keywords",
 
   // Filters (RankTrackingFilters.tsx)
-  "rank.table.filter.refineResults": "Refine results",
-  "rank.table.filter.activeCount": "{count} active",
   "rank.table.filter.clearAll": "Clear all",
   "rank.table.filter.include": "Include",
   "rank.table.filter.includePlaceholder": "e.g. seo, tool",
@@ -150,7 +154,7 @@ export const rankTable = {
   // branch exists because the columns' absence or presence is itself a claim —
   // see the component's own comment before touching this copy.
   "rank.table.searchActuals.notConnected":
-    "Connect Search Console to see the clicks, impressions and average position Google recorded for these keywords — free, no provider key. <link>Open Search Performance</link>.",
+    "Connect Search Console to see the clicks, impressions and average position Google recorded for these keywords. It is free and needs no provider key. <link>Open Search Performance</link>.",
   "rank.table.searchActuals.propertyMismatch":
     "Search Console property <mono>{property}</mono> does not cover <mono>{domain}</mono>, so no Search Console columns are shown for these keywords.",
   "rank.table.searchActuals.ready":
@@ -160,7 +164,7 @@ export const rankTable = {
 
   // Search Performance hint (RankTrackingSearchPerformanceHint.tsx)
   "rank.table.searchPerfHint.body":
-    "No provider key? Search Console already shows how your site ranks — <link>open Search Performance</link>.",
+    "No provider key? Search Console already shows how your site ranks: <link>open Search Performance</link>.",
   // Pinning (rankTrackingPins.tsx)
   "rank.table.pin.pin": "Pin “{keyword}” to top",
   "rank.table.pin.unpin": "Unpin “{keyword}”",

@@ -1,6 +1,7 @@
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { Star } from "lucide-react";
 import { useIntl } from "react-intl";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 
 export type SetKeywordPinned = (vars: {
@@ -45,9 +46,13 @@ export function PinButton({
   return (
     <button
       type="button"
-      className={`btn btn-ghost btn-xs btn-square ${
-        row.pinned ? "text-warning" : "text-base-content/30"
-      }`}
+      className={cn(
+        "-my-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-muted",
+        focusRing,
+        row.pinned
+          ? "text-amber-500"
+          : "text-muted-foreground/50 hover:text-foreground",
+      )}
       onClick={() =>
         onSetPinned({
           trackingKeywordId: row.trackingKeywordId,

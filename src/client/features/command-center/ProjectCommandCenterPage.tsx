@@ -1,6 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
 import { RefreshCw } from "lucide-react";
+import { Page } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import {
+  DEFAULT_FILTER_INPUT,
+  reportQueryOptions,
+} from "@/client/features/search-performance/searchPerformanceQueries";
+import { SearchTrend } from "@/client/features/search-performance/SearchTrend";
+import { Button } from "@/client/ui/button";
+import { Skeleton } from "@/client/ui/skeleton";
+import { TrafficDropBanner } from "@/client/features/search-improvement/TrafficDropBanner";
 import { getProjectCommandCenter } from "@/serverFunctions/command-center";
 import {
   DataHealthCard,
@@ -28,58 +38,52 @@ export function ProjectCommandCenterPage({ projectId }: { projectId: string }) {
 
   if (query.isError || !query.data) {
     return (
-      <main className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="alert alert-error" role="alert">
-            <span>{intl.formatMessage({ id: "commandCenter.loadError" })}</span>
-            <button className="btn btn-sm" onClick={() => void query.refetch()}>
-              {intl.formatMessage({ id: "commandCenter.retry" })}
-            </button>
-          </div>
-        </div>
-      </main>
+      <div className="mx-auto max-w-7xl p-4 md:p-8">
+        <QueryErrorAlert
+          message={intl.formatMessage({ id: "commandCenter.loadError" })}
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isFetching}
+        />
+      </div>
     );
   }
 
   const { data } = query;
   const view = buildCommandCenterView(data);
-  const freshness = auditFreshnessLabel(intl, view.auditProgress);
 
   return (
-    <main className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4" aria-busy={query.isFetching}>
-        {/* 1 — Project context and source freshness */}
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="signal-label">
-              {intl.formatMessage({ id: "commandCenter.eyebrow" })}
-            </p>
-            <h1
-              className="mt-1 text-2xl font-semibold text-base-content"
-              data-ph-mask
-            >
-              {data.project.name}
-            </h1>
-            <p className="mt-1 text-sm text-base-content/70" data-ph-mask>
+    <main aria-busy={query.isFetching}>
+      <Page
+        back={
+          <p className="text-[13px] text-muted-foreground">
+            {intl.formatMessage({ id: "commandCenter.eyebrow" })}
+          </p>
+        }
+        title={<span data-ph-mask>{data.project.name}</span>}
+        description={
+          <>
+            <span data-ph-mask>
               {data.project.domain ??
                 intl.formatMessage({ id: "commandCenter.noDomain" })}
-            </p>
-            <p className="signal-meta mt-1">{freshness}</p>
-          </div>
-          <button
-            className="btn btn-ghost min-h-11 sm:btn-sm"
-            onClick={() => void query.refetch()}
+            </span>
+            {" · "}
+            {auditFreshnessLabel(intl, view.auditProgress)}
+          </>
+        }
+        actions={
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<RefreshCw />}
+            loading={query.isFetching}
             aria-label={intl.formatMessage({ id: "commandCenter.refreshAria" })}
+            onClick={() => void query.refetch()}
           >
-            <RefreshCw
-              className={`size-4 ${query.isFetching ? "signal-spin" : ""}`}
-              aria-hidden="true"
-            />
             {intl.formatMessage({ id: "commandCenter.refresh" })}
-          </button>
-        </header>
-
-        {/* 2 — Evidence-first next action */}
+          </Button>
+        }
+      >
+        <TrafficDropBanner projectId={projectId} />
         <NextActionCard
           nextAction={view.nextAction}
           projectId={projectId}
@@ -87,39 +91,39 @@ export function ProjectCommandCenterPage({ projectId }: { projectId: string }) {
           highCount={data.audit.highIssueCount}
           onRetry={() => void query.refetch()}
         />
-
-        {/* 3 — Four-cell signal strip */}
         <SignalCards projectId={projectId} view={view} />
-
-        {/* 4 — Data-health rows */}
-        <DataHealthCard view={view} projectId={projectId} />
-
-        {/* 5 — Priority workspace */}
-        <PriorityQueue issues={view.issues} projectId={projectId} />
-
-        {/* 6 — Provenance disclosure */}
-        <section className="signal-panel-inset p-4 sm:p-5">
-          <div className="flex flex-col gap-3">
-            <p className="signal-label">
-              {intl.formatMessage({ id: "commandCenter.provenance.title" })}
-            </p>
-            <p className="text-sm text-base-content/75">
-              {intl.formatMessage({ id: "commandCenter.provenance.body" })}
-            </p>
-            <p className="signal-meta">
-              {view.dataForSeoConfigured
-                ? intl.formatMessage({
-                    id: "commandCenter.provenance.dataForSeoConfigured",
-                  })
-                : intl.formatMessage({
-                    id: "commandCenter.provenance.dataForSeoNotConfigured",
-                  })}
-            </p>
-          </div>
-        </section>
-      </div>
+        {view.gsc.state === "connected" ? (
+          <ProjectSearchTrend projectId={projectId} />
+        ) : null}
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <DataHealthCard view={view} projectId={projectId} />
+          <PriorityQueue issues={view.issues} projectId={projectId} />
+        </div>
+        <footer className="text-[13px] text-pretty text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {intl.formatMessage({ id: "commandCenter.provenance.title" })}
+          </span>
+          {" · "}
+          {intl.formatMessage({ id: "commandCenter.provenance.body" })}{" "}
+          {intl.formatMessage({
+            id: view.dataForSeoConfigured
+              ? "commandCenter.provenance.dataForSeoConfigured"
+              : "commandCenter.provenance.dataForSeoNotConfigured",
+          })}
+        </footer>
+      </Page>
     </main>
   );
+}
+
+/** The last 28 days of Search Console. Loaded apart, because it waits for Google. */
+function ProjectSearchTrend({ projectId }: { projectId: string }) {
+  const { data: report } = useQuery(
+    reportQueryOptions(projectId, DEFAULT_FILTER_INPUT),
+  );
+  return report?.connected ? (
+    <SearchTrend report={report} showPosition />
+  ) : null;
 }
 
 function auditFreshnessLabel(
@@ -164,16 +168,13 @@ function auditFreshnessLabel(
 
 function CommandCenterLoadingState() {
   return (
-    <main className="px-4 py-4 md:px-6 md:py-6" aria-busy="true">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="skeleton h-16 w-64" />
-        <div className="skeleton h-40 w-full" />
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="skeleton h-36" />
-          ))}
-        </div>
-        <div className="skeleton h-40 w-full" />
+    <main className="mx-auto max-w-7xl space-y-6 p-4 md:p-8" aria-busy="true">
+      <Skeleton className="h-16 w-64" />
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <Skeleton className="h-32 w-full rounded-2xl" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-56 rounded-2xl" />
+        <Skeleton className="h-56 rounded-2xl" />
       </div>
     </main>
   );

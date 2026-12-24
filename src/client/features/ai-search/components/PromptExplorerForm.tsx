@@ -1,14 +1,15 @@
 import type { FormEvent } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import {
-  formatCountryLabel,
-  formatModelLabel,
-} from "@/client/features/ai-search/platformLabels";
-import { AiSourceLabel } from "@/client/features/ai-search/components/AiSources";
+import { EngineChoices } from "@/client/features/ai-search/components/EngineChoices";
+import { formatCountryLabel } from "@/client/features/ai-search/platformLabels";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { cn } from "@/client/ui/lib/utils";
+import { Select } from "@/client/ui/select";
+import { Switch } from "@/client/ui/switch";
 import type { AiEngineSources } from "@/shared/ai-answer-source";
 import {
   PROMPT_EXPLORER_MAX_PROMPT_LENGTH,
-  PROMPT_EXPLORER_MODELS,
   WEB_SEARCH_COUNTRY_CODES,
   type PromptExplorerModel,
   type WebSearchCountryCode,
@@ -56,156 +57,118 @@ export function PromptExplorerForm({
   validationError,
 }: Props) {
   const intl = useIntl();
-  const toggleModel = (model: PromptExplorerModel) => {
-    if (form.models.includes(model)) {
-      onModelsChange(form.models.filter((m) => m !== model));
-    } else {
-      onModelsChange([...form.models, model]);
-    }
-  };
-
   const promptCharCount = form.prompt.length;
   const promptOverLimit = promptCharCount > PROMPT_EXPLORER_MAX_PROMPT_LENGTH;
 
   return (
     <form
       onSubmit={onSubmit}
-      className="card border border-base-300 bg-base-100"
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-colors has-[textarea:focus-visible]:border-ring/50"
     >
-      <div className="card-body gap-5">
-        <div className="space-y-1.5">
+      <div className="px-5 pt-4.5 pb-4">
+        <div className="flex items-baseline justify-between gap-3">
           <label
-            className="block text-sm font-medium"
+            className="text-[13px] font-medium"
             htmlFor="prompt-explorer-prompt"
           >
             <FormattedMessage id="aiPromptExplorer.form.promptLabel" />
           </label>
-          <textarea
-            id="prompt-explorer-prompt"
-            className={`textarea textarea-bordered w-full resize-none ${
-              promptOverLimit ? "textarea-error" : ""
-            }`}
-            rows={3}
-            value={form.prompt}
-            maxLength={PROMPT_EXPLORER_MAX_PROMPT_LENGTH + 50}
-            onChange={(event) => onPromptChange(event.target.value)}
-            aria-invalid={promptOverLimit ? true : undefined}
-            autoFocus
-          />
-          <div className="flex items-center justify-between text-xs text-base-content/60">
-            <span>
-              <FormattedMessage id="aiPromptExplorer.form.promptHint" />
-            </span>
-            <span
-              className={`tabular-nums ${promptOverLimit ? "font-medium text-error" : ""}`}
-            >
-              {promptCharCount}/{PROMPT_EXPLORER_MAX_PROMPT_LENGTH}
-            </span>
-          </div>
+          <span
+            className={cn(
+              "text-xs text-muted-foreground tabular-nums",
+              promptOverLimit && "font-medium text-error",
+            )}
+          >
+            {promptCharCount}/{PROMPT_EXPLORER_MAX_PROMPT_LENGTH}
+          </span>
         </div>
+        <textarea
+          id="prompt-explorer-prompt"
+          className="mt-2 block field-sizing-content max-h-60 min-h-18 w-full resize-none bg-transparent text-base leading-relaxed outline-none placeholder:text-muted-foreground"
+          rows={3}
+          value={form.prompt}
+          maxLength={PROMPT_EXPLORER_MAX_PROMPT_LENGTH + 50}
+          placeholder={intl.formatMessage({
+            id: "aiPromptExplorer.form.promptHint",
+          })}
+          onChange={(event) => onPromptChange(event.target.value)}
+          aria-invalid={promptOverLimit ? true : undefined}
+          autoFocus
+        />
+      </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label
-              className="block text-sm font-medium"
-              htmlFor="prompt-explorer-brand"
-            >
-              <FormattedMessage id="aiPromptExplorer.form.brandLabel" />
-            </label>
-            <input
+      <div className="space-y-5 border-t border-border p-5">
+        <EngineChoices
+          legend={<FormattedMessage id="aiPromptExplorer.form.modelsLabel" />}
+          value={form.models}
+          sources={sources}
+          onChange={onModelsChange}
+        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            id="prompt-explorer-brand"
+            label={<FormattedMessage id="aiPromptExplorer.form.brandLabel" />}
+            hint={<FormattedMessage id="aiPromptExplorer.form.brandHint" />}
+          >
+            <Input
               id="prompt-explorer-brand"
-              type="text"
-              className="input input-bordered w-full"
+              size="lg"
               value={form.highlightBrand}
               onChange={(event) => onHighlightBrandChange(event.target.value)}
               autoComplete="off"
               spellCheck={false}
             />
-            <p className="text-xs text-base-content/60">
-              <FormattedMessage id="aiPromptExplorer.form.brandHint" />
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <span className="block text-sm font-medium">
-              <FormattedMessage id="aiPromptExplorer.form.modelsLabel" />
-            </span>
-            <div className="grid gap-x-5 gap-y-2 pt-1.5 lg:grid-cols-2">
-              {PROMPT_EXPLORER_MODELS.map((model) => {
-                const isActive = form.models.includes(model);
-                return (
-                  <label
-                    key={model}
-                    className="flex cursor-pointer items-start gap-2"
-                  >
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-sm"
-                      disabled={!sources[model] && !isActive}
-                      checked={isActive}
-                      onChange={() => toggleModel(model)}
-                    />
-                    <span className="text-sm">
-                      {formatModelLabel(model)}
-                      <span className="block text-xs text-base-content/60">
-                        <AiSourceLabel source={sources[model]} />
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-sm"
-                checked={form.webSearch}
-                onChange={(event) => onWebSearchChange(event.target.checked)}
-              />
-              <span className="text-sm">
-                <FormattedMessage id="aiPromptExplorer.form.webSearchLabel" />
-              </span>
-            </label>
-            <select
+          </Field>
+          <div className="flex flex-col gap-1.5">
+            <Switch
+              checked={form.webSearch}
+              onCheckedChange={onWebSearchChange}
+              label={
+                <span className="text-[13px] font-medium">
+                  <FormattedMessage id="aiPromptExplorer.form.webSearchLabel" />
+                </span>
+              }
+            />
+            <Select
               id="prompt-explorer-country"
+              size="lg"
               aria-label={intl.formatMessage({
                 id: "aiPromptExplorer.form.webSearchLocationAria",
               })}
-              className="select select-bordered select-sm min-w-0 sm:max-w-xs"
               value={form.webSearchCountryCode}
               onChange={(event) =>
                 onCountryChange(parseCountryCode(event.target.value))
               }
               disabled={!form.webSearch}
-            >
-              {WEB_SEARCH_COUNTRY_CODES.map((code) => (
-                <option key={code} value={code}>
-                  {formatCountryLabel(code)}
-                </option>
-              ))}
-            </select>
+              options={WEB_SEARCH_COUNTRY_CODES.map((code) => ({
+                value: code,
+                label: formatCountryLabel(code),
+              }))}
+            />
           </div>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isLoading || form.models.length === 0}
-          >
-            {isLoading ? (
-              <FormattedMessage id="aiPromptExplorer.form.submitting" />
-            ) : (
-              <FormattedMessage id="aiPromptExplorer.form.submit" />
-            )}
-          </button>
         </div>
+      </div>
 
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-border bg-muted/30 px-5 py-3">
         {validationError ? (
-          <p className="text-sm text-error">{validationError}</p>
+          <p role="alert" className="mr-auto text-[13px] text-error">
+            {validationError}
+          </p>
         ) : null}
+        <Button
+          type="submit"
+          size="lg"
+          loading={isLoading}
+          disabled={isLoading || form.models.length === 0}
+        >
+          <FormattedMessage
+            id={
+              isLoading
+                ? "aiPromptExplorer.form.submitting"
+                : "aiPromptExplorer.form.submit"
+            }
+          />
+        </Button>
       </div>
     </form>
   );

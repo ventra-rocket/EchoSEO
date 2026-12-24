@@ -1,7 +1,11 @@
-import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { useState, type KeyboardEvent } from "react";
-import type { SavedKeywordsFilterValues } from "./savedKeywordsFilterTypes";
+import { FilterRange } from "@/client/features/keywords/components/FilterFields";
+import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { SURFACE } from "@/client/ui/field-class";
+import { cn } from "@/client/ui/lib/utils";
 import type { SavedKeywordsFilterForm } from "./useSavedKeywordsFilters";
 
 export function SavedKeywordsFilterPanel({
@@ -13,103 +17,59 @@ export function SavedKeywordsFilterPanel({
   activeFilterCount: number;
   onReset: () => void;
 }) {
-  const intl = useIntl();
   return (
-    <div className="space-y-3 border-b border-base-300 bg-gradient-to-b from-base-100 to-base-200/30 px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">
-            <FormattedMessage id="saved.table.filter.refineResults" />
-          </p>
-          {activeFilterCount > 0 ? (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              <FormattedMessage
-                id="saved.table.filter.activeCount"
-                values={{ count: activeFilterCount }}
-              />
-            </span>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          className="btn btn-xs btn-ghost gap-1"
-          onClick={onReset}
-          disabled={activeFilterCount === 0}
-        >
-          <RotateCcw className="size-3" />
-          <FormattedMessage id="saved.table.filter.clearAll" />
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        <TermsTokenInput
+    <div
+      id="saved-keywords-filters"
+      className="space-y-4 border-b border-border bg-muted/30 px-5 py-4"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TermsFilter
           form={form}
           name="include"
-          label={intl.formatMessage({ id: "saved.table.filter.include" })}
-          variant="include"
-          placeholder={intl.formatMessage({
-            id: "saved.table.filter.includePlaceholder",
-          })}
+          labelId="saved.table.filter.include"
+          placeholderId="saved.table.filter.includePlaceholder"
         />
-        <TermsTokenInput
+        <TermsFilter
           form={form}
           name="exclude"
-          label={intl.formatMessage({ id: "saved.table.filter.exclude" })}
-          variant="exclude"
-          placeholder={intl.formatMessage({
-            id: "saved.table.filter.excludePlaceholder",
-          })}
+          labelId="saved.table.filter.exclude"
+          placeholderId="saved.table.filter.excludePlaceholder"
         />
       </div>
-
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
-        <FilterRangeInputs
+      <div className="grid gap-4 sm:grid-cols-3">
+        <RangeFilter
           form={form}
-          title={intl.formatMessage({
-            id: "saved.table.filter.searchVolume",
-          })}
+          labelId="saved.table.filter.searchVolume"
           minName="minVol"
           maxName="maxVol"
-          min={0}
         />
-        <FilterRangeInputs
+        <RangeFilter
           form={form}
-          title={intl.formatMessage({ id: "saved.table.filter.cpcUsd" })}
+          labelId="saved.table.filter.cpcUsd"
           minName="minCpc"
           maxName="maxCpc"
           step="0.01"
-          min={0}
         />
-        <FilterRangeInputs
+        <RangeFilter
           form={form}
-          title={intl.formatMessage({ id: "saved.table.column.difficulty" })}
+          labelId="saved.table.column.difficulty"
           minName="minKd"
           maxName="maxKd"
-          min={0}
-          max={100}
+          highest={100}
         />
       </div>
+      <Button
+        variant="quiet"
+        size="sm"
+        icon={<RotateCcw />}
+        onClick={onReset}
+        disabled={activeFilterCount === 0}
+      >
+        <FormattedMessage id="keywordResearch.filters.clearFilters" />
+      </Button>
     </div>
   );
 }
-
-type TermsVariant = "include" | "exclude";
-
-const VARIANT_STYLES: Record<
-  TermsVariant,
-  { icon: typeof Plus; chip: string; iconBg: string }
-> = {
-  include: {
-    icon: Plus,
-    chip: "tag-chip-emerald ring-1 ring-inset",
-    iconBg: "tag-chip-emerald ring-1 ring-inset",
-  },
-  exclude: {
-    icon: Minus,
-    chip: "tag-chip-rose ring-1 ring-inset",
-    iconBg: "tag-chip-rose ring-1 ring-inset",
-  },
-};
 
 function splitTerms(value: string): string[] {
   return value
@@ -118,46 +78,32 @@ function splitTerms(value: string): string[] {
     .filter(Boolean);
 }
 
-function joinTerms(terms: string[]): string {
-  return terms.join(", ");
-}
-
-function TermsTokenInput({
+/** Words as removable chips: Enter or a comma adds one, Backspace takes it back. */
+function TermsFilter({
   form,
   name,
-  label,
-  variant,
-  placeholder,
+  labelId,
+  placeholderId,
 }: {
   form: SavedKeywordsFilterForm;
   name: "include" | "exclude";
-  label: string;
-  variant: TermsVariant;
-  placeholder: string;
+  labelId: MessageId;
+  placeholderId: MessageId;
 }) {
   const intl = useIntl();
+  const id = useId();
   const [draft, setDraft] = useState("");
-  const styles = VARIANT_STYLES[variant];
-  const Icon = styles.icon;
 
   return (
-    <div className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-2.5">
-      <div className="flex items-center gap-2">
-        <span
-          className={`inline-flex size-4 items-center justify-center rounded ${styles.iconBg}`}
-        >
-          <Icon className="size-2.5" />
-        </span>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-          {label}
-        </p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-[13px] font-medium">
+        <FormattedMessage id={labelId} />
+      </label>
       <form.Field name={name}>
         {(field) => {
           const terms = splitTerms(field.state.value);
-          const commit = (next: string[]) => {
-            field.handleChange(joinTerms([...new Set(next)]));
-          };
+          const commit = (next: string[]) =>
+            field.handleChange([...new Set(next)].join(", "));
           const addFromDraft = () => {
             const parsed = splitTerms(draft);
             if (parsed.length > 0) {
@@ -178,16 +124,21 @@ function TermsTokenInput({
             }
           };
           return (
-            <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-base-300 bg-base-200/30 px-2 py-1.5 focus-within:border-primary">
+            <div
+              className={cn(
+                SURFACE,
+                "flex min-h-8 flex-wrap items-center gap-1.5 rounded-[9px] px-1.5 py-1 focus-within:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-ring)_80%,transparent),0_0_0_4px_color-mix(in_srgb,var(--color-ring)_22%,transparent)] pointer-coarse:min-h-10",
+              )}
+            >
               {terms.map((term) => (
                 <span
                   key={term}
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs ${styles.chip}`}
+                  className="inline-flex h-6 items-center gap-1 rounded-md bg-muted pr-1 pl-2 text-[12.5px] font-medium"
                 >
                   {term}
                   <button
                     type="button"
-                    className="opacity-70 hover:opacity-100"
+                    className="grid size-4 cursor-pointer place-items-center rounded text-muted-foreground hover:text-foreground"
                     aria-label={intl.formatMessage(
                       { id: "saved.table.filter.removeTerm" },
                       { term },
@@ -201,12 +152,17 @@ function TermsTokenInput({
                 </span>
               ))}
               <input
+                id={id}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={handleKeyDown}
                 onBlur={addFromDraft}
-                placeholder={terms.length === 0 ? placeholder : ""}
-                className="min-w-[6rem] flex-1 bg-transparent text-xs outline-none placeholder:text-base-content/40"
+                placeholder={
+                  terms.length === 0
+                    ? intl.formatMessage({ id: placeholderId })
+                    : ""
+                }
+                className="h-6 min-w-24 flex-1 bg-transparent px-1.5 text-[13.5px] outline-none placeholder:text-muted-foreground"
               />
             </div>
           );
@@ -216,84 +172,38 @@ function TermsTokenInput({
   );
 }
 
-type RangeFieldName = Extract<
-  keyof SavedKeywordsFilterValues,
-  "minVol" | "maxVol" | "minCpc" | "maxCpc" | "minKd" | "maxKd"
->;
-
-function FilterRangeInputs({
+function RangeFilter({
   form,
-  title,
+  labelId,
   minName,
   maxName,
   step,
-  min,
-  max,
+  highest,
 }: {
   form: SavedKeywordsFilterForm;
-  title: string;
-  minName: Extract<RangeFieldName, "minVol" | "minCpc" | "minKd">;
-  maxName: Extract<RangeFieldName, "maxVol" | "maxCpc" | "maxKd">;
+  labelId: MessageId;
+  minName: "minVol" | "minCpc" | "minKd";
+  maxName: "maxVol" | "maxCpc" | "maxKd";
   step?: string;
-  min?: number;
-  max?: number;
+  highest?: number;
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-        {title}
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <CompactRangeInput
-          form={form}
-          name={minName}
-          placeholder={intl.formatMessage({ id: "saved.table.filter.min" })}
-          step={step}
-          min={min}
-          max={max}
-        />
-        <CompactRangeInput
-          form={form}
-          name={maxName}
-          placeholder={intl.formatMessage({ id: "saved.table.filter.max" })}
-          step={step}
-          min={min}
-          max={max}
-        />
-      </div>
-    </div>
-  );
-}
-
-function CompactRangeInput({
-  form,
-  name,
-  placeholder,
-  step,
-  min,
-  max,
-}: {
-  form: SavedKeywordsFilterForm;
-  name: RangeFieldName;
-  placeholder: string;
-  step?: string;
-  min?: number;
-  max?: number;
-}) {
-  return (
-    <form.Field name={name}>
-      {(field) => (
-        <input
-          className="input input-bordered input-xs bg-base-100"
-          placeholder={placeholder}
-          type="number"
-          step={step}
-          min={min}
-          max={max}
-          value={field.state.value}
-          onChange={(event) => field.handleChange(event.target.value)}
-        />
+    <form.Field name={minName}>
+      {(min) => (
+        <form.Field name={maxName}>
+          {(max) => (
+            <FilterRange
+              label={intl.formatMessage({ id: labelId })}
+              min={min.state.value}
+              max={max.state.value}
+              onMinChange={min.handleChange}
+              onMaxChange={max.handleChange}
+              step={step}
+              highest={highest}
+            />
+          )}
+        </form.Field>
       )}
     </form.Field>
   );

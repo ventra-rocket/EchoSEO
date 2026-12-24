@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import {
   resolveTagColor,
   tagChipClass,
@@ -6,12 +7,9 @@ import {
 } from "@/shared/tag-colors";
 import type { SavedKeywordTag } from "@/types/keywords";
 
-type Size = "xs" | "sm" | "md";
-
-const SIZE_CLASS: Record<Size, string> = {
-  xs: "h-5 px-1.5 text-[11px]",
-  sm: "h-6 px-2 text-xs",
-  md: "h-7 px-2.5 text-sm",
+const SIZE_CLASS = {
+  xs: "h-5 px-1.5 text-[11.5px]",
+  sm: "h-7 px-2.5 text-[12.5px]",
 };
 
 export function TagChip({
@@ -23,44 +21,52 @@ export function TagChip({
   title,
 }: {
   tag: Pick<SavedKeywordTag, "id" | "name" | "color">;
-  size?: Size;
+  size?: keyof typeof SIZE_CLASS;
   trailing?: ReactNode;
   onClick?: () => void;
+  /** Leave unset for a chip that is not a choice. */
   selected?: boolean;
   title?: string;
 }) {
   const color = resolveTagColor(tag);
-  const base = `inline-flex items-center gap-1.5 rounded-md font-medium ${SIZE_CLASS[size]} ${tagChipClass(color)}`;
-  const interactive = onClick
-    ? "cursor-pointer hover:brightness-110 transition"
-    : "";
-  const ring = selected ? "ring-2 ring-offset-1 ring-offset-base-100" : "";
-
+  const className = cn(
+    "inline-flex max-w-full items-center gap-1.5 rounded-md font-medium",
+    SIZE_CLASS[size],
+    tagChipClass(color),
+    // The tint is enough; the ring marks a chosen chip.
+    selected ? "ring-2" : "ring-0",
+  );
   const content = (
     <>
       <span
-        className={`size-1.5 shrink-0 rounded-full ${tagDotClass(color)}`}
+        aria-hidden
+        className={cn("size-1.5 shrink-0 rounded-full", tagDotClass(color))}
       />
       <span className="truncate">{tag.name}</span>
       {trailing}
     </>
   );
 
-  if (onClick) {
+  if (!onClick) {
     return (
-      <button
-        type="button"
-        title={title}
-        className={`${base} ${interactive} ${ring}`}
-        onClick={onClick}
-      >
+      <span title={title} className={className}>
         {content}
-      </button>
+      </span>
     );
   }
   return (
-    <span title={title} className={`${base} ${ring}`}>
+    <button
+      type="button"
+      title={title}
+      aria-pressed={selected}
+      className={cn(
+        className,
+        "cursor-pointer transition-[filter] hover:brightness-95 dark:hover:brightness-125",
+        focusRing,
+      )}
+      onClick={onClick}
+    >
       {content}
-    </span>
+    </button>
   );
 }

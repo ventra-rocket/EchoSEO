@@ -1,16 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   type ColumnDef,
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import { Loader2, AlertCircle, X } from "lucide-react";
+import { AlertCircle, ListPlus, SearchX } from "lucide-react";
+import { sort } from "remeda";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
 import { getDomainKeywordSuggestions } from "@/serverFunctions/domain";
+import type { MessageId } from "@/client/i18n/messages";
 import { addTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { isLabsLocationCode } from "@/client/features/keywords/locations";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Empty } from "@/client/ui/empty";
+import { SkeletonList } from "@/client/ui/skeleton";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import {
   AppDataTable,
@@ -87,11 +94,10 @@ export function KeywordSuggestionStep({
   useEffect(() => {
     const items = suggestionsQuery.data;
     if (items && items.length > 0 && !hasInitialized) {
-      const indexed = items.map((item, i) => ({
-        index: i,
-        traffic: item.traffic ?? 0,
-      }));
-      indexed.sort((a, b) => b.traffic - a.traffic);
+      const indexed = sort(
+        items.map((item, i) => ({ index: i, traffic: item.traffic ?? 0 })),
+        (a, b) => b.traffic - a.traffic,
+      );
       const initial: RowSelectionState = {};
       for (let i = 0; i < Math.min(PRE_SELECT_COUNT, indexed.length); i++) {
         initial[indexed[i].index] = true;
@@ -138,15 +144,6 @@ export function KeywordSuggestionStep({
       );
       onDone(configId);
     },
-    onError: (error) => {
-      toast.error(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "rank.config.addKeywords.errorDefault" }),
-        ),
-      );
-    },
   });
 
   const handleAdd = () => {
@@ -158,128 +155,136 @@ export function KeywordSuggestionStep({
     }
   };
 
-  const sectionHeader = (title: string) => (
-    <div className="flex items-center justify-between">
-      <h2 id="keyword-suggestions-title" className="text-lg font-semibold">
-        {title}
-      </h2>
-      <button className="btn btn-ghost btn-sm btn-square" onClick={onClose}>
-        <X className="size-4" />
-      </button>
-    </div>
+  const closeButton = (id: MessageId) => (
+    <Button size="lg" onClick={onClose}>
+      <FormattedMessage id={id} />
+    </Button>
   );
 
+  // Ranked-keyword suggestions are not available for this country.
   if (!labsSupported) {
     return (
-      <>
-        {sectionHeader(
-          intl.formatMessage({
-            id: "rank.config.keywordSuggestions.title.manual",
-          }),
-        )}
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <p className="text-xs text-base-content/50">
+      <SuggestionDialog
+        titleId="rank.config.keywordSuggestions.title.manual"
+        onClose={onClose}
+      >
+        <Empty
+          icon={<ListPlus />}
+          title={
+            <FormattedMessage id="rank.config.keywordSuggestions.notSupportedTitle" />
+          }
+          description={
             <FormattedMessage id="rank.config.keywordSuggestions.notSupportedBody" />
-          </p>
-          <button className="btn btn-primary btn-sm mt-2" onClick={onClose}>
-            <FormattedMessage id="rank.config.keywordSuggestions.continue" />
-          </button>
-        </div>
-      </>
+          }
+          actions={closeButton("rank.config.keywordSuggestions.continue")}
+        />
+      </SuggestionDialog>
     );
   }
 
-  // Loading state
   if (suggestionsQuery.isLoading) {
     return (
-      <>
-        {sectionHeader(
-          intl.formatMessage({
-            id: "rank.config.keywordSuggestions.title.loading",
-          }),
-        )}
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <Loader2 className="size-8 animate-spin text-primary" />
-          <p className="text-xs text-base-content/50">
-            <FormattedMessage id="rank.config.keywordSuggestions.loadingHint" />
-          </p>
-        </div>
-      </>
+      <SuggestionDialog
+        titleId="rank.config.keywordSuggestions.title.loading"
+        descriptionId="rank.config.keywordSuggestions.loadingHint"
+        onClose={onClose}
+      >
+        <SkeletonList
+          className="pt-3 pb-5"
+          rows={6}
+          label={intl.formatMessage({ id: "ui.loading" })}
+        />
+      </SuggestionDialog>
     );
   }
 
-  // Error state
   if (suggestionsQuery.isError) {
     return (
-      <>
-        {sectionHeader(
-          intl.formatMessage({
-            id: "rank.config.keywordSuggestions.title.error",
-          }),
-        )}
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <AlertCircle className="size-8 text-error" />
-          <p className="text-xs text-base-content/50">
+      <SuggestionDialog
+        titleId="rank.config.keywordSuggestions.title.choose"
+        onClose={onClose}
+      >
+        <Empty
+          icon={<AlertCircle />}
+          title={
+            <FormattedMessage id="rank.config.keywordSuggestions.title.error" />
+          }
+          description={
             <FormattedMessage id="rank.config.keywordSuggestions.errorBody" />
-          </p>
-          <div className="flex gap-2 mt-2">
-            <button className="btn btn-primary btn-sm" onClick={onClose}>
-              <FormattedMessage id="rank.config.keywordSuggestions.skip" />
-            </button>
-          </div>
-        </div>
-      </>
+          }
+          actions={closeButton("rank.config.keywordSuggestions.skip")}
+        />
+      </SuggestionDialog>
     );
   }
 
-  // Empty state
   if (data.length === 0) {
     return (
-      <>
-        {sectionHeader(
-          intl.formatMessage({
-            id: "rank.config.keywordSuggestions.title.empty",
-          }),
-        )}
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <p className="text-xs text-base-content/50">
+      <SuggestionDialog
+        titleId="rank.config.keywordSuggestions.title.choose"
+        onClose={onClose}
+      >
+        <Empty
+          icon={<SearchX />}
+          title={
+            <FormattedMessage id="rank.config.keywordSuggestions.title.empty" />
+          }
+          description={
             <FormattedMessage
               id="rank.config.keywordSuggestions.emptyBody"
               values={{ domain }}
             />
-          </p>
-          <button className="btn btn-primary btn-sm mt-2" onClick={onClose}>
-            <FormattedMessage id="rank.config.keywordSuggestions.skip" />
-          </button>
-        </div>
-      </>
+          }
+          actions={closeButton("rank.config.keywordSuggestions.skip")}
+        />
+      </SuggestionDialog>
     );
   }
 
-  // Data loaded
   return (
-    <div className="flex flex-col gap-3">
-      {sectionHeader(
-        intl.formatMessage({
-          id: "rank.config.keywordSuggestions.title.choose",
-        }),
+    <Dialog
+      open
+      sheet
+      size="lg"
+      onOpenChange={onClose}
+      title={intl.formatMessage({
+        id: "rank.config.keywordSuggestions.title.choose",
+      })}
+      description={intl.formatMessage(
+        { id: "rank.config.keywordSuggestions.foundSummary" },
+        { count: data.length, domain },
       )}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-base-content/60">
-          <FormattedMessage
-            id="rank.config.keywordSuggestions.foundSummary"
-            values={{ count: data.length, domain }}
-          />
-        </p>
-      </div>
-
+      footer={
+        <>
+          <p className="mr-auto self-center text-[13px] text-muted-foreground tabular-nums">
+            <FormattedMessage
+              id="rank.config.keywordSuggestions.selectedCount"
+              values={{ selected: selectedCount, total: data.length }}
+            />
+          </p>
+          <Button variant="ghost" onClick={onClose}>
+            <FormattedMessage id="rank.config.keywordSuggestions.skip" />
+          </Button>
+          <Button
+            onClick={handleAdd}
+            loading={addMutation.isPending}
+            disabled={selectedCount === 0}
+          >
+            <FormattedMessage
+              id="rank.config.keywordSuggestions.saveKeywords"
+              values={{ count: selectedCount }}
+            />
+          </Button>
+        </>
+      }
+    >
       <AppDataTable
         table={table}
-        className="table table-xs table-pin-rows w-full"
-        wrapperClassName="overflow-y-auto max-h-[400px] border border-base-300 rounded-lg"
+        className="table table-sm table-pin-rows w-full [&_tr>*:first-child]:w-11 [&_tr>*:first-child]:pl-4"
+        wrapperClassName="max-h-[min(26rem,55dvh)] overflow-auto rounded-xl border border-border"
         stickyHeader
         getRowProps={(row) => ({
-          className: "hover:bg-base-200/50 cursor-pointer",
+          className: "cursor-pointer",
           onClick: (event) => {
             if (applyShiftRangeSelection(event, row, table, selectAnchorRef)) {
               return;
@@ -289,34 +294,43 @@ export function KeywordSuggestionStep({
           },
         })}
       />
+      {addMutation.isError && (
+        <Alert tone="danger" className="mt-3">
+          {getLocalizedErrorMessage(
+            intl,
+            addMutation.error,
+            intl.formatMessage({ id: "rank.config.addKeywords.errorDefault" }),
+          )}
+        </Alert>
+      )}
+    </Dialog>
+  );
+}
 
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <p className="text-xs text-base-content/60">
-          <FormattedMessage
-            id="rank.config.keywordSuggestions.selectedCount"
-            values={{ selected: selectedCount, total: data.length }}
-          />
-        </p>
-        <div className="flex items-center gap-2">
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>
-            <FormattedMessage id="rank.config.keywordSuggestions.skip" />
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={handleAdd}
-            disabled={addMutation.isPending || selectedCount === 0}
-          >
-            {addMutation.isPending && (
-              <Loader2 className="size-3.5 animate-spin" />
-            )}
-            <FormattedMessage
-              id="rank.config.keywordSuggestions.saveKeywords"
-              values={{ count: selectedCount }}
-            />
-          </button>
-        </div>
-      </div>
-    </div>
+function SuggestionDialog({
+  titleId,
+  descriptionId,
+  onClose,
+  children,
+}: {
+  titleId: MessageId;
+  descriptionId?: MessageId;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const intl = useIntl();
+  return (
+    <Dialog
+      open
+      sheet
+      size="lg"
+      onOpenChange={onClose}
+      title={intl.formatMessage({ id: titleId })}
+      description={
+        descriptionId ? intl.formatMessage({ id: descriptionId }) : undefined
+      }
+    >
+      {children}
+    </Dialog>
   );
 }

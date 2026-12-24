@@ -1,43 +1,37 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { AutumnProvider, useCustomer } from "autumn-js/react";
+import { ArrowLeft, ListPlus, Plus, Settings } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
   getLatestRankResults,
-  getRankPositionMatrix,
   estimateRankCheckCost,
 } from "@/serverFunctions/rank-tracking";
-import { ArrowLeft } from "lucide-react";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { useSession } from "@/lib/auth-client";
 import { getCustomerPlanStatus } from "@/client/features/billing/plan-detection";
-import { buildListClipboardText } from "@/client/lib/clipboard";
+import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { FreePlanAlert } from "./FreePlanAlert";
-import { RankTrackingRunAlerts } from "./RankTrackingRunAlerts";
-import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
-import { RankTrackingOverview } from "./RankTrackingOverview";
-import { RankTrackingTable } from "./RankTrackingTable";
-import { RankTrackingSearchActualsNote } from "./RankTrackingSearchActualsNote";
-import {
-  countMatrixRuns,
-  RankTrackingHistoryMatrix,
-} from "./RankTrackingHistoryMatrix";
-import { RankTrackingTableToolbar } from "./RankTrackingTableToolbar";
-import {
-  exportRankTrackingCsv,
-  exportRankTrackingToSheets,
-} from "./RankTrackingTableParts";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 import type {
   RankTrackingConfig,
   ComparePeriod,
 } from "@/types/schemas/rank-tracking";
-import { AddKeywordsPanel } from "./AddKeywordsPanel";
-import { FilterPanel } from "./RankTrackingFilters";
-import { applyFilters, countActiveFilters } from "./rankTrackingFiltering";
-import { EMPTY_FILTERS, type Filters } from "./rankTrackingFilterTypes";
+import { AddKeywordsDialog } from "./AddKeywordsDialog";
 import { CheckConfirmModal } from "./CheckConfirmModal";
-import { useMetricsRefresh } from "./useMetricsRefresh";
+import { FreePlanAlert } from "./FreePlanAlert";
+import { RankTrackingKeywords } from "./RankTrackingKeywords";
+import { RankTrackingLocationBar } from "./RankTrackingLocationBar";
+import { RankTrackingOverview } from "./RankTrackingOverview";
+import { RankTrackingRunAlerts } from "./RankTrackingRunAlerts";
+import { RankTrackingSearchPerformanceHint } from "./RankTrackingSearchPerformanceHint";
+import { RankTrackingStats } from "./RankTrackingStats";
+import { RankTrackingViewControls } from "./RankTrackingViewControls";
+import { TrackerSummaryLine } from "./TrackerSummary";
 import { useRankCheckTrigger } from "./useRankCheckTrigger";
 import { useRankRunPolling } from "./useRankRunPolling";
 import {
@@ -45,28 +39,30 @@ import {
   useRankTrackingSearchActuals,
 } from "./useRankTrackingSearchActuals";
 
-function deviceVisibility(
-  devices: RankTrackingConfig["devices"],
-  activeDevice: "desktop" | "mobile",
-): { showDesktop: boolean; showMobile: boolean } {
-  if (devices === "both") {
-    return {
-      showDesktop: activeDevice === "desktop",
-      showMobile: activeDevice === "mobile",
-    };
-  }
-  return {
-    showDesktop: devices !== "mobile",
-    showMobile: devices !== "desktop",
-  };
+type Props = {
+  config: RankTrackingConfig;
+  /** Every active tracker in the project. */
+  configs: RankTrackingConfig[];
+  projectId: string;
+  onEdit: () => void;
+  onAddLocation: () => void;
+};
+
+/** The way back to the tracker list, above the title. */
+export function BackToTrackersLink({ projectId }: { projectId: string }) {
+  return (
+    <Link
+      to="/p/$projectId/rank-tracking"
+      params={{ projectId }}
+      className={buttonClass("quiet", "sm")}
+    >
+      <ArrowLeft aria-hidden />
+      <FormattedMessage id="rank.config.detail.backToDomains" />
+    </Link>
+  );
 }
 
-export function RankTrackingDomainDetail(props: {
-  config: RankTrackingConfig;
-  projectId: string;
-  onBack: () => void;
-  onEdit: () => void;
-}) {
+export function RankTrackingDomainDetail(props: Props) {
   return (
     <AutumnProvider>
       <RankTrackingDomainDetailInner {...props} />
@@ -76,15 +72,11 @@ export function RankTrackingDomainDetail(props: {
 
 function RankTrackingDomainDetailInner({
   config,
+  configs,
   projectId,
-  onBack,
   onEdit,
-}: {
-  config: RankTrackingConfig;
-  projectId: string;
-  onBack: () => void;
-  onEdit: () => void;
-}) {
+  onAddLocation,
+}: Props) {
   const intl = useIntl();
   const { data: session } = useSession();
   const customerQuery = useCustomer({
@@ -96,8 +88,6 @@ function RankTrackingDomainDetailInner({
 
   const queryClient = useQueryClient();
   const [showAddKeywords, setShowAddKeywords] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [comparePeriod, setComparePeriod] = useState<ComparePeriod>(
     config.scheduleInterval === "daily"
       ? "1d"
@@ -108,9 +98,8 @@ function RankTrackingDomainDetailInner({
   const [activeDevice, setActiveDevice] = useState<"desktop" | "mobile">(
     config.devices === "mobile" ? "mobile" : "desktop",
   );
-  const [viewMode, setViewMode] = useState<"table" | "history">("table");
 
-  const { data: resultsData, isLoading: resultsLoading } = useQuery({
+  const resultsQuery = useQuery({
     queryKey: ["rankTrackingResults", projectId, config.id, comparePeriod],
     queryFn: () =>
       getLatestRankResults({
@@ -119,17 +108,6 @@ function RankTrackingDomainDetailInner({
   });
 
   const latestRun = useRankRunPolling(projectId, config.id);
-
-  // Also feeds the History toggle: the matrix view only earns its tab once
-  // there are two checks to compare.
-  const { data: matrixCells, isLoading: matrixLoading } = useQuery({
-    queryKey: ["rankPositionMatrix", projectId, config.id, activeDevice],
-    queryFn: () =>
-      getRankPositionMatrix({
-        data: { projectId, configId: config.id, device: activeDevice },
-      }),
-  });
-  const historyAvailable = countMatrixRuns(matrixCells ?? []) >= 2;
 
   const { data: costEstimate } = useQuery({
     queryKey: ["rankTrackingCostEstimate", projectId, config.id],
@@ -188,11 +166,8 @@ function RankTrackingDomainDetailInner({
     configId: config.id,
     isRunning,
     projectId,
-    onSuccess: () => setPendingCheck(null),
+    onSettled: () => setPendingCheck(null),
   });
-
-  const { refresh: refreshMetrics, isRefreshing: metricsRefreshing } =
-    useMetricsRefresh(projectId, config.id);
 
   const requestCheck = (count: number, keywordIds?: string[]) => {
     if (count < 50) {
@@ -208,189 +183,152 @@ function RankTrackingDomainDetailInner({
     actuals: searchActuals,
     rows,
     exportContext: gscExport,
-  } = useRankTrackingSearchActuals(projectId, config.id, resultsData?.rows);
-  const run = resultsData?.run;
-  const hasBothDevices = config.devices === "both";
-  const { showDesktop, showMobile } = deviceVisibility(
-    config.devices,
-    activeDevice,
+  } = useRankTrackingSearchActuals(
+    projectId,
+    config.id,
+    resultsQuery.data?.rows,
   );
-  const filtered = useMemo(
-    () => applyFilters(rows ?? [], filters),
-    [rows, filters],
+
+  const handleCheckNow = () => {
+    const count = costEstimate?.keywordCount ?? rows?.length ?? 0;
+    // Falling through silently on zero is indistinguishable from a hang: the
+    // click produces no request, no toast and no disabled state, so the user
+    // cannot tell whether the product is broken or the input is.
+    if (count === 0) {
+      toast.info(
+        intl.formatMessage({
+          id: "rank.config.detail.addKeywordsFirstToast",
+        }),
+      );
+      return;
+    }
+    requestCheck(count);
+  };
+
+  const addKeywordsButton = (
+    <Button size="lg" icon={<Plus />} onClick={() => setShowAddKeywords(true)}>
+      <FormattedMessage id="rank.config.detail.addKeywords" />
+    </Button>
   );
-  const activeFilterCount = countActiveFilters(filters);
-  const defaultSortId = showDesktop ? "desktopPosition" : "mobilePosition";
-  // Fall back to the table if history disappears (e.g. device switch).
-  const effectiveViewMode = historyAvailable ? viewMode : "table";
+  const hasNoKeywords = rows?.length === 0;
 
   return (
-    <div className="space-y-3">
-      <button
-        className="btn btn-ghost btn-xs gap-1 -ml-2 text-base-content/60"
-        onClick={onBack}
-      >
-        <ArrowLeft className="size-3" />
-        <FormattedMessage id="rank.config.detail.backToDomains" />
-      </button>
-
-      <RankTrackingRunAlerts
-        config={config}
-        latestRun={latestRun}
-        projectId={projectId}
-      />
-
-      <FreePlanAlert visible={isFreePlan} />
-
-      {/* Results card */}
-      <div className="flex-1 flex flex-col min-w-0 border border-base-300 rounded-xl bg-base-100 overflow-hidden">
-        {/* Domain header */}
-        <RankTrackingDetailHeader
+    <Page
+      back={<BackToTrackersLink projectId={projectId} />}
+      title={config.domain}
+      description={
+        <TrackerSummaryLine
           config={config}
-          run={run}
-          costEstimate={costEstimate}
-          hasBothDevices={hasBothDevices}
-          activeDevice={activeDevice}
-          onActiveDeviceChange={setActiveDevice}
-          comparePeriod={comparePeriod}
-          onComparePeriodChange={setComparePeriod}
-          onEdit={onEdit}
-          onToggleAddKeywords={() => setShowAddKeywords((c) => !c)}
+          lastCheckedAt={resultsQuery.data?.run?.lastCheckedAt}
+          costUsd={
+            costEstimate && costEstimate.keywordCount > 0
+              ? costEstimate.costUsd
+              : null
+          }
         />
-
-        {showAddKeywords && (
-          <div className="px-4 pb-3">
-            <AddKeywordsPanel
-              configId={config.id}
-              projectId={projectId}
-              onSuccess={handleKeywordsAdded}
-              onCancel={() => setShowAddKeywords(false)}
-            />
-          </div>
+      }
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<Settings />}
+            onClick={onEdit}
+          >
+            <FormattedMessage id="rank.config.detail.configure" />
+          </Button>
+          {hasNoKeywords ? null : addKeywordsButton}
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <RankTrackingLocationBar
+          config={config}
+          configs={configs}
+          projectId={projectId}
+          onAddLocation={onAddLocation}
+        />
+        {hasNoKeywords ? null : (
+          <RankTrackingViewControls
+            hasBothDevices={config.devices === "both"}
+            activeDevice={activeDevice}
+            onActiveDeviceChange={setActiveDevice}
+            comparePeriod={comparePeriod}
+            onComparePeriodChange={setComparePeriod}
+          />
         )}
+      </div>
 
-        {/* Portfolio overview */}
-        {(rows?.length ?? 0) > 0 && (
+      <div className="flex flex-col gap-3 empty:hidden">
+        <RankTrackingRunAlerts
+          config={config}
+          latestRun={latestRun}
+          projectId={projectId}
+        />
+        <FreePlanAlert visible={isFreePlan} />
+      </div>
+
+      {resultsQuery.isError ? (
+        <QueryErrorAlert
+          message={getLocalizedErrorMessage(
+            intl,
+            resultsQuery.error,
+            intl.formatMessage({ id: "common.error.default" }),
+          )}
+          onRetry={() => void resultsQuery.refetch()}
+          isRetrying={resultsQuery.isFetching}
+        />
+      ) : hasNoKeywords ? (
+        <Section>
+          {/* No keywords, so a check has nothing to check. Name the action
+              that actually moves the user forward. */}
+          <Empty
+            size="lg"
+            icon={<ListPlus />}
+            title={intl.formatMessage({ id: "rank.table.empty.title" })}
+            description={intl.formatMessage({ id: "rank.table.empty.body" })}
+            actions={addKeywordsButton}
+          >
+            <div className="max-w-md text-muted-foreground">
+              <RankTrackingSearchPerformanceHint projectId={projectId} />
+            </div>
+          </Empty>
+        </Section>
+      ) : (
+        <>
+          <RankTrackingStats
+            rows={rows}
+            device={activeDevice}
+            comparePeriod={comparePeriod}
+          />
           <RankTrackingOverview
             device={activeDevice}
             projectId={projectId}
             configId={config.id}
           />
-        )}
-
-        {/* Table toolbar */}
-        <RankTrackingTableToolbar
-          showFilters={showFilters}
-          onToggleFilters={() => setShowFilters((c) => !c)}
-          activeFilterCount={activeFilterCount}
-          isRunning={isRunning}
-          latestRun={latestRun}
-          keywordCount={filtered.length}
-          viewMode={effectiveViewMode}
-          onViewModeChange={setViewMode}
-          historyAvailable={historyAvailable}
-          onExport={() =>
-            exportRankTrackingCsv({
-              sorted: filtered,
-              showDesktop,
-              showMobile,
-              domain: config.domain,
-              gsc: gscExport,
-              intl,
-            })
-          }
-          onExportToSheets={() =>
-            exportRankTrackingToSheets(
-              filtered,
-              showDesktop,
-              showMobile,
-              gscExport,
-            )
-          }
-          onCopyKeywords={() => {
-            void navigator.clipboard.writeText(
-              buildListClipboardText(filtered.map((r) => r.keyword)),
-            );
-            toast.success(
-              intl.formatMessage({
-                id: "rank.config.detail.keywordsCopiedToast",
-              }),
-            );
-          }}
-          onCheckNow={() => {
-            const count = costEstimate?.keywordCount ?? rows?.length ?? 0;
-            // Falling through silently on zero is indistinguishable from a hang:
-            // the click produces no request, no toast and no disabled state, so
-            // the user cannot tell whether the product is broken or the input is.
-            if (count === 0) {
-              toast.info(
-                intl.formatMessage({
-                  id: "rank.config.detail.addKeywordsFirstToast",
-                }),
-              );
-              return;
-            }
-            requestCheck(count);
-          }}
-          onRefreshMetrics={refreshMetrics}
-          metricsRefreshing={metricsRefreshing}
-          checkBusy={isBusy}
-          checkDisabled={isFreePlan}
-          hasData={filtered.length > 0}
-        />
-
-        {/* Filters panel */}
-        {showFilters && (
-          <FilterPanel
-            filters={filters}
-            setFilters={setFilters}
-            activeFilterCount={activeFilterCount}
-            onReset={() => setFilters(EMPTY_FILTERS)}
+          <RankTrackingKeywords
+            config={config}
+            projectId={projectId}
+            rows={rows}
+            activeDevice={activeDevice}
+            searchActuals={searchActuals}
+            gsc={gscExport}
+            latestRun={latestRun}
+            isRunning={isRunning}
+            onCheckNow={handleCheckNow}
+            checkBusy={isBusy}
+            checkDisabled={isFreePlan}
           />
-        )}
+        </>
+      )}
 
-        {/* Table */}
-        <div className="p-4">
-          {effectiveViewMode === "history" ? (
-            <RankTrackingHistoryMatrix
-              cells={matrixCells ?? []}
-              isLoading={matrixLoading}
-              keywords={filtered.map((r) => ({
-                trackingKeywordId: r.trackingKeywordId,
-                keyword: r.keyword,
-              }))}
-            />
-          ) : (
-            <RankTrackingTable
-              key={defaultSortId}
-              totalCount={rows?.length ?? 0}
-              rows={filtered}
-              resultsLoading={resultsLoading}
-              showDesktop={showDesktop}
-              showMobile={showMobile}
-              defaultSortId={defaultSortId}
-              domain={config.domain}
-              configId={config.id}
-              projectId={projectId}
-              locationCode={config.locationCode}
-              languageCode={config.languageCode}
-              serpDepth={config.serpDepth}
-              gsc={gscExport}
-              pageResetKey={JSON.stringify(filters)}
-            />
-          )}
-          {(rows?.length ?? 0) > 0 && effectiveViewMode === "table" && (
-            <div className="pt-3">
-              <RankTrackingSearchActualsNote
-                actuals={searchActuals}
-                projectId={projectId}
-                domain={config.domain}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
+      <AddKeywordsDialog
+        open={showAddKeywords}
+        onOpenChange={setShowAddKeywords}
+        configId={config.id}
+        projectId={projectId}
+        onSuccess={handleKeywordsAdded}
+      />
       {pendingCheck && (
         <CheckConfirmModal
           keywordCount={pendingCheck.count}
@@ -405,6 +343,6 @@ function RankTrackingDomainDetailInner({
           onCancel={() => setPendingCheck(null)}
         />
       )}
-    </div>
+    </Page>
   );
 }

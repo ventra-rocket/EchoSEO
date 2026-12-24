@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
+import { SearchX } from "lucide-react";
 import { useIntl } from "react-intl";
 import {
   AppDataTable,
@@ -7,6 +8,11 @@ import {
 } from "@/client/components/table/AppDataTable";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { SortableHeader } from "@/client/features/domain/components/SortableHeader";
+import {
+  FLUSH_TABLE_CLASS,
+  NUMBER_COLUMN,
+  TABLE_LINK_CLASS,
+} from "@/client/features/domain/components/tableStyles";
 import { useDomainRenderDebug } from "@/client/features/domain/domainDebug";
 import { toPageSortMode } from "@/client/features/domain/utils";
 import type {
@@ -14,6 +20,7 @@ import type {
   PageRow,
   SortOrder,
 } from "@/client/features/domain/types";
+import { Empty } from "@/client/ui/empty";
 
 type Props = {
   domain: string;
@@ -46,11 +53,11 @@ function DomainPagesTableComponent({
             value={row.original.page}
             label={row.original.relativePath ?? row.original.page}
             baseDomain={domain}
-            className="link link-primary inline-flex items-center gap-1"
+            className={TABLE_LINK_CLASS}
           />
         ),
         meta: {
-          cellClassName: "max-w-[420px] truncate",
+          cellClassName: "max-w-[420px] truncate font-medium",
         },
       }),
       pageColumnHelper.accessor("organicTraffic", {
@@ -64,6 +71,7 @@ function DomainPagesTableComponent({
             onClick={() => onSortClick("traffic")}
           />
         ),
+        meta: NUMBER_COLUMN,
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null ? "-" : intl.formatNumber(Math.round(value));
@@ -80,6 +88,7 @@ function DomainPagesTableComponent({
             onClick={() => onSortClick("volume")}
           />
         ),
+        meta: NUMBER_COLUMN,
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null ? "-" : intl.formatNumber(value);
@@ -106,11 +115,13 @@ function DomainPagesTableComponent({
   return (
     <AppDataTable
       table={table}
-      className="table table-zebra table-sm"
+      className={FLUSH_TABLE_CLASS}
       empty={
-        <div className="py-6 text-center text-base-content/60">
-          {intl.formatMessage({ id: "domainTables.pages.empty" })}
-        </div>
+        <Empty
+          role="status"
+          icon={<SearchX />}
+          title={intl.formatMessage({ id: "domainTables.pages.empty" })}
+        />
       }
     />
   );

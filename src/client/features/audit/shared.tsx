@@ -1,5 +1,7 @@
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { useIntl } from "react-intl";
+import { Badge } from "@/client/ui/badge";
+import { Spinner } from "@/client/ui/spinner";
+import { cn } from "@/client/ui/lib/utils";
 import { classifyPageStatus } from "@/shared/http-status";
 
 export function extractPathname(url: string): string {
@@ -92,27 +94,24 @@ export function StatusBadge({ status }: { status: string }) {
 
   if (status === "running") {
     return (
-      <span className="badge badge-info badge-sm gap-1">
-        <Loader2 className="size-3 animate-spin" />{" "}
+      <Badge tone="info" icon={<Spinner label="" />}>
         {intl.formatMessage({ id: "audit.chrome.status.running" })}
-      </span>
+      </Badge>
     );
   }
 
   if (status === "completed") {
     return (
-      <span className="badge badge-outline badge-sm gap-1 text-success/80 border-success/30 bg-success/5">
-        <CheckCircle className="size-3" />{" "}
+      <Badge tone="success" dot>
         {intl.formatMessage({ id: "audit.chrome.status.done" })}
-      </span>
+      </Badge>
     );
   }
 
   return (
-    <span className="badge badge-error badge-sm gap-1">
-      <AlertCircle className="size-3" />{" "}
+    <Badge tone="danger" dot>
       {intl.formatMessage({ id: "audit.chrome.status.failed" })}
-    </span>
+    </Badge>
   );
 }
 
@@ -122,43 +121,36 @@ export function StatusBadge({ status }: { status: string }) {
  * error found on the site. Same split the crawl summary and the status filter use.
  */
 export function HttpStatusBadge({ code }: { code: number | null }) {
-  if (!code) return <span className="badge badge-ghost badge-sm">-</span>;
+  if (!code) return <Badge>-</Badge>;
   const statusClass = classifyPageStatus(code);
-  if (statusClass === "ok") {
-    return <span className="badge badge-success badge-sm">{code}</span>;
-  }
+  if (statusClass === "ok") return <Badge tone="success">{code}</Badge>;
   if (statusClass === "redirect" || statusClass === "throttled") {
-    return <span className="badge badge-warning badge-sm">{code}</span>;
+    return <Badge tone="warning">{code}</Badge>;
   }
-  return <span className="badge badge-error badge-sm">{code}</span>;
+  return <Badge tone="danger">{code}</Badge>;
 }
 
 export function LighthouseScoreBadge({ score }: { score: number | null }) {
-  if (score == null) {
-    return <span className="text-xs text-base-content/40">-</span>;
-  }
-  const color =
-    score >= 90 ? "text-success" : score >= 50 ? "text-warning" : "text-error";
-  return <span className={`font-medium text-sm ${color}`}>{score}</span>;
+  if (score == null) return <EmptyCell />;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium tabular-nums">
+      <span
+        aria-hidden
+        className={cn(
+          "size-1.5 rounded-full",
+          score >= 90
+            ? "bg-emerald-500"
+            : score >= 50
+              ? "bg-amber-500"
+              : "bg-red-500",
+        )}
+      />
+      {score}
+    </span>
+  );
 }
 
-export function StatCard({
-  label,
-  value,
-  className = "",
-}: {
-  label: string;
-  value: string;
-  className?: string;
-}) {
-  return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body p-4">
-        <p className="text-xs uppercase tracking-wide text-base-content/60">
-          {label}
-        </p>
-        <p className={`text-2xl font-semibold ${className}`}>{value}</p>
-      </div>
-    </div>
-  );
+/** A value nobody measured. */
+export function EmptyCell() {
+  return <span className="text-muted-foreground/60">-</span>;
 }

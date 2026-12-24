@@ -1,58 +1,16 @@
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { ShareBarRow } from "@/client/features/ai-search/components/ShareBarRow";
 import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { formatModelLabel } from "@/client/features/ai-search/platformLabels";
+  formatModelLabel,
+  MODEL_COLORS,
+} from "@/client/features/ai-search/platformLabels";
+import { Badge } from "@/client/ui/badge";
+import { Chart } from "@/client/ui/chart/chart";
 import type {
   AiVisibilityEngineValue,
   AiVisibilityResults,
 } from "@/types/schemas/ai-visibility";
-import { NoDataText, RateText } from "./resultCells";
-
-// Stroke colors match the engine accents Prompt Explorer uses.
-const ENGINE_COLORS: Record<AiVisibilityEngineValue, string> = {
-  chat_gpt: "#10b981",
-  claude: "#f97316",
-  gemini: "#0ea5e9",
-  perplexity: "#8b5cf6",
-  google_ai_overview: "#f59e0b",
-  google_ai_mode: "#ec4899",
-};
-
-const CARD = "rounded-xl border border-base-300 bg-base-100 p-4";
-
-export function OverallCard({ results }: { results: AiVisibilityResults }) {
-  const { overall } = results;
-  return (
-    <section className={CARD}>
-      <h2 className="text-sm text-base-content/70">
-        <FormattedMessage id="aiVisibility.results.overall" />
-      </h2>
-      <p className="mt-1 text-3xl font-semibold tabular-nums">
-        {overall.rate === null ? <NoDataText /> : <RateText rate={overall} />}
-      </p>
-      {overall.completed > 0 ? (
-        <p className="text-xs text-base-content/60">
-          <FormattedMessage
-            id="aiVisibility.results.overallHint"
-            values={{
-              mentioned: overall.mentioned,
-              completed: overall.completed,
-              runs: results.trend.length,
-            }}
-          />
-        </p>
-      ) : null}
-    </section>
-  );
-}
 
 export function TrendCard({
   results,
@@ -62,118 +20,96 @@ export function TrendCard({
   engines: AiVisibilityEngineValue[];
 }) {
   const intl = useIntl();
-  const allLabel = intl.formatMessage({ id: "aiVisibility.results.trendAll" });
-  const data = results.trend
-    .filter((point) => point.overall.completed > 0)
-    .map((point) => ({
-      date: intl.formatDate(point.createdAt, {
-        month: "short",
-        day: "numeric",
-      }),
-      all: point.overall.rate,
-      ...Object.fromEntries(
-        engines.map((engine) => [engine, point.byEngine[engine]?.rate ?? null]),
-      ),
-    }));
+  const points = results.trend.filter((point) => point.overall.completed > 0);
 
   return (
-    <section className={CARD}>
-      <h2 className="mb-3 font-semibold">
-        <FormattedMessage id="aiVisibility.results.trend" />
-      </h2>
-      {data.length === 0 ? (
-        <p className="py-8 text-center text-sm text-base-content/60">
+    <Section title={<FormattedMessage id="aiVisibility.results.trend" />}>
+      {points.length === 0 ? (
+        <p className="flex min-h-40 items-center justify-center text-center text-sm text-muted-foreground">
           <FormattedMessage id="aiVisibility.results.trendEmpty" />
         </p>
       ) : (
-        <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ left: -16, right: 8, top: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-              <YAxis
-                domain={[0, 100]}
-                tick={{ fontSize: 11 }}
-                tickFormatter={(value: number) => `${value}%`}
-              />
-              <Tooltip
-                formatter={(value) =>
-                  typeof value === "number" ? `${value}%` : "—"
-                }
-              />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Line
-                type="monotone"
-                dataKey="all"
-                name={allLabel}
-                stroke="currentColor"
-                strokeWidth={2}
-                connectNulls
-              />
-              {engines.map((engine) => (
-                <Line
-                  key={engine}
-                  type="monotone"
-                  dataKey={engine}
-                  name={formatModelLabel(engine)}
-                  stroke={ENGINE_COLORS[engine]}
-                  strokeDasharray="4 3"
-                  connectNulls
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <Chart
+          type="line"
+          endDot
+          focusSeries
+          height={240}
+          x="createdAt"
+          label={intl.formatMessage({ id: "aiVisibility.results.trend" })}
+          data={points.map((point) => ({
+            createdAt: point.createdAt,
+            all: point.overall.rate,
+            ...Object.fromEntries(
+              engines.map((engine) => [
+                engine,
+                point.byEngine[engine]?.rate ?? null,
+              ]),
+            ),
+          }))}
+          series={[
+            {
+              key: "all",
+              label: intl.formatMessage({
+                id: "aiVisibility.results.trendAll",
+              }),
+              color: "var(--color-foreground)",
+            },
+            ...engines.map((engine) => ({
+              key: engine,
+              label: formatModelLabel(engine),
+              color: MODEL_COLORS[engine],
+              dashed: true,
+            })),
+          ]}
+          domain={[0, 100]}
+          format={(value) =>
+            intl.formatNumber(value / 100, { style: "percent" })
+          }
+          formatX={(date) =>
+            intl.formatDate(date, { month: "short", day: "numeric" })
+          }
+        />
       )}
-    </section>
+    </Section>
   );
 }
 
 export function ShareCard({ results }: { results: AiVisibilityResults }) {
+  const intl = useIntl();
   const hasMentions = results.share.some((row) => row.mentions > 0);
   return (
-    <section className={CARD}>
-      <h2 className="font-semibold">
-        <FormattedMessage id="aiVisibility.results.share" />
-      </h2>
-      <p className="mb-3 text-xs text-base-content/60">
-        <FormattedMessage id="aiVisibility.results.shareHint" />
-      </p>
-      {!hasMentions ? (
-        <p className="text-sm text-base-content/60">
-          <FormattedMessage id="aiVisibility.results.shareEmpty" />
-        </p>
-      ) : (
-        <ul className="space-y-2">
+    <Section
+      flush
+      title={<FormattedMessage id="aiVisibility.results.share" />}
+      description={<FormattedMessage id="aiVisibility.results.shareHint" />}
+    >
+      {hasMentions ? (
+        <ul className="divide-y divide-border">
           {results.share.map((row) => (
-            <li key={row.domain} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="truncate">
-                  {row.name}
-                  {row.own ? (
-                    <span className="badge badge-primary badge-xs ml-2">
-                      <FormattedMessage id="aiVisibility.results.shareYou" />
-                    </span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 tabular-nums text-base-content/70">
-                  {row.sharePct ?? 0}% ·{" "}
-                  <FormattedMessage
-                    id="aiVisibility.results.shareAnswers"
-                    values={{ count: row.mentions }}
-                  />
-                </span>
-              </div>
-              <progress
-                className={`progress h-1.5 w-full ${row.own ? "progress-primary" : ""}`}
-                value={row.sharePct ?? 0}
-                max={100}
-              />
-            </li>
+            <ShareBarRow
+              key={row.domain}
+              name={row.name}
+              isOwn={row.own}
+              ownLabel={<FormattedMessage id="aiVisibility.results.shareYou" />}
+              barPct={row.sharePct ?? 0}
+              count={
+                <FormattedMessage
+                  id="aiVisibility.results.shareAnswers"
+                  values={{ count: row.mentions }}
+                />
+              }
+              share={intl.formatNumber((row.sharePct ?? 0) / 100, {
+                style: "percent",
+              })}
+            />
           ))}
         </ul>
+      ) : (
+        <p className="px-5 py-8 text-sm text-muted-foreground">
+          <FormattedMessage id="aiVisibility.results.shareEmpty" />
+        </p>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -183,27 +119,26 @@ export function CitedDomainsCard({
   results: AiVisibilityResults;
 }) {
   return (
-    <section className={CARD}>
-      <h2 className="mb-3 font-semibold">
-        <FormattedMessage id="aiVisibility.results.cited" />
-      </h2>
+    <Section
+      flush
+      title={<FormattedMessage id="aiVisibility.results.cited" />}
+      description={<FormattedMessage id="aiVisibility.results.citedHint" />}
+    >
       {results.citedDomains.length === 0 ? (
-        <p className="text-sm text-base-content/60">
+        <p className="px-5 py-8 text-sm text-muted-foreground">
           <FormattedMessage id="aiVisibility.results.citedEmpty" />
         </p>
       ) : (
-        <ol className="space-y-1.5 text-sm">
+        <ol className="divide-y divide-border">
           {results.citedDomains.map((row) => (
             <li
               key={row.domain}
-              className="flex items-center justify-between gap-2"
+              className="flex items-center gap-3 px-5 py-3 text-sm"
             >
-              <span className="min-w-0 truncate">
-                {row.domain}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="min-w-0 truncate">{row.domain}</span>
                 {row.brand ? (
-                  <span
-                    className={`badge badge-xs ml-2 ${row.brand.own ? "badge-primary" : "badge-warning"}`}
-                  >
+                  <Badge size="sm" tone={row.brand.own ? "success" : "warning"}>
                     {row.brand.own ? (
                       <FormattedMessage id="aiVisibility.results.citedOwn" />
                     ) : (
@@ -212,12 +147,12 @@ export function CitedDomainsCard({
                         values={{ name: row.brand.name }}
                       />
                     )}
-                  </span>
+                  </Badge>
                 ) : null}
               </span>
-              <span className="shrink-0 text-xs text-base-content/60">
+              <span className="ml-auto flex-none text-[13px] text-muted-foreground tabular-nums">
                 <FormattedMessage
-                  id="aiVisibility.results.citedAnswers"
+                  id="aiVisibility.results.shareAnswers"
                   values={{ count: row.answers }}
                 />
               </span>
@@ -225,6 +160,6 @@ export function CitedDomainsCard({
           ))}
         </ol>
       )}
-    </section>
+    </Section>
   );
 }

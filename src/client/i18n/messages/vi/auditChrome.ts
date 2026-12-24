@@ -3,11 +3,13 @@ import type { auditChrome as en } from "@/client/i18n/messages/en/auditChrome";
 // Audit — chrome (route shell, launch, verification, search)
 export const auditChrome: Record<keyof typeof en, string> = {
   "audit.chrome.heading": "Kiểm tra website",
-  "audit.chrome.allAudits": "← Tất cả lượt kiểm tra",
-  "audit.chrome.backToAudits": "← Quay lại danh sách kiểm tra",
+  "audit.chrome.subtitle":
+    "Crawl website của bạn, xem tình trạng và biết nên sửa gì trước.",
+  "audit.chrome.allAudits": "Tất cả lượt kiểm tra",
   "audit.chrome.loadError":
     "Không thể tải lần kiểm tra này. Có thể lần kiểm tra đã bị xóa.",
-  "audit.chrome.startedAt": "{hostname} · Bắt đầu {startedAt}",
+  "audit.chrome.resultsError": "Không thể tải kết quả của lần kiểm tra này.",
+  "audit.chrome.startedAt": "Bắt đầu lúc {startedAt}",
 
   "audit.chrome.failed.title": "Lần kiểm tra này đã dừng trước khi hoàn tất.",
   "audit.chrome.failed.reported": "Thông báo lỗi: <mono>{errorMessage}</mono>",
@@ -19,18 +21,17 @@ export const auditChrome: Record<keyof typeof en, string> = {
   "audit.chrome.thinCrawl.noPages": "Không đọc được trang nào trên site này.",
   "audit.chrome.thinCrawl.onlyFirstPage": "Chỉ đọc được trang đầu tiên.",
   "audit.chrome.thinCrawl.body":
-    "Có thể site này chặn truy cập tự động, hoặc URL bắt đầu không liên kết tới trang nào khác mà chúng tôi được phép theo dõi. Hãy kiểm tra xem <mono>{hostname}/robots.txt</mono> có cho phép crawl không, rồi thử lại — <support>trang hỗ trợ</support> có thể giúp nếu tình trạng này vẫn tiếp diễn.",
+    "Có thể site này chặn truy cập tự động, hoặc URL bắt đầu không liên kết tới trang nào khác mà chúng tôi được phép theo dõi. Hãy kiểm tra xem <mono>{hostname}/robots.txt</mono> có cho phép crawl không, rồi thử lại. Nếu vẫn gặp lỗi, hãy xem <support>trang hỗ trợ</support>.",
 
   "audit.chrome.status.running": "Đang chạy",
   "audit.chrome.status.done": "Hoàn tất",
   "audit.chrome.status.failed": "Thất bại",
 
   "audit.chrome.launch.title": "Bắt đầu kiểm tra mới",
+  "audit.chrome.launch.urlLabel": "Địa chỉ website",
   "audit.chrome.launch.readOnlyNotice":
     "Bạn chỉ có quyền xem trong workspace này, nên có thể xem lại các lần kiểm tra hiện có nhưng không thể bắt đầu lần kiểm tra mới.",
-  "audit.chrome.launch.submitStarting": "Đang bắt đầu…",
   "audit.chrome.launch.submit": "Bắt đầu kiểm tra",
-  "audit.chrome.launch.crawlLimitLabel": "Giới hạn crawl",
   "audit.chrome.launch.maxPagesLabel": "Số trang tối đa",
   "audit.chrome.launch.pagesRangeHint":
     "Nhập một giá trị bất kỳ từ {min} đến {max}.",
@@ -42,11 +43,11 @@ export const auditChrome: Record<keyof typeof en, string> = {
   "audit.chrome.launch.lighthouseNeedsKey":
     "Lighthouse cần khóa Google PageSpeed Insights (miễn phí). Hãy nhờ người quản trị máy chủ đặt GOOGLE_PSI_API_KEY.",
   "audit.chrome.launch.verificationConnected":
-    "Đã kết nối property Search Console ({url}). Được phép crawl trên {threshold} trang trên các domain mà property này xác thực — tức host đó và mọi subdomain của nó.",
+    "Đã kết nối property Search Console ({url}). Được phép crawl trên {threshold} trang trên host đó và mọi subdomain của nó.",
   "audit.chrome.launch.verificationRequired":
     "Crawl trên {threshold} trang yêu cầu một property Search Console đã xác thực khớp với domain.",
   "audit.chrome.launch.verificationGateMismatch":
-    "{domain} chưa được xác thực bởi property Search Console đang kết nối ({url}), nên chỉ có thể crawl tối đa {limit} trang. Hãy kết nối một property bao phủ {domain} — một Domain property sẽ bao phủ mọi subdomain — để crawl nhiều hơn.",
+    "{domain} chưa được xác thực bởi property Search Console đang kết nối ({url}), nên chỉ có thể crawl tối đa {limit} trang. Để crawl nhiều hơn, hãy kết nối một property bao phủ {domain}. Domain property bao phủ mọi subdomain.",
   "audit.chrome.launch.verificationGateNone":
     "Chưa có property Search Console nào được kết nối, nên {domain} chỉ có thể crawl tối đa {limit} trang. Hãy kết nối một property phù hợp trong phần Cài đặt để crawl nhiều hơn.",
   "audit.chrome.launch.crawlLimitButton": "Crawl {limit} trang",
@@ -66,30 +67,29 @@ export const auditChrome: Record<keyof typeof en, string> = {
     "Chỉ có thể loại trừ tối đa {max} đường dẫn.",
   "audit.chrome.launch.excludePathsStartExcluded":
     "URL bắt đầu đang bị loại trừ bởi “{path}”. Hãy bỏ mẫu đó hoặc bắt đầu từ một URL khác.",
-  "audit.chrome.launch.startedToast": "Đã bắt đầu kiểm tra!",
+  "audit.chrome.launch.startedToast": "Đã bắt đầu kiểm tra",
   "audit.chrome.launch.startError": "Không thể bắt đầu kiểm tra",
   "audit.chrome.launch.deletedToast": "Đã xóa lần kiểm tra",
   "audit.chrome.launch.confirmTitle": "Crawl tối đa {maxPages} trang?",
   "audit.chrome.launch.confirmBody":
-    "{startUrl} — crawl với quy mô này vẫn ổn, chỉ là sẽ mất một chút thời gian. Việc này chạy nền, nên bạn có thể rời khỏi trang này và quay lại sau.",
+    "Crawl {startUrl} với quy mô này sẽ mất một lúc. Việc này chạy nền, nên bạn có thể rời trang rồi quay lại sau.",
   "audit.chrome.launch.cancel": "Hủy",
   "audit.chrome.launch.confirmStart": "Bắt đầu crawl",
 
   "audit.chrome.history.empty": "Chưa có lần kiểm tra nào",
+  "audit.chrome.history.emptyBody":
+    "Nhập địa chỉ website ở trên. Kết quả sẽ hiện ở đây khi crawl xong.",
   "audit.chrome.history.title": "Các lần kiểm tra trước",
-  "audit.chrome.history.columnDate": "Ngày",
-  "audit.chrome.history.columnUrl": "URL",
-  "audit.chrome.history.columnStatus": "Trạng thái",
-  "audit.chrome.history.columnPages": "Số trang",
   "audit.chrome.history.columnLighthouse": "Lighthouse",
-  "audit.chrome.history.yes": "Có",
-  "audit.chrome.history.view": "Xem",
   "audit.chrome.history.actionsLabel": "Thao tác kiểm tra",
   "audit.chrome.history.delete": "Xóa lần kiểm tra",
+  "audit.chrome.history.deleteTitle": "Xóa lần kiểm tra này?",
+  "audit.chrome.history.deleteBody":
+    "Các trang, lỗi và bản xuất của lần kiểm tra này sẽ bị xóa vĩnh viễn.",
 
   // Audit — verification (src/client/features/audit/verification/**)
   "audit.verification.recrawlStarted":
-    "Đã bắt đầu crawl lại — đang xác minh các bản sửa của bạn.",
+    "Đã bắt đầu crawl lại để kiểm tra các bản sửa của bạn.",
   "audit.verification.recrawlError": "Không thể bắt đầu crawl lại.",
   "audit.verification.recrawlButton": "Crawl lại để xác minh",
   "audit.verification.pending":
@@ -157,7 +157,7 @@ export const auditChrome: Record<keyof typeof en, string> = {
   // Audit — indexing (src/client/features/audit/indexing/**)
   "audit.indexing.heading": "Google Search Console",
   "audit.indexing.description":
-    "Kiểm tra cách Google nhìn nhận các trang của bạn. Việc kiểm tra này chỉ đọc dữ liệu — yêu cầu lập chỉ mục hoặc gửi sitemap được thực hiện trong Search Console.",
+    "Kiểm tra cách Google nhìn nhận các trang của bạn. Mục này chỉ đọc dữ liệu: hãy yêu cầu lập chỉ mục hoặc gửi sitemap trong Search Console.",
   "audit.indexing.notConnected":
     "Hãy kết nối Google Search Console cho dự án này để kiểm tra trạng thái lập chỉ mục.",
   "audit.indexing.propertyMismatch":
@@ -169,14 +169,14 @@ export const auditChrome: Record<keyof typeof en, string> = {
     "Không thể kiểm tra URL này. Hãy thử lại sau ít phút.",
   "audit.indexing.manageSitemaps": "Quản lý sitemap trong Search Console",
   "audit.indexing.missingFromSitemap":
-    "{count} trang đã crawl bị thiếu trong sitemap của bạn (xem All Issues).",
+    "{count, plural, other {# trang đã crawl bị thiếu trong sitemap của bạn (xem mục Lỗi).}}",
   "audit.indexing.invalidUrl": "Nhập một URL thuộc site này để kiểm tra.",
   "audit.indexing.inspectNotConnected":
-    "Đã mất quyền truy cập Search Console — hãy kết nối lại để kiểm tra URL.",
+    "Đã mất quyền truy cập Search Console. Hãy kết nối lại để kiểm tra URL.",
   "audit.indexing.inspectPropertyMismatch":
     "Property đang kết nối không còn bao phủ site này nữa.",
   "audit.indexing.inspectFailed":
-    "Google hiện không thể kiểm tra URL này — có thể do bị giới hạn tốc độ hoặc quyền truy cập của property đã thay đổi. Hãy thử lại sau ít phút.",
+    "Google hiện không thể kiểm tra URL này. Có thể do bị giới hạn tốc độ hoặc quyền truy cập của property đã thay đổi. Hãy thử lại sau ít phút.",
   "audit.indexing.rowCoverage": "Phạm vi",
   "audit.indexing.rowVerdict": "Kết luận",
   "audit.indexing.rowIndexing": "Lập chỉ mục",

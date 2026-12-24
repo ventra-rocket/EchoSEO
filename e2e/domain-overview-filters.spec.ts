@@ -181,7 +181,7 @@ test.describe("Domain Overview filters", () => {
     );
     await applyFilters(page, "pMinTraffic", "20");
 
-    const domainInput = page.getByPlaceholder("Enter a domain").nth(1);
+    const domainInput = page.getByPlaceholder("Enter a domain");
     await domainInput.click();
     await domainInput.press(
       process.platform === "darwin" ? "Meta+A" : "Control+A",
@@ -196,7 +196,9 @@ test.describe("Domain Overview filters", () => {
     await expect
       .poll(() => new URL(page.url()).searchParams.get("pMinTraffic"))
       .toBe(null);
-    await ensureFiltersOpen(page, "Include Page Terms");
+    // Loading the new domain closes the panel.
+    await expect(page.getByText("Include Page Terms")).toBeHidden();
+    await openFilters(page);
     await expect(page.getByPlaceholder("Min").nth(0)).toHaveValue("");
     await expectPageResponsive(page, "after submitting a new domain");
   });

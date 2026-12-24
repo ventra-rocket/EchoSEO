@@ -5,8 +5,16 @@ import {
 } from "@/lib/auth-redirect";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
-import { useIntl } from "react-intl";
+import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
+import { Mail } from "lucide-react";
+import { useId } from "react";
+import { useIntl, type IntlShape } from "react-intl";
+import { getFieldError } from "@/client/lib/forms";
 import type { MessageId } from "@/client/i18n/messages";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 
 export const authRedirectSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -33,7 +41,7 @@ export function useAuthPageState(redirect: string | undefined) {
 export function AuthMethodChooser({
   googleLabel,
   showGoogle = false,
-  emailLabel = "Continue with email",
+  emailLabel,
   isBusy,
   disabled,
   onContinueWithGoogle,
@@ -41,102 +49,112 @@ export function AuthMethodChooser({
 }: {
   googleLabel: string;
   showGoogle?: boolean;
-  emailLabel?: string;
+  emailLabel: string;
   isBusy?: boolean;
   disabled?: boolean;
   onContinueWithGoogle: () => void;
   onContinueWithEmail: () => void;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {showGoogle ? (
-        <button
-          type="button"
-          className="btn w-full border border-black/10 bg-white text-neutral-900 hover:border-black/20 hover:bg-neutral-50 disabled:bg-white disabled:text-neutral-500 disabled:opacity-70"
+        <Button
+          variant="secondary"
+          size="lg"
+          className={AUTH_ACTION}
+          icon={<GoogleGlyph />}
+          loading={isBusy}
           onClick={onContinueWithGoogle}
-          disabled={disabled || isBusy}
+          disabled={disabled}
         >
-          <GoogleLogo />
-          {isBusy ? "Opening Google..." : googleLabel}
-        </button>
+          {googleLabel}
+        </Button>
       ) : null}
 
-      <button
-        type="button"
-        className="btn btn-soft w-full"
+      <Button
+        variant={showGoogle ? "secondary" : "primary"}
+        size="lg"
+        className={AUTH_ACTION}
+        icon={<Mail />}
         onClick={onContinueWithEmail}
         disabled={disabled || isBusy}
       >
         {emailLabel}
-      </button>
+      </Button>
     </div>
   );
 }
 
-function GoogleLogo() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 18 18" className="size-4 shrink-0">
-      <path
-        fill="#4285F4"
-        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"
-      />
-      <path
-        fill="#34A853"
-        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.72H.94v2.34A9 9 0 0 0 9 18Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M3.96 10.7A5.4 5.4 0 0 1 3.68 9c0-.59.1-1.16.28-1.7V4.96H.94A9 9 0 0 0 0 9c0 1.45.34 2.82.94 4.04l3.02-2.34Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A8.64 8.64 0 0 0 9 0 9 9 0 0 0 .94 4.96L3.96 7.3C4.67 5.16 6.66 3.58 9 3.58Z"
-      />
-    </svg>
-  );
-}
+/** The card's full-width buttons, a step taller than the app's. */
+export const AUTH_ACTION = "h-10 w-full";
+
+/** A text link under the form. */
+export const AUTH_LINK = cn(
+  "rounded-sm font-medium text-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground",
+  focusRing,
+);
 
 export function AuthPageCard({
   title,
   helperText,
+  icon,
   children,
   footer,
 }: {
   title: string;
   helperText?: string;
-  children: React.ReactNode;
+  /** Says at a glance what a page without a form is about. */
+  icon?: React.ReactNode;
+  children?: React.ReactNode;
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="w-full max-w-xs space-y-6">
-      <div className="text-center space-y-3">
-        <EchoSeoLogo className="mx-auto size-10" />
-        <div>
-          <h1 className="text-xl font-semibold">{title}</h1>
+    <div className="w-full max-w-[25rem]">
+      <EchoSeoLogo
+        variant="lockup"
+        className="mb-6 flex w-full justify-center text-lg"
+      />
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <div className="text-center">
+          {icon ? (
+            <span
+              className="mx-auto mb-4 grid size-11 place-items-center rounded-xl bg-primary/12 text-primary [&_svg]:size-5.5"
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+          ) : null}
+          <h1 className="text-xl font-semibold tracking-tight text-balance">
+            {title}
+          </h1>
           {helperText ? (
-            <p className="text-sm text-base-content/60 mt-1">{helperText}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-pretty break-words text-muted-foreground">
+              {helperText}
+            </p>
           ) : null}
         </div>
+
+        {children ? <div className="mt-6 space-y-4">{children}</div> : null}
+
+        {footer ? (
+          <div className="mt-6 text-center text-[13px] text-muted-foreground">
+            {footer}
+          </div>
+        ) : null}
       </div>
-
-      {children}
-
-      {footer ? <div className="text-center">{footer}</div> : null}
     </div>
   );
 }
 
-// The same input-plus-error row rendered six times across the two auth routes
-// (name, email, password, confirm on sign-up; email and password on sign-in).
-// `placeholderId` is authored at the callsite so it stays a checked
-// `MessageId`; `errorId` arrives from a zod schema whose messages are ids, and
-// that indirection cannot be proven to the compiler, so it is a plain `string`
-// — the same convention `mutationErrorMessageId` already uses in
-// DataForSeoKeyCard. `errorValues` exists for the one field whose message
-// interpolates: the password-length rule reports its own bounds.
+// The same labelled input for every field of the auth and password routes.
+// `labelId` is authored at the callsite so it stays a checked `MessageId`;
+// `error` arrives already worded, because the sign-in and sign-up schemas carry
+// message ids while the password schemas carry finished sentences.
 export function AuthTextField({
   type,
+  labelId,
   placeholderId,
+  optional,
   value,
   onChange,
   autoComplete,
@@ -144,11 +162,12 @@ export function AuthTextField({
   required,
   minLength,
   maxLength,
-  errorId,
-  errorValues,
+  error,
 }: {
   type: "text" | "email" | "password";
-  placeholderId: MessageId;
+  labelId: MessageId;
+  placeholderId?: MessageId;
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   autoComplete: string;
@@ -156,17 +175,26 @@ export function AuthTextField({
   required?: boolean;
   minLength?: number;
   maxLength?: number;
-  errorId?: string | null;
-  errorValues?: Record<string, number>;
+  error?: string | null;
 }) {
   const intl = useIntl();
+  const id = useId();
 
   return (
-    <div>
-      <input
+    <Field
+      id={id}
+      label={intl.formatMessage({ id: labelId })}
+      optional={optional}
+      error={error}
+    >
+      <Input
+        id={id}
+        size="lg"
+        className="h-10 pointer-coarse:h-11"
         type={type}
-        className="input input-bordered w-full"
-        placeholder={intl.formatMessage({ id: placeholderId })}
+        placeholder={
+          placeholderId ? intl.formatMessage({ id: placeholderId }) : undefined
+        }
         value={value}
         onChange={(event) => onChange(event.target.value)}
         autoComplete={autoComplete}
@@ -175,13 +203,27 @@ export function AuthTextField({
         minLength={minLength}
         maxLength={maxLength}
       />
-      {errorId ? (
-        <p className="mt-1 text-sm text-error">
-          {intl.formatMessage({ id: errorId }, errorValues)}
-        </p>
-      ) : null}
-    </div>
+    </Field>
   );
+}
+
+/**
+ * The first error of a field whose schema's messages are message ids (it lives
+ * at module scope, without an `intl`), in the reader's language. `values` is
+ * for the one message that interpolates: the password length's own bounds.
+ */
+export function localizedFieldError(
+  intl: IntlShape,
+  errors: unknown[],
+  values?: Record<string, number>,
+) {
+  const id = getFieldError(errors);
+  return id ? intl.formatMessage({ id }, values) : null;
+}
+
+/** A form-level failure, above the submit button. */
+export function AuthFormError({ children }: { children: React.ReactNode }) {
+  return <Alert tone="danger">{children}</Alert>;
 }
 
 export function AuthPageShell({ children }: { children: React.ReactNode }) {
@@ -190,7 +232,7 @@ export function AuthPageShell({ children }: { children: React.ReactNode }) {
     // auto-margin child centers when it fits but stays fully reachable (top and
     // bottom) when it's taller than the viewport. Plain `justify-center` clips
     // the overflow with no way to scroll to it.
-    <div className="h-[100dvh] flex flex-col items-center overflow-y-auto p-4 bg-base-200">
+    <div className="h-[100dvh] flex flex-col items-center overflow-y-auto bg-background p-4 sm:p-6">
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
     </div>
   );

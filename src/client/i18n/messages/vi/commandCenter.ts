@@ -113,7 +113,7 @@ export const commandCenter: Record<keyof typeof en, string> = {
 
   "commandCenter.provenance.title": "Nguồn dữ liệu",
   "commandCenter.provenance.body":
-    "EchoSEO chỉ báo cáo các tín hiệu đã kết nối với dự án này. Trang này không kích hoạt bất kỳ yêu cầu dữ liệu bên ngoài nào.",
+    "EchoSEO chỉ báo cáo các tín hiệu đã kết nối với dự án này. Mở trang này không bao giờ tốn dữ liệu trả phí.",
   "commandCenter.provenance.dataForSeoConfigured": "DataForSEO: đã cấu hình",
   "commandCenter.provenance.dataForSeoNotConfigured":
     "DataForSEO: chưa cấu hình",

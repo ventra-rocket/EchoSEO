@@ -1,23 +1,21 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { Unlink } from "lucide-react";
 import {
   FREE_SEO_CHECK_CHECK_PATH,
   FREE_SEO_CHECK_LANDING_PATH,
   FREE_SEO_CHECK_VI_LANDING_PATH,
-  marketingHomeUrl,
 } from "@/shared/free-seo-check";
-import {
-  LEGAL_PRIVACY_PATH_BY_LOCALE,
-  LEGAL_TERMS_PATH_BY_LOCALE,
-} from "@/shared/legal";
-// One source for the legal link labels and the home aria, shared with the
-// landing and the legal pages so this chrome cannot drift from theirs.
-import { LEGAL_CHROME_COPY } from "@/client/features/legal/legal-chrome-copy";
 import type { Locale } from "@/client/i18n/config";
 import { CHECK_RESULT_COPY } from "@/client/features/free-seo-check/check-result-copy";
 import { LiteReportView } from "@/client/features/free-seo-check/LiteReportView";
 import { formatScanDate } from "@/client/features/free-seo-check/report-format";
-import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
+import { LANDING_COPY } from "@/client/features/free-seo-check/landing-copy";
+import { PublicShell } from "@/client/features/free-seo-check/PublicShell";
+import { ReportGhost } from "@/client/features/free-seo-check/ReportSkeleton";
+import { ShareLinkRow } from "@/client/features/free-seo-check/ShareLinkRow";
+import { buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 import {
   peekCheckView,
   takeCheckView,
@@ -66,7 +64,6 @@ function SharedCheckPage() {
   // default.
   const locale: Locale = state.kind === "view" ? state.view.locale : "en";
   const copy = CHECK_RESULT_COPY[locale].reportPage;
-  const chrome = LEGAL_CHROME_COPY[locale];
   const landingPath =
     locale === "vi"
       ? FREE_SEO_CHECK_VI_LANDING_PATH
@@ -113,80 +110,87 @@ function SharedCheckPage() {
   // The same shell as `/r/{id}`: brand chrome above, legal links below, so a
   // forwarded link arrives with a mark of who made the report.
   return (
-    <div className="fsc-root h-full overflow-auto bg-base-200">
-      <div className="flex min-h-full flex-col">
-        <header className="border-b border-base-300 bg-base-100">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3">
-            <a href={marketingHomeUrl(locale)} aria-label={chrome.homeAria}>
-              <EchoSeoLogo variant="lockup" className="text-base" />
-            </a>
-            <a
-              href={landingPath}
-              className="btn btn-ghost btn-sm gap-1.5 font-mono text-xs font-normal"
-            >
-              {copy.headerCta}
-            </a>
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
-          <CheckBody state={state} locale={locale} />
-        </main>
-
-        <footer className="border-t border-base-300 bg-base-100">
-          <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-8 text-sm text-base-content/60">
-            <p className="leading-relaxed">{copy.footerLine}</p>
-            <p className="flex flex-wrap gap-x-4 gap-y-1">
-              <a
-                href={LEGAL_TERMS_PATH_BY_LOCALE[locale]}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {chrome.termsLinkLabel}
-              </a>
-              <a
-                href={LEGAL_PRIVACY_PATH_BY_LOCALE[locale]}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {chrome.privacyLinkLabel}
-              </a>
-            </p>
-          </div>
-        </footer>
-      </div>
-    </div>
+    <PublicShell
+      locale={locale}
+      footerLine={copy.footerLine}
+      action={
+        <a href={landingPath} className={buttonClass("secondary")}>
+          {copy.headerCta}
+        </a>
+      }
+    >
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-10">
+        <CheckBody
+          id={id}
+          state={state}
+          locale={locale}
+          landingPath={landingPath}
+        />
+      </main>
+    </PublicShell>
   );
 }
 
-function CheckBody({ state, locale }: { state: PageState; locale: Locale }) {
+function CheckBody({
+  id,
+  state,
+  locale,
+  landingPath,
+}: {
+  id: string;
+  state: PageState;
+  locale: Locale;
+  landingPath: string;
+}) {
   const copy = CHECK_RESULT_COPY[locale];
 
   if (state.kind === "loading") {
     return (
-      <p className="py-16 text-center text-base-content/60">
-        {copy.reportPage.loading}
-      </p>
+      <>
+        <p className="mb-6 text-sm text-muted-foreground" role="status">
+          {copy.reportPage.loading}
+        </p>
+        <ReportGhost />
+      </>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <div className="py-16 text-center">
-        <p className="text-error">
-          {copy.reportPage.errors[state.code] ?? copy.reportPage.errorDefault}
-        </p>
-      </div>
+      <Empty
+        size="lg"
+        icon={<Unlink />}
+        title={
+          copy.reportPage.errors[state.code] ?? copy.reportPage.errorDefault
+        }
+        actions={
+          <a href={landingPath} className={buttonClass("primary", "lg")}>
+            {copy.reportPage.headerCta}
+          </a>
+        }
+      />
     );
   }
 
   const { view } = state;
 
   return (
-    <div className="space-y-4">
-      {/* When this check ran — the one fact that separates a frozen snapshot
-          from a live re-check. */}
-      <p className="font-mono text-xs text-base-content/60">
-        {copy.reportBand.scanned(formatScanDate(view.createdAt, locale))}
-      </p>
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {LANDING_COPY[locale].reportHeading}
+          </h1>
+          {/* When this check ran — the one fact that separates a frozen
+              snapshot from a live re-check. */}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {copy.reportBand.scanned(formatScanDate(view.createdAt, locale))}
+          </p>
+        </div>
+        <div className="min-w-0 lg:w-[34rem]">
+          <ShareLinkRow checkId={id} locale={locale} />
+        </div>
+      </div>
       {/* The exact component the landing renders inline — it neither knows nor
           cares whether the report came from the POST response or a snapshot.
           Includes the Deep form/pitch, driven by the per-read availability.
@@ -197,6 +201,7 @@ function CheckBody({ state, locale }: { state: PageState; locale: Locale }) {
         deepAvailable={view.deepAvailable}
         locale={locale}
         warmInactiveStrategy={false}
+        headingLevel="h2"
       />
     </div>
   );

@@ -1,16 +1,9 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { sortBy } from "remeda";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Chart } from "@/client/ui/chart/chart";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import type { MonthlySearch } from "@/types/keywords";
 import { FloatingTooltip, useFloatingTooltip } from "./FloatingTooltip";
 
@@ -21,6 +14,10 @@ export type SortField =
   | "competition"
   | "keywordDifficulty";
 export type SortDir = "asc" | "desc";
+
+/** Marks a label that explains itself on hover or focus. */
+const HELP_UNDERLINE =
+  "underline decoration-muted-foreground/40 decoration-dotted underline-offset-4";
 
 export function HeaderHelpLabel({
   label,
@@ -46,7 +43,7 @@ export function HeaderHelpLabel({
       }}
       aria-describedby={tooltip.isOpen ? tooltip.tooltipId : undefined}
     >
-      <span>{label}</span>
+      <span className={HELP_UNDERLINE}>{label}</span>
       {tooltip.isOpen && typeof document !== "undefined"
         ? createPortal(
             <FloatingTooltip id={tooltip.tooltipId} position={tooltip.position}>
@@ -59,119 +56,49 @@ export function HeaderHelpLabel({
   );
 }
 
+/** A keyword's monthly searches, the last twelve months Google has. */
 export function AreaTrendChart({ trend }: { trend: MonthlySearch[] }) {
   const intl = useIntl();
-  const sorted = sortBy(trend, (item) => item.year * 100 + item.month);
-  const last12 = sorted.slice(-12);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [chartWidth, setChartWidth] = useState(0);
-
-  if (last12.length === 0) return null;
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const update = () => {
-      setChartWidth(container.clientWidth);
-    };
-
-    update();
-
-    const observer = new ResizeObserver(update);
-    observer.observe(container);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  const data = last12.map((m) => ({
-    // Date-only data (year + month, no day): pin UTC so the tick label can't
-    // shift a month depending on the viewer's timezone offset.
-    month: intl.formatDate(Date.UTC(m.year, m.month - 1, 1), {
-      month: "short",
-      timeZone: "UTC",
-    }),
-    year: m.year,
-    searchVolume: m.searchVolume,
-  }));
+  if (trend.length === 0) return null;
+  const last12 = sortBy(trend, (item) => item.year * 100 + item.month).slice(
+    -12,
+  );
 
   return (
-    <div
-      ref={containerRef}
-      className="w-full h-[210px] min-w-0"
-      aria-label={intl.formatMessage({ id: "keywordUi.trendChart.ariaLabel" })}
-    >
-      {chartWidth > 0 ? (
-        <AreaChart
-          width={chartWidth}
-          height={210}
-          data={data}
-          margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
-          accessibilityLayer
-        >
-          <defs>
-            <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor="var(--color-primary)"
-                stopOpacity="var(--trend-fill-start-opacity)"
-              />
-              <stop
-                offset="100%"
-                stopColor="var(--color-primary)"
-                stopOpacity="var(--trend-fill-end-opacity)"
-              />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            stroke="var(--trend-grid-color)"
-            strokeDasharray="2 4"
-            vertical={true}
-            horizontal={true}
-          />
-          <XAxis
-            dataKey="month"
-            tick={{ fill: "var(--trend-axis-color)", fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <YAxis
-            tickFormatter={(value: number | string) =>
-              intl.formatNumber(Number(value), {
-                notation: "compact",
-                maximumFractionDigits: 1,
-              })
-            }
-            tick={{ fill: "var(--trend-axis-color)", fontSize: 11 }}
-            width={44}
-            axisLine={false}
-            tickLine={false}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--trend-tooltip-bg)",
-              border: "1px solid var(--trend-tooltip-border)",
-              borderRadius: "10px",
-              boxShadow: "0 8px 24px var(--trend-tooltip-shadow)",
-              color: "var(--color-base-content)",
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="searchVolume"
-            name={intl.formatMessage({ id: "keywordUi.trendChart.seriesName" })}
-            stroke="var(--color-primary)"
-            strokeWidth={2}
-            fill="url(#trendGrad)"
-            isAnimationActive={false}
-            dot={{ r: 3, fill: "var(--color-primary)", strokeWidth: 0 }}
-            activeDot={{ r: 5, fill: "var(--color-primary)" }}
-          />
-        </AreaChart>
-      ) : null}
-    </div>
+    <Chart
+      type="area"
+      curve="smooth"
+      fadeArea
+      endDot
+      height={190}
+      x="month"
+      label={intl.formatMessage({ id: "keywordUi.trendChart.ariaLabel" })}
+      data={last12.map((item) => ({
+        month: `${item.year}-${String(item.month).padStart(2, "0")}-01`,
+        searchVolume: item.searchVolume,
+      }))}
+      series={[
+        {
+          key: "searchVolume",
+          label: intl.formatMessage({ id: "keywordUi.trendChart.seriesName" }),
+          color: "var(--color-primary)",
+        },
+      ]}
+      format={(value) =>
+        intl.formatNumber(value, {
+          notation: "compact",
+          maximumSignificantDigits: 3,
+        })
+      }
+      // A month, not an instant: pinned to UTC so it cannot shift by timezone.
+      formatX={(month) =>
+        intl.formatDate(month, {
+          month: "short",
+          year: "2-digit",
+          timeZone: "UTC",
+        })
+      }
+    />
   );
 }
 
@@ -200,7 +127,13 @@ export function SortHeader({
   return (
     <button
       ref={tooltip.triggerRef}
-      className={`inline-flex items-center gap-0.5 hover:text-primary transition-colors cursor-pointer select-none ${className ?? ""}`}
+      type="button"
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors select-none hover:text-foreground",
+        focusRing,
+        isActive && "text-foreground",
+        className,
+      )}
       onClick={() => onToggle(field)}
       onMouseEnter={tooltip.scheduleOpen}
       onMouseLeave={tooltip.close}
@@ -213,12 +146,12 @@ export function SortHeader({
         tooltip.isOpen && helpText ? tooltip.tooltipId : undefined
       }
     >
-      {label}
+      <span className={helpText ? HELP_UNDERLINE : undefined}>{label}</span>
       {isActive &&
         (dir === "asc" ? (
-          <ChevronUp className="size-3" />
+          <ArrowUp className="size-3" />
         ) : (
-          <ChevronDown className="size-3" />
+          <ArrowDown className="size-3" />
         ))}
       {tooltip.isOpen && helpText && typeof document !== "undefined"
         ? createPortal(

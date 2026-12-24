@@ -2,9 +2,10 @@
 export const aiBrandLookup = {
   "aiBrandLookup.page.subtitle":
     "See how AI search cites any brand name or domain.",
+  "aiBrandLookup.search.queryLabel": "Brand or domain",
 
   "aiBrandLookup.gate.description":
-    "See how ChatGPT and Google AI Overview cite any brand or domain — total mentions, sample prompts where it appears, and the pages cited alongside it.",
+    "See how ChatGPT and Google AI Overview cite any brand or domain: total mentions, sample prompts where it appears, and the pages cited alongside it.",
   "aiBrandLookup.gate.bullet.visibility.title": "Track AI visibility",
   "aiBrandLookup.gate.bullet.visibility.body":
     "See estimated counts for ChatGPT and Google AI Overview answers that cite your brand, and watch the trend month over month.",
@@ -18,7 +19,7 @@ export const aiBrandLookup = {
   "aiBrandLookup.search.queryPlaceholder": "Enter a brand name or domain",
   "aiBrandLookup.search.competitorsPlaceholder":
     "Add competitors (comma-separated)",
-  "aiBrandLookup.search.competitorsAriaLabel": "Competitors",
+  "aiBrandLookup.search.competitorsLabel": "Competitors",
   "aiBrandLookup.search.competitorsHelp":
     "Add up to 5 competitor brands or domains to see your Share of Voice.",
   "aiBrandLookup.search.submit": "Look up",
@@ -32,7 +33,7 @@ export const aiBrandLookup = {
   "aiBrandLookup.search.error.competitorTooLong":
     "Keep each competitor under {max, number} characters",
   "aiBrandLookup.search.error.competitorMatchesTarget":
-    "“{competitor}” matches the brand you're looking up — remove it from competitors",
+    "“{competitor}” matches the brand you're looking up. Remove it from competitors",
 
   "aiBrandLookup.results.lookupError":
     "We couldn't complete this lookup. Please try again.",
@@ -41,7 +42,7 @@ export const aiBrandLookup = {
     "AI mention data is temporarily unavailable for {target}. Please try again shortly.",
   "aiBrandLookup.results.noMentionsFound": "No AI mentions found for {target}.",
   "aiBrandLookup.results.platformsUnavailableNote":
-    "Note: {platforms} {count, plural, one {was} other {were}} unavailable — some mentions may be missing.",
+    "Note: {platforms} {count, plural, one {was} other {were}} unavailable, so some mentions may be missing.",
   "aiBrandLookup.results.targetType.domain": "Domain",
   "aiBrandLookup.results.targetType.keyword": "Keyword",
   "aiBrandLookup.results.updated": "Updated {relative}",
@@ -53,7 +54,7 @@ export const aiBrandLookup = {
   "aiBrandLookup.results.stat.aiSearchVolume.tooltip":
     "Estimated monthly search demand for prompts where the searched brand or domain appears in AI answers. This is prompt demand, not mention count.",
   "aiBrandLookup.results.chatGptCountryTooltip":
-    "DataForSEO indexes ChatGPT mentions for US English only — country selection is not available for this platform.",
+    "DataForSEO indexes ChatGPT mentions for US English only. Country selection is not available for this platform.",
   "aiBrandLookup.results.platformUnavailable": "unavailable",
   "aiBrandLookup.results.mentionTrend.title": "Mention trend (last 12 months)",
 
@@ -65,8 +66,6 @@ export const aiBrandLookup = {
   "aiBrandLookup.shareOfVoice.youBadge": "You",
 
   "aiBrandLookup.mentionTrend.empty": "Not enough historical data yet.",
-  "aiBrandLookup.mentionTrend.tooltip":
-    "{count, plural, one {# mention} other {# mentions}}",
 
   "aiBrandLookup.history.emptyMessage":
     "Search a brand name or domain to see how AI cites it",

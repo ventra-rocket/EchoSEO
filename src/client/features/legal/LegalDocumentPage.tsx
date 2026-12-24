@@ -6,19 +6,17 @@
  * test in `shared/free-seo-check.test.ts`, which fails if a public file ever
  * imports the shared query or auth client.
  */
-import { Languages } from "lucide-react";
-import {
-  LEGAL_LAST_UPDATED,
-  LEGAL_PRIVACY_PATH_BY_LOCALE,
-  LEGAL_TERMS_PATH_BY_LOCALE,
-} from "@/shared/legal";
+import { LEGAL_LAST_UPDATED } from "@/shared/legal";
 import {
   FREE_SEO_CHECK_LANDING_PATH,
   FREE_SEO_CHECK_VI_LANDING_PATH,
-  marketingHomeUrl,
 } from "@/shared/free-seo-check";
 import type { Locale } from "@/client/i18n/config";
-import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
+import {
+  LanguageSwitch,
+  PublicShell,
+} from "@/client/features/free-seo-check/PublicShell";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import { LEGAL_CHROME_COPY } from "./legal-chrome-copy";
 import type { LegalBlock, LegalDocument } from "./legal-content";
 import type { LegalPathByLocale } from "./legal-head";
@@ -29,7 +27,7 @@ function Block({ block }: { block: LegalBlock }) {
       return <p>{block.text}</p>;
     case "list":
       return (
-        <ul className="list-disc space-y-2 pl-5">
+        <ul className="list-disc space-y-2 pl-5 marker:text-muted-foreground">
           {block.items.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -40,14 +38,17 @@ function Block({ block }: { block: LegalBlock }) {
         <dl className="space-y-3">
           {block.entries.map((entry) => (
             <div key={entry.term}>
-              <dt className="font-medium text-base-content">{entry.term}</dt>
-              <dd className="text-base-content/70">{entry.description}</dd>
+              <dt className="font-medium">{entry.term}</dt>
+              <dd className="text-muted-foreground">{entry.description}</dd>
             </div>
           ))}
         </dl>
       );
   }
 }
+
+/** Not the heading: the two languages share one set of links this way. */
+const sectionId = (index: number) => `section-${index + 1}`;
 
 // Named `doc`, not `document`: a prop called `document` would shadow the DOM
 // global inside this component, which is exactly the kind of quiet trap that
@@ -64,9 +65,6 @@ export function LegalDocumentPage({
 }) {
   const copy = LEGAL_CHROME_COPY[locale];
   const otherLocale: Locale = locale === "en" ? "vi" : "en";
-  // A plain anchor, not a router Link: switching language swaps the URL, the
-  // <head>, and the page's hreflang identity, so a real navigation is correct.
-  const otherLanguageHref = pathByLocale[otherLocale];
   // The footer's "checker" link stays inside this app (the free checker); only
   // the header mark goes to the marketing home. Two different destinations, so
   // they no longer share one variable.
@@ -76,79 +74,72 @@ export function LegalDocumentPage({
       : FREE_SEO_CHECK_LANDING_PATH;
 
   return (
-    <div className="h-full overflow-auto bg-base-200">
-      <header className="border-b border-base-300 bg-base-100">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <a href={marketingHomeUrl(locale)} aria-label={copy.homeAria}>
-            <EchoSeoLogo variant="lockup" className="text-base" />
-          </a>
-          <a
-            href={otherLanguageHref}
-            hrefLang={otherLocale}
-            lang={otherLocale}
-            aria-label={copy.languageSwitchAria}
-            className="btn btn-ghost btn-sm gap-1.5 font-mono text-xs font-normal"
-          >
-            <Languages className="size-3.5" aria-hidden="true" />
-            {copy.languageSwitchLabel}
-          </a>
-        </div>
-      </header>
+    <PublicShell
+      locale={locale}
+      footerLinks={[{ href: checkerHref, label: copy.checkerLinkLabel }]}
+      action={
+        <LanguageSwitch
+          href={pathByLocale[otherLocale]}
+          locale={otherLocale}
+          label={copy.languageSwitchLabel}
+          ariaLabel={copy.languageSwitchAria}
+        />
+      }
+    >
+      <main className="mx-auto w-full max-w-6xl flex-1 gap-12 px-4 py-10 sm:px-6 sm:py-16 lg:grid lg:grid-cols-[15rem_minmax(0,44rem)] lg:justify-center">
+        <nav
+          aria-label={copy.contentsLabel}
+          className="sticky top-24 hidden self-start text-[13px] lg:block"
+        >
+          <p className="font-medium">{copy.contentsLabel}</p>
+          <ol className="mt-3 space-y-2 border-l border-border">
+            {doc.sections.map((section, index) => (
+              <li key={section.heading}>
+                <a
+                  href={`#${sectionId(index)}`}
+                  className={cn(
+                    "-ml-px block border-l border-transparent pl-3.5 leading-snug text-muted-foreground transition-colors hover:border-foreground hover:text-foreground",
+                    focusRing,
+                  )}
+                >
+                  {section.heading}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
-      <main>
-        <article className="mx-auto max-w-2xl space-y-8 px-4 py-10 sm:py-14">
-          <div className="space-y-3">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              {doc.title}
-            </h1>
-            <p className="text-sm leading-relaxed text-base-content/60">
-              {doc.summary}
-            </p>
-            <p className="font-mono text-xs text-base-content/50">
-              {copy.lastUpdatedLabel} {LEGAL_LAST_UPDATED}
-            </p>
+        <article className="min-w-0">
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {doc.title}
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-pretty text-muted-foreground">
+            {doc.summary}
+          </p>
+          <p className="mt-3 text-[13px] text-muted-foreground tabular-nums">
+            {copy.lastUpdatedLabel} {LEGAL_LAST_UPDATED}
+          </p>
+
+          <div className="mt-8 divide-y divide-border border-t border-border">
+            {doc.sections.map((section, index) => (
+              <section
+                key={section.heading}
+                id={sectionId(index)}
+                className="scroll-mt-14 py-8"
+              >
+                <h2 className="text-lg font-semibold tracking-tight">
+                  {section.heading}
+                </h2>
+                <div className="mt-3 space-y-3 text-[15px] leading-relaxed">
+                  {section.blocks.map((block, blockIndex) => (
+                    <Block key={blockIndex} block={block} />
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
-
-          {doc.sections.map((section) => (
-            <section key={section.heading} className="space-y-3">
-              <h2 className="text-lg font-semibold tracking-tight">
-                {section.heading}
-              </h2>
-              <div className="space-y-3 text-sm leading-relaxed text-base-content/70">
-                {section.blocks.map((block, index) => (
-                  <Block key={index} block={block} />
-                ))}
-              </div>
-            </section>
-          ))}
-
-          <footer className="border-t border-base-300 pt-6 text-sm text-base-content/60">
-            {/* Stay in the reader's language when they move between documents:
-                a Vietnamese reader following "Privacy Policy" should not land
-                on the English text. */}
-            <p className="flex flex-wrap gap-x-4 gap-y-1">
-              <a
-                href={LEGAL_TERMS_PATH_BY_LOCALE[locale]}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {copy.termsLinkLabel}
-              </a>
-              <a
-                href={LEGAL_PRIVACY_PATH_BY_LOCALE[locale]}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {copy.privacyLinkLabel}
-              </a>
-              <a
-                href={checkerHref}
-                className="underline underline-offset-2 hover:text-base-content"
-              >
-                {copy.checkerLinkLabel}
-              </a>
-            </p>
-          </footer>
         </article>
       </main>
-    </div>
+    </PublicShell>
   );
 }

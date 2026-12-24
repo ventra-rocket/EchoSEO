@@ -1,7 +1,7 @@
-import { AlertTriangle } from "lucide-react";
 import { FormattedMessage } from "react-intl";
 import { isProviderAuthFailureMessage } from "@/shared/provider-failure";
 import { RankTrackingSearchPerformanceHint } from "./RankTrackingSearchPerformanceHint";
+import { Alert } from "@/client/ui/alert";
 import type { MessageId } from "@/client/i18n/messages";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import {
@@ -39,7 +39,7 @@ const SKIP_ALERT_ID_BY_VALUE: Record<string, MessageId | undefined> =
  * Extracted out of RankTrackingDomainDetail.tsx: three conditional alert
  * blocks were pushing that file's component past the line budget, and "what
  * can be wrong with the latest run" is a real seam — it doesn't share state
- * with the results card below it, only the run status feeding both.
+ * with the results below it, only the run status feeding both.
  */
 export function RankTrackingRunAlerts({
   config,
@@ -56,50 +56,35 @@ export function RankTrackingRunAlerts({
   return (
     <>
       {skipAlertId && (
-        <div className="alert alert-warning text-sm py-2">
-          <AlertTriangle className="size-4" />
-          <span>
-            <FormattedMessage id={skipAlertId} />
-          </span>
-        </div>
+        <Alert tone="warning">
+          <FormattedMessage id={skipAlertId} />
+        </Alert>
       )}
 
       {latestRun?.maybeStale && (
-        <div className="alert alert-warning text-sm py-2">
-          <AlertTriangle className="size-4" />
-          <span>
-            <FormattedMessage id="rank.config.detail.staleRunAlert" />
-          </span>
-        </div>
+        <Alert tone="warning">
+          <FormattedMessage id="rank.config.detail.staleRunAlert" />
+        </Alert>
       )}
 
       {/* A skip already has its own friendlier alert above, so it suppresses
           this one rather than stacking two explanations of the same run. */}
       {latestRun?.status === "failed" && !skipAlertId && (
-        <div className="alert alert-error text-sm py-2 items-start">
-          <AlertTriangle className="size-4 mt-0.5 shrink-0" />
-          <div className="space-y-1">
-            <span>
-              <FormattedMessage
-                id={failedRunMessageId(latestRun.errorMessage)}
-              />
-            </span>
-            {isProviderAuthFailureMessage(latestRun.errorMessage) && (
-              <RankTrackingSearchPerformanceHint projectId={projectId} />
-            )}
-          </div>
-        </div>
+        <Alert tone="danger">
+          <FormattedMessage id={failedRunMessageId(latestRun.errorMessage)} />
+
+          {isProviderAuthFailureMessage(latestRun.errorMessage) && (
+            <RankTrackingSearchPerformanceHint projectId={projectId} />
+          )}
+        </Alert>
       )}
 
       {/* A completed run only carries an error message when some keyword or
           device got no result; those rows keep their last known position. */}
       {latestRun?.status === "completed" && latestRun.errorMessage && (
-        <div className="alert alert-warning text-sm py-2">
-          <AlertTriangle className="size-4" />
-          <span>
-            <FormattedMessage id="rank.config.detail.partialCheckAlert" />
-          </span>
-        </div>
+        <Alert tone="warning">
+          <FormattedMessage id="rank.config.detail.partialCheckAlert" />
+        </Alert>
       )}
     </>
   );

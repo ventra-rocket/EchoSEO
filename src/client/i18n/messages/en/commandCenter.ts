@@ -110,7 +110,7 @@ export const commandCenter = {
 
   "commandCenter.provenance.title": "Data source",
   "commandCenter.provenance.body":
-    "EchoSEO only reports signals already connected to this project. No external data request is triggered from this page.",
+    "EchoSEO only reports signals already connected to this project. Opening this page never uses paid data.",
   "commandCenter.provenance.dataForSeoConfigured": "DataForSEO: configured",
   "commandCenter.provenance.dataForSeoNotConfigured":
     "DataForSEO: not configured",

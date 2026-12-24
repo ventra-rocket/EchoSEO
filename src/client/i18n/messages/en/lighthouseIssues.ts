@@ -31,7 +31,7 @@ export const lighthouseIssues = {
   "lighthouseIssues.category.seo": "SEO",
 
   // Header (LighthouseIssuesHeader in LighthouseIssuesParts.tsx)
-  "lighthouseIssues.header.backTo": "← Back to {backLabel}",
+  "lighthouseIssues.header.backTo": "Back to {backLabel}",
   "lighthouseIssues.header.title": "Lighthouse Issues",
   "lighthouseIssues.header.loadingUrl": "Loading URL…",
   "lighthouseIssues.header.scanned": "Scanned {date}",
@@ -57,10 +57,9 @@ export const lighthouseIssues = {
   // render identical text (downloadCurrentCategory, downloadAllActionable).
   "lighthouseIssues.export.menuButton": "Export",
   "lighthouseIssues.export.sheetsSectionTitle": "Export to Sheets",
-  "lighthouseIssues.export.sheetsCurrentCategory":
-    "Open in Sheets — {category}",
+  "lighthouseIssues.export.sheetsCurrentCategory": "Open in Sheets: {category}",
   "lighthouseIssues.export.sheetsAllActionable":
-    "Open in Sheets — all actionable",
+    "Open in Sheets: all actionable",
   "lighthouseIssues.export.copySectionTitle": "Copy",
   "lighthouseIssues.export.copyCurrentCategory": "Copy {category} issues",
   "lighthouseIssues.export.copyAllActionable": "Copy all actionable issues",

@@ -3,11 +3,16 @@ import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
 import { toast } from "sonner";
+import { Mail, MailCheck, MailWarning } from "lucide-react";
 import {
+  AUTH_ACTION,
+  AUTH_LINK,
   AuthPageCard,
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Spinner } from "@/client/ui/spinner";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, useSession } from "@/lib/auth-client";
 import {
@@ -234,39 +239,45 @@ function VerifyEmailPage() {
       <AuthPageCard
         title={pageCopy.title}
         helperText={pageCopy.helperText}
+        icon={
+          errorMessage ? (
+            <MailWarning />
+          ) : isRedirecting ? (
+            <MailCheck />
+          ) : (
+            <Mail />
+          )
+        }
         footer={
-          <p className="text-sm">
+          // With an error the same link is already the page's main action.
+          isHostedMode && errorMessage ? null : (
             <Link
               to="/sign-in"
               search={getSignInSearch(redirectTo)}
-              className="text-base-content/50 hover:text-base-content transition-colors"
+              className={AUTH_LINK}
             >
               {intl.formatMessage({ id: "authRecovery.backToSignIn" })}
             </Link>
-          </p>
+          )
         }
       >
         {!isHostedMode ? null : errorMessage ? (
-          <div className="space-y-3">
-            <div className="alert alert-error">
-              <span>{errorMessage}</span>
-            </div>
-            <Link
-              to="/sign-in"
-              search={getSignInSearch(redirectTo)}
-              className="btn btn-soft w-full"
-            >
-              {intl.formatMessage({ id: "authRecovery.backToSignIn" })}
-            </Link>
-          </div>
+          <Link
+            to="/sign-in"
+            search={getSignInSearch(redirectTo)}
+            className={buttonClass("primary", "lg", false, AUTH_ACTION)}
+          >
+            {intl.formatMessage({ id: "authRecovery.backToSignIn" })}
+          </Link>
         ) : isPending || isRedirecting ? (
-          <div className="flex justify-center py-4">
-            <span className="loading loading-spinner loading-md" />
+          <div className="flex justify-center">
+            <Spinner className="size-5 text-muted-foreground" />
           </div>
         ) : email ? (
-          <button
-            type="button"
-            className="btn btn-soft w-full"
+          <Button
+            variant="secondary"
+            size="lg"
+            className={AUTH_ACTION}
             onClick={() => void handleResend()}
             disabled={isResending}
           >
@@ -275,7 +286,7 @@ function VerifyEmailPage() {
                   id: "authRecovery.verifyEmail.resending",
                 })
               : intl.formatMessage({ id: "authRecovery.verifyEmail.resend" })}
-          </button>
+          </Button>
         ) : null}
       </AuthPageCard>
     </AuthPageShell>

@@ -3,9 +3,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
-import { Modal } from "@/client/components/Modal";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { setLastProjectId } from "@/client/lib/active-project";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Field, Input } from "@/client/ui/input";
 import { createProject } from "@/serverFunctions/projects";
 
 export function CreateProjectModal({ onClose }: { onClose: () => void }) {
@@ -13,6 +16,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [name, setName] = React.useState("");
+  const [nameMissing, setNameMissing] = React.useState(false);
   const [domain, setDomain] = React.useState("");
 
   const createMutation = useMutation({
@@ -34,14 +38,6 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
         params: { projectId: created.id },
       });
     },
-    onError: (error) =>
-      toast.error(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "projectsSettings.createProject.error" }),
-        ),
-      ),
   });
 
   const isPending = createMutation.isPending;
@@ -50,84 +46,95 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     if (isPending) return;
     if (!name.trim()) {
-      toast.error(
-        intl.formatMessage({
-          id: "projectsSettings.validation.nameRequired",
-        }),
-      );
+      setNameMissing(true);
       return;
     }
     createMutation.mutate();
   };
 
   return (
-    <Modal
-      maxWidth="max-w-md"
-      onClose={isPending ? undefined : onClose}
-      labelledBy="create-project-title"
+    <Dialog
+      open
+      sheet
+      onOpenChange={() => {
+        if (!isPending) onClose();
+      }}
+      title={intl.formatMessage({ id: "projectsSettings.newProject.action" })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
+            <FormattedMessage id="projectsSettings.action.cancel" />
+          </Button>
+          <Button type="submit" form="create-project" loading={isPending}>
+            <FormattedMessage id="projectsSettings.createProject.submit" />
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <h2 id="create-project-title" className="text-lg font-semibold">
-          <FormattedMessage id="projectsSettings.newProject.action" />
-        </h2>
-
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">
-            <FormattedMessage id="projectsSettings.field.name" />
-          </span>
-          <input
-            type="text"
+      <form
+        id="create-project"
+        onSubmit={handleSubmit}
+        className="space-y-4 pb-2"
+      >
+        <Field
+          id="new-project-name"
+          label={intl.formatMessage({ id: "projectsSettings.field.name" })}
+          error={
+            nameMissing
+              ? intl.formatMessage({
+                  id: "projectsSettings.validation.nameRequired",
+                })
+              : undefined
+          }
+        >
+          <Input
+            id="new-project-name"
+            size="lg"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameMissing(false);
+            }}
             placeholder={intl.formatMessage({
               id: "projectsSettings.field.namePlaceholder",
             })}
             maxLength={120}
-            autoFocus
-            className="input input-bordered w-full"
+            data-autofocus
           />
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">
-            <FormattedMessage id="projectsSettings.field.domain" />{" "}
-            <span className="text-base-content/50">
-              <FormattedMessage id="projectsSettings.field.domainOptional" />
-            </span>
-          </span>
-          <input
-            type="text"
+        </Field>
+        <Field
+          id="new-project-domain"
+          label={intl.formatMessage({ id: "projectsSettings.field.domain" })}
+          optional={intl.formatMessage({
+            id: "projectsSettings.field.domainOptional",
+          })}
+          hint={intl.formatMessage({
+            id: "projectsSettings.createProject.hint",
+          })}
+        >
+          <Input
+            id="new-project-domain"
+            size="lg"
             value={domain}
             onChange={(event) => setDomain(event.target.value)}
             placeholder={intl.formatMessage({
               id: "projectsSettings.field.domainPlaceholder",
             })}
             maxLength={255}
-            className="input input-bordered w-full"
           />
-          <span className="text-xs text-base-content/50">
-            <FormattedMessage id="projectsSettings.createProject.hint" />
-          </span>
-        </label>
-
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={onClose}
-            disabled={isPending}
-          >
-            <FormattedMessage id="projectsSettings.action.cancel" />
-          </button>
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={isPending}
-          >
-            <FormattedMessage id="projectsSettings.createProject.submit" />
-          </button>
-        </div>
+        </Field>
+        {createMutation.isError ? (
+          <Alert tone="danger">
+            {getLocalizedErrorMessage(
+              intl,
+              createMutation.error,
+              intl.formatMessage({
+                id: "projectsSettings.createProject.error",
+              }),
+            )}
+          </Alert>
+        ) : null}
       </form>
-    </Modal>
+    </Dialog>
   );
 }

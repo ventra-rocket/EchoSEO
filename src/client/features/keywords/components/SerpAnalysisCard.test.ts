@@ -44,6 +44,15 @@ function renderCard(
   );
 }
 
+/** The opening tag of the button with this label. */
+function buttonTag(markup: string, label: string) {
+  const button = markup
+    .split("<button")
+    .find((part) => part.includes(`>${label}<`));
+  if (!button) throw new Error(`No button "${label}"`);
+  return button.slice(0, button.indexOf(">"));
+}
+
 describe("SerpAnalysisCard", () => {
   it("reports the missing key rather than a keyword without SERP details", () => {
     const markup = renderCard({ seoKeyMissing: true });
@@ -87,7 +96,7 @@ describe("SerpAnalysisCard", () => {
       canLoadMore: true,
     });
 
-    expect(markup).toMatch(/<button class="btn btn-ghost btn-xs">Load top 100/);
+    expect(buttonTag(markup, "Load top 100")).not.toContain("disabled=");
   });
 
   it("stops at the last page once the deep snapshot is loaded", () => {
@@ -99,8 +108,6 @@ describe("SerpAnalysisCard", () => {
     });
 
     expect(markup).not.toContain("Load top 100");
-    expect(markup).toMatch(
-      /<button class="btn btn-ghost btn-xs" disabled="">Next/,
-    );
+    expect(buttonTag(markup, "Next")).toContain("disabled=");
   });
 });

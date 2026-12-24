@@ -3,7 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { Section } from "@/client/components/Page";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { Alert } from "@/client/ui/alert";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { SkeletonText } from "@/client/ui/skeleton";
 import {
   deleteDataforseoKey,
   getDataforseoKeyStatus,
@@ -123,119 +129,97 @@ export function DataForSeoKeyCard() {
   const trimmedKey = apiKey.trim();
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-medium text-base-content/50">
-        {intl.formatMessage({ id: "seoProvider.section" })}
-      </h2>
-      <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
-        <div className="flex items-start justify-between gap-4 p-5 sm:p-6">
-          <div className="min-w-0">
-            <p className="text-sm text-base-content/60">
-              {intl.formatMessage({ id: "seoProvider.description" })}
-              {/* Only where the server confirms a reachable operator key. Hosted
-                  open-access deployments refuse the global key by policy, so
-                  "leave this empty" there means no data, forever. */}
-              {status?.platformDefaultAvailable
-                ? ` ${intl.formatMessage({ id: "seoProvider.platformDefault" })}`
-                : null}
-            </p>
-            <a
-              href={GET_KEY_URL}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="mt-1 inline-block text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    <Section
+      title={intl.formatMessage({ id: "seoProvider.section" })}
+      actions={
+        statusQuery.isSuccess ? (
+          <SourceBadge
+            source={status?.source ?? "none"}
+            last4={status?.last4}
+          />
+        ) : null
+      }
+    >
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
+        {intl.formatMessage({ id: "seoProvider.description" })}
+        {/* Only where the server confirms a reachable operator key. Hosted
+            open-access deployments refuse the global key by policy, so
+            "leave this empty" there means no data, forever. */}
+        {status?.platformDefaultAvailable
+          ? ` ${intl.formatMessage({ id: "seoProvider.platformDefault" })}`
+          : null}{" "}
+        <a
+          href={GET_KEY_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="signal-focus rounded font-medium text-primary underline-offset-2 hover:underline"
+        >
+          {intl.formatMessage({ id: "seoProvider.getKey" })}
+        </a>
+      </p>
+
+      <div className="mt-4 border-t border-border pt-4">
+        {statusQuery.isLoading ? (
+          <SkeletonText
+            lines={2}
+            label={intl.formatMessage({ id: "seoProvider.checking" })}
+          />
+        ) : statusQuery.isError ? (
+          <Alert tone="danger">
+            {intl.formatMessage({ id: "seoProvider.loadError" })}
+          </Alert>
+        ) : (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (trimmedKey && !busy) saveMutation.mutate(trimmedKey);
+            }}
+          >
+            <Field
+              id="dataforseo-api-key"
+              className="min-w-0 flex-1 basis-64"
+              label={intl.formatMessage({ id: "seoProvider.inputLabel" })}
             >
-              {intl.formatMessage({ id: "seoProvider.getKey" })}
-            </a>
-          </div>
-          {statusQuery.isLoading ? null : (
-            <SourceBadge
-              source={status?.source ?? "none"}
-              last4={status?.last4}
-            />
-          )}
-        </div>
-
-        <div className="border-t border-base-300 p-5 sm:p-6">
-          {statusQuery.isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-base-content/50">
-              <span className="loading loading-spinner loading-sm" />
-              {intl.formatMessage({ id: "seoProvider.checking" })}
-            </div>
-          ) : statusQuery.isError ? (
-            <p className="text-sm text-error">
-              {intl.formatMessage({ id: "seoProvider.loadError" })}
-            </p>
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (trimmedKey && !busy) saveMutation.mutate(trimmedKey);
-              }}
+              <Input
+                id="dataforseo-api-key"
+                type="password"
+                size="lg"
+                autoComplete="off"
+                spellCheck={false}
+                value={apiKey}
+                disabled={busy}
+                onChange={(event) => setApiKey(event.currentTarget.value)}
+                placeholder={intl.formatMessage({
+                  id: "seoProvider.placeholder",
+                })}
+              />
+            </Field>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!trimmedKey || removeMutation.isPending}
+              loading={saveMutation.isPending}
             >
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="dataforseo-api-key"
-                  className="block text-sm font-medium"
-                >
-                  {intl.formatMessage({ id: "seoProvider.inputLabel" })}
-                </label>
-                <input
-                  id="dataforseo-api-key"
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={apiKey}
-                  disabled={busy}
-                  onChange={(event) => setApiKey(event.currentTarget.value)}
-                  placeholder={intl.formatMessage({
-                    id: "seoProvider.placeholder",
-                  })}
-                  className="min-h-11 w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 font-mono text-sm shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="submit"
-                  disabled={!trimmedKey || busy}
-                  aria-busy={saveMutation.isPending}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-content shadow-sm transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {saveMutation.isPending ? (
-                    <span className="loading loading-spinner loading-xs" />
-                  ) : null}
-                  {intl.formatMessage({
-                    id: saveMutation.isPending
-                      ? "seoProvider.saving"
-                      : "seoProvider.save",
-                  })}
-                </button>
-
-                {status?.source === "org" ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-busy={removeMutation.isPending}
-                    onClick={() => removeMutation.mutate()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-error transition hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {intl.formatMessage({
-                      id: removeMutation.isPending
-                        ? "seoProvider.removing"
-                        : "seoProvider.remove",
-                    })}
-                  </button>
-                ) : null}
-              </div>
-            </form>
-          )}
-        </div>
-
-        {readiness ? <ReadinessNotice readiness={readiness} /> : null}
+              {intl.formatMessage({ id: "seoProvider.save" })}
+            </Button>
+            {status?.source === "org" ? (
+              <Button
+                variant="destructive"
+                size="lg"
+                disabled={saveMutation.isPending}
+                loading={removeMutation.isPending}
+                onClick={() => removeMutation.mutate()}
+              >
+                {intl.formatMessage({ id: "seoProvider.remove" })}
+              </Button>
+            ) : null}
+          </form>
+        )}
       </div>
-    </section>
+
+      {readiness ? <ReadinessNotice readiness={readiness} /> : null}
+    </Section>
   );
 }
 
@@ -250,59 +234,39 @@ function ReadinessNotice({ readiness }: { readiness: KeyReadiness }) {
   if (!messageId) return null;
 
   return (
-    <div className="border-t border-warning/30 bg-warning/10 px-5 py-4 sm:px-6">
-      <p className="text-sm text-base-content/80">
-        {intl.formatMessage({ id: messageId })}
-      </p>
+    <Alert tone="warning" className="mt-4 border-transparent bg-muted/60">
+      <p>{intl.formatMessage({ id: messageId })}</p>
       <Link
         to="/help/dataforseo-api-key"
-        className="mt-1 inline-block text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="signal-focus mt-1 inline-block rounded font-medium text-primary underline-offset-2 hover:underline"
       >
         {intl.formatMessage({ id: "seoProvider.notice.helpLink" })}
       </Link>
-    </div>
+    </Alert>
   );
 }
+
+const SOURCE_BADGE = {
+  org: { messageId: "seoProvider.badge.org", tone: "success" },
+  global: { messageId: "seoProvider.badge.global", tone: "info" },
+  none: { messageId: "seoProvider.badge.none", tone: "neutral" },
+} as const;
 
 function SourceBadge({
   source,
   last4,
 }: {
-  source: "org" | "global" | "none";
+  source: keyof typeof SOURCE_BADGE;
   last4: string | null | undefined;
 }) {
   const intl = useIntl();
-  const isOrg = source === "org";
-  const isGlobal = source === "global";
-  const label = intl.formatMessage({
-    id: isOrg
-      ? "seoProvider.badge.org"
-      : isGlobal
-        ? "seoProvider.badge.global"
-        : "seoProvider.badge.none",
-  });
-
+  const { messageId, tone } = SOURCE_BADGE[source];
   return (
-    <span
-      className={[
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
-        isOrg
-          ? "border-success/30 bg-success/10 text-success"
-          : isGlobal
-            ? "border-info/30 bg-info/10 text-info"
-            : "border-base-300 bg-base-200 text-base-content/60",
-      ].join(" ")}
-    >
-      <span
-        className={[
-          "size-1.5 rounded-full",
-          isOrg ? "bg-success" : isGlobal ? "bg-info" : "bg-base-content/40",
-        ].join(" ")}
-      />
-      {label}
-      {isOrg && last4 ? (
-        <span className="font-mono text-base-content/60">···· {last4}</span>
+    <Badge dot tone={tone}>
+      {intl.formatMessage({ id: messageId })}
+      {source === "org" && last4 ? (
+        <span className="tabular-nums opacity-80">···· {last4}</span>
       ) : null}
-    </span>
+    </Badge>
   );
 }

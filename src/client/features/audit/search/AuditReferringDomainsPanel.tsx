@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertCircle,
-  Info,
-  Link2,
-  RefreshCw,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
+import { Link2, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import { StatBody } from "@/client/components/StatStrip";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Skeleton } from "@/client/ui/skeleton";
+import { cn } from "@/client/ui/lib/utils";
 import {
   getAuditReferringDomains,
   getAuditReferringDomainsAccess,
@@ -66,22 +65,15 @@ export function AuditReferringDomainsPanel({
     },
   });
 
-  if (signals.isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <span className="loading loading-spinner loading-md" />
-      </div>
-    );
-  }
+  if (signals.isLoading) return <Skeleton className="h-24 rounded-2xl" />;
 
   if (signals.isError || !signals.data) {
     return (
-      <div className="alert alert-error">
-        <AlertCircle className="size-5" />
-        <span>
-          <FormattedMessage id="audit.search.referring.loadError" />
-        </span>
-      </div>
+      <QueryErrorAlert
+        message={intl.formatMessage({ id: "audit.search.referring.loadError" })}
+        onRetry={() => void signals.refetch()}
+        isRetrying={signals.isFetching}
+      />
     );
   }
 
@@ -92,18 +84,18 @@ export function AuditReferringDomainsPanel({
   // configured), it is still loading, the role genuinely cannot trigger, or the
   // caller may trigger (RefreshControl then handles provider-disabled itself).
   const triggerArea = access.isError ? (
-    <Notice>
+    <p className="text-sm text-pretty text-muted-foreground">
       <FormattedMessage id="audit.search.referring.accessCheckFailed" />{" "}
       {getLocalizedErrorMessage(
         intl,
         access.error,
         intl.formatMessage({ id: "audit.search.referring.tryAgainShortly" }),
       )}
-    </Notice>
+    </p>
   ) : !access.data ? null : !access.data.canTrigger ? (
-    <Notice>
+    <p className="text-sm text-pretty text-muted-foreground">
       <FormattedMessage id="audit.search.referring.cannotTrigger" />
-    </Notice>
+    </p>
   ) : (
     <RefreshControl
       hasReading={data.state === "ready"}
@@ -128,7 +120,7 @@ export function AuditReferringDomainsPanel({
   if (data.state === "no_snapshot") {
     return (
       <div className="space-y-3">
-        <Notice>
+        <p className="text-sm text-pretty text-muted-foreground">
           <FormattedMessage id="audit.search.referring.noSnapshot" />{" "}
           <FormattedMessage
             id="linkIndex.audit.free"
@@ -145,7 +137,7 @@ export function AuditReferringDomainsPanel({
               ),
             }}
           />
-        </Notice>
+        </p>
         {triggerArea}
       </div>
     );
@@ -169,74 +161,60 @@ type ReadySignals = Extract<AuditReferringDomainSignals, { state: "ready" }>;
 
 function ReadingBlock({ data }: { data: ReadySignals }) {
   const intl = useIntl();
+  const format = (value: number | null) =>
+    value === null ? "-" : intl.formatNumber(value);
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Metric
-          icon={<Link2 className="size-4" />}
-          label={intl.formatMessage({
-            id: "audit.search.referring.metricDomains",
-          })}
-          value={data.referringDomains}
-        />
-        <Metric
-          icon={<TrendingUp className="size-4 text-success" />}
-          label={intl.formatMessage({
-            id: "audit.search.referring.metricNew",
-          })}
-          value={data.newReferringDomains}
-        />
-        <Metric
-          icon={<TrendingDown className="size-4 text-error" />}
-          label={intl.formatMessage({
-            id: "audit.search.referring.metricLost",
-          })}
-          value={data.lostReferringDomains}
-        />
+      <div className="grid gap-5 sm:max-w-3xl sm:grid-cols-3">
+        {[
+          {
+            icon: <Link2 />,
+            label: intl.formatMessage({
+              id: "audit.search.referring.metricDomains",
+            }),
+            value: format(data.referringDomains),
+          },
+          {
+            icon: <TrendingUp />,
+            label: intl.formatMessage({
+              id: "audit.search.referring.metricNew",
+            }),
+            value: format(data.newReferringDomains),
+          },
+          {
+            icon: <TrendingDown />,
+            label: intl.formatMessage({
+              id: "audit.search.referring.metricLost",
+            }),
+            value: format(data.lostReferringDomains),
+          },
+        ].map((item) => (
+          <div key={item.label} className="min-w-0">
+            <StatBody {...item} />
+          </div>
+        ))}
       </div>
       {data.trend && <TrendLine trend={data.trend} />}
     </div>
   );
 }
 
-function Metric({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number | null;
-}) {
-  return (
-    <div className="rounded-lg border border-base-300 bg-base-200/40 px-3 py-2.5">
-      <p className="flex items-center gap-1.5 text-xs text-base-content/60">
-        {icon}
-        {label}
-      </p>
-      <p className="text-2xl font-semibold tabular-nums">
-        {value === null ? "—" : <FormattedNumber value={value} />}
-      </p>
-    </div>
-  );
-}
-
 function TrendLine({ trend }: { trend: ReadySignals["trend"] }) {
   if (!trend) return null;
-  const deltaClass =
-    trend.delta < 0
-      ? "text-error"
-      : trend.delta > 0
-        ? "text-success"
-        : "text-base-content/50";
   const sign = trend.delta > 0 ? "+" : "";
   return (
     <p className="text-sm">
-      <span className={`font-medium tabular-nums ${deltaClass}`}>
+      <span
+        className={cn(
+          "font-medium tabular-nums",
+          trend.delta < 0 && "text-red-700 dark:text-red-300",
+          trend.delta > 0 && "text-emerald-700 dark:text-emerald-300",
+        )}
+      >
         {sign}
         <FormattedNumber value={trend.delta} />
       </span>{" "}
-      <span className="text-base-content/60">
+      <span className="text-muted-foreground">
         <FormattedMessage
           id="audit.search.referring.trendLabel"
           values={{
@@ -261,7 +239,7 @@ function SourceLine({
   queriedAt: string;
 }) {
   return (
-    <p className="text-xs text-base-content/50">
+    <p className="text-xs text-muted-foreground">
       <FormattedMessage
         id="audit.search.referring.sourceLine"
         values={{
@@ -300,12 +278,12 @@ function RefreshControl({
 
   if (!providerEnabled) {
     return (
-      <Notice>
+      <p className="text-sm text-pretty text-muted-foreground">
         {providerMessage ??
           intl.formatMessage({
             id: "audit.search.referring.providerDisabled",
           })}
-      </Notice>
+      </p>
     );
   }
 
@@ -316,64 +294,43 @@ function RefreshControl({
   });
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {armed ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-base-content/70">
+          <span className="mr-1 text-sm">
             <FormattedMessage id="audit.search.referring.confirmSpend" />
           </span>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={isPending}
+          <Button
+            loading={isPending}
             onClick={() => {
               setArmed(false);
               onConfirm();
             }}
           >
-            {isPending && (
-              <span className="loading loading-spinner loading-xs" />
-            )}
             <FormattedMessage id="audit.search.referring.confirm" />
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
+          </Button>
+          <Button
+            variant="ghost"
             disabled={isPending}
             onClick={() => setArmed(false)}
           >
             <FormattedMessage id="audit.search.referring.cancel" />
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          disabled={isPending}
+        <Button
+          variant="secondary"
+          icon={<RefreshCw />}
+          loading={isPending}
           onClick={() => setArmed(true)}
         >
-          <RefreshCw className="size-4" />
           {intl.formatMessage(
             { id: "audit.search.referring.actionUsesCredits" },
             { label },
           )}
-        </button>
+        </Button>
       )}
-      {errorMessage && (
-        <div className="alert alert-error alert-sm">
-          <AlertCircle className="size-4" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Notice({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-start gap-2 rounded-lg border border-base-300 bg-base-200/40 px-3 py-2 text-sm text-base-content/70">
-      <Info className="size-4 shrink-0 mt-0.5" />
-      <span>{children}</span>
+      {errorMessage && <Alert tone="danger">{errorMessage}</Alert>}
     </div>
   );
 }

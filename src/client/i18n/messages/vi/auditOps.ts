@@ -3,7 +3,11 @@ import type { auditOps as en } from "@/client/i18n/messages/en/auditOps";
 export const auditOps: Record<keyof typeof en, string> = {
   // Audit — exports (src/client/features/audit/exports/**)
   "audit.exports.heading": "Xuất",
-  "audit.exports.subheading": "chế độ xem hiện tại · mỗi lần chỉ xuất một bản",
+  "audit.exports.dialogTitle": "Xuất danh sách lỗi",
+  "audit.exports.create": "Tạo",
+  "audit.exports.createFormat": "Tạo {format}",
+  "audit.exports.recent": "Các bản xuất gần đây",
+  "audit.exports.subheading": "Xuất các lỗi đang hiển thị, mỗi lần một file.",
   "audit.exports.reportLanguageLabel": "Ngôn ngữ báo cáo",
   "audit.exports.startError": "Không thể bắt đầu xuất",
   "audit.exports.format.zip": "Dữ liệu lỗi (CSV + JSON)",
@@ -18,7 +22,7 @@ export const auditOps: Record<keyof typeof en, string> = {
   // Audit — indexnow (src/client/features/audit/indexnow/**)
   "audit.indexnow.heading": "IndexNow",
   "audit.indexnow.description":
-    "Thông báo cho các công cụ tìm kiếm tham gia (Bing, Yandex và các công cụ khác — không gồm Google) rằng các trang có thể lập chỉ mục của bạn đã thay đổi. Biên nhận nghĩa là đã được chấp nhận, không phải đã lập chỉ mục.",
+    "Báo cho Bing, Yandex và các công cụ khác (không gồm Google) rằng các trang có thể lập chỉ mục của bạn đã thay đổi. Biên nhận nghĩa là đã được chấp nhận, không phải đã lập chỉ mục.",
   "audit.indexnow.setupButton": "Thiết lập IndexNow",
   "audit.indexnow.setupError": "Không thể thiết lập IndexNow.",
   "audit.indexnow.hostFileInstructions":
@@ -52,13 +56,15 @@ export const auditOps: Record<keyof typeof en, string> = {
     "Chưa xác nhận được file khóa (chặn bot, lỗi máy chủ hoặc hết thời gian chờ). Hãy kiểm tra lại sau; việc gửi sẽ chờ đến khi xác nhận được.",
   "audit.indexnow.recentSubmissionsHeading": "Các lượt gửi gần đây",
   "audit.indexnow.actionSubmittedCount": "{count, plural, other {# URL}}",
-  "audit.indexnow.action.succeeded": "thành công",
-  "audit.indexnow.action.failed": "thất bại",
+  "audit.indexnow.action.succeeded": "Thành công",
+  "audit.indexnow.action.failed": "Thất bại",
 
   // Audit — reports (src/client/features/audit/reports/**)
   "audit.reports.heading": "Báo cáo hàng tuần",
+  "audit.reports.stateOn": "Đang bật",
+  "audit.reports.stateOff": "Đang tắt",
   "audit.reports.description":
-    "Mỗi thứ Hai lúc 08:00 (UTC+7), chúng tôi crawl lại site này rồi gửi email những gì đã thay đổi — lỗi mới kèm đúng các bước khắc phục ở trên cùng, số liệu Search Console ở phía dưới. Các vấn đề nghiêm trọng được gửi email ngay khi một lần crawl phát hiện ra, tối đa một lần mỗi ngày.",
+    "Mỗi thứ Hai lúc 08:00 (UTC+7), chúng tôi crawl lại site này rồi gửi email những gì đã thay đổi: lỗi mới kèm các bước khắc phục trước, sau đó là số liệu Search Console. Vấn đề nghiêm trọng được gửi ngay khi phát hiện, tối đa một lần mỗi ngày.",
   "audit.reports.recipientLabel": "Gửi báo cáo tới",
   "audit.reports.emailPlaceholder": "seo@example.com",
   "audit.reports.askAgainButton": "Hỏi lại",

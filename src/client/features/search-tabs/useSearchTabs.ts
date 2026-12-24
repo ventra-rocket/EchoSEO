@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { sort } from "remeda";
 import type { SearchTab, SearchTabInput } from "./types";
 
 type TabsState = {
@@ -86,8 +87,15 @@ function storageKey(key: string) {
   return `search-tabs:${key}`;
 }
 
-function tabInputKey(value: unknown): string {
-  return JSON.stringify(value);
+/**
+ * Identifies one search. Keys are sorted, because a tab read back from storage
+ * lists its fields in another order than one built from the URL.
+ */
+export function tabInputKey(input: SearchTabInput): string {
+  return JSON.stringify(
+    input,
+    sort(Object.keys(input), (a, b) => (a < b ? -1 : 1)),
+  );
 }
 
 // Exported for unit tests.

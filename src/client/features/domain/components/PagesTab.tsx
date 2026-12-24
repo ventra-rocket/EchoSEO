@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
-import { Copy, Download, FileSpreadsheet, Sheet } from "lucide-react";
-import { toast } from "sonner";
 import { useIntl } from "react-intl";
 import { DomainKeywordsPagination } from "@/client/features/domain/components/DomainKeywordsPagination";
 import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
 import { DomainFilterPanel } from "@/client/features/domain/components/DomainFilterPanel";
 import { DomainPagesTable } from "@/client/features/domain/components/DomainPagesTable";
 import { DomainTableTabSurface } from "@/client/features/domain/components/DomainTableTabSurface";
+import { useDomainExportActions } from "@/client/features/domain/components/useDomainExportActions";
 import {
   PAGE_FILTER_FIELDS,
   buildPagesClearSearchUpdate,
@@ -26,9 +25,6 @@ import {
 } from "@/client/features/domain/types";
 import { pagesToTable } from "@/client/features/domain/utils";
 import type { DomainOverviewRouteState } from "@/client/features/domain/domainRouteState";
-import { buildCsv, downloadCsv } from "@/client/lib/csv";
-import { exportTableToSheets } from "@/client/lib/exportToSheets";
-import { captureClientEvent } from "@/client/lib/posthog";
 import {
   MAX_DATAFORSEO_FILTER_CONDITIONS,
   type DomainSearchParams,
@@ -168,37 +164,21 @@ export function PagesTab({
 
   const exportTable = useMemo(() => pagesToTable(rows), [rows]);
 
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(JSON.stringify(rows, null, 2));
-    toast.success(
-      intl.formatMessage({ id: "domainTables.export.copiedToast" }),
-    );
-  };
-  const handleExportToSheets = () => {
-    void exportTableToSheets({
-      headers: exportTable.headers,
-      rows: exportTable.rows,
-      feature: "domain_overview",
-    });
-  };
-  const handleDownload = (extension: "csv" | "xls") => {
-    downloadCsv(
-      `${domain}-pages.${extension}`,
-      buildCsv(exportTable.headers, exportTable.rows),
-    );
-    if (extension === "csv") {
-      captureClientEvent("data:export", {
-        source_feature: "domain_overview",
-        result_count: rows.length,
-      });
-    }
-  };
+  const exportActions = useDomainExportActions({
+    fileStem: `${domain}-pages`,
+    rows,
+    table: exportTable,
+  });
 
   // After every hook, so the branch cannot change the hook order: with no key the
   // pages query never fired, and the toolbar's "0 pages" plus an empty table read
   // as a measured result.
   if (seoKeyMissing) {
-    return <DataforseoKeyMissingState />;
+    return (
+      <div className="p-5">
+        <DataforseoKeyMissingState />
+      </div>
+    );
   }
 
   return (
@@ -213,32 +193,9 @@ export function PagesTab({
         )}
         isLoading={isLoading}
         showTableLoading={showTableLoading}
-        exportActions={[
-          {
-            label: intl.formatMessage({ id: "common.sheets.export" }),
-            icon: <Sheet className="size-4" />,
-            onClick: handleExportToSheets,
-          },
-          {
-            label: intl.formatMessage({ id: "domainTables.export.copyJson" }),
-            icon: <Copy className="size-4" />,
-            onClick: handleCopy,
-          },
-          {
-            label: intl.formatMessage({
-              id: "domainTables.export.downloadCsv",
-            }),
-            icon: <Download className="size-4" />,
-            onClick: () => handleDownload("csv"),
-          },
-          {
-            label: intl.formatMessage({
-              id: "domainTables.export.downloadExcel",
-            }),
-            icon: <FileSpreadsheet className="size-4" />,
-            onClick: () => handleDownload("xls"),
-          },
-        ]}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        exportActions={exportActions}
         filterPanel={
           showFilters ? (
             <DomainFilterPanel

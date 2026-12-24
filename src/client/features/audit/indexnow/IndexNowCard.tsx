@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Send, ShieldCheck, ShieldQuestion } from "lucide-react";
+import { Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useIntl, type IntlShape } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
 import {
   getIndexNowStatus,
   setupIndexNow,
@@ -147,122 +151,106 @@ export function IndexNowCard({
   if (!data) return null;
 
   return (
-    <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-3 p-4">
-        <div>
-          <h2 className="font-medium">
-            {intl.formatMessage({ id: "audit.indexnow.heading" })}
-          </h2>
-          <p className="text-xs text-base-content/60">
-            {intl.formatMessage({ id: "audit.indexnow.description" })}
-          </p>
+    <Section
+      title={intl.formatMessage({ id: "audit.indexnow.heading" })}
+      description={intl.formatMessage({ id: "audit.indexnow.description" })}
+    >
+      {!data.key ? (
+        <Button
+          variant="secondary"
+          loading={setup.isPending}
+          onClick={() => setup.mutate()}
+        >
+          {intl.formatMessage({ id: "audit.indexnow.setupButton" })}
+        </Button>
+      ) : (
+        <div className="space-y-4">
+          <dl className="space-y-3 text-[13px]">
+            <CodeRow
+              label={intl.formatMessage({
+                id: "audit.indexnow.hostFileInstructions",
+              })}
+              value={data.keyLocation ?? ""}
+            />
+            <CodeRow
+              label={intl.formatMessage({
+                id: "audit.indexnow.fileContentsLabel",
+              })}
+              value={data.key}
+            />
+          </dl>
+
+          {keyFileQuery.isFetching ? (
+            <p className="text-[13px] text-muted-foreground">
+              {intl.formatMessage({ id: "audit.indexnow.keyFile.checking" })}
+            </p>
+          ) : keyFileStatus ? (
+            <p
+              className={cn(
+                "text-[13px]",
+                keyFileStatus === "found"
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-amber-800 dark:text-amber-300",
+              )}
+            >
+              {intl.formatMessage({
+                id: KEY_FILE_STATUS_MESSAGE_ID[keyFileStatus],
+              })}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              icon={<ShieldCheck />}
+              loading={keyFileQuery.isFetching}
+              onClick={() => void recheck()}
+            >
+              {intl.formatMessage({
+                id: "audit.indexnow.checkVerificationButton",
+              })}
+            </Button>
+            <Button
+              variant="secondary"
+              icon={<Send />}
+              loading={submit.isPending}
+              disabled={data.submittableCount === 0}
+              onClick={() => submit.mutate()}
+            >
+              {intl.formatMessage(
+                { id: "audit.indexnow.submitButton" },
+                { count: data.submittableCount },
+              )}
+            </Button>
+          </div>
+
+          {data.recentActions.length > 0 && (
+            <div className="border-t border-border pt-3">
+              <h3 className="text-[13px] font-medium">
+                {intl.formatMessage({
+                  id: "audit.indexnow.recentSubmissionsHeading",
+                })}
+              </h3>
+              <ul className="mt-1 divide-y divide-border text-[13px]">
+                {data.recentActions.map((action) => (
+                  <ActionRow key={action.id} action={action} intl={intl} />
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
+      )}
+    </Section>
+  );
+}
 
-        {!data.key ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-primary w-fit gap-2"
-            disabled={setup.isPending}
-            onClick={() => setup.mutate()}
-          >
-            {setup.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : null}
-            {intl.formatMessage({ id: "audit.indexnow.setupButton" })}
-          </button>
-        ) : (
-          <>
-            <div className="space-y-1 text-sm">
-              <p className="text-xs text-base-content/60">
-                {intl.formatMessage({
-                  id: "audit.indexnow.hostFileInstructions",
-                })}
-              </p>
-              <code
-                className="block truncate rounded bg-base-200 px-2 py-1 text-xs"
-                title={data.keyLocation ?? ""}
-              >
-                {data.keyLocation}
-              </code>
-              <p className="text-xs text-base-content/60">
-                {intl.formatMessage({
-                  id: "audit.indexnow.fileContentsLabel",
-                })}
-              </p>
-              <code className="block truncate rounded bg-base-200 px-2 py-1 text-xs">
-                {data.key}
-              </code>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-sm btn-outline gap-2"
-                disabled={keyFileQuery.isFetching}
-                onClick={() => void recheck()}
-              >
-                {keyFileQuery.isFetching ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : keyFileStatus === "found" ? (
-                  <ShieldCheck className="size-4 text-success" />
-                ) : (
-                  <ShieldQuestion className="size-4" />
-                )}
-                {intl.formatMessage({
-                  id: "audit.indexnow.checkVerificationButton",
-                })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-primary gap-2"
-                disabled={submit.isPending || data.submittableCount === 0}
-                onClick={() => submit.mutate()}
-              >
-                {submit.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Send className="size-4" />
-                )}
-                {intl.formatMessage(
-                  { id: "audit.indexnow.submitButton" },
-                  { count: data.submittableCount },
-                )}
-              </button>
-            </div>
-
-            {keyFileQuery.isFetching ? (
-              <p className="text-xs text-base-content/60">
-                {intl.formatMessage({ id: "audit.indexnow.keyFile.checking" })}
-              </p>
-            ) : keyFileStatus ? (
-              <p
-                className={`text-xs ${
-                  keyFileStatus === "found" ? "text-success" : "text-warning"
-                }`}
-              >
-                {intl.formatMessage({
-                  id: KEY_FILE_STATUS_MESSAGE_ID[keyFileStatus],
-                })}
-              </p>
-            ) : null}
-
-            {data.recentActions.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-xs text-base-content/60">
-                  {intl.formatMessage({
-                    id: "audit.indexnow.recentSubmissionsHeading",
-                  })}
-                </p>
-                <ul className="divide-y divide-base-300 rounded border border-base-300 text-xs">
-                  {data.recentActions.map((action) => (
-                    <ActionRow key={action.id} action={action} intl={intl} />
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+function CodeRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="mt-1 rounded-lg bg-muted px-3 py-2 font-mono text-xs break-all">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -280,26 +268,22 @@ function ActionRow({
   intl: IntlShape;
 }) {
   return (
-    <li className="flex items-center justify-between gap-2 px-2 py-1">
-      <span className="text-base-content/70">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+      <span className="flex-1 text-muted-foreground">
         {intl.formatDate(action.createdAt, {
           dateStyle: "medium",
           timeStyle: "short",
         })}
       </span>
-      <span>
+      <span className="tabular-nums">
         {intl.formatMessage(
           { id: "audit.indexnow.actionSubmittedCount" },
           { count: action.submittedCount },
         )}
       </span>
-      <span
-        className={
-          action.status === "succeeded" ? "text-success" : "text-error"
-        }
-      >
+      <Badge tone={action.status === "succeeded" ? "success" : "danger"}>
         {intl.formatMessage({ id: ACTION_STATUS_LABEL_ID[action.status] })}
-      </span>
+      </Badge>
     </li>
   );
 }

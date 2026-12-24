@@ -106,7 +106,7 @@ export function OrgSwitcherSection() {
         );
       })}
       <li>
-        <hr className="my-1 border-base-300" />
+        <hr className="my-1 border-border" />
       </li>
     </>
   );

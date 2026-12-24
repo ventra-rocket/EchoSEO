@@ -33,19 +33,25 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.domainList.row.openAria": "Mở {domain}",
   "rank.config.domainList.row.archiveTitle": "Lưu trữ tên miền",
   "rank.config.domainList.row.creditsSkipped":
-    "Đã bỏ qua lượt kiểm tra định kỳ — không đủ credit",
+    "Đã bỏ qua lượt kiểm tra định kỳ: không đủ credit",
   "rank.config.domainList.row.planSkipped":
-    "Đã bỏ qua lượt kiểm tra định kỳ — cần gói trả phí",
+    "Đã bỏ qua lượt kiểm tra định kỳ: cần gói trả phí",
   "rank.config.domainList.row.keySkipped":
     "Đã bỏ qua lượt kiểm tra định kỳ: chưa kết nối khóa dữ liệu tìm kiếm",
   "rank.config.domainList.row.noKeywordsSkipped":
-    "Đã bỏ qua lượt kiểm tra định kỳ — chưa theo dõi từ khóa nào",
+    "Đã bỏ qua lượt kiểm tra định kỳ: chưa theo dõi từ khóa nào",
   "rank.config.domainList.row.keywordsLabel": "Từ khóa",
-  "rank.config.summary.paused": " (tạm dừng)",
-  "rank.config.summary.lastRunSuffix": " · Lần cuối: {date}",
+  "rank.config.domainList.row.keywordCount":
+    "{count, plural, other {# từ khóa}}",
+  "rank.config.domainList.row.lastCheckLabel": "Lần kiểm tra cuối",
+  "rank.config.domainList.row.neverChecked": "Chưa kiểm tra",
+  "rank.config.summary.paused": "Tạm dừng",
+  "rank.config.summary.lastCheck": "Kiểm tra lần cuối {date}",
 
   "rank.config.detail.backToDomains": "Quay lại danh sách tên miền",
-  "rank.config.detail.notFound": "Không tìm thấy cấu hình tên miền.",
+  "rank.config.detail.notFound": "Không tìm thấy trình theo dõi",
+  "rank.config.detail.notFoundBody":
+    "Liên kết có thể đã cũ, hoặc tên miền đã được lưu trữ.",
   "rank.config.detail.creditsSkippedAlert":
     "Lượt kiểm tra định kỳ gần nhất đã bị bỏ qua do không đủ credit. Nạp thêm số dư để tiếp tục theo dõi tự động.",
   "rank.config.detail.planSkippedAlert":
@@ -73,9 +79,9 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.detail.comparePeriod.90d": "so với 90 ngày trước",
   "rank.config.detail.configure": "Cấu hình",
   "rank.config.detail.addKeywords": "Thêm từ khóa",
-  "rank.config.detail.costPerCheck": "~{amount}/lượt kiểm tra",
+  "rank.config.detail.costPerCheck": "~{amount}/lượt",
   "rank.config.detail.addKeywordsFirstToast":
-    'Hãy thêm từ khóa trước — dùng nút "Thêm từ khóa" ở trên.',
+    'Hãy thêm từ khóa trước: dùng nút "Thêm từ khóa" ở trên.',
   "rank.config.detail.checkNowUseMenuToast":
     'Dùng mục "Kiểm tra thứ hạng" trong menu ⋯ để kiểm tra các từ khóa này',
   "rank.config.detail.keywordsCopiedToast": "Đã sao chép từ khóa vào clipboard",
@@ -91,17 +97,13 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.form.countryLabel": "Quốc gia",
   "rank.config.form.languageLabel": "Ngôn ngữ",
   "rank.config.form.languageHint":
-    "Mặc định theo ngôn ngữ của quốc gia. Rank Tracking có thể theo dõi bất kỳ ngôn ngữ nào ở bất kỳ quốc gia nào — hãy chọn ngôn ngữ khách hàng của bạn dùng để tìm kiếm.",
+    "Mặc định theo ngôn ngữ của quốc gia. Rank Tracking có thể theo dõi bất kỳ ngôn ngữ nào ở bất kỳ quốc gia nào. Hãy chọn ngôn ngữ khách hàng của bạn dùng để tìm kiếm.",
   "rank.config.form.devicesLabel": "Thiết bị",
-  "rank.config.form.deviceOnly.desktop": "Chỉ Desktop",
-  "rank.config.form.deviceOnly.mobile": "Chỉ Mobile",
   "rank.config.form.devicesHint":
     "Phần lớn lượt tìm kiếm Google đến từ thiết bị di động, nhưng hãy chọn theo đối tượng khách hàng của bạn.",
   "rank.config.form.devicesBothInfo":
     "Theo dõi cả hai thiết bị dùng gấp đôi credit cho mỗi lượt kiểm tra từ khóa",
   "rank.config.form.scheduleLabel": "Lịch kiểm tra",
-  "rank.config.form.scheduleMonthly": "Hàng tháng (cuối tháng)",
-  "rank.config.form.scheduleManualOnly": "Chỉ thủ công",
   "rank.config.form.scheduleDailyInfo":
     "Kiểm tra hàng ngày dùng credit gấp 7 lần so với hàng tuần",
   "rank.config.form.depthLabel": "Độ sâu tìm kiếm",
@@ -109,8 +111,7 @@ export const rankConfig: Record<keyof typeof en, string> = {
     "{pages, plural, other {# trang}} (top {results} kết quả)",
   "rank.config.form.depthHint":
     "10 trang tốn kém hơn khoảng 8 lần so với 1 trang",
-  "rank.config.form.domainRequiredToast": "Vui lòng nhập tên miền",
-  "rank.config.form.domainInvalidToast": "Vui lòng nhập tên miền hợp lệ",
+  "rank.config.form.domainInvalid": "Nhập một tên miền, ví dụ example.com",
   "rank.config.form.createSuccessToast":
     "Đã thêm tên miền để theo dõi thứ hạng",
   "rank.config.form.createErrorDefault": "Không thể lưu cấu hình",
@@ -128,24 +129,29 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.checkModal.subtitle":
     "{count, plural, other {# từ khóa}} × {deviceCount, plural, other {# thiết bị}} = {totalChecks, plural, other {# lượt kiểm tra SERP}}",
   "rank.config.checkModal.runNow": "Chạy ngay",
-  "rank.config.checkModal.etaSeconds": "Có kết quả sau ~{seconds} giây",
-  "rank.config.checkModal.etaMinutes": "Có kết quả sau ~{minutes} phút",
+  "rank.config.checkModal.costLabel": "Chi phí ước tính",
+  "rank.config.checkModal.etaLabel": "Có kết quả sau khoảng",
+  "rank.config.checkModal.etaSeconds": "{seconds} giây",
+  "rank.config.checkModal.etaMinutes": "{minutes} phút",
   "rank.config.checkModal.cost": "~{amount}",
 
   "rank.config.costNote.perKeyword": "~{amount} mỗi từ khóa mỗi lượt kiểm tra",
   "rank.config.costNote.monthlyEstimate": "50 từ khóa sẽ tốn ~{amount}/tháng",
+  "rank.config.costNote.extraRead":
+    "Nếu không thấy site của bạn hoặc kết quả trông bất thường, từ khóa đó có thể được đọc thêm một lần với cùng mức giá.",
 
   "rank.config.freePlan.body":
     "Chúng tôi chỉ bắt đầu theo dõi thứ hạng từ khóa khi bạn <link>nâng cấp lên gói trả phí</link>.",
 
   "rank.config.addKeywords.placeholder": "Nhập từ khóa, mỗi dòng một từ",
-  "rank.config.addKeywords.add": "Thêm",
+  "rank.config.addKeywords.add":
+    "{count, plural, =0 {Thêm từ khóa} other {Thêm # từ khóa}}",
   "rank.config.addKeywords.errorDefault": "Không thể thêm từ khóa",
   "rank.config.addKeywords.matchCase": "Giữ nguyên chữ hoa",
   "rank.config.addKeywords.matchCaseHint":
     "Theo dõi từ khóa đúng như đã nhập thay vì chuyển sang chữ thường. Google có thể trả kết quả khác cho tên thương hiệu viết hoa, và từ khóa giữ chữ hoa được kiểm tra (và tính phí) riêng.",
   "rank.config.addKeywords.skippedToast":
-    "{skipped, plural, other {# từ khóa không được thêm — đã theo dõi hoặc vượt giới hạn}}",
+    "{skipped, plural, other {# từ khóa không được thêm: đã theo dõi hoặc vượt giới hạn}}",
   "rank.config.keywordSuggestions.column.keyword": "Từ khóa",
   "rank.config.keywordSuggestions.column.keywordTooltip":
     "Từ khóa mà tên miền này đang có thứ hạng",
@@ -164,8 +170,10 @@ export const rankConfig: Record<keyof typeof en, string> = {
   "rank.config.keywordSuggestions.title.error": "Không thể tải từ khóa",
   "rank.config.keywordSuggestions.title.empty": "Không tìm thấy thứ hạng nào",
   "rank.config.keywordSuggestions.title.choose": "Chọn từ khóa để theo dõi",
+  "rank.config.keywordSuggestions.notSupportedTitle":
+    "Không có gợi ý cho quốc gia này",
   "rank.config.keywordSuggestions.notSupportedBody":
-    "Gợi ý từ khóa đã xếp hạng không khả dụng cho quốc gia này. Hãy tiếp tục và tự thêm các từ khóa bạn muốn theo dõi.",
+    "Hãy tiếp tục và tự thêm các từ khóa bạn muốn theo dõi.",
   "rank.config.keywordSuggestions.continue": "Tiếp tục",
   "rank.config.keywordSuggestions.loadingHint": "Việc này thường mất vài giây",
   "rank.config.keywordSuggestions.errorBody":

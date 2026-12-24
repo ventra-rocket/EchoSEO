@@ -3,7 +3,12 @@ import type { MessageId } from "@/client/i18n/messages";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
-import { LighthouseScoreBadge } from "@/client/features/audit/shared";
+import {
+  EmptyCell,
+  LighthouseScoreBadge,
+} from "@/client/features/audit/shared";
+import { Badge } from "@/client/ui/badge";
+import { buttonClass } from "@/client/ui/button";
 import {
   isLighthouseFailure,
   type PerformanceRowData,
@@ -14,6 +19,8 @@ import {
 } from "@/client/components/table/nullSafeSort";
 
 const performanceColumnHelper = createColumnHelper<PerformanceRowData>();
+
+const NUMERIC = { cellClassName: "text-right tabular-nums whitespace-nowrap" };
 
 /** The raw "desktop"/"mobile" strategy value is Lighthouse's own device id,
  * not UI copy — map it through the same labels the device filter already
@@ -40,11 +47,9 @@ export function buildPerformanceColumns({
           label={intl.formatMessage({ id: "audit.results.columns.url" })}
         />
       ),
-      cell: ({ getValue }) => (
-        <span className="text-xs">{getValue() ?? "-"}</span>
-      ),
+      cell: ({ getValue }) => <>{getValue() ?? "-"}</>,
       sortingFn: stringNullsLast,
-      meta: { cellClassName: "max-w-[180px] truncate" },
+      meta: { cellClassName: "min-w-40 max-w-[260px] truncate font-medium" },
     }),
     performanceColumnHelper.accessor("strategy", {
       header: ({ column }) => (
@@ -54,9 +59,7 @@ export function buildPerformanceColumns({
         />
       ),
       cell: ({ getValue }) => (
-        <span className="text-xs">
-          {intl.formatMessage({ id: DEVICE_LABEL_ID[getValue()] })}
-        </span>
+        <>{intl.formatMessage({ id: DEVICE_LABEL_ID[getValue()] })}</>
       ),
     }),
     performanceColumnHelper.display({
@@ -75,18 +78,15 @@ export function buildPerformanceColumns({
             id: "audit.results.performanceTable.defaultFailureMessage",
           });
         return isFailed ? (
-          <span
-            className="badge badge-error badge-outline text-xs"
-            title={failureMessage}
-          >
+          <Badge tone="danger" title={failureMessage}>
             {intl.formatMessage({
               id: "audit.results.performanceTable.failed",
             })}
-          </span>
+          </Badge>
         ) : (
-          <span className="badge badge-success badge-outline text-xs">
+          <Badge tone="success">
             {intl.formatMessage({ id: "audit.results.performanceTable.ok" })}
-          </span>
+          </Badge>
         );
       },
       enableSorting: true,
@@ -129,15 +129,13 @@ export function buildPerformanceColumns({
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.lcp" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
       cell: ({ getValue }) => {
         const value = getValue();
-        return value ? (
-          <span className="text-xs">{(value / 1000).toFixed(1)}s</span>
-        ) : (
-          <span className="text-xs text-base-content/40">-</span>
-        );
+        return value ? <>{(value / 1000).toFixed(1)}s</> : <EmptyCell />;
       },
       sortingFn: numericNullsLast,
     }),
@@ -146,15 +144,13 @@ export function buildPerformanceColumns({
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.cls" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
       cell: ({ getValue }) => {
         const value = getValue();
-        return value != null ? (
-          <span className="text-xs">{value.toFixed(3)}</span>
-        ) : (
-          <span className="text-xs text-base-content/40">-</span>
-        );
+        return value != null ? <>{value.toFixed(3)}</> : <EmptyCell />;
       },
       sortingFn: numericNullsLast,
     }),
@@ -163,15 +159,13 @@ export function buildPerformanceColumns({
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.inp" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
       cell: ({ getValue }) => {
         const value = getValue();
-        return value ? (
-          <span className="text-xs">{Math.round(value)}ms</span>
-        ) : (
-          <span className="text-xs text-base-content/40">-</span>
-        );
+        return value ? <>{Math.round(value)}ms</> : <EmptyCell />;
       },
       sortingFn: numericNullsLast,
     }),
@@ -180,15 +174,13 @@ export function buildPerformanceColumns({
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.ttfb" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
       cell: ({ getValue }) => {
         const value = getValue();
-        return value ? (
-          <span className="text-xs">{Math.round(value)}ms</span>
-        ) : (
-          <span className="text-xs text-base-content/40">-</span>
-        );
+        return value ? <>{Math.round(value)}ms</> : <EmptyCell />;
       },
       sortingFn: numericNullsLast,
     }),
@@ -198,7 +190,7 @@ export function buildPerformanceColumns({
       cell: ({ row }) =>
         row.original.r2Key && !isLighthouseFailure(row.original) ? (
           <Link
-            className="btn btn-primary btn-xs"
+            className={buttonClass("secondary", "sm")}
             to="/p/$projectId/audit/issues/$resultId"
             params={{ projectId, resultId: row.original.id }}
             search={{ auditId, category: "performance" }}
@@ -208,7 +200,7 @@ export function buildPerformanceColumns({
             })}
           </Link>
         ) : (
-          <span className="text-xs text-base-content/40">-</span>
+          <EmptyCell />
         ),
     }),
   ];

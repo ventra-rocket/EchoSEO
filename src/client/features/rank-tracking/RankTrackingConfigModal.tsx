@@ -6,8 +6,6 @@ import {
   createRankTrackingConfig,
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
-import { Loader2, X } from "lucide-react";
-import { Modal } from "@/client/components/Modal";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
@@ -17,6 +15,11 @@ import {
   SERP_LANGUAGE_OPTIONS,
   getLanguageCode,
 } from "@/client/features/keywords/locations";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Field, Input } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
 import { LocationSelect } from "@/client/components/LocationSelect";
 import { KeywordSuggestionStep } from "./KeywordSuggestionStep";
 import { CostEstimateNote } from "./CostEstimateNote";
@@ -57,6 +60,7 @@ export function RankTrackingConfigModal({
   const base = existingConfig ?? addLocationFrom?.config ?? null;
   const [step, setStep] = useState<"config" | "keywords">("config");
   const [domain, setDomain] = useState(base?.domain ?? "");
+  const [domainInvalid, setDomainInvalid] = useState(false);
   const [devices, setDevices] = useState<"both" | "desktop" | "mobile">(
     base?.devices ?? "mobile",
   );
@@ -134,15 +138,6 @@ export function RankTrackingConfigModal({
       setCreatedConfigId(result.configId);
       setStep("keywords");
     },
-    onError: (error) => {
-      toast.error(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "rank.config.form.createErrorDefault" }),
-        ),
-      );
-    },
   });
 
   const updateMutation = useMutation({
@@ -174,31 +169,14 @@ export function RankTrackingConfigModal({
       );
       onSaved();
     },
-    onError: (error) => {
-      toast.error(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "rank.config.form.updateErrorDefault" }),
-        ),
-      );
-    },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isPending) return;
-    if (!domain.trim()) {
-      toast.error(
-        intl.formatMessage({ id: "rank.config.form.domainRequiredToast" }),
-      );
-      return;
-    }
     const parsedDomain = domainField.safeParse(domain);
     if (!parsedDomain.success) {
-      toast.error(
-        intl.formatMessage({ id: "rank.config.form.domainInvalidToast" }),
-      );
+      setDomainInvalid(true);
       return;
     }
     setDomain(parsedDomain.data);
@@ -218,83 +196,100 @@ export function RankTrackingConfigModal({
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const saveError = createMutation.error ?? updateMutation.error;
 
   if (step === "keywords" && createdConfigId) {
-    const closeKeywordStep = () => onSaved(createdConfigId);
-
     return (
-      <Modal
-        maxWidth="max-w-3xl"
-        onClose={closeKeywordStep}
-        labelledBy="keyword-suggestions-title"
-      >
-        <KeywordSuggestionStep
-          configId={createdConfigId}
-          projectId={projectId}
-          domain={domain}
-          locationCode={locationCode}
-          languageCode={languageCode}
-          onDone={(id) => onSaved(id)}
-          onClose={closeKeywordStep}
-        />
-      </Modal>
+      <KeywordSuggestionStep
+        configId={createdConfigId}
+        projectId={projectId}
+        domain={domain}
+        locationCode={locationCode}
+        languageCode={languageCode}
+        onDone={(id) => onSaved(id)}
+        onClose={() => onSaved(createdConfigId)}
+      />
     );
   }
 
   return (
-    <Modal
-      maxWidth="max-w-lg"
-      onClose={onClose}
-      labelledBy="rank-config-modal-title"
+    <Dialog
+      open
+      sheet
+      className="sm:max-w-lg"
+      onOpenChange={onClose}
+      title={intl.formatMessage({
+        id: isEdit
+          ? "rank.config.modal.editTitle"
+          : addLocationFrom
+            ? "rank.config.addLocation.title"
+            : "rank.config.action.addDomain",
+      })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            <FormattedMessage id="rank.config.action.cancel" />
+          </Button>
+          <Button
+            type="submit"
+            form="rank-config-form"
+            loading={isPending}
+            disabled={!domain.trim()}
+          >
+            <FormattedMessage
+              id={
+                isEdit
+                  ? "rank.config.modal.saveChanges"
+                  : addLocationFrom
+                    ? "rank.config.addLocation.submit"
+                    : "rank.config.action.addDomain"
+              }
+            />
+          </Button>
+        </>
+      }
     >
-      <div className="flex items-center justify-between">
-        <h2 id="rank-config-modal-title" className="text-lg font-semibold">
-          <FormattedMessage
-            id={
-              isEdit
-                ? "rank.config.modal.editTitle"
-                : addLocationFrom
-                  ? "rank.config.addLocation.title"
-                  : "rank.config.action.addDomain"
-            }
-          />
-        </h2>
-        <button className="btn btn-ghost btn-sm btn-square" onClick={onClose}>
-          <X className="size-4" />
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div className="form-control">
-          <label className="label">
-            <span className="label-text font-medium">
-              <FormattedMessage id="rank.config.form.domainLabel" />
-            </span>
-          </label>
-          <input
-            type="text"
+      <form
+        id="rank-config-form"
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-5 pb-2"
+      >
+        <Field
+          id="rank-config-domain"
+          label={intl.formatMessage({ id: "rank.config.form.domainLabel" })}
+          error={
+            domainInvalid
+              ? intl.formatMessage({ id: "rank.config.form.domainInvalid" })
+              : undefined
+          }
+        >
+          <Input
+            id="rank-config-domain"
+            size="lg"
+            // Only a new tracker starts with nothing to read first.
+            data-autofocus={base ? undefined : true}
             placeholder={intl.formatMessage({
               id: "rank.config.form.domainPlaceholder",
             })}
-            className="input input-bordered w-full"
             value={domain}
             // A new location tracks the same domain as its source.
             readOnly={!!addLocationFrom}
-            onChange={(e) => setDomain(e.target.value)}
+            onChange={(e) => {
+              setDomain(e.target.value);
+              setDomainInvalid(false);
+            }}
             onBlur={handleDomainBlur}
           />
-        </div>
+        </Field>
 
         {existingConfig ? (
           <LockedMarketField config={existingConfig} />
         ) : (
-          <>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-medium">
-                  <FormattedMessage id="rank.config.form.countryLabel" />
-                </span>
-              </label>
+          <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium">
+                <FormattedMessage id="rank.config.form.countryLabel" />
+              </span>
               <LocationSelect
                 value={locationCode}
                 onChange={(newLocationCode) => {
@@ -303,29 +298,28 @@ export function RankTrackingConfigModal({
                 }}
               />
             </div>
-
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-medium">
-                  <FormattedMessage id="rank.config.form.languageLabel" />
-                </span>
-              </label>
-              <select
-                className="select select-bordered w-full"
+            <Field
+              id="rank-config-language"
+              className="max-sm:mt-3.5"
+              label={intl.formatMessage({
+                id: "rank.config.form.languageLabel",
+              })}
+            >
+              <Select
+                id="rank-config-language"
+                size="lg"
                 value={languageCode}
                 onChange={(e) => setLanguageCode(e.target.value)}
-              >
-                {SERP_LANGUAGE_OPTIONS.map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.label}
-                  </option>
-                ))}
-              </select>
-              <div className="mt-1.5 text-xs text-base-content/50">
-                <FormattedMessage id="rank.config.form.languageHint" />
-              </div>
-            </div>
-          </>
+                options={SERP_LANGUAGE_OPTIONS.map((language) => ({
+                  value: language.code,
+                  label: language.label,
+                }))}
+              />
+            </Field>
+            <p className="text-xs text-pretty text-muted-foreground sm:col-span-2">
+              <FormattedMessage id="rank.config.form.languageHint" />
+            </p>
+          </div>
         )}
 
         {addLocationFrom && (
@@ -362,32 +356,20 @@ export function RankTrackingConfigModal({
           schedule={schedule}
         />
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={onClose}
-          >
-            <FormattedMessage id="rank.config.action.cancel" />
-          </button>
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={isPending || !domain.trim()}
-          >
-            {isPending && <Loader2 className="size-3.5 animate-spin" />}
-            <FormattedMessage
-              id={
-                isEdit
-                  ? "rank.config.modal.saveChanges"
-                  : addLocationFrom
-                    ? "rank.config.addLocation.submit"
-                    : "rank.config.action.addDomain"
-              }
-            />
-          </button>
-        </div>
+        {saveError && (
+          <Alert tone="danger">
+            {getLocalizedErrorMessage(
+              intl,
+              saveError,
+              intl.formatMessage({
+                id: isEdit
+                  ? "rank.config.form.updateErrorDefault"
+                  : "rank.config.form.createErrorDefault",
+              }),
+            )}
+          </Alert>
+        )}
       </form>
-    </Modal>
+    </Dialog>
   );
 }

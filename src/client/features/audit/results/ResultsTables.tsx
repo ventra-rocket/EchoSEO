@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Download, FileJson, FileSpreadsheet, Sheet } from "lucide-react";
 import { useIntl } from "react-intl";
 import type { SortingState } from "@tanstack/react-table";
 import {
@@ -8,8 +9,11 @@ import {
 } from "@/client/components/table/AppDataTable";
 import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { TablePagination } from "@/client/components/table/TablePagination";
-import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { extractPathname } from "@/client/features/audit/shared";
+import { LighthouseAverages } from "@/client/features/audit/results/LighthouseAverages";
+import { Button } from "@/client/ui/button";
+import { Menu } from "@/client/ui/menu";
+import { SkeletonList } from "@/client/ui/skeleton";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import {
   countActiveFilters,
@@ -87,7 +91,7 @@ export function PagesTable({
   };
 
   return (
-    <div className="space-y-3">
+    <div>
       <TableFilterToggle
         showFilters={showFilters}
         onToggle={() => setShowFilters((current) => !current)}
@@ -104,21 +108,24 @@ export function PagesTable({
         />
       ) : null}
       {pagesQuery.isError ? (
-        <QueryErrorAlert
-          message={intl.formatMessage({
-            id: "audit.results.pagesTable.loadError",
-          })}
-          onRetry={() => void pagesQuery.refetch()}
-          isRetrying={pagesQuery.isFetching}
-        />
+        <div className="p-5">
+          <QueryErrorAlert
+            message={intl.formatMessage({
+              id: "audit.results.pagesTable.loadError",
+            })}
+            onRetry={() => void pagesQuery.refetch()}
+            isRetrying={pagesQuery.isFetching}
+          />
+        </div>
       ) : pagesQuery.isPending ? (
-        <div className="flex justify-center py-8">
-          <span className="loading loading-spinner" />
+        <div className="p-5">
+          <SkeletonList rows={6} />
         </div>
       ) : (
         <AppDataTable
           table={table}
           className="table table-sm"
+          wrapperClassName="overflow-x-auto px-2 py-1"
           empty={
             <EmptyTableMessage
               label={intl.formatMessage({
@@ -193,7 +200,8 @@ export function PerformanceTable({
   });
 
   return (
-    <div className="space-y-3">
+    <div>
+      <LighthouseAverages lighthouse={lighthouse} />
       <TableFilterToggle
         showFilters={showFilters}
         onToggle={() => setShowFilters((current) => !current)}
@@ -212,6 +220,7 @@ export function PerformanceTable({
       <AppDataTable
         table={table}
         className="table table-sm"
+        wrapperClassName="overflow-x-auto px-2 py-1"
         empty={
           <EmptyTableMessage
             label={intl.formatMessage({
@@ -224,31 +233,44 @@ export function PerformanceTable({
   );
 }
 
+const EXPORT_FORMATS = [
+  { id: "sheets", labelId: "audit.results.export.sheets", icon: <Sheet /> },
+  { id: "csv", labelId: "audit.results.export.csv", icon: <FileSpreadsheet /> },
+  { id: "json", labelId: "audit.results.export.json", icon: <FileJson /> },
+] as const;
+
 export function ExportDropdown({
+  isExporting,
   onExport,
 }: {
-  onExport: (format: "csv" | "json" | "sheets") => void;
+  isExporting: boolean;
+  onExport: (format: (typeof EXPORT_FORMATS)[number]["id"]) => void;
 }) {
   const intl = useIntl();
+  const label = intl.formatMessage({ id: "audit.results.export.trigger" });
   return (
-    <TableExportMenu
-      label={intl.formatMessage({ id: "audit.results.export.trigger" })}
-      buttonClassName="btn btn-sm btn-ghost gap-1"
-      menuClassName="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-52"
-      actions={[
-        {
-          label: intl.formatMessage({ id: "audit.results.export.sheets" }),
-          onClick: () => onExport("sheets"),
-        },
-        {
-          label: intl.formatMessage({ id: "audit.results.export.csv" }),
-          onClick: () => onExport("csv"),
-        },
-        {
-          label: intl.formatMessage({ id: "audit.results.export.json" }),
-          onClick: () => onExport("json"),
-        },
-      ]}
+    <Menu
+      align="end"
+      aria-label={label}
+      trigger={
+        <Button
+          variant="secondary"
+          icon={<Download />}
+          loading={isExporting}
+          className="max-sm:self-start"
+        >
+          {label}
+        </Button>
+      }
+      items={EXPORT_FORMATS.map((format) => ({
+        id: format.id,
+        label: intl.formatMessage({ id: format.labelId }),
+        icon: format.icon,
+      }))}
+      onSelect={(item) => {
+        const format = EXPORT_FORMATS.find((entry) => entry.id === item.id);
+        if (format) onExport(format.id);
+      }}
     />
   );
 }

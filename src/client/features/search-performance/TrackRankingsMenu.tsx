@@ -93,7 +93,7 @@ export function TrackRankingsMenu({
         tabIndex={0}
         disabled={add.isPending}
         aria-haspopup="menu"
-        className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm whitespace-nowrap text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
       >
         {add.isPending ? (
           <Loader2 className="size-3.5 animate-spin" />

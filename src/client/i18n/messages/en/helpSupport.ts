@@ -26,6 +26,7 @@ export const helpSupport = {
     "Go to <link>DataForSEO API Access</link> and request API credentials by email.",
   "helpSupport.apiKey.steps.encodeIntro":
     "Base64 encode your DataForSEO login and API password in this format:",
+  "helpSupport.apiKey.copy": "Copy command",
   "helpSupport.apiKey.steps.saveSecret":
     "Save the output as the {envVar} secret in your environment.",
 
@@ -42,7 +43,7 @@ export const helpSupport = {
   "helpSupport.apiKey.settings.pasteValue":
     "Paste the base64 value from the terminal command above and save.",
   "helpSupport.apiKey.settings.selfHosted":
-    "Self-hosting? Set the {envVar} secret instead — see {command} in your deployment docs.",
+    "Self-hosting? Set the {envVar} secret instead, see {command} in your deployment docs.",
 
   // dataforseo-api-key.tsx — slow-activation notice for brand-new DataForSEO
   // accounts. The error code and the quoted API message are exactly what
@@ -51,7 +52,7 @@ export const helpSupport = {
   "helpSupport.apiKey.slowActivation.heading":
     "A new account may not answer straight away",
   "helpSupport.apiKey.slowActivation.body":
-    "A brand-new DataForSEO account can take about a day before its API starts answering, even once you have finished the email verification step. Until it does, every data request comes back as {errorCode} — {apiMessage} — while the DataForSEO dashboard shows nothing wrong.",
+    "A brand-new DataForSEO account can take about a day before its API starts answering, even once you have finished the email verification step. Until it does, every data request comes back as {errorCode} ({apiMessage}) while the DataForSEO dashboard shows nothing wrong.",
   "helpSupport.apiKey.slowActivation.reassurance":
     "This is not a problem with your key, and there is nothing to fix on the EchoSEO side. Saving the key in {settingsLabel} tells you which state you are in: a wrong key is rejected outright, while a good key on an account that is not serving yet is saved with a note saying so. Try again later.",
 
@@ -60,7 +61,7 @@ export const helpSupport = {
   // menu.
   "helpSupport.support.title": "We want to hear from you",
   "helpSupport.support.intro":
-    "We want to talk to you! We're super open to feedback and want to learn how you work so we can make EchoSEO better.",
+    "Tell us what works, what does not and what you need. Pick the channel that suits you.",
 
   "helpSupport.support.email.label": "Email",
   "helpSupport.support.email.description":

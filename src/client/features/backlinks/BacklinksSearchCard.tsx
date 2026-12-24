@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { Search } from "lucide-react";
+import { Globe } from "lucide-react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import {
   createFormValidationErrors,
@@ -8,6 +8,12 @@ import {
   getFormError,
   shouldValidateFieldOnChange,
 } from "@/client/lib/forms";
+import { Section } from "@/client/components/Page";
+import type { MessageId } from "@/client/i18n/messages";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 import type { BacklinksSearchState } from "./backlinksPageTypes";
 import {
   inferBacklinksSearchScopeFromTarget,
@@ -15,6 +21,11 @@ import {
 } from "./backlinksSearchScope";
 
 type SearchDraft = Pick<BacklinksSearchState, "target" | "scope">;
+
+const SCOPES: { value: SearchDraft["scope"]; labelId: MessageId }[] = [
+  { value: "domain", labelId: "backlinksOverview.scope.domain" },
+  { value: "page", labelId: "backlinksOverview.scope.page" },
+];
 
 function getBacklinksValidationErrors(
   intl: IntlShape,
@@ -94,124 +105,112 @@ export function BacklinksSearchCard({
     setUserSelectedScope(false);
   }, [form, initialValues]);
 
+  const placeholder = intl.formatMessage({
+    id: "backlinksOverview.search.placeholder",
+  });
+
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
-        <form
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-              <form.Field name="target">
-                {(field) => {
-                  const targetError = getFieldError(field.state.meta.errors);
+    <Section>
+      <form
+        className="flex flex-col gap-3 md:flex-row md:items-start"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <form.Field name="target">
+          {(field) => {
+            const targetError = getFieldError(field.state.meta.errors);
 
-                  return (
-                    <label
-                      className={`input input-bordered lg:col-span-10 flex items-center gap-2 ${targetError ? "input-error" : ""}`}
-                    >
-                      <Search className="size-4 text-base-content/60" />
-                      <input
-                        placeholder={intl.formatMessage({
-                          id: "backlinksOverview.search.placeholder",
-                        })}
-                        value={field.state.value}
-                        onChange={(event) => {
-                          const nextTarget = event.target.value;
-                          field.handleChange(nextTarget);
-                          if (!userSelectedScope) {
-                            form.setFieldValue(
-                              "scope",
-                              inferBacklinksSearchScopeFromTarget(nextTarget),
-                            );
-                          }
-                        }}
-                      />
-                    </label>
-                  );
-                }}
-              </form.Field>
-
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <button
-                    type="submit"
-                    className="btn btn-primary lg:col-span-2"
-                    disabled={isSubmitting}
+            return (
+              <div className="min-w-0 md:flex-1">
+                <Input
+                  size="lg"
+                  icon={<Globe />}
+                  inputMode="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={placeholder}
+                  aria-label={placeholder}
+                  invalid={Boolean(targetError)}
+                  aria-describedby={
+                    targetError ? "backlinks-target-error" : undefined
+                  }
+                  value={field.state.value}
+                  onChange={(event) => {
+                    const nextTarget = event.target.value;
+                    field.handleChange(nextTarget);
+                    if (!userSelectedScope) {
+                      form.setFieldValue(
+                        "scope",
+                        inferBacklinksSearchScopeFromTarget(nextTarget),
+                      );
+                    }
+                  }}
+                />
+                {targetError ? (
+                  <p
+                    id="backlinks-target-error"
+                    className="mt-1.5 text-[13px] text-error"
                   >
-                    <FormattedMessage
-                      id={
-                        isSubmitting
-                          ? "backlinksOverview.search.submitting"
-                          : "backlinksOverview.search.submit"
-                      }
-                    />
-                  </button>
-                )}
-              </form.Subscribe>
-            </div>
+                    {targetError}
+                  </p>
+                ) : null}
+              </div>
+            );
+          }}
+        </form.Field>
 
-            <form.Field name="target">
-              {(field) => {
-                const targetError = getFieldError(field.state.meta.errors);
-
-                return targetError ? (
-                  <p className="text-sm text-error">{targetError}</p>
-                ) : null;
+        <form.Field name="scope">
+          {(field) => (
+            <SegmentedControl
+              aria-label={intl.formatMessage({
+                id: "backlinksOverview.scope.label",
+              })}
+              className="md:mt-0.5"
+              value={field.state.value}
+              options={SCOPES.map(({ value, labelId }) => ({
+                value,
+                label: intl.formatMessage({ id: labelId }),
+              }))}
+              onValueChange={(next) => {
+                setUserSelectedScope(true);
+                field.handleChange(next === "page" ? "page" : "domain");
               }}
-            </form.Field>
+            />
+          )}
+        </form.Field>
 
-            <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-              {(submitError) => {
-                const formError = getFormError(submitError);
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button type="submit" size="lg" loading={isSubmitting}>
+              <FormattedMessage
+                id={
+                  isSubmitting
+                    ? "backlinksOverview.search.submitting"
+                    : "backlinksOverview.search.submit"
+                }
+              />
+            </Button>
+          )}
+        </form.Subscribe>
+      </form>
 
-                return formError ? (
-                  <p className="text-sm text-error">{formError}</p>
-                ) : null;
-              }}
-            </form.Subscribe>
+      <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
+        {(submitError) => {
+          const formError = getFormError(submitError);
 
-            <div className="flex items-center gap-1">
-              <form.Field name="scope">
-                {(field) => (
-                  <>
-                    <button
-                      type="button"
-                      className={`btn btn-xs ${field.state.value === "domain" ? "btn-soft" : "btn-ghost"}`}
-                      onClick={() => {
-                        setUserSelectedScope(true);
-                        field.handleChange("domain");
-                      }}
-                    >
-                      <FormattedMessage id="backlinksOverview.scope.domain" />
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-xs ${field.state.value === "page" ? "btn-soft" : "btn-ghost"}`}
-                      onClick={() => {
-                        setUserSelectedScope(true);
-                        field.handleChange("page");
-                      }}
-                    >
-                      <FormattedMessage id="backlinksOverview.scope.page" />
-                    </button>
-                  </>
-                )}
-              </form.Field>
-            </div>
-          </div>
-        </form>
+          return formError ? (
+            <p className="mt-2.5 text-[13px] text-error">{formError}</p>
+          ) : null;
+        }}
+      </form.Subscribe>
 
-        {errorMessage ? (
-          <div className="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">
-            {errorMessage}
-          </div>
-        ) : null}
-      </div>
-    </div>
+      {errorMessage ? (
+        <Alert tone="danger" className="mt-4">
+          {errorMessage}
+        </Alert>
+      ) : null}
+    </Section>
   );
 }

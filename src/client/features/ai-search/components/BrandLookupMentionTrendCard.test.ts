@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   BrandLookupMentionTrendCard,
   buildMentionTrendChartData,
-  MentionTooltip,
 } from "./BrandLookupMentionTrendCard";
 import { en } from "@/client/i18n/messages/en";
 import { vi as viMessages } from "@/client/i18n/messages/vi";
@@ -95,54 +94,4 @@ describe("buildMentionTrendChartData", () => {
       ]);
     },
   );
-});
-
-describe("MentionTooltip", () => {
-  it.each(["en", "vi"] as const)(
-    "pluralizes the mention count through ICU, not a hardcoded 'mentions' suffix (%s)",
-    (locale) => {
-      const catalog = CATALOGS[locale];
-      const intl = createIntl({ locale, messages: catalog });
-
-      const { markup: oneMarkup, errors: oneErrors } = renderWithIntl(
-        locale,
-        createElement(MentionTooltip, {
-          active: true,
-          payload: [{ value: 1 }],
-          label: "Jan 2025",
-        }),
-      );
-      expect(oneErrors).toEqual([]);
-      expect(oneMarkup).toContain(
-        intl.formatMessage(
-          { id: "aiBrandLookup.mentionTrend.tooltip" },
-          { count: 1 },
-        ),
-      );
-
-      const { markup: manyMarkup, errors: manyErrors } = renderWithIntl(
-        locale,
-        createElement(MentionTooltip, {
-          active: true,
-          payload: [{ value: 5 }],
-          label: "Feb 2025",
-        }),
-      );
-      expect(manyErrors).toEqual([]);
-      expect(manyMarkup).toContain(
-        intl.formatMessage(
-          { id: "aiBrandLookup.mentionTrend.tooltip" },
-          { count: 5 },
-        ),
-      );
-    },
-  );
-
-  it("renders nothing while inactive, matching recharts' own contract", () => {
-    const { markup } = renderWithIntl(
-      "en",
-      createElement(MentionTooltip, { active: false }),
-    );
-    expect(markup).toBe("");
-  });
 });

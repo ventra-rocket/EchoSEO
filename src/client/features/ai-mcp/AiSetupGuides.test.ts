@@ -1,31 +1,7 @@
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createIntl, RawIntlProvider } from "react-intl";
-import { describe, expect, it, vi } from "vitest";
-
-// Collapsible only renders its children once expanded (closed by default);
-// this test cares about the rich-text content inside every card, not the
-// expand/collapse interaction, so it's stubbed to always render open — the
-// same trade DomainTables.test.ts makes for react-router's Link.
-vi.mock("@/client/features/ai-mcp/SetupControls", () => ({
-  Collapsible: ({
-    title,
-    subtitle,
-    children,
-  }: {
-    title: string;
-    subtitle?: string;
-    children: ReactNode;
-  }) =>
-    createElement(
-      "div",
-      null,
-      createElement("span", null, title),
-      subtitle ? createElement("span", null, subtitle) : null,
-      children,
-    ),
-  CodeBlock: ({ code }: { code: string }) => createElement("pre", null, code),
-}));
+import { describe, expect, it } from "vitest";
 
 import { AiSetupGuides } from "./AiSetupGuides";
 import { en } from "@/client/i18n/messages/en";

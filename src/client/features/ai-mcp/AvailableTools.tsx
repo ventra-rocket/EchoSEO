@@ -1,3 +1,6 @@
+import { useIntl } from "react-intl";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/client/ui/tabs";
+
 type McpTool = {
   name: string;
   title: string;
@@ -111,6 +114,23 @@ const toolCategories: ToolCategory[] = [
           "Read clicks, impressions, CTR, and position from Search Console.",
       },
       {
+        name: "get_search_drops",
+        title: "Get search drops",
+        description:
+          "Find pages or queries that lost clearly more Google clicks than normal, and what changed.",
+      },
+      {
+        name: "get_page_brief",
+        title: "Get page brief",
+        description: "See what a page is missing for a search query.",
+      },
+      {
+        name: "get_search_tasks",
+        title: "Get search tasks",
+        description:
+          "List the pages being improved, with Search Console data from before and after each change.",
+      },
+      {
         name: "inspect_urls",
         title: "Inspect URLs",
         description:
@@ -121,27 +141,49 @@ const toolCategories: ToolCategory[] = [
 ];
 
 export function AvailableTools() {
+  const intl = useIntl();
   return (
-    <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
-      {toolCategories.map((cat) => (
-        <div key={cat.label}>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-base-content/50">
-            {cat.label}
-          </h3>
-          <ul className="mt-3 space-y-3">
-            {cat.tools.map((tool) => (
-              <li key={tool.name} className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium text-base-content">
-                  {tool.title}
-                </span>
-                <p className="text-xs text-base-content/60 leading-relaxed">
+    <Tabs variant="pill" defaultValue={toolCategories[0].label}>
+      <div className="px-4 pt-4 pb-1">
+        <TabsList
+          className="max-w-full"
+          aria-label={intl.formatMessage({
+            id: "aiWorkspace.availableTools.heading",
+          })}
+        >
+          {toolCategories.map(({ label, tools }) => (
+            <TabsTrigger
+              key={label}
+              value={label}
+              badge={intl.formatNumber(tools.length)}
+            >
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      {toolCategories.map(({ label, tools }) => (
+        <TabsContent key={label} value={label}>
+          <ul className="divide-y divide-border">
+            {tools.map((tool) => (
+              <li
+                key={tool.name}
+                className="grid gap-x-6 gap-y-0.5 px-5 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">{tool.title}</p>
+                  <code className="font-mono text-xs break-all text-muted-foreground">
+                    {tool.name}
+                  </code>
+                </div>
+                <p className="text-[13px] text-pretty text-muted-foreground">
                   {tool.description}
                 </p>
               </li>
             ))}
           </ul>
-        </div>
+        </TabsContent>
       ))}
-    </div>
+    </Tabs>
   );
 }

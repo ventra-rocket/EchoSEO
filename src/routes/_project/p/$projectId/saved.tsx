@@ -1,46 +1,38 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   OnChangeFn,
   RowSelectionState,
   SortingState,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
-import { useIntl } from "react-intl";
+import { Bookmark } from "lucide-react";
+import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { Page } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import { TablePagination } from "@/client/components/table/TablePagination";
+import { DeleteSavedKeywordsDialog } from "@/client/features/saved-keywords/DeleteSavedKeywordsDialog";
+import { ImportKeywordsButton } from "@/client/features/saved-keywords/ImportKeywordsDialog";
+import { SavedKeywordsActions } from "@/client/features/saved-keywords/SavedKeywordsActions";
 import { SavedKeywordsBulkActionBar } from "@/client/features/saved-keywords/SavedKeywordsBulkActionBar";
-import { SavedKeywordsBulkTagsModal } from "@/client/features/saved-keywords/SavedKeywordsBulkTagsModal";
+import { SavedKeywordsBulkTagsDialog } from "@/client/features/saved-keywords/SavedKeywordsBulkTagsDialog";
 import { SavedKeywordsFilters } from "@/client/features/saved-keywords/SavedKeywordsFilters";
-import { SavedKeywordsHeader } from "@/client/features/saved-keywords/SavedKeywordsHeader";
-import {
-  DeleteSavedKeywordsModal,
-  RemoveSavedKeywordsError,
-} from "@/client/features/saved-keywords/SavedKeywordsModals";
-import { SavedKeywordsPagination } from "@/client/features/saved-keywords/SavedKeywordsPagination";
-import { SavedKeywordsStatus } from "@/client/features/saved-keywords/SavedKeywordsStatus";
 import { SavedKeywordsTable } from "@/client/features/saved-keywords/SavedKeywordsTable";
 import { compileSavedKeywordsFilters } from "@/client/features/saved-keywords/savedKeywordsFilterTypes";
 import {
+  SAVED_KEYWORD_PAGE_SIZES,
   toSavedKeywordSort,
-  type SAVED_KEYWORD_PAGE_SIZES,
 } from "@/client/features/saved-keywords/savedKeywordsUtils";
 import { useSavedKeywordsExport } from "@/client/features/saved-keywords/useSavedKeywordsExport";
 import { useSavedKeywordsFilters } from "@/client/features/saved-keywords/useSavedKeywordsFilters";
+import { useSavedKeywordsMutations } from "@/client/features/saved-keywords/useSavedKeywordsMutations";
 import { useTagManage } from "@/client/features/saved-keywords/useTagManage";
 import { buildListClipboardText } from "@/client/lib/clipboard";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
-import { captureClientEvent } from "@/client/lib/posthog";
-import {
-  getSavedKeywords,
-  refreshSavedKeywordMetrics,
-  removeSavedKeywords,
-  updateSavedKeywordTags,
-} from "@/serverFunctions/keywords";
+import { buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { getSavedKeywords } from "@/serverFunctions/keywords";
 import type { SavedKeywordTag } from "@/types/keywords";
 import { sort as sortCopy } from "remeda";
 
@@ -53,7 +45,6 @@ const FILTER_DEBOUNCE_MS = 350;
 function SavedKeywordsPage() {
   const intl = useIntl();
   const { projectId } = Route.useParams();
-  const queryClient = useQueryClient();
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
@@ -113,11 +104,13 @@ function SavedKeywordsPage() {
     [appliedFilters, order, page, pageSize, projectId, selectedTagIds, sort],
   );
 
-  const { data, isLoading, isFetching } = useQuery({
+  const savedQuery = useQuery({
     queryKey: ["savedKeywords", projectId, queryInput],
     queryFn: () => getSavedKeywords({ data: queryInput }),
     placeholderData: keepPreviousData,
   });
+
+  const { data, isLoading, isFetching } = savedQuery;
 
   const savedKeywords = data?.rows ?? [];
   const availableTags = data?.tags ?? [];
@@ -147,95 +140,20 @@ function SavedKeywordsPage() {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
-  const invalidateSavedKeywords = () =>
-    queryClient.invalidateQueries({ queryKey: ["savedKeywords", projectId] });
-
-  const removeMutation = useMutation({
-    mutationFn: (savedKeywordIds: string[]) =>
-      removeSavedKeywords({ data: { projectId, savedKeywordIds } }),
-    onSuccess: (result) => {
-      setRowSelection({});
-      setShowConfirm(false);
-      setRemoveError(null);
-      void invalidateSavedKeywords();
-      captureClientEvent("saved_keywords:bulk_remove", {
-        count: result.deletedCount,
-      });
-      toast.success(
-        intl.formatMessage(
-          { id: "saved.table.remove.success" },
-          { count: result.deletedCount },
-        ),
-      );
-    },
-    onError: (error) => {
-      setRemoveError(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "saved.table.remove.errorDefault" }),
-        ),
-      );
-    },
-  });
-
-  const tagMutation = useMutation({
-    mutationFn: (input: {
-      savedKeywordIds: string[];
-      addTags?: string[];
-      removeTagIds?: string[];
-    }) =>
-      updateSavedKeywordTags({
-        data: {
-          projectId,
-          savedKeywordIds: input.savedKeywordIds,
-          addTags: input.addTags,
-          removeTagIds: input.removeTagIds,
-        },
-      }),
-    onSuccess: (result) => {
-      setRowSelection({});
-      setShowTagModal(false);
-      void invalidateSavedKeywords();
-      toast.success(
-        intl.formatMessage(
-          { id: "saved.table.tagUpdate.success" },
-          { count: result.taggedCount },
-        ),
-      );
-    },
-    onError: (error) => {
-      toast.error(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "saved.table.tagUpdate.errorDefault" }),
-        ),
-      );
-    },
-  });
-
-  const refreshMetricsMutation = useMutation({
-    mutationFn: () => refreshSavedKeywordMetrics({ data: { projectId } }),
-    onSuccess: (result) => {
-      void invalidateSavedKeywords();
-      toast.success(
-        intl.formatMessage(
-          { id: "saved.table.metrics.success" },
-          { count: result.updated },
-        ),
-      );
-    },
-    onError: (error) => {
-      toast.error(
-        getLocalizedErrorMessage(
-          intl,
-          error,
-          intl.formatMessage({ id: "saved.table.metrics.errorDefault" }),
-        ),
-      );
-    },
-  });
+  const { removeMutation, tagMutation, refreshMetricsMutation } =
+    useSavedKeywordsMutations({
+      projectId,
+      onRemoved: () => {
+        setRowSelection({});
+        setShowConfirm(false);
+        setRemoveError(null);
+      },
+      onRemoveError: setRemoveError,
+      onTagged: () => {
+        setRowSelection({});
+        setShowTagModal(false);
+      },
+    });
 
   const tagManage = useTagManage(projectId);
   const exporter = useSavedKeywordsExport({
@@ -266,24 +184,50 @@ function SavedKeywordsPage() {
     setPage(1);
   };
 
-  return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-6xl space-y-4">
-        <SavedKeywordsHeader
-          projectId={projectId}
-          totalCount={totalCount}
-          exporting={exporter.exporting}
-          metricsRefreshing={refreshMetricsMutation.isPending}
-          onExportCsv={() => void exporter.exportFilteredCsv()}
-          onExportSheets={() => void exporter.exportFilteredSheets()}
-          onRefreshMetrics={() => refreshMetricsMutation.mutate()}
-        />
+  // Nothing saved at all, as opposed to nothing that matches the filters.
+  const isEmpty = data !== undefined && totalCount === 0 && !hasActiveFilters;
 
-        <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
+  return (
+    <Page
+      title={<FormattedMessage id="nav.savedKeywords" />}
+      description={<FormattedMessage id="saved.header.subtitle" />}
+      actions={
+        isEmpty ? null : (
+          <>
+            <SavedKeywordsActions
+              disabled={totalCount === 0}
+              exporting={exporter.exporting != null}
+              metricsRefreshing={refreshMetricsMutation.isPending}
+              onExportCsv={() => void exporter.exportFilteredCsv()}
+              onExportSheets={() => void exporter.exportFilteredSheets()}
+              onRefreshMetrics={() => refreshMetricsMutation.mutate()}
+            />
+            <ImportKeywordsButton projectId={projectId} />
+          </>
+        )
+      }
+    >
+      {savedQuery.isError ? (
+        <QueryErrorAlert
+          message={getLocalizedErrorMessage(
+            intl,
+            savedQuery.error,
+            intl.formatMessage({ id: "common.error.default" }),
+          )}
+          onRetry={() => void savedQuery.refetch()}
+          isRetrying={isFetching}
+        />
+      ) : isEmpty ? (
+        <SavedKeywordsStart projectId={projectId} />
+      ) : (
+        // Not clipped: the tag list opens out of the toolbar.
+        <section className="rounded-2xl border border-border bg-card shadow-xs">
           <SavedKeywordsFilters
             filtersForm={filters.filtersForm}
             activeFilterCount={filters.activeFilterCount}
             showFilters={showFilters}
+            totalCount={data ? totalCount : null}
+            isFetching={isFetching && !isLoading}
             onToggleFilters={() => setShowFilters((v) => !v)}
             onResetAllFilters={handleClearAllFilters}
             availableTags={availableTags}
@@ -304,88 +248,109 @@ function SavedKeywordsPage() {
             onUpdateTag={(input) => void tagManage.updateTag(input)}
             onDeleteTag={(tagId) => void handleDeleteTag(tagId)}
           />
-
-          <div className="space-y-3 p-4">
-            {removeError ? (
-              <RemoveSavedKeywordsError message={removeError} />
-            ) : null}
-            <SavedKeywordsStatus
+          <SavedKeywordsTable
+            rows={savedKeywords}
+            rowSelection={rowSelection}
+            sorting={sorting}
+            isLoading={isLoading}
+            onClearFilters={handleClearAllFilters}
+            onRowSelectionChange={setRowSelection}
+            onSortingChange={handleSortingChange}
+          />
+          {totalCount > 0 ? (
+            <TablePagination
+              page={page}
+              pageSize={pageSize}
+              pageSizes={SAVED_KEYWORD_PAGE_SIZES}
               totalCount={totalCount}
-              isFetching={isFetching && !isLoading}
+              hasNextPage={page < totalPages}
+              isLoading={isFetching}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(
+                  SAVED_KEYWORD_PAGE_SIZES.find((size) => size === next) ?? 50,
+                );
+                setPage(1);
+              }}
             />
-            <SavedKeywordsTable
-              rows={savedKeywords}
-              rowSelection={rowSelection}
-              sorting={sorting}
-              isLoading={isLoading}
-              hasActiveFilters={hasActiveFilters}
-              onRowSelectionChange={setRowSelection}
-              onSortingChange={handleSortingChange}
-            />
-          </div>
+          ) : null}
+        </section>
+      )}
 
-          <SavedKeywordsPagination
-            page={page}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            isLoading={isFetching}
-            onPageChange={setPage}
-            onPageSizeChange={(nextPageSize) => {
-              setPageSize(nextPageSize);
-              setPage(1);
-            }}
-          />
-        </div>
+      <SavedKeywordsBulkActionBar
+        selectedCount={selectedCount}
+        exportingSelection={exporter.exportingSelection}
+        onCopy={() => {
+          void navigator.clipboard.writeText(
+            buildListClipboardText(selectedRows.map((row) => row.keyword)),
+          );
+          toast.success(
+            intl.formatMessage(
+              { id: "saved.table.copy.success" },
+              { count: selectedCount },
+            ),
+          );
+        }}
+        onOpenTags={() => setShowTagModal(true)}
+        onExportCsv={() => exporter.exportSelectionCsv(selectedRows)}
+        onExportSheets={() => void exporter.exportSelectionSheets(selectedRows)}
+        onDelete={() => setShowConfirm(true)}
+        onClear={() => setRowSelection({})}
+      />
 
-        <SavedKeywordsBulkActionBar
+      {showConfirm ? (
+        <DeleteSavedKeywordsDialog
           selectedCount={selectedCount}
-          exportingSelection={exporter.exportingSelection}
-          onCopy={() => {
-            void navigator.clipboard.writeText(
-              buildListClipboardText(selectedRows.map((row) => row.keyword)),
-            );
-            toast.success(
-              intl.formatMessage(
-                { id: "saved.table.copy.success" },
-                { count: selectedCount },
-              ),
-            );
+          error={removeError}
+          isPending={removeMutation.isPending}
+          onClose={() => {
+            setShowConfirm(false);
+            setRemoveError(null);
           }}
-          onOpenTags={() => setShowTagModal(true)}
-          onExportCsv={() => exporter.exportSelectionCsv(selectedRows)}
-          onExportSheets={() =>
-            void exporter.exportSelectionSheets(selectedRows)
-          }
-          onDelete={() => setShowConfirm(true)}
-          onClear={() => setRowSelection({})}
+          onConfirm={() => removeMutation.mutate(selectedIds)}
         />
+      ) : null}
 
-        {showConfirm ? (
-          <DeleteSavedKeywordsModal
-            selectedCount={selectedCount}
-            isPending={removeMutation.isPending}
-            onClose={() => setShowConfirm(false)}
-            onConfirm={() => removeMutation.mutate(selectedIds)}
-          />
-        ) : null}
+      {showTagModal ? (
+        <SavedKeywordsBulkTagsDialog
+          availableTags={availableTags}
+          selectedCount={selectedCount}
+          selectedRowTags={selectedRowTags}
+          isPending={tagMutation.isPending}
+          onClose={() => setShowTagModal(false)}
+          onApply={({ addTags, removeTagIds }) =>
+            tagMutation.mutate({
+              savedKeywordIds: selectedIds,
+              addTags,
+              removeTagIds,
+            })
+          }
+        />
+      ) : null}
+    </Page>
+  );
+}
 
-        {showTagModal ? (
-          <SavedKeywordsBulkTagsModal
-            availableTags={availableTags}
-            selectedCount={selectedCount}
-            selectedRowTags={selectedRowTags}
-            isPending={tagMutation.isPending}
-            onClose={() => setShowTagModal(false)}
-            onApply={({ addTags, removeTagIds }) =>
-              tagMutation.mutate({
-                savedKeywordIds: selectedIds,
-                addTags,
-                removeTagIds,
-              })
-            }
-          />
-        ) : null}
-      </div>
-    </div>
+function SavedKeywordsStart({ projectId }: { projectId: string }) {
+  return (
+    <Empty
+      bordered
+      size="lg"
+      icon={<Bookmark />}
+      title={<FormattedMessage id="saved.table.empty.title" />}
+      description={<FormattedMessage id="saved.table.empty.body" />}
+      actions={
+        <>
+          <Link
+            to="/p/$projectId/keywords"
+            params={{ projectId }}
+            className={buttonClass("primary", "lg")}
+          >
+            <FormattedMessage id="saved.table.empty.find" />
+          </Link>
+          <ImportKeywordsButton projectId={projectId} variant="secondary" />
+        </>
+      }
+    />
   );
 }

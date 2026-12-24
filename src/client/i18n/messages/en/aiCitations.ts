@@ -7,8 +7,8 @@ export const aiCitations = {
   "aiCitations.filterPanel.heading": "Refine results",
   "aiCitations.filterPanel.activeCount": "{count, number} active",
   "aiCitations.filterPanel.clearAll": "Clear all",
-  "aiCitations.filterPanel.includeLabel": "Include Terms",
-  "aiCitations.filterPanel.excludeLabel": "Exclude Terms",
+  "aiCitations.filterPanel.includeLabel": "Include terms",
+  "aiCitations.filterPanel.excludeLabel": "Exclude terms",
   "aiCitations.filterPanel.min": "Min",
   "aiCitations.filterPanel.max": "Max",
   "aiCitations.filterPanel.platformLabel": "Platform",
@@ -45,7 +45,7 @@ export const aiCitations = {
     "A page cited as a source in AI answers where the searched brand or domain appears.",
   "aiCitations.table.column.platform": "Platform",
   "aiCitations.table.column.platformHelp":
-    "Which AI surface produced the answer — ChatGPT or Google AI Overview.",
+    "Which AI surface produced the answer: ChatGPT or Google AI Overview.",
   "aiCitations.table.column.citedFor": "Cited for",
   "aiCitations.table.column.citedForHelp":
     "Example prompts from the fetched sample where this page was cited.",

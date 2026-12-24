@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, Download, FileSpreadsheet, Save, Sheet } from "lucide-react";
-import { toast } from "sonner";
+import { Download, Save, Sheet } from "lucide-react";
 import { useIntl } from "react-intl";
 import {
   TableBulkActionBar,
@@ -13,6 +12,7 @@ import { DomainKeywordsPagination } from "@/client/features/domain/components/Do
 import { DomainKeywordsTable } from "@/client/features/domain/components/DomainKeywordsTable";
 import { DomainFilterPanel } from "@/client/features/domain/components/DomainFilterPanel";
 import { DomainTableTabSurface } from "@/client/features/domain/components/DomainTableTabSurface";
+import { useDomainExportActions } from "@/client/features/domain/components/useDomainExportActions";
 import { saveSelectedKeywords } from "@/client/features/domain/domainActions";
 import {
   KEYWORD_FILTER_FIELDS,
@@ -236,31 +236,11 @@ export function KeywordsTab({
     [rows, selectedKeywords],
   );
 
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(JSON.stringify(rows, null, 2));
-    toast.success(
-      intl.formatMessage({ id: "domainTables.export.copiedToast" }),
-    );
-  };
-  const handleExportToSheets = () => {
-    void exportTableToSheets({
-      headers: exportTable.headers,
-      rows: exportTable.rows,
-      feature: "domain_overview",
-    });
-  };
-  const handleDownload = (extension: "csv" | "xls") => {
-    downloadCsv(
-      `${domain}-keywords.${extension}`,
-      buildCsv(exportTable.headers, exportTable.rows),
-    );
-    if (extension === "csv") {
-      captureClientEvent("data:export", {
-        source_feature: "domain_overview",
-        result_count: rows.length,
-      });
-    }
-  };
+  const exportActions = useDomainExportActions({
+    fileStem: `${domain}-keywords`,
+    rows,
+    table: exportTable,
+  });
   const handleExportSelectionToSheets = () => {
     void exportTableToSheets({
       headers: selectedExportTable.headers,
@@ -284,7 +264,11 @@ export function KeywordsTab({
   // keywords query never fired, and the toolbar's "0 keywords" plus an empty table
   // read as a measured result.
   if (seoKeyMissing) {
-    return <DataforseoKeyMissingState />;
+    return (
+      <div className="p-5">
+        <DataforseoKeyMissingState />
+      </div>
+    );
   }
 
   return (
@@ -331,32 +315,9 @@ export function KeywordsTab({
         )}
         isLoading={isLoading}
         showTableLoading={showTableLoading}
-        exportActions={[
-          {
-            label: intl.formatMessage({ id: "common.sheets.export" }),
-            icon: <Sheet className="size-4" />,
-            onClick: handleExportToSheets,
-          },
-          {
-            label: intl.formatMessage({ id: "domainTables.export.copyJson" }),
-            icon: <Copy className="size-4" />,
-            onClick: handleCopy,
-          },
-          {
-            label: intl.formatMessage({
-              id: "domainTables.export.downloadCsv",
-            }),
-            icon: <Download className="size-4" />,
-            onClick: () => handleDownload("csv"),
-          },
-          {
-            label: intl.formatMessage({
-              id: "domainTables.export.downloadExcel",
-            }),
-            icon: <FileSpreadsheet className="size-4" />,
-            onClick: () => handleDownload("xls"),
-          },
-        ]}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        exportActions={exportActions}
         filterPanel={
           showFilters ? (
             <DomainFilterPanel

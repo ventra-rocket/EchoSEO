@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { Crown, Trash2 } from "lucide-react";
+import { Crown, Ellipsis, Trash2 } from "lucide-react";
+import { MemberAvatar } from "@/client/features/members/MemberAvatar";
 import {
   ProjectAccessPicker,
   projectAccessSummary,
@@ -14,6 +15,11 @@ import {
   roleLabel,
   type AssignableRole,
 } from "@/client/features/members/memberRoles";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Menu } from "@/client/ui/menu";
+import { Select } from "@/client/ui/select";
 
 export interface MemberRow {
   id: string;
@@ -48,151 +54,199 @@ export function MemberItem({
   onRemove: () => void;
 }) {
   const intl = useIntl();
-  const [editing, setEditing] = useState(false);
+  const [dialog, setDialog] = useState<"access" | "transfer" | "remove" | null>(
+    null,
+  );
   const [draft, setDraft] = useState<string[] | null>(projectIds);
-  const [confirmingTransfer, setConfirmingTransfer] = useState(false);
   // An owner's role is not editable here, and you cannot remove or demote
   // yourself — the last-owner guard is enforced server-side regardless.
   const isOwner = member.role === "owner";
   const locked = isSelf || isOwner;
   const limitable = !locked && canBeLimited(member.role) && projects !== null;
 
-  return (
-    <li className="min-w-0 space-y-3 px-4 py-3 text-sm">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate">{member.email}</p>
-          {member.name ? (
-            <p className="truncate text-xs text-base-content/50">
-              {member.name}
-            </p>
-          ) : null}
-        </div>
+  const label = member.name || member.email;
 
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-5 py-3.5">
+      <MemberAvatar email={member.email} />
+      <div className="min-w-0 flex-1 basis-40" data-ph-mask>
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <span className="truncate">{label}</span>
+          {isSelf ? (
+            <Badge size="sm">{intl.formatMessage({ id: "members.you" })}</Badge>
+          ) : null}
+        </p>
+        {member.name ? (
+          <p className="truncate text-[13px] text-muted-foreground">
+            {member.email}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex items-center gap-2 max-sm:w-full max-sm:pl-12">
         {limitable ? (
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs"
+          <Button
+            variant="secondary"
             disabled={busy}
             aria-label={intl.formatMessage({ id: "members.access.edit" })}
             onClick={() => {
               setDraft(projectIds);
-              setEditing((open) => !open);
+              setDialog("access");
             }}
           >
             {projectAccessSummary(intl, projectIds)}
-          </button>
+          </Button>
         ) : null}
-
         {locked ? (
-          <span className="text-base-content/50">
+          <span className="text-[13px] text-muted-foreground">
             {roleLabel(intl, member.role)}
-            {isSelf ? ` · ${intl.formatMessage({ id: "members.you" })}` : ""}
           </span>
         ) : (
-          <select
-            value={assignableSelectValue(member.role)}
-            disabled={busy}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (isAssignableRole(value)) onRoleChange(value);
-            }}
-            className="select select-bordered select-sm"
-            aria-label={intl.formatMessage({ id: "members.role.change" })}
-          >
-            {ASSIGNABLE_ROLES.map((option) => (
-              <option key={option} value={option}>
-                {roleLabel(intl, option)}
-              </option>
-            ))}
-          </select>
+          <>
+            <Select
+              className="w-36"
+              value={assignableSelectValue(member.role)}
+              disabled={busy}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (isAssignableRole(value)) onRoleChange(value);
+              }}
+              aria-label={intl.formatMessage({ id: "members.role.change" })}
+              options={ASSIGNABLE_ROLES.map((option) => ({
+                value: option,
+                label: roleLabel(intl, option),
+              }))}
+            />
+            <Menu
+              align="end"
+              aria-label={intl.formatMessage({ id: "members.actions" })}
+              trigger={
+                <Button
+                  variant="ghost"
+                  icon={<Ellipsis />}
+                  disabled={busy}
+                  aria-label={intl.formatMessage({ id: "members.actions" })}
+                />
+              }
+              items={[
+                ...(selfIsOwner
+                  ? [
+                      {
+                        id: "transfer",
+                        label: intl.formatMessage({
+                          id: "members.transfer.label",
+                        }),
+                        icon: <Crown />,
+                      },
+                    ]
+                  : []),
+                {
+                  id: "remove",
+                  label: intl.formatMessage({ id: "members.remove.label" }),
+                  icon: <Trash2 />,
+                  danger: true,
+                },
+              ]}
+              onSelect={(item) =>
+                setDialog(item.id === "transfer" ? "transfer" : "remove")
+              }
+            />
+          </>
         )}
-
-        {selfIsOwner && !locked ? (
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs btn-square"
-            disabled={busy}
-            aria-label={intl.formatMessage({ id: "members.transfer.label" })}
-            title={intl.formatMessage({ id: "members.transfer.label" })}
-            onClick={() => setConfirmingTransfer(true)}
-          >
-            <Crown className="size-4" />
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          className="btn btn-ghost btn-xs btn-square text-error"
-          disabled={locked || busy}
-          aria-label={intl.formatMessage({ id: "members.remove.label" })}
-          onClick={onRemove}
-        >
-          <Trash2 className="size-4" />
-        </button>
       </div>
 
-      {confirmingTransfer ? (
-        <div className="flex flex-wrap items-center gap-2 rounded bg-base-200 px-3 py-2 text-xs">
-          <span className="min-w-0 flex-1">
-            {intl.formatMessage(
+      {locked ? null : (
+        <>
+          <Dialog
+            size="sm"
+            open={dialog === "transfer"}
+            onOpenChange={() => setDialog(null)}
+            title={intl.formatMessage({ id: "members.transfer.label" })}
+            description={intl.formatMessage(
               { id: "members.transfer.confirm" },
               { email: member.email },
             )}
-          </span>
-          <button
-            type="button"
-            className="btn btn-warning btn-xs"
-            disabled={busy}
-            onClick={() => {
-              setConfirmingTransfer(false);
-              onTransfer();
-            }}
-          >
-            {intl.formatMessage({ id: "members.transfer.label" })}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs"
-            onClick={() => setConfirmingTransfer(false)}
-          >
-            {intl.formatMessage({ id: "members.access.cancel" })}
-          </button>
-        </div>
-      ) : null}
-
-      {editing && limitable ? (
-        <div className="min-w-0 space-y-2 rounded border border-base-300 p-3">
-          <ProjectAccessPicker
-            projects={projects}
-            value={draft}
-            onChange={setDraft}
-            disabled={busy}
+            footer={
+              <>
+                <CancelButton onClick={() => setDialog(null)} />
+                <Button
+                  onClick={() => {
+                    setDialog(null);
+                    onTransfer();
+                  }}
+                >
+                  {intl.formatMessage({ id: "members.transfer.label" })}
+                </Button>
+              </>
+            }
           />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="btn btn-primary btn-xs"
-              disabled={busy || (draft !== null && draft.length === 0)}
-              onClick={() =>
-                onAccessChange(draft).then(
-                  () => setEditing(false),
-                  () => {},
-                )
-              }
-            >
-              {intl.formatMessage({ id: "members.access.save" })}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
-              onClick={() => setEditing(false)}
-            >
-              {intl.formatMessage({ id: "members.access.cancel" })}
-            </button>
-          </div>
-        </div>
-      ) : null}
+          <Dialog
+            size="sm"
+            open={dialog === "remove"}
+            onOpenChange={() => setDialog(null)}
+            title={intl.formatMessage({ id: "members.remove.label" })}
+            description={intl.formatMessage(
+              { id: "members.remove.confirm" },
+              { email: member.email },
+            )}
+            footer={
+              <>
+                <CancelButton onClick={() => setDialog(null)} />
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setDialog(null);
+                    onRemove();
+                  }}
+                >
+                  {intl.formatMessage({ id: "members.remove.label" })}
+                </Button>
+              </>
+            }
+          />
+          <Dialog
+            sheet
+            open={dialog === "access"}
+            onOpenChange={() => setDialog(null)}
+            title={intl.formatMessage({ id: "members.access.edit" })}
+            description={label}
+            footer={
+              <>
+                <CancelButton onClick={() => setDialog(null)} />
+                <Button
+                  loading={busy}
+                  disabled={draft !== null && draft.length === 0}
+                  onClick={() =>
+                    // Closes on failure too: the error toast sits behind an
+                    // open dialog.
+                    onAccessChange(draft)
+                      .catch(() => {})
+                      .finally(() => setDialog(null))
+                  }
+                >
+                  {intl.formatMessage({ id: "members.access.save" })}
+                </Button>
+              </>
+            }
+          >
+            <ProjectAccessPicker
+              projects={projects ?? []}
+              value={draft}
+              onChange={setDraft}
+              disabled={busy}
+            />
+          </Dialog>
+        </>
+      )}
     </li>
+  );
+}
+
+function CancelButton({ onClick }: { onClick: () => void }) {
+  const intl = useIntl();
+  return (
+    <Button variant="ghost" onClick={onClick}>
+      {intl.formatMessage({ id: "members.access.cancel" })}
+    </Button>
   );
 }

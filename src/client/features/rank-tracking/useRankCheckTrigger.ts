@@ -9,12 +9,13 @@ export function useRankCheckTrigger({
   configId,
   isRunning,
   projectId,
-  onSuccess,
+  onSettled,
 }: {
   configId: string;
   isRunning: boolean;
   projectId: string;
-  onSuccess: () => void;
+  /** The request came back, whether the check started or not. */
+  onSettled: () => void;
 }) {
   // A hook, not a plain function — calls useIntl() itself rather than taking
   // an IntlShape parameter, matching useLaunchController/useLaunchMutations
@@ -33,8 +34,8 @@ export function useRankCheckTrigger({
           keywordIds: opts.keywordIds,
         },
       }),
+    onSettled,
     onSuccess: (result) => {
-      onSuccess();
       void queryClient.invalidateQueries({
         queryKey: ["rankTrackingLatestRun", projectId, configId],
       });

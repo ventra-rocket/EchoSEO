@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Gauge, History, Link2, SearchX, Trophy } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { StatCard } from "@/client/features/domain/components/StatCard";
+import { Section } from "@/client/components/Page";
+import { StatStrip } from "@/client/components/StatStrip";
+import { OutOfHundred } from "@/client/features/link-index/FreeDomainResults";
 import { LinkingDomainsTable } from "@/client/features/link-index/LinkingDomainsTable";
-import {
-  LinkIndexHint,
-  LinkIndexSource,
-} from "@/client/features/link-index/LinkIndexStates";
+import { LinkIndexSource } from "@/client/features/link-index/LinkIndexStates";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Tabs, TabsList, TabsTrigger } from "@/client/ui/tabs";
 import type { BacklinkReport, LinkProfile } from "@/shared/link-profile";
 
 type LinkingDomains = LinkProfile["referrers"];
@@ -62,57 +65,67 @@ export function FreeBacklinksResults({
   const name = lookup.state === "found" ? lookup.profile.domain : lookup.domain;
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {lookup.state === "found" ? (
         <Summary report={report} profile={lookup.profile} />
       ) : (
-        <LinkIndexHint>
-          <FormattedMessage
-            id="linkIndex.notFound"
-            values={{ domain: lookup.domain }}
-          />
-        </LinkIndexHint>
+        <Empty
+          bordered
+          icon={<SearchX />}
+          title={intl.formatMessage(
+            { id: "linkIndex.notFoundTitle" },
+            { domain: lookup.domain },
+          )}
+          description={intl.formatMessage({ id: "linkIndex.notFoundBody" })}
+        />
       )}
-      <Notes report={report} />
+      <CompetitorProblem report={report} />
 
       {active ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="tabs tabs-box w-fit">
-              {shown.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={key === active}
-                  className={`tab ${key === active ? "tab-active" : ""}`}
-                  onClick={() => setChosen(key)}
-                >
-                  <FormattedMessage
-                    id={`linkIndex.list.${key}`}
-                    values={{ count: lists[key]?.length ?? 0 }}
-                  />
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="btn btn-sm ml-auto"
+        <Section flush>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+            <Tabs
+              variant="pill"
+              value={active}
+              onValueChange={(next) => {
+                const list = shown.find((key) => key === next);
+                if (list) setChosen(list);
+              }}
+              className="min-w-0"
+            >
+              <TabsList
+                aria-label={intl.formatMessage({ id: "nav.backlinks" })}
+              >
+                {shown.map((key) => (
+                  <TabsTrigger
+                    key={key}
+                    value={key}
+                    badge={intl.formatNumber(lists[key]?.length ?? 0)}
+                  >
+                    <FormattedMessage id={`linkIndex.list.${key}`} />
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <Button
+              variant="ghost"
+              icon={<Download />}
               disabled={domains.length === 0}
               onClick={() => exportDomains(name, active, domains)}
             >
-              <Download className="size-3.5" />
-              {intl.formatMessage({ id: "linkIndex.export" })}
-            </button>
+              <FormattedMessage id="linkIndex.export" />
+            </Button>
           </div>
           <LinkingDomainsTable
             key={active}
             domains={domains}
+            note={<ListNote report={report} list={active} />}
             onLookup={onLookup}
           />
-        </>
+        </Section>
       ) : null}
       <LinkIndexSource index={report.index} />
-    </div>
+    </>
   );
 }
 
@@ -126,74 +139,97 @@ function Summary({
   const intl = useIntl();
   const { changes } = report;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard
-        labelId="linkIndex.linkingDomains"
-        value={intl.formatNumber(profile.linkingDomains)}
-      />
-      <StatCard
-        labelId="linkIndex.authority"
-        value={`${intl.formatNumber(profile.authority)}/100`}
-      />
-      <StatCard
-        labelId="linkIndex.rank"
-        value={`#${intl.formatNumber(profile.rank)}`}
-      />
-      {changes ? (
-        <StatCard
-          labelId="linkIndex.previous"
-          value={intl.formatNumber(changes.previousLinkingDomains)}
-        />
-      ) : null}
-    </div>
+    <StatStrip
+      label={profile.domain}
+      stats={[
+        {
+          icon: <Link2 className="shrink-0" />,
+          label: intl.formatMessage({ id: "linkIndex.linkingDomains" }),
+          value: intl.formatNumber(profile.linkingDomains),
+        },
+        {
+          icon: <Gauge className="shrink-0" />,
+          label: intl.formatMessage({ id: "linkIndex.authority" }),
+          value: <OutOfHundred value={profile.authority} />,
+        },
+        {
+          icon: <Trophy className="shrink-0" />,
+          label: intl.formatMessage({ id: "linkIndex.rank" }),
+          value: `#${intl.formatNumber(profile.rank)}`,
+        },
+        ...(changes
+          ? [
+              {
+                icon: <History className="shrink-0" />,
+                label: intl.formatMessage({ id: "linkIndex.previous" }),
+                value: intl.formatNumber(changes.previousLinkingDomains),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
-function Notes({ report }: { report: BacklinkReport }) {
+/** Says why a competitor was given but there is no gap list. */
+function CompetitorProblem({
+  report: { competitor },
+}: {
+  report: BacklinkReport;
+}) {
+  if (!competitor) return null;
+  if (competitor.lookup.state === "not_found") {
+    return (
+      <Alert tone="warning">
+        <FormattedMessage
+          id="linkIndex.notFound"
+          values={{ domain: competitor.lookup.domain }}
+        />
+      </Alert>
+    );
+  }
+  return competitor.gap === null ? (
+    <Alert>
+      <FormattedMessage id="linkIndex.gapUnavailable" />
+    </Alert>
+  ) : null;
+}
+
+/** What to know before reading the open list. */
+function ListNote({ report, list }: { report: BacklinkReport; list: ListKey }) {
   const { lookup, changes, competitor, index } = report;
+  if (list === "gap") {
+    return competitor?.lookup.state === "found" ? (
+      <FormattedMessage
+        id="linkIndex.gapNote"
+        values={{
+          competitor: competitor.lookup.profile.domain,
+          count: competitor.lookup.profile.linkingDomains,
+        }}
+      />
+    ) : null;
+  }
   const isCapped =
+    list === "linking" &&
     lookup.state === "found" &&
     lookup.profile.linkingDomains > index.maxReferrers;
+  // Without the two change lists, the previous count above still needs it.
+  const explainsChange = changes && (list !== "linking" || !changes.gained);
   return (
-    <div className="flex flex-col gap-1 text-sm text-base-content/70">
+    <>
       {isCapped ? (
-        <p>
-          <FormattedMessage
-            id="linkIndex.capped"
-            values={{ max: index.maxReferrers }}
-          />
-        </p>
+        <FormattedMessage
+          id="linkIndex.capped"
+          values={{ max: index.maxReferrers }}
+        />
       ) : null}
-      {changes ? (
-        <p>
-          <FormattedMessage
-            id="linkIndex.changeNote"
-            values={{ period: changes.previousPeriod }}
-          />
-        </p>
+      {isCapped && explainsChange ? " " : null}
+      {explainsChange ? (
+        <FormattedMessage
+          id="linkIndex.changeNote"
+          values={{ period: changes.previousPeriod }}
+        />
       ) : null}
-      {competitor?.lookup.state === "not_found" ? (
-        <p>
-          <FormattedMessage
-            id="linkIndex.notFound"
-            values={{ domain: competitor.lookup.domain }}
-          />
-        </p>
-      ) : competitor && competitor.gap === null ? (
-        <p>
-          <FormattedMessage id="linkIndex.gapUnavailable" />
-        </p>
-      ) : competitor?.lookup.state === "found" ? (
-        <p>
-          <FormattedMessage
-            id="linkIndex.gapNote"
-            values={{
-              competitor: competitor.lookup.profile.domain,
-              count: competitor.lookup.profile.linkingDomains,
-            }}
-          />
-        </p>
-      ) : null}
-    </div>
+    </>
   );
 }

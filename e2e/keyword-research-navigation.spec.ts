@@ -37,7 +37,7 @@ test.describe("Keyword Research navigation", () => {
       .poll(() => new URL(page.url()).searchParams.get("q"))
       .toBe(null);
     await expect(
-      page.getByRole("link", { name: "keyword research US" }),
+      page.getByRole("link", { name: "keyword research United States" }),
     ).toBeVisible();
     await expect(recentSearchesButton).toBeHidden();
   });

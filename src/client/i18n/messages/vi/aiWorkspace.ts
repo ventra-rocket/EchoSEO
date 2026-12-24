@@ -114,7 +114,6 @@ export const aiWorkspace: Record<keyof typeof en, string> = {
 
   "aiWorkspace.workspace.unavailable":
     "Chúng tôi không thể mở không gian làm việc trợ lý riêng tư này.",
-  "aiWorkspace.workspace.title": "Quy trình SEO có hỗ trợ AI",
   "aiWorkspace.workspace.privateTo":
     "Chỉ dành riêng cho bạn trong {projectName}.",
   "aiWorkspace.workspace.mcpSetupLink": "Thiết lập MCP",

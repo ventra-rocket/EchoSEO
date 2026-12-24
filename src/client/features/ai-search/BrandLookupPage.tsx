@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
-  AlertCircle,
   ArrowLeft,
   BarChart3,
   Quote,
@@ -10,6 +9,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page } from "@/client/components/Page";
+import { Alert } from "@/client/ui/alert";
+import { buttonClass } from "@/client/ui/button";
 import { lookupBrand } from "@/serverFunctions/ai-search";
 import {
   HostedPlanGate,
@@ -26,7 +28,7 @@ import { BrandLookupHistorySection } from "@/client/features/ai-search/component
 import { AiSearchLoadingState } from "@/client/features/ai-search/components/AiSearchLoadingState";
 import { AiSearchPaidPlanGate } from "@/client/features/ai-search/components/AiSearchPaidPlanGate";
 import { AiSearchSetupGate } from "@/client/features/ai-search/components/AiSearchSetupGate";
-import { AccessGateLoadingState } from "@/client/features/access-gate/AccessGate";
+import { AiGateLoadingState } from "@/client/features/ai-search/components/AiGateLoadingState";
 import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
 import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { useAiSearchAccess } from "@/client/features/ai-search/useAiSearchAccess";
@@ -230,94 +232,74 @@ function BrandLookupPageInner({
       : null;
   const resultData = hasActiveQuery ? lookupQuery.data : undefined;
 
-  if (planGate.isLoading) return null;
-
   return (
-    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <FormattedMessage id="nav.brandLookup" />
-          </h1>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="aiBrandLookup.page.subtitle" />
-          </p>
-        </div>
-
-        {seoApiKeyStatus.data?.configured === false ? (
-          <DataforseoKeyMissingState />
-        ) : access.isLoading ? (
-          <AccessGateLoadingState />
-        ) : !access.enabled ? (
-          <AiSearchSetupGate
-            errorMessage={access.errorMessage ?? access.statusErrorMessage}
-            isRefetching={access.isRefetching}
-            onRetry={access.onRetry}
+    <Page
+      title={<FormattedMessage id="nav.brandLookup" />}
+      description={<FormattedMessage id="aiBrandLookup.page.subtitle" />}
+    >
+      {seoApiKeyStatus.data?.configured === false ? (
+        <DataforseoKeyMissingState />
+      ) : planGate.isLoading || access.isLoading ? (
+        <AiGateLoadingState />
+      ) : !access.enabled ? (
+        <AiSearchSetupGate
+          errorMessage={access.errorMessage ?? access.statusErrorMessage}
+          isRefetching={access.isRefetching}
+          onRetry={access.onRetry}
+        />
+      ) : planGate.isFreePlan ? (
+        <AiSearchPaidPlanGate
+          featureId="nav.brandLookup"
+          descriptionId="aiBrandLookup.gate.description"
+          bullets={BRAND_LOOKUP_BULLETS}
+        />
+      ) : (
+        <>
+          <BrandLookupSearchCard
+            query={query}
+            onQueryChange={(next) => {
+              setQuery(next);
+              if (validationError) setValidationError(null);
+            }}
+            competitors={competitorsInput}
+            onCompetitorsChange={(next) => {
+              setCompetitorsInput(next);
+              if (validationError) setValidationError(null);
+            }}
+            onSubmit={handleSubmit}
+            isLoading={isLoading}
+            validationError={validationError}
           />
-        ) : planGate.isFreePlan ? (
-          <AiSearchPaidPlanGate
-            featureId="nav.brandLookup"
-            descriptionId="aiBrandLookup.gate.description"
-            bullets={BRAND_LOOKUP_BULLETS}
-          />
-        ) : (
-          <>
-            <BrandLookupSearchCard
-              query={query}
-              onQueryChange={(next) => {
-                setQuery(next);
-                if (validationError) setValidationError(null);
-              }}
-              competitors={competitorsInput}
-              onCompetitorsChange={(next) => {
-                setCompetitorsInput(next);
-                if (validationError) setValidationError(null);
-              }}
-              onSubmit={handleSubmit}
-              isLoading={isLoading}
-              validationError={validationError}
-            />
 
-            {errorMessage ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error"
+          {errorMessage ? <Alert tone="danger">{errorMessage}</Alert> : null}
+
+          {isLoading ? (
+            <AiSearchLoadingState />
+          ) : resultData ? (
+            <div>
+              <Link
+                from="/p/$projectId/brand-lookup"
+                to="/p/$projectId/brand-lookup"
+                params={{ projectId }}
+                search={{ q: undefined, c: undefined }}
+                replace
+                className={buttonClass("ghost", "sm", false, "mb-2 -ml-3")}
               >
-                <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-            ) : null}
-
-            {isLoading ? (
-              <AiSearchLoadingState />
-            ) : resultData ? (
-              <>
-                <div>
-                  <Link
-                    from="/p/$projectId/brand-lookup"
-                    to="/p/$projectId/brand-lookup"
-                    params={{ projectId }}
-                    search={{ q: undefined, c: undefined }}
-                    replace
-                    className="btn btn-ghost btn-sm gap-2 px-0 text-base-content/70 hover:bg-transparent"
-                  >
-                    <ArrowLeft className="size-4" />
-                    <FormattedMessage id="aiBrandLookup.results.recentSearches" />
-                  </Link>
-                </div>
-                <BrandLookupResults result={resultData} projectId={projectId} />
-              </>
-            ) : !errorMessage ? (
-              <BrandLookupHistorySection
-                projectId={projectId}
-                history={history}
-                historyLoaded={historyLoaded}
-                onRemoveHistoryItem={removeHistoryItem}
-              />
-            ) : null}
-          </>
-        )}
-      </div>
-    </div>
+                <ArrowLeft />
+                <FormattedMessage id="aiBrandLookup.results.recentSearches" />
+              </Link>
+              <BrandLookupResults result={resultData} projectId={projectId} />
+            </div>
+          ) : !errorMessage ? (
+            <BrandLookupHistorySection
+              projectId={projectId}
+              history={history}
+              historyLoaded={historyLoaded}
+              onRemoveHistoryItem={removeHistoryItem}
+            />
+          ) : null}
+        </>
+      )}
+    </Page>
   );
 }
