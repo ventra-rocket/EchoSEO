@@ -21,6 +21,18 @@ vi.mock("@tanstack/react-router", () => ({
   linkOptions: (options: unknown) => options,
 }));
 
+// A closed menu renders only its trigger, so this stands in for an open one: the
+// rows and section titles the component hands to the kit's Menu.
+vi.mock("@/client/ui/menu", () => ({
+  Menu: ({
+    trigger,
+    items,
+  }: {
+    trigger: ReactNode;
+    items: { label: ReactNode }[];
+  }) => createElement("div", null, trigger, ...items.map((item) => item.label)),
+}));
+
 const CATALOGS = { en, vi: viMessages } as const;
 
 /**

@@ -51,7 +51,7 @@ function SafeAnchor({ href, children, ...rest }: AnchorProps) {
       href={safeHref}
       target="_blank"
       rel="noreferrer"
-      className="link link-primary"
+      className="text-primary underline underline-offset-2"
     >
       {children}
     </a>
@@ -91,7 +91,7 @@ export const MARKDOWN_COMPONENTS = {
     <em className="italic">{children}</em>
   ),
   blockquote: ({ children }: { children?: ReactNode }) => (
-    <blockquote className="my-2 border-l-2 border-base-300 pl-3 text-base-content/80 italic">
+    <blockquote className="my-2 border-l-2 border-border pl-3 text-muted-foreground italic">
       {children}
     </blockquote>
   ),

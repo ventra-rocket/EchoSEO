@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Download, Loader2, Sheet, SlidersHorizontal } from "lucide-react";
+import { Download, Sheet, SlidersHorizontal } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
@@ -38,6 +38,10 @@ import {
   type ExportTarget,
 } from "@/client/features/search-performance/searchPerformanceExport";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Alert } from "@/client/ui/alert";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Spinner } from "@/client/ui/spinner";
 import { exportSearchPerformanceTable } from "@/serverFunctions/searchPerformance";
 import {
   DEFAULT_POSITION_RANGE,
@@ -177,25 +181,21 @@ export function SearchPerformancePage({
       {reportQuery.isPending ? (
         <SearchPerformanceLoadingState />
       ) : reportQuery.isError ? (
-        <div className="alert alert-error">
-          <span className="text-sm">
-            {getLocalizedErrorMessage(
-              intl,
-              reportQuery.error,
-              intl.formatMessage({ id: "common.error.default" }),
-            )}
-          </span>
-        </div>
+        <Alert tone="danger">
+          {getLocalizedErrorMessage(
+            intl,
+            reportQuery.error,
+            intl.formatMessage({ id: "common.error.default" }),
+          )}
+        </Alert>
       ) : !report?.connected ? (
         report?.apiDisabled ? (
-          <div role="alert" className="alert alert-warning max-w-2xl">
-            <span className="text-sm">
-              <FormattedMessage id="searchPerf.apiDisabled" />
-            </span>
-          </div>
+          <Alert tone="warning" className="max-w-2xl">
+            <FormattedMessage id="searchPerf.apiDisabled" />
+          </Alert>
         ) : (
           <div className="max-w-2xl space-y-4">
-            <p className="text-sm text-base-content/70">
+            <p className="text-sm text-muted-foreground">
               <FormattedMessage id="searchPerf.strikingDistanceIntro" />
             </p>
             <SearchConsoleConnectionCard projectId={projectId} />
@@ -205,7 +205,7 @@ export function SearchPerformancePage({
         <>
           <SearchTrend report={report} showPosition={showPosition} />
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-            <div className="flex flex-col gap-3 border-b border-base-300 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <SearchPerformanceTabs
                 tab={tab}
                 hasQueries={hasQueries}
@@ -214,44 +214,44 @@ export function SearchPerformancePage({
               />
               {tab === "drops" ? null : (
                 <TableExportMenu
-                  buttonClassName="btn btn-ghost btn-sm gap-1"
                   actions={[
                     {
                       label: intl.formatMessage({
                         id: "searchPerf.export.toSheets",
                       }),
-                      icon: <Sheet className="size-4" />,
+                      icon: <Sheet />,
                       onClick: () => void handleExport("sheets"),
                     },
                     {
                       label: intl.formatMessage({
                         id: "searchPerf.export.downloadCsv",
                       }),
-                      icon: <Download className="size-4" />,
+                      icon: <Download />,
                       onClick: () => void handleExport("csv"),
                     },
                   ]}
                 />
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2">
-              <button
-                type="button"
-                className={`btn btn-ghost btn-sm gap-1.5 ${showTextFilters ? "btn-active" : ""}`}
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <Button
+                variant={showTextFilters ? "secondary" : "ghost"}
+                icon={<SlidersHorizontal />}
                 aria-expanded={showTextFilters}
                 aria-controls="search-performance-filters"
                 onClick={() => setShowTextFilters((current) => !current)}
               >
-                <SlidersHorizontal className="size-3.5" />
-                <FormattedMessage id="searchPerf.textFilter.toggle" />
-                {textFilterCount > 0 ? (
-                  <span className="badge badge-xs badge-primary">
-                    {intl.formatNumber(textFilterCount)}
-                  </span>
-                ) : null}
-              </button>
+                <span className="inline-flex items-center gap-1.5">
+                  <FormattedMessage id="searchPerf.textFilter.toggle" />
+                  {textFilterCount > 0 ? (
+                    <Badge tone="success" size="sm" shape="pill">
+                      {intl.formatNumber(textFilterCount)}
+                    </Badge>
+                  ) : null}
+                </span>
+              </Button>
               {reportQuery.isFetching ? (
-                <Loader2 className="size-4 animate-spin text-base-content/40" />
+                <Spinner className="text-muted-foreground" />
               ) : null}
               <SearchPerformanceSelects
                 filters={filterInput}
@@ -260,7 +260,7 @@ export function SearchPerformancePage({
               />
             </div>
             {filterInput.scope === "generativeAi" ? (
-              <p className="px-4 py-2 text-sm text-base-content/70">
+              <p className="px-4 py-2 text-sm text-muted-foreground">
                 <FormattedMessage id="searchPerf.scope.generativeAi.notice" />
               </p>
             ) : null}
@@ -297,21 +297,19 @@ export function SearchPerformancePage({
                 }}
               />
             ) : tableQuery.isPending ? (
-              <div className="flex items-center gap-2 p-8 text-sm text-base-content/60">
-                <Loader2 className="size-4 animate-spin" />
+              <div className="flex items-center gap-2 p-8 text-sm text-muted-foreground">
+                <Spinner label="" />
                 <FormattedMessage id="searchPerf.tableLoading" />
               </div>
             ) : tableQuery.isError ? (
               <div className="p-4">
-                <div className="alert alert-error">
-                  <span className="text-sm">
-                    {getLocalizedErrorMessage(
-                      intl,
-                      tableQuery.error,
-                      intl.formatMessage({ id: "common.error.default" }),
-                    )}
-                  </span>
-                </div>
+                <Alert tone="danger">
+                  {getLocalizedErrorMessage(
+                    intl,
+                    tableQuery.error,
+                    intl.formatMessage({ id: "common.error.default" }),
+                  )}
+                </Alert>
               </div>
             ) : (
               <>

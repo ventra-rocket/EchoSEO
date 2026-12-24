@@ -1,5 +1,6 @@
-import { Check, Globe } from "lucide-react";
+import { Check, CircleAlert, Globe, LoaderCircle } from "lucide-react";
 import type { Locale } from "@/client/i18n/config";
+import { alertVariants } from "@/client/ui/alert";
 import { Button } from "@/client/ui/button";
 import { fieldClass } from "@/client/ui/field-class";
 import { cn } from "@/client/ui/lib/utils";
@@ -80,7 +81,7 @@ export function CheckForm({
               aria-disabled={busy}
               icon={
                 busy ? (
-                  <span className="loading loading-dots loading-sm" />
+                  <LoaderCircle className="animate-spin motion-reduce:animate-none" />
                 ) : undefined
               }
             >
@@ -112,11 +113,17 @@ export function CheckForm({
       </form>
 
       {errorMessage ? (
+        // The kit's Alert reads its close label from react-intl, which has no
+        // provider here, so this borrows only its surface.
         <div
           id="fsc-check-error"
-          className="alert alert-error text-left text-sm"
           role="alert"
+          className={cn(alertVariants({ tone: "danger" }), "text-left")}
         >
+          <CircleAlert
+            className="mt-0.5 size-4.5 shrink-0 text-(--alert-tone)"
+            aria-hidden="true"
+          />
           {errorMessage}
         </div>
       ) : null}

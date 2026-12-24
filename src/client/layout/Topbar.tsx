@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
   CircleHelp,
   CreditCard,
   LogOut,
-  Menu,
+  Menu as MenuIcon,
   Search,
   Settings,
   UserRound,
@@ -14,12 +14,15 @@ import {
 } from "lucide-react";
 import { useIntl } from "react-intl";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
-import { ThemePreferenceMenuItems } from "@/client/components/ThemePreferenceMenuItems";
-import { OrgSwitcherSection } from "@/client/features/organizations/OrgSwitcher";
+import { useThemeMenuSection } from "@/client/components/useThemeMenuSection";
+import { useOrgMenuSection } from "@/client/features/organizations/OrgSwitcher";
 import { LanguageSwitcher } from "@/client/i18n/LanguageSwitcher";
 import { AppCommandMenu } from "@/client/layout/AppCommandMenu";
+import { opensInApp } from "@/client/lib/menu-link";
 import { findNavLabel } from "@/client/navigation/items";
+import { Button } from "@/client/ui/button";
 import { CommandMenuTrigger } from "@/client/ui/command-menu/command-menu";
+import { Menu, type MenuSection } from "@/client/ui/menu";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getProjects } from "@/serverFunctions/projects";
@@ -43,15 +46,15 @@ export function Topbar({
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card/80 px-2 backdrop-blur-md sm:px-4">
       {projectId ? (
-        <button
-          type="button"
-          className="btn btn-square btn-ghost min-h-11 min-w-11 md:hidden"
+        <Button
+          variant="ghost"
+          size="lg"
+          className="size-11 md:hidden [&_svg]:size-5"
+          icon={<MenuIcon />}
           aria-label={intl.formatMessage({ id: "nav.toggleSidebar" })}
           aria-expanded={drawerOpen}
           onClick={onOpenDrawer}
-        >
-          <Menu className="size-5" />
-        </button>
+        />
       ) : (
         <Link to="/" className="ml-1 flex items-center" aria-label="EchoSEO">
           <EchoSeoLogo variant="lockup" />
@@ -69,14 +72,14 @@ export function Topbar({
               label={intl.formatMessage({ id: "shell.search.trigger" })}
               className="mr-1 hidden w-52 lg:inline-flex"
             />
-            <button
-              type="button"
-              className="btn btn-ghost btn-circle btn-sm text-muted-foreground lg:hidden"
+            <Button
+              variant="ghost"
+              size="lg"
+              className="rounded-full lg:hidden"
+              icon={<Search />}
               aria-label={intl.formatMessage({ id: "shell.search.trigger" })}
               onClick={openSearch}
-            >
-              <Search className="size-4" />
-            </button>
+            />
             <AppCommandMenu
               projectId={projectId}
               open={searchOpen}
@@ -135,82 +138,118 @@ function Breadcrumb({
   );
 }
 
+/** Account pages in menu order. */
+const ACCOUNT_PAGES = [
+  {
+    to: BILLING_ROUTE,
+    labelId: "account.billing",
+    icon: <CreditCard />,
+    hostedOnly: true,
+  },
+  {
+    to: "/members",
+    labelId: "account.members",
+    icon: <Users />,
+    hostedOnly: true,
+  },
+  {
+    to: "/settings",
+    labelId: "account.settings",
+    icon: <Settings />,
+    hostedOnly: false,
+  },
+  {
+    to: "/support",
+    labelId: "account.help",
+    icon: <CircleHelp />,
+    hostedOnly: false,
+  },
+] as const;
+
+const SIGN_OUT = "sign-out";
+
 function AccountMenu() {
   const intl = useIntl();
+  const navigate = useNavigate();
   const { data: session } = useSession();
   const isHostedMode = isHostedClientAuthMode();
+  const orgs = useOrgMenuSection(isHostedMode);
+  const theme = useThemeMenuSection();
   const email = session?.user?.email;
+  const label = intl.formatMessage({ id: "account.menuLabel" });
+
+  const sections: MenuSection[] = [
+    {
+      id: "pages",
+      items: ACCOUNT_PAGES.filter(
+        (page) => isHostedMode || !page.hostedOnly,
+      ).map((page) => ({
+        id: page.to,
+        href: page.to,
+        icon: page.icon,
+        label: intl.formatMessage({ id: page.labelId }),
+      })),
+    },
+    theme.section,
+  ];
+  if (orgs.section) sections.unshift(orgs.section);
+  if (isHostedMode && email) {
+    sections.push({
+      id: "session",
+      items: [
+        {
+          id: SIGN_OUT,
+          icon: <LogOut />,
+          label: intl.formatMessage({ id: "account.signOut" }),
+          danger: true,
+        },
+      ],
+    });
+  }
 
   return (
-    <div className="dropdown dropdown-end">
-      <button
-        type="button"
-        tabIndex={0}
-        className="btn btn-circle btn-sm ml-1 bg-muted text-foreground"
-        aria-label={intl.formatMessage({ id: "account.menuLabel" })}
-      >
-        {email ? (
-          <span className="text-xs font-semibold uppercase" data-ph-mask>
-            {email.slice(0, 1)}
+    <Menu
+      align="end"
+      width={240}
+      aria-label={label}
+      trigger={
+        <Button
+          variant="secondary"
+          size="lg"
+          className="ml-1 rounded-full"
+          icon={
+            email ? (
+              <span className="text-xs font-semibold uppercase" data-ph-mask>
+                {email.slice(0, 1)}
+              </span>
+            ) : (
+              <UserRound />
+            )
+          }
+          aria-label={label}
+        />
+      }
+      header={
+        email ? (
+          <span className="block truncate text-xs font-medium" data-ph-mask>
+            {email}
           </span>
-        ) : (
-          <UserRound className="size-4" />
-        )}
-      </button>
-      <ul
-        tabIndex={0}
-        className="dropdown-content menu z-40 mt-2 min-w-60 border border-border bg-popover p-1.5 text-[13px]"
-      >
-        {email ? (
-          <li className="menu-title max-w-full">
-            <span className="truncate text-foreground" data-ph-mask>
-              {email}
-            </span>
-          </li>
-        ) : null}
-        {isHostedMode ? <OrgSwitcherSection /> : null}
-        {isHostedMode ? (
-          <>
-            <li>
-              <Link to={BILLING_ROUTE}>
-                <CreditCard className="size-4" />
-                {intl.formatMessage({ id: "account.billing" })}
-              </Link>
-            </li>
-            <li>
-              <Link to="/members">
-                <Users className="size-4" />
-                {intl.formatMessage({ id: "account.members" })}
-              </Link>
-            </li>
-          </>
-        ) : null}
-        <li>
-          <Link to="/settings">
-            <Settings className="size-4" />
-            {intl.formatMessage({ id: "account.settings" })}
-          </Link>
-        </li>
-        <li>
-          <Link to="/support">
-            <CircleHelp className="size-4" />
-            {intl.formatMessage({ id: "account.help" })}
-          </Link>
-        </li>
-        <ThemePreferenceMenuItems />
-        {isHostedMode && email ? (
-          <li>
-            <button
-              type="button"
-              className="text-error"
-              onClick={() => signOutAndRedirect()}
-            >
-              <LogOut className="size-4" />
-              {intl.formatMessage({ id: "account.signOut" })}
-            </button>
-          </li>
-        ) : null}
-      </ul>
-    </div>
+        ) : undefined
+      }
+      items={sections}
+      onSelect={(item, event) => {
+        if (item.id === SIGN_OUT) {
+          signOutAndRedirect();
+          return;
+        }
+        const page = ACCOUNT_PAGES.find((entry) => entry.to === item.id);
+        if (page) {
+          if (opensInApp(event)) void navigate({ to: page.to });
+          return;
+        }
+        theme.select(item.id);
+        orgs.select(item.id);
+      }}
+    />
   );
 }

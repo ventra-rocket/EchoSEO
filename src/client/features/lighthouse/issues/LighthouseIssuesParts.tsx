@@ -139,7 +139,7 @@ export function LighthouseIssuesToolbar({
     category === "all" ? { mode: "issues" } : { mode: "category", category };
 
   return (
-    <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
       <CategoryTabs
         category={category}
         categoryCounts={categoryCounts}

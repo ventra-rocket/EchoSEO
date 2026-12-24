@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createIntl, RawIntlProvider } from "react-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LighthouseIssuesToolbar } from "./LighthouseIssuesParts";
 import { en } from "@/client/i18n/messages/en";
 import { vi as viMessages } from "@/client/i18n/messages/vi";
@@ -12,6 +12,27 @@ import type { CategoryTab } from "./types";
 // every intl test file in this repo carries its own. Covers the category
 // tabs and the export dropdown (LighthouseIssuesExportMenu.tsx) together,
 // since LighthouseIssuesToolbar is exactly their composition.
+
+// A closed menu renders only its trigger, so this stands in for an open one: the
+// rows and section titles the component hands to the kit's Menu.
+vi.mock("@/client/ui/menu", () => ({
+  Menu: ({
+    trigger,
+    items,
+  }: {
+    trigger: ReactNode;
+    items: { label: string; items: { label: ReactNode }[] }[];
+  }) =>
+    createElement(
+      "div",
+      null,
+      trigger,
+      ...items.flatMap((section) => [
+        section.label,
+        ...section.items.map((item) => item.label),
+      ]),
+    ),
+}));
 
 const CATALOGS = { en, vi: viMessages } as const;
 

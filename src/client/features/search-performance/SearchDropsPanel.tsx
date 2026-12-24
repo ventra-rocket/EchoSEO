@@ -211,7 +211,7 @@ function DropsTable({
                   <SafeExternalLink
                     url={drop.key}
                     label={readableUrl(drop.key)}
-                    className="link link-hover break-all"
+                    className="break-all underline-offset-2 hover:underline"
                   />
                 ) : (
                   <>

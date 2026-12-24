@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useIntl } from "react-intl";
 import { HeaderHelpLabel } from "@/client/features/keywords/components";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 
 type SortableColumn = {
   getIsSorted: () => false | "asc" | "desc";
@@ -23,7 +24,11 @@ export function SortableHeader({
   const content = (
     <button
       type="button"
-      className="inline-flex items-center gap-1 font-medium transition-colors hover:text-base-content"
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium transition-colors hover:text-foreground",
+        focusRing,
+        sorted && "text-foreground",
+      )}
       onClick={column.getToggleSortingHandler()}
       // Every sortable column in the audit and Search Performance tables goes
       // through here, so an English string at this one line made both surfaces

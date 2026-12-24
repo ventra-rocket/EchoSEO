@@ -1,5 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type IntlShape, useIntl } from "react-intl";
+import { Button } from "@/client/ui/button";
+import { Select } from "@/client/ui/select";
+import { Spinner } from "@/client/ui/spinner";
 
 type Props = {
   page: number;
@@ -58,31 +61,28 @@ export function TablePagination({
     <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-[13px] text-muted-foreground tabular-nums">
         <span>{formatRange(intl, page, pageSize, totalCount)}</span>
-        {isLoading ? (
-          <span className="loading loading-spinner loading-xs" />
-        ) : null}
+        {isLoading ? <Spinner className="size-3.5" label="" /> : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:justify-between">
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <span className="whitespace-nowrap">
             {intl.formatMessage({ id: "common.table.rowsPerPage" })}
           </span>
-          <select
-            className="select select-bordered select-sm w-20"
+          <Select
+            size="sm"
+            className="w-20"
             value={pageSize}
+            options={pageSizes.map((size) => ({
+              value: String(size),
+              label: intl.formatNumber(size),
+            }))}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
-          >
-            {pageSizes.map((size) => (
-              <option key={size} value={size}>
-                {intl.formatNumber(size)}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <div className="flex items-center gap-2">
-          <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+          <span className="whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">
             {totalPages == null
               ? intl.formatMessage({ id: "common.table.page" }, { page })
               : intl.formatMessage(
@@ -91,28 +91,24 @@ export function TablePagination({
                 )}
           </span>
           <div className="flex items-center gap-1">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              icon={<ChevronLeft />}
               aria-label={intl.formatMessage({
                 id: "common.table.previousPage",
               })}
-              className="btn btn-ghost btn-sm btn-square"
               disabled={!canGoPrev || isLoading}
               onClick={() => onPageChange(page - 1)}
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
+            />
+            <Button
+              variant="ghost"
+              icon={<ChevronRight />}
               aria-label={intl.formatMessage({
                 id: "common.table.nextPage",
               })}
-              className="btn btn-ghost btn-sm btn-square"
               disabled={!canGoNext || isLoading}
               onClick={() => onPageChange(page + 1)}
-            >
-              <ChevronRight className="size-4" />
-            </button>
+            />
           </div>
         </div>
       </div>

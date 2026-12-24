@@ -1,5 +1,7 @@
-import { ChevronDown, Copy, Download, Sheet } from "lucide-react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { ChevronDown, Copy, Download, FileDown, Sheet } from "lucide-react";
+import { useIntl } from "react-intl";
+import { Button } from "@/client/ui/button";
+import { Menu } from "@/client/ui/menu";
 import type { ExportPayload, LighthouseIssue } from "./types";
 
 // Split out of LighthouseIssuesParts.tsx to stay under the 400-line
@@ -35,157 +37,175 @@ export function ExportMenu({
 }) {
   const intl = useIntl();
   const categoryValues = { category: selectedCategoryLabel };
+  const downloadCurrent = intl.formatMessage(
+    { id: "lighthouseIssues.export.downloadCurrentCategory" },
+    categoryValues,
+  );
+  const downloadAll = intl.formatMessage({
+    id: "lighthouseIssues.export.downloadAllActionable",
+  });
 
+  const sections = [
+    {
+      id: "sheets",
+      label: intl.formatMessage({
+        id: "lighthouseIssues.export.sheetsSectionTitle",
+      }),
+      items: [
+        {
+          id: "sheets-current",
+          icon: <Sheet />,
+          label: intl.formatMessage(
+            { id: "lighthouseIssues.export.sheetsCurrentCategory" },
+            categoryValues,
+          ),
+          disabled: !visibleIssues.length,
+          run: () => onExportSheets(visibleIssues, "current"),
+        },
+        {
+          id: "sheets-all",
+          icon: <Sheet />,
+          label: intl.formatMessage({
+            id: "lighthouseIssues.export.sheetsAllActionable",
+          }),
+          disabled: !allIssues.length,
+          run: () => onExportSheets(allIssues, "all"),
+        },
+      ],
+    },
+    {
+      id: "copy",
+      label: intl.formatMessage({
+        id: "lighthouseIssues.export.copySectionTitle",
+      }),
+      items: [
+        {
+          id: "copy-current",
+          icon: <Copy />,
+          label: intl.formatMessage(
+            { id: "lighthouseIssues.export.copyCurrentCategory" },
+            categoryValues,
+          ),
+          disabled: isBusy,
+          run: () =>
+            onCopy(
+              exportCurrentCategory,
+              intl.formatMessage(
+                { id: "lighthouseIssues.export.copiedCurrentCategoryToast" },
+                categoryValues,
+              ),
+            ),
+        },
+        {
+          id: "copy-all",
+          icon: <Copy />,
+          label: intl.formatMessage({
+            id: "lighthouseIssues.export.copyAllActionable",
+          }),
+          disabled: isBusy,
+          run: () =>
+            onCopy(
+              { mode: "issues" },
+              intl.formatMessage({
+                id: "lighthouseIssues.export.copiedAllActionableToast",
+              }),
+            ),
+        },
+        {
+          id: "copy-payload",
+          icon: <Copy />,
+          label: intl.formatMessage({
+            id: "lighthouseIssues.export.copySavedPayload",
+          }),
+          disabled: isBusy,
+          run: () =>
+            onCopy(
+              { mode: "full" },
+              intl.formatMessage({
+                id: "lighthouseIssues.export.copiedSavedPayloadToast",
+              }),
+            ),
+        },
+      ],
+    },
+    {
+      id: "json",
+      label: intl.formatMessage({
+        id: "lighthouseIssues.export.jsonSectionTitle",
+      }),
+      items: [
+        {
+          id: "json-current",
+          icon: <FileDown />,
+          label: downloadCurrent,
+          disabled: isBusy,
+          run: () => onExport(exportCurrentCategory),
+        },
+        {
+          id: "json-all",
+          icon: <FileDown />,
+          label: downloadAll,
+          disabled: isBusy,
+          run: () => onExport({ mode: "issues" }),
+        },
+        {
+          id: "json-payload",
+          icon: <FileDown />,
+          label: intl.formatMessage({
+            id: "lighthouseIssues.export.downloadSavedPayload",
+          }),
+          disabled: isBusy,
+          run: () => onExport({ mode: "full" }),
+        },
+      ],
+    },
+    {
+      id: "csv",
+      label: intl.formatMessage({
+        id: "lighthouseIssues.export.csvSectionTitle",
+      }),
+      items: [
+        {
+          id: "csv-current",
+          icon: <FileDown />,
+          label: downloadCurrent,
+          disabled: !visibleIssues.length,
+          run: () => onExportCsv(visibleIssues, "current"),
+        },
+        {
+          id: "csv-all",
+          icon: <FileDown />,
+          label: downloadAll,
+          disabled: !allIssues.length,
+          run: () => onExportCsv(allIssues, "all"),
+        },
+      ],
+    },
+  ];
+
+  const menuLabel = intl.formatMessage({
+    id: "lighthouseIssues.export.menuButton",
+  });
   return (
-    <div className="dropdown dropdown-end">
-      <div tabIndex={0} role="button" className="btn btn-sm gap-1">
-        <Download className="size-4" />
-        <FormattedMessage id="lighthouseIssues.export.menuButton" />
-        <ChevronDown className="size-3 opacity-60" />
-      </div>
-      <ul
-        tabIndex={0}
-        className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-72"
-      >
-        <li className="menu-title">
-          <span>
-            <FormattedMessage id="lighthouseIssues.export.sheetsSectionTitle" />
-          </span>
-        </li>
-        <li>
-          <button
-            disabled={!visibleIssues.length}
-            onClick={() => onExportSheets(visibleIssues, "current")}
-          >
-            <Sheet className="size-4" />
-            <FormattedMessage
-              id="lighthouseIssues.export.sheetsCurrentCategory"
-              values={categoryValues}
-            />
-          </button>
-        </li>
-        <li>
-          <button
-            disabled={!allIssues.length}
-            onClick={() => onExportSheets(allIssues, "all")}
-          >
-            <Sheet className="size-4" />
-            <FormattedMessage id="lighthouseIssues.export.sheetsAllActionable" />
-          </button>
-        </li>
-        <li className="menu-title">
-          <span>
-            <FormattedMessage id="lighthouseIssues.export.copySectionTitle" />
-          </span>
-        </li>
-        <li>
-          <button
-            disabled={isBusy}
-            onClick={() =>
-              onCopy(
-                exportCurrentCategory,
-                intl.formatMessage(
-                  {
-                    id: "lighthouseIssues.export.copiedCurrentCategoryToast",
-                  },
-                  categoryValues,
-                ),
-              )
-            }
-          >
-            <Copy className="size-4" />
-            <FormattedMessage
-              id="lighthouseIssues.export.copyCurrentCategory"
-              values={categoryValues}
-            />
-          </button>
-        </li>
-        <li>
-          <button
-            disabled={isBusy}
-            onClick={() =>
-              onCopy(
-                { mode: "issues" },
-                intl.formatMessage({
-                  id: "lighthouseIssues.export.copiedAllActionableToast",
-                }),
-              )
-            }
-          >
-            <Copy className="size-4" />
-            <FormattedMessage id="lighthouseIssues.export.copyAllActionable" />
-          </button>
-        </li>
-        <li>
-          <button
-            disabled={isBusy}
-            onClick={() =>
-              onCopy(
-                { mode: "full" },
-                intl.formatMessage({
-                  id: "lighthouseIssues.export.copiedSavedPayloadToast",
-                }),
-              )
-            }
-          >
-            <Copy className="size-4" />
-            <FormattedMessage id="lighthouseIssues.export.copySavedPayload" />
-          </button>
-        </li>
-        <li className="menu-title">
-          <span>
-            <FormattedMessage id="lighthouseIssues.export.jsonSectionTitle" />
-          </span>
-        </li>
-        <li>
-          <button
-            disabled={isBusy}
-            onClick={() => onExport(exportCurrentCategory)}
-          >
-            <FormattedMessage
-              id="lighthouseIssues.export.downloadCurrentCategory"
-              values={categoryValues}
-            />
-          </button>
-        </li>
-        <li>
-          <button
-            disabled={isBusy}
-            onClick={() => onExport({ mode: "issues" })}
-          >
-            <FormattedMessage id="lighthouseIssues.export.downloadAllActionable" />
-          </button>
-        </li>
-        <li>
-          <button disabled={isBusy} onClick={() => onExport({ mode: "full" })}>
-            <FormattedMessage id="lighthouseIssues.export.downloadSavedPayload" />
-          </button>
-        </li>
-        <li className="menu-title">
-          <span>
-            <FormattedMessage id="lighthouseIssues.export.csvSectionTitle" />
-          </span>
-        </li>
-        <li>
-          <button
-            disabled={!visibleIssues.length}
-            onClick={() => onExportCsv(visibleIssues, "current")}
-          >
-            <FormattedMessage
-              id="lighthouseIssues.export.downloadCurrentCategory"
-              values={categoryValues}
-            />
-          </button>
-        </li>
-        <li>
-          <button
-            disabled={!allIssues.length}
-            onClick={() => onExportCsv(allIssues, "all")}
-          >
-            <FormattedMessage id="lighthouseIssues.export.downloadAllActionable" />
-          </button>
-        </li>
-      </ul>
-    </div>
+    <Menu
+      align="end"
+      aria-label={menuLabel}
+      trigger={
+        <Button
+          variant="secondary"
+          icon={<Download />}
+          iconRight={<ChevronDown className="opacity-60" />}
+        >
+          {menuLabel}
+        </Button>
+      }
+      items={sections}
+      onSelect={(picked) =>
+        sections
+          .flatMap((section) => section.items)
+          .find((item) => item.id === picked.id)
+          ?.run()
+      }
+    />
   );
 }

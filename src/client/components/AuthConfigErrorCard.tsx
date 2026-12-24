@@ -1,5 +1,8 @@
 import { ShieldAlert } from "lucide-react";
 import { FormattedMessage } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { Alert } from "@/client/ui/alert";
+import { Button, buttonClass } from "@/client/ui/button";
 
 const README_CLOUDFLARE_ACCESS_URL =
   "https://github.com/ventra-rocket/EchoSEO/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md";
@@ -14,18 +17,19 @@ export function AuthConfigErrorCard({
   onRetry,
 }: AuthConfigErrorCardProps) {
   return (
-    <div className="card w-full max-w-2xl bg-base-100 border border-border">
-      <div className="card-body gap-4">
-        <h2 className="card-title gap-2">
-          <ShieldAlert className="size-5 text-error" />
+    <Section
+      className="w-full max-w-2xl"
+      title={
+        <span className="flex items-center gap-2">
+          <ShieldAlert className="size-5 shrink-0 text-error" aria-hidden />
           <FormattedMessage id="common.auth.config.title" />
-        </h2>
+        </span>
+      }
+    >
+      <div className="space-y-4">
+        <Alert tone="danger">{message}</Alert>
 
-        <div className="alert alert-error">
-          <span>{message}</span>
-        </div>
-
-        <p className="text-sm text-base-content/70">
+        <p className="text-sm text-muted-foreground">
           <FormattedMessage
             id="common.auth.config.instructions"
             values={{
@@ -40,14 +44,14 @@ export function AuthConfigErrorCard({
           />
         </p>
 
-        <div className="card-actions justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
           {onRetry ? (
-            <button className="btn btn-ghost btn-sm" onClick={onRetry}>
+            <Button variant="ghost" onClick={onRetry}>
               <FormattedMessage id="common.action.retry" />
-            </button>
+            </Button>
           ) : null}
           <a
-            className="btn btn-primary btn-sm"
+            className={buttonClass()}
             href={README_CLOUDFLARE_ACCESS_URL}
             target="_blank"
             rel="noreferrer"
@@ -56,6 +60,6 @@ export function AuthConfigErrorCard({
           </a>
         </div>
       </div>
-    </div>
+    </Section>
   );
 }

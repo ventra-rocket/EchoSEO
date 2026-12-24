@@ -200,18 +200,17 @@ export function CitationTabsCard({
           </Button>
           {exportTable.rows.length > 0 ? (
             <TableExportMenu
-              buttonClassName="btn btn-ghost btn-sm gap-1"
               actions={[
                 {
                   label: intl.formatMessage({ id: "common.sheets.export" }),
-                  icon: <Sheet className="size-4" />,
+                  icon: <Sheet />,
                   onClick: handleExportSheets,
                 },
                 {
                   label: intl.formatMessage({
                     id: "aiCitations.card.export.csv",
                   }),
-                  icon: <Download className="size-4" />,
+                  icon: <Download />,
                   onClick: handleExportCsv,
                 },
               ]}

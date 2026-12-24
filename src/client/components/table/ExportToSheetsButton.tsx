@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
+import { Button } from "@/client/ui/button";
 
 type Props = {
   headers: string[];
@@ -36,7 +37,6 @@ export function ExportToSheetsButton({
   const [busy, setBusy] = useState(false);
 
   const handleClick = async () => {
-    if (busy) return;
     setBusy(true);
     try {
       await exportTableToSheets({ headers, rows, feature });
@@ -46,16 +46,18 @@ export function ExportToSheetsButton({
   };
 
   return (
-    <button
-      type="button"
-      className={`btn btn-ghost btn-xs gap-1 ${className ?? ""}`}
-      onClick={handleClick}
-      disabled={disabled || rows.length === 0 || busy}
+    <Button
+      variant="ghost"
+      size="sm"
+      className={className}
+      icon={<Sheet />}
+      onClick={() => void handleClick()}
+      disabled={disabled || rows.length === 0}
+      loading={busy}
       title={intl.formatMessage({ id: "common.sheets.copyAndOpenTitle" })}
       aria-label={iconOnly ? resolvedLabel : undefined}
     >
-      <Sheet className="size-3.5" />
       {iconOnly ? null : resolvedLabel}
-    </button>
+    </Button>
   );
 }

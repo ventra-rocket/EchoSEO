@@ -92,8 +92,4 @@ export const billingPlans: Record<keyof typeof en, string> = {
   "billingPlans.finalizing.hint": "Thường chỉ mất vài giây.",
   "billingPlans.finalizing.supportPrompt":
     "Mất nhiều thời gian hơn dự kiến? <link>Gửi email tới {email}</link>.",
-
-  "billingPlans.accountMenu.openAria": "Mở menu tài khoản",
-  "billingPlans.accountMenu.settingsLink": "Cài đặt",
-  "billingPlans.accountMenu.signOut": "Đăng xuất",
 } as const;

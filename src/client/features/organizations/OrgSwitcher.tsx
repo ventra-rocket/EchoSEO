@@ -1,15 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getActiveOrganizationId } from "@/lib/auth-session";
-
-function closeDropdown() {
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
-  }
-}
+import type { MenuSection } from "@/client/ui/menu";
+import { Spinner } from "@/client/ui/spinner";
 
 interface OrgOption {
   id: string;
@@ -17,7 +12,8 @@ interface OrgOption {
 }
 
 /**
- * Hosted-only workspace switcher, rendered as account-menu `<li>` rows.
+ * Hosted-only workspace switcher, as a section of the account menu. `select`
+ * takes any picked row and ignores the ones that are not a workspace.
  *
  * Better Auth pins each new session's active organization to the user's own
  * (earliest) org, and `acceptInvitation` only sets the invited org active on the
@@ -25,12 +21,15 @@ interface OrgOption {
  * shared workspace. Listing the organizations the user belongs to and calling
  * `setActive` makes each one reachable again every session.
  *
- * Rendered only when the user has more than one organization (a solo user has
- * nothing to switch to). `list()` returns only orgs the user is a member of, and
+ * The section is null unless the user has more than one organization (a solo
+ * user has nothing to switch to). `list()` returns only orgs the user is a member of, and
  * `setActive` re-checks membership server-side, so this cannot reach a workspace
  * the user was removed from.
  */
-export function OrgSwitcherSection() {
+export function useOrgMenuSection(enabled: boolean): {
+  section: MenuSection | null;
+  select: (itemId: string) => void;
+} {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -38,6 +37,7 @@ export function OrgSwitcherSection() {
 
   const orgsQuery = useQuery({
     queryKey: ["org-list"],
+    enabled,
     queryFn: async (): Promise<OrgOption[]> => {
       const result = await authClient.organization.list();
       if (result.error) throw new Error(result.error.message ?? "load failed");
@@ -68,46 +68,35 @@ export function OrgSwitcherSection() {
   });
 
   const orgs = orgsQuery.data ?? [];
-  if (orgs.length <= 1) return null;
+  const switching = switchOrg.isPending || switchOrg.isSuccess;
 
-  const handleSelect = (organizationId: string) => {
-    if (organizationId === activeOrganizationId) {
-      closeDropdown();
-      return;
-    }
-    switchOrg.mutate(organizationId);
+  return {
+    section:
+      orgs.length <= 1
+        ? null
+        : {
+            id: "workspaces",
+            label: intl.formatMessage({ id: "account.workspaces" }),
+            items: orgs.map((org) => {
+              const isActive = org.id === activeOrganizationId;
+              return {
+                id: `org:${org.id}`,
+                kind: "radio",
+                checked: isActive,
+                label: org.name,
+                disabled: switching,
+                // Stays open while the switch runs, so its progress shows.
+                keepOpen: !isActive,
+                trailing:
+                  switchOrg.isPending && switchOrg.variables === org.id ? (
+                    <Spinner />
+                  ) : undefined,
+              };
+            }),
+          },
+    select: (itemId) => {
+      const org = orgs.find((entry) => `org:${entry.id}` === itemId);
+      if (org && org.id !== activeOrganizationId) switchOrg.mutate(org.id);
+    },
   };
-
-  return (
-    <>
-      <li className="menu-title max-w-full">
-        <span>{intl.formatMessage({ id: "account.workspaces" })}</span>
-      </li>
-      {orgs.map((org) => {
-        const isActive = org.id === activeOrganizationId;
-        const isSwitchingToThis =
-          switchOrg.isPending && switchOrg.variables === org.id;
-        return (
-          <li key={org.id}>
-            <button
-              type="button"
-              disabled={switchOrg.isPending || switchOrg.isSuccess}
-              onClick={() => handleSelect(org.id)}
-              className={isActive ? "active" : ""}
-            >
-              <span className="min-w-0 flex-1 truncate">{org.name}</span>
-              {isSwitchingToThis ? (
-                <Loader2 className="size-4 shrink-0 animate-spin" />
-              ) : isActive ? (
-                <Check className="size-4 shrink-0 text-primary" />
-              ) : null}
-            </button>
-          </li>
-        );
-      })}
-      <li>
-        <hr className="my-1 border-border" />
-      </li>
-    </>
-  );
 }

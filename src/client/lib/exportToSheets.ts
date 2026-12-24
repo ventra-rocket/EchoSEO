@@ -8,10 +8,11 @@ import type { CsvValue } from "@/client/lib/csv";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 
-type ModalState = { isOpen: false } | { isOpen: true; rowCount: number };
+/** `rowCount` outlives the close, so the text holds still while the dialog fades. */
+type ModalState = { isOpen: boolean; rowCount: number };
 
 const listeners = new Set<() => void>();
-let state: ModalState = { isOpen: false };
+let state: ModalState = { isOpen: false, rowCount: 0 };
 
 function emit() {
   for (const listener of listeners) listener();
@@ -34,7 +35,7 @@ export function useExportToSheetsModalState(): ModalState {
 }
 
 export function closeExportToSheetsModal() {
-  setState({ isOpen: false });
+  setState({ ...state, isOpen: false });
 }
 
 export function openGoogleSheetsTab() {

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Clock, Info, RotateCw, TriangleAlert, Unlink } from "lucide-react";
+import {
+  Clock,
+  Info,
+  LoaderCircle,
+  RotateCw,
+  TriangleAlert,
+  Unlink,
+} from "lucide-react";
 import type { ReportView } from "@/server/services/seo-check/report-view";
 import {
   FREE_SEO_CHECK_LANDING_PATH,
@@ -197,7 +204,9 @@ function ReportBody({ state, locale }: { state: PageState; locale: Locale }) {
       <Empty
         size="lg"
         role="status"
-        icon={<span className="loading loading-spinner loading-sm" />}
+        icon={
+          <LoaderCircle className="animate-spin motion-reduce:animate-none" />
+        }
         title={copy.pendingTitle}
         description={copy.pendingHint}
       />

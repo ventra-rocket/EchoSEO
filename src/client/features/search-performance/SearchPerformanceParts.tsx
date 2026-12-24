@@ -49,10 +49,10 @@ export function DimensionTable({
   return (
     <AppDataTable
       table={table}
-      className="table table-zebra table-sm"
+      className="table table-sm"
       wrapperClassName="overflow-x-auto"
       empty={
-        <p className="p-6 text-sm text-base-content/60">
+        <p className="p-6 text-sm text-muted-foreground">
           <FormattedMessage id="searchPerf.dimensionTable.empty" />
         </p>
       }
@@ -149,7 +149,7 @@ export function StrikingDistanceTable({
       <div className="p-4">
         <AppDataTable
           table={table}
-          className="table table-zebra table-sm"
+          className="table table-sm"
           wrapperClassName="overflow-x-auto"
         />
       </div>
@@ -171,7 +171,7 @@ export function StrikingDistanceTable({
         )}
         onClear={() => setRowSelection({})}
         actions={
-          <div className="flex items-center gap-1 px-1.5">
+          <div className="flex flex-wrap items-center gap-1 px-1.5 max-sm:py-1.5">
             <TableBulkActionButton
               icon={<Copy className="size-3.5" />}
               onClick={() => void copyKeywords()}

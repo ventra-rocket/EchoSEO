@@ -130,7 +130,7 @@ export function AuditReferringDomainsPanel({
                   to="/p/$projectId/backlinks"
                   params={{ projectId }}
                   search={{ linkView: "free", target: startUrl }}
-                  className="link link-primary"
+                  className="text-primary underline underline-offset-2"
                 >
                   {chunks}
                 </Link>

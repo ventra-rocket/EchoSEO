@@ -293,7 +293,7 @@ function AuditDetail({
 
 function SupportLink({ children }: { children: ReactNode }) {
   return (
-    <Link className="link link-primary" to="/support">
+    <Link className="text-primary underline underline-offset-2" to="/support">
       {children}
     </Link>
   );

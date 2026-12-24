@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { Button } from "@/client/ui/button";
 import { getSignInHref, getSignInHrefForLocation } from "@/lib/auth-redirect";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
@@ -32,25 +34,25 @@ export function UnauthenticatedErrorCard({
   }
 
   return (
-    <div className="card w-full max-w-md bg-base-100 border border-border">
-      <div className="card-body gap-4">
-        <h2 className="card-title">
-          {intl.formatMessage({ id: "common.auth.required.title" })}
-        </h2>
-        <p className="text-sm text-base-content/70">{message}</p>
-        <p className="text-sm text-base-content/70">
+    <Section
+      className="w-full max-w-md"
+      title={intl.formatMessage({ id: "common.auth.required.title" })}
+    >
+      <div className="space-y-4 text-sm text-muted-foreground">
+        <p>{message}</p>
+        <p>
           {intl.formatMessage({
             id: "common.auth.required.externalInstructions",
           })}
         </p>
         {onRetry ? (
-          <div className="card-actions justify-end">
-            <button className="btn btn-primary btn-sm" onClick={onRetry}>
+          <div className="flex justify-end">
+            <Button onClick={onRetry}>
               {intl.formatMessage({ id: "common.action.retry" })}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
-    </div>
+    </Section>
   );
 }

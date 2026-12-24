@@ -1,10 +1,11 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { PositionRangeSelect } from "@/client/features/search-performance/PositionRangeSelect";
 import type { StrikingReport } from "@/client/features/search-performance/SearchPerformanceColumns";
 import { StrikingDistanceTable } from "@/client/features/search-performance/SearchPerformanceParts";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Alert } from "@/client/ui/alert";
+import { Spinner } from "@/client/ui/spinner";
 import {
   DEFAULT_POSITION_RANGE,
   type PositionRange,
@@ -28,27 +29,25 @@ export function StrikingDistancePanel({
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <PositionRangeSelect range={range} onChange={onRangeChange} />
         {query.isFetching ? (
-          <Loader2 className="size-4 animate-spin text-base-content/40" />
+          <Spinner className="text-muted-foreground" />
         ) : null}
       </div>
       {query.isPending ? (
-        <p className="p-6 text-sm text-base-content/60">
+        <p className="p-6 text-sm text-muted-foreground">
           <FormattedMessage id="searchPerf.tableLoading" />
         </p>
       ) : !query.data?.connected ? (
         <div className="p-4">
-          <div role="alert" className="alert alert-error">
-            <span className="text-sm">
-              {getLocalizedErrorMessage(
-                intl,
-                query.error,
-                intl.formatMessage({ id: "common.error.default" }),
-              )}
-            </span>
-          </div>
+          <Alert tone="danger">
+            {getLocalizedErrorMessage(
+              intl,
+              query.error,
+              intl.formatMessage({ id: "common.error.default" }),
+            )}
+          </Alert>
         </div>
       ) : query.data.rows.length === 0 ? (
-        <p className="p-6 text-sm text-base-content/60">
+        <p className="p-6 text-sm text-muted-foreground">
           <FormattedMessage
             id={
               range.minPosition === DEFAULT_POSITION_RANGE.minPosition &&
@@ -60,7 +59,7 @@ export function StrikingDistancePanel({
         </p>
       ) : (
         <>
-          <p className="px-4 pt-3 text-sm text-base-content/60">
+          <p className="px-4 pt-3 text-sm text-muted-foreground">
             <FormattedMessage
               id="searchPerf.striking.explanation"
               values={{

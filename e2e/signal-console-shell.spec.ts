@@ -149,6 +149,31 @@ test.describe("navigation drawer focus lifecycle", () => {
     await expect(trigger).toBeFocused();
   });
 
+  test("Escape in the project switcher closes it before the drawer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await land(page);
+    await dismissSetup(page);
+
+    await page.getByRole("button", { name: "Toggle sidebar" }).click();
+    const drawer = page.getByRole("dialog", { name: "Navigation menu" });
+    const switcher = drawer.getByRole("button", { name: "Switch project" });
+    const projects = drawer.getByRole("listbox", { name: "Projects" });
+
+    await switcher.focus();
+    await page.keyboard.press("Enter");
+    await expect(projects).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(projects).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await expect(switcher).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  });
+
   test("backdrop and nav-link both close the drawer", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await land(page);
