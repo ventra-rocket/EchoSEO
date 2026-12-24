@@ -1,5 +1,10 @@
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Check, Minus, X } from "lucide-react";
+import { Check, ChevronRight, Minus, X } from "lucide-react";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { cn } from "@/client/ui/lib/utils";
 import {
   isOnOrigin,
   pathOf,
@@ -20,7 +25,7 @@ function Verdict({ status }: { status: string | null }) {
   if (status === null) {
     return (
       <span
-        className="text-base-content/40"
+        className="text-muted-foreground"
         title={intl.formatMessage({
           id: "audit.competitors.table.notMeasuredTitle",
         })}
@@ -35,7 +40,7 @@ function Verdict({ status }: { status: string | null }) {
   if (status === "pass") {
     return (
       <span
-        className="text-success"
+        className="text-emerald-600 dark:text-emerald-400"
         aria-label={intl.formatMessage({
           id: "audit.competitors.table.passesLabel",
         })}
@@ -52,7 +57,7 @@ function Verdict({ status }: { status: string | null }) {
   });
   return (
     <span
-      className="text-error"
+      className="text-red-600 dark:text-red-400"
       title={warnOrFailsLabel}
       aria-label={warnOrFailsLabel}
     >
@@ -65,7 +70,7 @@ function Verdict({ status }: { status: string | null }) {
 function CompetitorRulesTable({ pair }: { pair: CompetitorPair }) {
   if (pair.rules === null) {
     return (
-      <p className="text-sm text-base-content/60">
+      <p className="px-5 pb-3 text-[13px] text-muted-foreground">
         <FormattedMessage
           id={
             pair.comparedAt
@@ -77,66 +82,92 @@ function CompetitorRulesTable({ pair }: { pair: CompetitorPair }) {
     );
   }
   return (
-    <table className="table table-sm">
-      <thead>
-        <tr>
-          {/* The rule labels below come from the server rule catalogue, which has
+    <div className="overflow-x-auto px-2">
+      <table className="table table-sm">
+        <thead>
+          <tr>
+            {/* The rule labels below come from the server rule catalogue, which has
               no Vietnamese translation yet. Saying so is the same disclosure the
               issue drawer and the rendered report already make — a reader must
               not be left wondering whether a screen half-translated itself. */}
-          <th>
-            <FormattedMessage id="audit.competitors.table.columnRule" />{" "}
-            <span className="font-normal text-base-content/50">
-              <FormattedMessage id="audit.issues.detail.englishFallback" />
-            </span>
-          </th>
-          <th className="w-16 text-center">
-            <FormattedMessage id="audit.competitors.table.columnYou" />
-          </th>
-          <th className="w-16 text-center">
-            <FormattedMessage id="audit.competitors.table.columnThem" />
-          </th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {pair.rules.map((rule) => (
-          <tr key={rule.ruleId}>
-            <td className="font-mono text-xs">{rule.label}</td>
-            <td className="text-center">
-              <span className="inline-flex justify-center">
-                <Verdict status={rule.ours} />
+            <th>
+              <FormattedMessage id="audit.competitors.table.columnRule" />{" "}
+              <span className="font-normal">
+                <FormattedMessage id="audit.issues.detail.englishFallback" />
               </span>
-            </td>
-            <td className="text-center">
-              <span className="inline-flex justify-center">
-                <Verdict status={rule.theirs} />
-              </span>
-            </td>
-            <td className="text-xs">
-              {rule.weLose && (
-                <span className="text-error">
-                  <FormattedMessage id="audit.competitors.table.behind" />
-                </span>
-              )}
-              {rule.weWin && (
-                <span className="text-success">
-                  <FormattedMessage id="audit.competitors.table.ahead" />
-                </span>
-              )}
-            </td>
+            </th>
+            <th className="w-16 text-center">
+              <FormattedMessage id="audit.competitors.table.columnYou" />
+            </th>
+            <th className="w-16 text-center">
+              <FormattedMessage id="audit.competitors.table.columnThem" />
+            </th>
+            <th />
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {pair.rules.map((rule) => (
+            <tr key={rule.ruleId}>
+              <td className="min-w-52 text-[13px]">{rule.label}</td>
+              <td className="text-center">
+                <span className="inline-flex justify-center">
+                  <Verdict status={rule.ours} />
+                </span>
+              </td>
+              <td className="text-center">
+                <span className="inline-flex justify-center">
+                  <Verdict status={rule.theirs} />
+                </span>
+              </td>
+              <td className="text-xs">
+                {rule.weLose && (
+                  <Badge tone="danger">
+                    <FormattedMessage id="audit.competitors.table.behind" />
+                  </Badge>
+                )}
+                {rule.weWin && (
+                  <Badge tone="success">
+                    <FormattedMessage id="audit.competitors.table.ahead" />
+                  </Badge>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A row that opens to show more below it. */
+export function Disclosure({
+  summary,
+  children,
+  className,
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <details className={cn("group/row", className)}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="size-4 flex-none text-muted-foreground transition-transform group-open/row:rotate-90 motion-reduce:transition-none"
+        />
+        {summary}
+      </summary>
+      {children}
+    </details>
   );
 }
 
 /**
- * One page pair: the URL comparison line, the rule scorecard, and the
- * hand-pairing control that lets an operator override the automatic match.
+ * One page pair: who is ahead at a glance, and behind it the rule scorecard and
+ * the hand-pairing control that lets an operator override the automatic match.
  */
-export function CompetitorPairCard({
+export function CompetitorPairRow({
   competitor,
   pair,
   canManage,
@@ -159,82 +190,86 @@ export function CompetitorPairCard({
   onCancelEditing: () => void;
   onSave: () => void;
 }) {
-  const intl = useIntl();
+  const behind = pair.rules?.filter((rule) => rule.weLose).length ?? 0;
+  const ahead = pair.rules?.filter((rule) => rule.weWin).length ?? 0;
   return (
-    <div className="rounded-lg border border-base-300 p-3 space-y-2">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-sm">
-        <span className="truncate">{pathOf(pair.ourUrl)}</span>
-        <span className="text-base-content/40">
-          <FormattedMessage id="audit.competitors.table.vs" />
-        </span>
-        <span className="truncate text-base-content/80">
-          {pathOf(pair.theirUrl)}
-        </span>
-        {pair.matchSource === "manual" ? (
-          <span className="badge badge-ghost badge-sm">
-            <FormattedMessage id="audit.competitors.table.pairedByHandBadge" />
-          </span>
-        ) : (
-          pair.matchConfidence !== null && (
-            <span className="badge badge-ghost badge-sm">
-              <FormattedMessage
-                id="audit.competitors.table.matchPercent"
-                values={{
-                  percent: Math.round(pair.matchConfidence * 100),
-                }}
-              />
+    <Disclosure
+      summary={
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="flex min-w-0 flex-1 basis-52 items-baseline gap-2 text-sm">
+            <span className="truncate font-medium">{pathOf(pair.ourUrl)}</span>
+            <span className="text-[13px] text-muted-foreground">
+              <FormattedMessage id="audit.competitors.table.vs" />
             </span>
-          )
-        )}
-      </div>
-
+            <span className="truncate text-muted-foreground">
+              {pathOf(pair.theirUrl)}
+            </span>
+          </span>
+          <span className="flex flex-wrap gap-1.5">
+            {pair.matchSource === "manual" ? (
+              <Badge>
+                <FormattedMessage id="audit.competitors.table.pairedByHandBadge" />
+              </Badge>
+            ) : pair.matchConfidence !== null ? (
+              <Badge>
+                <FormattedMessage
+                  id="audit.competitors.table.matchPercent"
+                  values={{ percent: Math.round(pair.matchConfidence * 100) }}
+                />
+              </Badge>
+            ) : null}
+            {pair.failureReason ? (
+              <Badge tone="warning">
+                <FormattedMessage id="audit.competitors.table.notMeasuredLabel" />
+              </Badge>
+            ) : null}
+            {behind > 0 ? (
+              <Badge tone="danger">
+                <FormattedMessage
+                  id="audit.competitors.table.behindCount"
+                  values={{ count: behind }}
+                />
+              </Badge>
+            ) : null}
+            {ahead > 0 ? (
+              <Badge tone="success">
+                <FormattedMessage
+                  id="audit.competitors.table.aheadCount"
+                  values={{ count: ahead }}
+                />
+              </Badge>
+            ) : null}
+          </span>
+        </span>
+      }
+    >
       {pair.failureReason && (
-        <p className="text-sm text-warning">{pair.failureReason}</p>
+        <p className="px-5 pb-1 text-[13px] text-amber-800 dark:text-amber-300">
+          {pair.failureReason}
+        </p>
       )}
 
       <CompetitorRulesTable pair={pair} />
 
-      {canManage &&
-        (editing === pair.pageId ? (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              className="input input-bordered input-sm flex-1 font-mono"
-              placeholder={`${competitor.origin}/their-page`}
-              value={draftUrl}
-              disabled={busy}
-              onChange={(event) => onDraftUrlChange(event.target.value)}
+      {canManage && (
+        <div className="px-5 pt-1 pb-4">
+          {editing === pair.pageId ? (
+            <PairUrlForm
+              origin={competitor.origin}
+              draftUrl={draftUrl}
+              busy={busy}
+              onDraftUrlChange={onDraftUrlChange}
+              onSave={onSave}
+              onCancel={onCancelEditing}
             />
-            <button
-              className="btn btn-sm btn-primary"
-              disabled={busy || !isOnOrigin(draftUrl.trim(), competitor.origin)}
-              title={
-                isOnOrigin(draftUrl.trim(), competitor.origin)
-                  ? undefined
-                  : intl.formatMessage(
-                      {
-                        id: "audit.competitors.table.mustBeUrlOn",
-                      },
-                      { host: new URL(competitor.origin).host },
-                    )
-              }
-              onClick={onSave}
-            >
-              <FormattedMessage id="audit.competitors.table.savePairing" />
-            </button>
-            <button
-              className="btn btn-sm btn-ghost"
-              disabled={busy}
-              onClick={onCancelEditing}
-            >
-              <FormattedMessage id="audit.competitors.table.cancel" />
-            </button>
-          </div>
-        ) : (
-          <button className="btn btn-ghost btn-xs" onClick={onStartEditing}>
-            <FormattedMessage id="audit.competitors.table.pairDifferentPage" />
-          </button>
-        ))}
-    </div>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={onStartEditing}>
+              <FormattedMessage id="audit.competitors.table.pairDifferentPage" />
+            </Button>
+          )}
+        </div>
+      )}
+    </Disclosure>
   );
 }
 
@@ -247,6 +282,7 @@ export function UnpairedUrlRow({
   busy,
   onDraftUrlChange,
   onStartEditing,
+  onCancelEditing,
   onSave,
 }: {
   competitor: Pick<CompetitorComparison, "competitorId" | "origin">;
@@ -256,46 +292,84 @@ export function UnpairedUrlRow({
   busy: boolean;
   onDraftUrlChange: (value: string) => void;
   onStartEditing: () => void;
+  onCancelEditing: () => void;
   onSave: () => void;
 }) {
-  const intl = useIntl();
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <span className="font-mono text-xs sm:w-40 truncate">
-        {pathOf(ourUrl)}
-      </span>
+      <span className="truncate text-[13px] sm:w-48">{pathOf(ourUrl)}</span>
       {editing === ourUrl ? (
-        <>
-          <input
-            className="input input-bordered input-sm flex-1 font-mono"
-            placeholder={`${competitor.origin}/their-page`}
-            value={draftUrl}
-            disabled={busy}
-            onChange={(event) => onDraftUrlChange(event.target.value)}
-          />
-          <button
-            className="btn btn-sm btn-primary"
-            disabled={busy || !isOnOrigin(draftUrl.trim(), competitor.origin)}
-            title={
-              isOnOrigin(draftUrl.trim(), competitor.origin)
-                ? undefined
-                : intl.formatMessage(
-                    {
-                      id: "audit.competitors.table.mustBeUrlOn",
-                    },
-                    { host: new URL(competitor.origin).host },
-                  )
-            }
-            onClick={onSave}
-          >
-            <FormattedMessage id="audit.competitors.table.savePairing" />
-          </button>
-        </>
+        <PairUrlForm
+          origin={competitor.origin}
+          draftUrl={draftUrl}
+          busy={busy}
+          onDraftUrlChange={onDraftUrlChange}
+          onSave={onSave}
+          onCancel={onCancelEditing}
+        />
       ) : (
-        <button className="btn btn-ghost btn-xs" onClick={onStartEditing}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onClick={onStartEditing}
+        >
           <FormattedMessage id="audit.competitors.table.pairByHand" />
-        </button>
+        </Button>
       )}
     </div>
+  );
+}
+
+/** Names the competitor's page to compare with. */
+function PairUrlForm({
+  origin,
+  draftUrl,
+  busy,
+  onDraftUrlChange,
+  onSave,
+  onCancel,
+}: {
+  origin: string;
+  draftUrl: string;
+  busy: boolean;
+  onDraftUrlChange: (value: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const intl = useIntl();
+  const valid = isOnOrigin(draftUrl.trim(), origin);
+  const hint = intl.formatMessage(
+    { id: "audit.competitors.table.mustBeUrlOn" },
+    { host: new URL(origin).host },
+  );
+  return (
+    <form
+      className="flex w-full flex-col gap-2 sm:flex-row"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy && valid) onSave();
+      }}
+    >
+      <Input
+        placeholder={`${origin}/their-page`}
+        aria-label={hint}
+        value={draftUrl}
+        disabled={busy}
+        onChange={(event) => onDraftUrlChange(event.target.value)}
+      />
+      <div className="flex flex-none gap-2">
+        <Button
+          type="submit"
+          disabled={busy || !valid}
+          title={valid ? undefined : hint}
+        >
+          <FormattedMessage id="audit.competitors.table.savePairing" />
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onCancel}>
+          <FormattedMessage id="audit.competitors.table.cancel" />
+        </Button>
+      </div>
+    </form>
   );
 }

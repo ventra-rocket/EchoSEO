@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import {
-  formatCountryLabel,
-  formatModelLabel,
-} from "@/client/features/ai-search/platformLabels";
-import { AiSourceLabel } from "@/client/features/ai-search/components/AiSources";
+import { EngineChoices } from "@/client/features/ai-search/components/EngineChoices";
+import { formatCountryLabel } from "@/client/features/ai-search/platformLabels";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
+import { Switch } from "@/client/ui/switch";
 import type { AiEngineSources } from "@/shared/ai-answer-source";
 import {
   AI_VISIBILITY_ENGINES,
@@ -30,6 +32,27 @@ function splitAliases(value: string) {
     .filter((alias) => alias.length > 0);
 }
 
+const COMPETITOR_FIELDS = [
+  {
+    key: "name",
+    labelId: "aiVisibility.settings.competitorName",
+    maxLength: 100,
+  },
+  {
+    key: "domain",
+    labelId: "aiVisibility.settings.competitorDomain",
+    maxLength: 253,
+  },
+  {
+    key: "aliases",
+    labelId: "aiVisibility.settings.competitorAliases",
+    maxLength: undefined,
+  },
+] as const;
+
+/** The form has no button of its own; one outside it submits by this id. */
+export const TRACKER_SETTINGS_FORM_ID = "ai-visibility-settings";
+
 /**
  * Brand, competitors, engines, web-search country and the opt-in weekly
  * schedule. Saving never spends credits; the schedule hint says what each
@@ -41,7 +64,6 @@ export function TrackerSettingsForm({
   isNew,
   sources,
   promptCount,
-  isSaving,
   onSave,
 }: {
   projectId: string;
@@ -50,7 +72,6 @@ export function TrackerSettingsForm({
   isNew: boolean;
   sources: AiEngineSources;
   promptCount: number;
-  isSaving: boolean;
   onSave: (input: AiVisibilitySettingsInput) => void;
 }) {
   const intl = useIntl();
@@ -115,115 +136,100 @@ export function TrackerSettingsForm({
   };
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
-      <div className="grid gap-3 md:grid-cols-3">
-        <label className="flex flex-col">
-          <span className="label-text mb-1 text-sm">
-            <FormattedMessage id="aiVisibility.settings.brandName" />
-          </span>
-          <input
-            className="input input-bordered input-sm w-full"
+    <form
+      id={TRACKER_SETTINGS_FORM_ID}
+      className="space-y-6"
+      onSubmit={handleSubmit}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          id="ai-visibility-brand"
+          label={<FormattedMessage id="aiVisibility.settings.brandName" />}
+        >
+          <Input
+            id="ai-visibility-brand"
+            size="lg"
             value={brandName}
             maxLength={100}
             onChange={(event) => setBrandName(event.target.value)}
           />
-        </label>
-        <label className="flex flex-col">
-          <span className="label-text mb-1 text-sm">
-            <FormattedMessage id="aiVisibility.settings.brandDomain" />
-          </span>
-          <input
-            className="input input-bordered input-sm w-full"
+        </Field>
+        <Field
+          id="ai-visibility-domain"
+          label={<FormattedMessage id="aiVisibility.settings.brandDomain" />}
+        >
+          <Input
+            id="ai-visibility-domain"
+            size="lg"
             value={brandDomain}
             maxLength={253}
             onChange={(event) => setBrandDomain(event.target.value)}
           />
-        </label>
-        <label className="flex flex-col">
-          <span className="label-text mb-1 text-sm">
-            <FormattedMessage id="aiVisibility.settings.aliases" />
-          </span>
-          <input
-            className="input input-bordered input-sm w-full"
+        </Field>
+        <Field
+          id="ai-visibility-aliases"
+          className="sm:col-span-2"
+          label={<FormattedMessage id="aiVisibility.settings.aliases" />}
+          hint={<FormattedMessage id="aiVisibility.settings.aliasesHint" />}
+        >
+          <Input
+            id="ai-visibility-aliases"
+            size="lg"
             value={aliases}
             onChange={(event) => setAliases(event.target.value)}
           />
-          <span className="mt-1 text-xs text-base-content/60">
-            <FormattedMessage id="aiVisibility.settings.aliasesHint" />
-          </span>
-        </label>
+        </Field>
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">
+      <fieldset className="min-w-0">
+        <legend className="mb-2 text-[13px] font-medium">
           <FormattedMessage id="aiVisibility.settings.competitors" />
+          <span className="ml-2 font-normal text-muted-foreground">
+            <FormattedMessage
+              id="aiVisibility.settings.competitorLimit"
+              values={{ max: AI_VISIBILITY_MAX_COMPETITORS }}
+            />
+          </span>
         </legend>
-        {competitors.map((row, index) => (
-          <div
-            key={index}
-            className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]"
-          >
-            <input
-              className="input input-bordered input-sm w-full"
-              aria-label={intl.formatMessage({
-                id: "aiVisibility.settings.competitorName",
-              })}
-              placeholder={intl.formatMessage({
-                id: "aiVisibility.settings.competitorName",
-              })}
-              value={row.name}
-              maxLength={100}
-              onChange={(event) =>
-                updateCompetitor(index, { name: event.target.value })
-              }
-            />
-            <input
-              className="input input-bordered input-sm w-full"
-              aria-label={intl.formatMessage({
-                id: "aiVisibility.settings.competitorDomain",
-              })}
-              placeholder={intl.formatMessage({
-                id: "aiVisibility.settings.competitorDomain",
-              })}
-              value={row.domain}
-              maxLength={253}
-              onChange={(event) =>
-                updateCompetitor(index, { domain: event.target.value })
-              }
-            />
-            <input
-              className="input input-bordered input-sm w-full"
-              aria-label={intl.formatMessage({
-                id: "aiVisibility.settings.competitorAliases",
-              })}
-              placeholder={intl.formatMessage({
-                id: "aiVisibility.settings.competitorAliases",
-              })}
-              value={row.aliases}
-              onChange={(event) =>
-                updateCompetitor(index, { aliases: event.target.value })
-              }
-            />
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm btn-square"
-              aria-label={intl.formatMessage({
-                id: "aiVisibility.settings.removeCompetitor",
-              })}
-              onClick={() =>
-                setCompetitors((current) =>
-                  current.filter((_, i) => i !== index),
-                )
-              }
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </div>
-        ))}
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm gap-1"
+        <div className="space-y-3 sm:space-y-2">
+          {competitors.map((row, index) => (
+            <div key={index} className="flex items-start gap-2">
+              <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
+                {COMPETITOR_FIELDS.map(({ key, labelId, maxLength }) => {
+                  const label = intl.formatMessage({ id: labelId });
+                  return (
+                    <Input
+                      key={key}
+                      size="lg"
+                      aria-label={label}
+                      placeholder={label}
+                      value={row[key]}
+                      maxLength={maxLength}
+                      onChange={(event) =>
+                        updateCompetitor(index, { [key]: event.target.value })
+                      }
+                    />
+                  );
+                })}
+              </div>
+              <Button
+                variant="ghost"
+                size="lg"
+                icon={<Trash2 />}
+                aria-label={intl.formatMessage({
+                  id: "aiVisibility.settings.removeCompetitor",
+                })}
+                onClick={() =>
+                  setCompetitors((current) =>
+                    current.filter((_, i) => i !== index),
+                  )
+                }
+              />
+            </div>
+          ))}
+          <Button
+            variant="secondary"
+            icon={<Plus />}
             disabled={competitors.length >= AI_VISIBILITY_MAX_COMPETITORS}
             onClick={() =>
               setCompetitors((current) => [
@@ -232,87 +238,54 @@ export function TrackerSettingsForm({
               ])
             }
           >
-            <Plus className="size-4" />
             <FormattedMessage id="aiVisibility.settings.addCompetitor" />
-          </button>
-          <span className="text-xs text-base-content/60">
-            <FormattedMessage
-              id="aiVisibility.settings.competitorLimit"
-              values={{ max: AI_VISIBILITY_MAX_COMPETITORS }}
-            />
-          </span>
+          </Button>
         </div>
       </fieldset>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium">
-            <FormattedMessage id="aiVisibility.settings.engines" />
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {AI_VISIBILITY_ENGINES.map((engine) => (
-              <label key={engine} className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-sm mt-0.5"
-                  disabled={!sources[engine] && !engines.includes(engine)}
-                  checked={engines.includes(engine)}
-                  onChange={(event) =>
-                    setEngines((current) =>
-                      event.target.checked
-                        ? [...current, engine]
-                        : current.filter((value) => value !== engine),
-                    )
-                  }
-                />
-                <span>
-                  {formatModelLabel(engine)}
-                  <span className="block text-xs text-base-content/60">
-                    <AiSourceLabel source={sources[engine]} />
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="flex flex-col items-start">
-          <span className="label-text mb-1 text-sm">
-            <FormattedMessage id="aiVisibility.settings.country" />
-          </span>
-          <select
-            className="select select-bordered select-sm w-full max-w-xs"
-            value={country}
-            onChange={(event) => setCountry(event.target.value)}
-          >
-            <option value="">
-              {intl.formatMessage({ id: "aiVisibility.settings.countryAny" })}
-            </option>
-            {WEB_SEARCH_COUNTRY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {formatCountryLabel(code)}
-              </option>
-            ))}
-          </select>
-          {Object.values(sources).includes("cloro") ? (
-            <span className="mt-1 text-xs text-base-content/60">
-              <FormattedMessage id="aiVisibility.settings.countryHint" />
-            </span>
-          ) : null}
-        </label>
-      </div>
+      <EngineChoices
+        legend={<FormattedMessage id="aiVisibility.settings.engines" />}
+        value={engines}
+        sources={sources}
+        onChange={setEngines}
+      />
 
-      <label className="flex items-start gap-3 rounded-lg border border-base-300 p-3">
-        <input
-          type="checkbox"
-          className="toggle toggle-sm toggle-primary mt-0.5"
-          checked={scheduleEnabled}
-          onChange={(event) => setScheduleEnabled(event.target.checked)}
+      <Field
+        id="ai-visibility-country"
+        className="max-w-sm"
+        label={<FormattedMessage id="aiVisibility.settings.country" />}
+        hint={
+          Object.values(sources).includes("cloro") ? (
+            <FormattedMessage id="aiVisibility.settings.countryHint" />
+          ) : null
+        }
+      >
+        <Select
+          id="ai-visibility-country"
+          size="lg"
+          value={country}
+          onChange={(event) => setCountry(event.target.value)}
+          options={[
+            {
+              value: "",
+              label: intl.formatMessage({
+                id: "aiVisibility.settings.countryAny",
+              }),
+            },
+            ...WEB_SEARCH_COUNTRY_CODES.map((code) => ({
+              value: code,
+              label: formatCountryLabel(code),
+            })),
+          ]}
         />
-        <span className="space-y-1 text-sm">
+      </Field>
+
+      <div className="flex items-start justify-between gap-4 rounded-xl border border-border px-4 py-3.5">
+        <label htmlFor="ai-visibility-schedule" className="text-sm">
           <span className="block font-medium">
             <FormattedMessage id="aiVisibility.settings.schedule" />
           </span>
-          <span className="block text-base-content/60">
+          <span className="mt-0.5 block text-[13px] text-muted-foreground">
             <FormattedMessage
               id="aiVisibility.settings.scheduleHint"
               values={{
@@ -322,23 +295,19 @@ export function TrackerSettingsForm({
               }}
             />
           </span>
-        </span>
-      </label>
+        </label>
+        <Switch
+          id="ai-visibility-schedule"
+          checked={scheduleEnabled}
+          onCheckedChange={setScheduleEnabled}
+        />
+      </div>
 
       {invalid ? (
-        <p role="alert" className="text-sm text-error">
+        <Alert tone="danger">
           <FormattedMessage id="aiVisibility.settings.validation" />
-        </p>
+        </Alert>
       ) : null}
-
-      <button
-        type="submit"
-        className="btn btn-primary btn-sm gap-2"
-        disabled={isSaving}
-      >
-        {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
-        <FormattedMessage id="aiVisibility.settings.save" />
-      </button>
     </form>
   );
 }

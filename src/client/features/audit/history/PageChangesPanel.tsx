@@ -7,6 +7,7 @@ import {
   getComparableSnapshots,
 } from "@/serverFunctions/audit-issues";
 import { BaselineSelector } from "@/client/features/audit/history/BaselineSelector";
+import { Badge, type BadgeTone } from "@/client/ui/badge";
 import { parseAuditTimestamp } from "@/client/features/audit/shared";
 import type {
   PageChangesComparison,
@@ -67,8 +68,8 @@ export function PageChangesPanel({
   const snapshots: ComparableSnapshot[] = snapshotsQuery.data ?? [];
 
   return (
-    <div className="rounded-lg border border-base-300 bg-base-200/40 p-3 space-y-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+    <div className="border-b border-border">
+      <div className="flex flex-col gap-3 px-5 py-3 md:flex-row md:items-center md:justify-between">
         <Summary comparison={changes} intl={intl} />
         <BaselineSelector
           snapshots={snapshots}
@@ -81,20 +82,20 @@ export function PageChangesPanel({
       </div>
 
       {changes.changes.length > 0 && (
-        <ul className="divide-y divide-base-300 rounded-md border border-base-300 bg-base-100">
+        <ul className="max-h-72 divide-y divide-border overflow-y-auto border-t border-border bg-muted/30">
           {changes.changes.map((change) => (
             <li
               key={change.url}
-              className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
+              className="flex flex-col gap-1.5 px-5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
             >
-              <span className="flex min-w-0 items-center gap-1 text-sm">
+              <span className="flex min-w-0 items-center gap-1 text-[13px]">
                 <span className="truncate">{change.url}</span>
                 {change.safeUrl && (
                   <a
                     href={change.safeUrl}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="shrink-0 text-base-content/40 hover:text-base-content"
+                    className="shrink-0 text-muted-foreground hover:text-foreground"
                   >
                     <ExternalLink className="size-3.5" />
                   </a>
@@ -102,12 +103,13 @@ export function PageChangesPanel({
               </span>
               <span className="flex flex-wrap gap-1 sm:ml-auto">
                 {change.fields.map((field, index) => (
-                  <span
+                  <Badge
                     key={`${field.field}-${index}`}
-                    className={`badge badge-sm ${badgeClass(field)}`}
+                    size="sm"
+                    tone={changeTone(field)}
                   >
                     {describeFieldChange(field, intl)}
-                  </span>
+                  </Badge>
                 ))}
               </span>
             </li>
@@ -116,7 +118,7 @@ export function PageChangesPanel({
       )}
 
       {changes.truncated && (
-        <p className="text-xs text-base-content/50">
+        <p className="border-t border-border px-5 py-2 text-xs text-muted-foreground">
           {intl.formatMessage(
             { id: "audit.history.pageChanges.truncated" },
             {
@@ -165,8 +167,8 @@ function Summary({
   }
 
   return (
-    <div className="space-y-0.5">
-      <p className="text-sm font-medium">
+    <div className="min-w-0">
+      <p className="text-[13px] font-medium">
         {totals.changedUrls === 0
           ? intl.formatMessage({ id: "audit.history.pageChanges.summaryNone" })
           : intl.formatMessage(
@@ -180,7 +182,7 @@ function Summary({
             )}
       </p>
       {highlights.length > 0 && (
-        <p className="text-xs text-base-content/60">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {highlights.join(" · ")} ·{" "}
           {intl.formatMessage({ id: "audit.history.sourceCrawl" })}
         </p>
@@ -277,13 +279,13 @@ function fieldLabel(field: PageFieldChange["field"], intl: IntlShape): string {
   }
 }
 
-function badgeClass(change: PageFieldChange): string {
+function changeTone(change: PageFieldChange): BadgeTone {
   if (
     change.kind === "removed-from-sitemap" ||
     change.kind === "became-noindex"
   ) {
-    return "badge-warning";
+    return "warning";
   }
-  if (change.field === "statusCode") return "badge-warning";
-  return "badge-ghost";
+  if (change.field === "statusCode") return "warning";
+  return "neutral";
 }

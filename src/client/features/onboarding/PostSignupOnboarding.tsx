@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import {
@@ -18,6 +18,8 @@ import { SearchConsoleOnboardingStep } from "@/client/features/onboarding/Search
 import { OnboardingChoiceGroup } from "@/client/features/onboarding/OnboardingChoiceGroup";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { Stepper } from "@/client/ui/stepper";
 
 type PostSignupOnboardingProps = {
   firstName: string;
@@ -34,6 +36,18 @@ type PostSignupOnboardingProps = {
   isSaving: boolean;
   accountMenu: ReactNode;
 };
+
+/** One per step, in order. */
+const STEP_LABELS: readonly MessageId[] = [
+  "onboarding.progress.interests",
+  "onboarding.progress.workFor",
+  "onboarding.progress.source",
+  "onboarding.progress.searchConsole",
+  "onboarding.progress.mcp",
+];
+
+const CARD_FOOTER =
+  "flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 px-5 py-4 sm:px-6";
 
 /** Cap for step 0; shared by the `maxSelections` prop and its own copy. */
 const MAX_INTERESTS = 3;
@@ -92,69 +106,74 @@ export function PostSignupOnboarding({
 
   if (justUpgraded) {
     return (
-      <div className="w-full max-w-md space-y-6">
-        {accountMenu}
-
-        <div className="text-center space-y-3">
-          <EchoSeoLogo className="mx-auto size-10" />
-          <h1 className="text-xl font-semibold">
-            {intl.formatMessage({ id: "onboarding.upgrade.title" })}
-          </h1>
-          <p className="text-sm text-base-content/60">
-            {intl.formatMessage({ id: "onboarding.upgrade.subtitle" })}
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">
+      <OnboardingFrame
+        accountMenu={accountMenu}
+        title={intl.formatMessage({ id: "onboarding.upgrade.title" })}
+        helperText={intl.formatMessage({ id: "onboarding.upgrade.subtitle" })}
+      >
+        <div className="p-5 sm:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">
             {intl.formatMessage({ id: "onboarding.upgrade.cardTitle" })}
           </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-base-content/70">
+          <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
             {intl.formatMessage({ id: "onboarding.upgrade.cardBody" })}
           </p>
-          <div className="mt-5 flex justify-end">
-            <button
-              type="button"
-              className="btn btn-soft"
-              onClick={onUpgradeAcknowledged}
-            >
-              {intl.formatMessage({ id: "onboarding.action.continue" })}
-              <ArrowRight className="size-4" />
-            </button>
-          </div>
         </div>
-      </div>
+        <div className={CARD_FOOTER}>
+          <Button
+            size="lg"
+            className="ml-auto"
+            iconRight={<ArrowRight />}
+            onClick={onUpgradeAcknowledged}
+          >
+            {intl.formatMessage({ id: "onboarding.action.continue" })}
+          </Button>
+        </div>
+      </OnboardingFrame>
     );
   }
 
   return (
-    <div className="w-full max-w-md space-y-6">
-      {accountMenu}
+    <OnboardingFrame
+      accountMenu={accountMenu}
+      title={
+        title ??
+        (firstName
+          ? intl.formatMessage(
+              { id: "onboarding.welcome.namedTitle" },
+              { firstName },
+            )
+          : intl.formatMessage({ id: "onboarding.welcome.title" }))
+      }
+      helperText={
+        helperText ?? intl.formatMessage({ id: "onboarding.welcome.helper" })
+      }
+    >
+      <div className="border-b border-border px-3 py-5 sm:px-5">
+        <Stepper
+          size="sm"
+          current={step}
+          aria-label={intl.formatMessage({ id: "onboarding.progress.label" })}
+          steps={STEP_LABELS.map((id) => ({
+            id,
+            // Five labels do not fit a phone; the step count below still says
+            // where the reader is.
+            title: (
+              <span className="max-sm:sr-only">
+                {intl.formatMessage({ id })}
+              </span>
+            ),
+          }))}
+        />
+      </div>
 
-      <div className="text-center space-y-3">
-        <EchoSeoLogo className="mx-auto size-10" />
-        <p className="text-xs font-medium uppercase tracking-wide text-base-content/50">
+      <div className="p-5 sm:p-6">
+        <p className="mb-1.5 text-[13px] text-muted-foreground tabular-nums">
           {intl.formatMessage(
             { id: "onboarding.progress.step" },
             { step: step + 1, total: ONBOARDING_LAST_STEP + 1 },
           )}
         </p>
-        <h1 className="text-xl font-semibold">
-          {title ??
-            (firstName
-              ? intl.formatMessage(
-                  { id: "onboarding.welcome.namedTitle" },
-                  { firstName },
-                )
-              : intl.formatMessage({ id: "onboarding.welcome.title" }))}
-        </h1>
-        <p className="text-sm text-base-content/60">
-          {helperText ??
-            intl.formatMessage({ id: "onboarding.welcome.helper" })}
-        </p>
-      </div>
-
-      <div className="rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm">
         {step === 0 ? (
           <OnboardingChoiceGroup
             title={intl.formatMessage({
@@ -225,61 +244,104 @@ export function PostSignupOnboarding({
         ) : step === 3 ? (
           <SearchConsoleOnboardingStep />
         ) : (
-          <McpRecommendation
-            isSaving={isSaving}
-            onBack={onBack}
-            onSetup={() => onFinish("yes")}
-            onSkip={() => onFinish("no")}
-          />
+          <McpRecommendation />
         )}
+      </div>
 
-        {step < ONBOARDING_LAST_STEP ? (
-          <div className="mt-5 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={step === 0 || isSaving}
-              onClick={onBack}
-            >
-              {intl.formatMessage({ id: "onboarding.action.back" })}
-            </button>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm text-base-content/55"
-                disabled={isSaving}
-                onClick={onSkip}
-              >
-                {intl.formatMessage({ id: "onboarding.action.skip" })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-soft"
-                disabled={!canContinue || isSaving}
-                onClick={onNext}
-              >
-                {intl.formatMessage({ id: "onboarding.action.continue" })}
-                <ArrowRight className="size-4" />
-              </button>
-            </div>
-          </div>
-        ) : null}
+      {step < ONBOARDING_LAST_STEP ? (
+        <div className={CARD_FOOTER}>
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={step === 0 || isSaving}
+            onClick={onBack}
+          >
+            {intl.formatMessage({ id: "onboarding.action.back" })}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="ml-auto"
+            disabled={isSaving}
+            onClick={onSkip}
+          >
+            {intl.formatMessage({ id: "onboarding.action.skip" })}
+          </Button>
+          <Button
+            size="lg"
+            iconRight={<ArrowRight />}
+            disabled={!canContinue || isSaving}
+            onClick={onNext}
+          >
+            {intl.formatMessage({ id: "onboarding.action.continue" })}
+          </Button>
+        </div>
+      ) : (
+        <div className={CARD_FOOTER}>
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={isSaving}
+            onClick={onBack}
+          >
+            {intl.formatMessage({ id: "onboarding.action.back" })}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="ml-auto"
+            disabled={isSaving}
+            onClick={() => onFinish("no")}
+          >
+            {intl.formatMessage({ id: "onboarding.mcp.notNow" })}
+          </Button>
+          <Button
+            size="lg"
+            className="max-sm:order-first max-sm:w-full"
+            iconRight={<ArrowRight />}
+            disabled={isSaving}
+            onClick={() => onFinish("yes")}
+          >
+            {intl.formatMessage({ id: "onboarding.mcp.setup" })}
+          </Button>
+        </div>
+      )}
+    </OnboardingFrame>
+  );
+}
+
+/** Logo, greeting and one card, shared by every step. */
+function OnboardingFrame({
+  accountMenu,
+  title,
+  helperText,
+  children,
+}: {
+  accountMenu: ReactNode;
+  title: string;
+  helperText: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="w-full max-w-xl py-12 sm:py-6">
+      {accountMenu}
+      <div className="mb-7 text-center">
+        <EchoSeoLogo className="mx-auto size-10" />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-balance">
+          {title}
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-balance text-muted-foreground">
+          {helperText}
+        </p>
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        {children}
       </div>
     </div>
   );
 }
 
-function McpRecommendation({
-  isSaving,
-  onBack,
-  onSetup,
-  onSkip,
-}: {
-  isSaving: boolean;
-  onBack: () => void;
-  onSetup: () => void;
-  onSkip: () => void;
-}) {
+function McpRecommendation() {
   const intl = useIntl();
   // Two of these are the same fact as the step-0 interest options — one id
   // each, reused here rather than re-spelled.
@@ -290,53 +352,27 @@ function McpRecommendation({
   ];
 
   return (
-    <div className="flex flex-col">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm -ml-2 mb-2 self-start gap-1.5 text-base-content/60"
-        disabled={isSaving}
-        onClick={onBack}
-      >
-        <ArrowLeft className="size-4" />
-        {intl.formatMessage({ id: "onboarding.action.back" })}
-      </button>
-      <h2 className="text-lg font-semibold">
+    <div>
+      <h2 className="text-lg font-semibold tracking-tight">
         {intl.formatMessage({ id: "onboarding.mcp.title" })}
       </h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-base-content/70">
+      <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
         {intl.formatMessage({ id: "onboarding.mcp.pitch" })}
       </p>
-
-      <ul className="mt-4 w-full space-y-2">
+      <ul className="mt-5 divide-y divide-border rounded-xl border border-border text-sm">
         {capabilityIds.map((capabilityId) => (
-          <li key={capabilityId} className="flex items-center gap-2.5 text-sm">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-base-200 text-base-content">
-              <Check className="size-3" />
-            </span>
-            <span className="text-base-content/80">
-              {intl.formatMessage({ id: capabilityId })}
-            </span>
+          <li
+            key={capabilityId}
+            className="flex items-center gap-2.5 px-3.5 py-3"
+          >
+            <Check
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            {intl.formatMessage({ id: capabilityId })}
           </li>
         ))}
       </ul>
-
-      <button
-        type="button"
-        className="btn btn-neutral mt-5 w-full"
-        disabled={isSaving}
-        onClick={onSetup}
-      >
-        {intl.formatMessage({ id: "onboarding.mcp.setup" })}
-        <ArrowRight className="size-4" />
-      </button>
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm mt-2 w-full text-base-content/60"
-        disabled={isSaving}
-        onClick={onSkip}
-      >
-        {intl.formatMessage({ id: "onboarding.mcp.notNow" })}
-      </button>
     </div>
   );
 }

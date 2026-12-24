@@ -1,11 +1,13 @@
 // Audit — chrome (route shell, launch, verification, search)
 export const auditChrome = {
   "audit.chrome.heading": "Site Audit",
-  "audit.chrome.allAudits": "← All audits",
-  "audit.chrome.backToAudits": "← Back to audits",
+  "audit.chrome.subtitle":
+    "Crawl your site, see how healthy it is and what to fix first.",
+  "audit.chrome.allAudits": "All audits",
   "audit.chrome.loadError":
     "We could not load this audit. It may have been deleted.",
-  "audit.chrome.startedAt": "{hostname} · Started {startedAt}",
+  "audit.chrome.resultsError": "We could not load the results of this audit.",
+  "audit.chrome.startedAt": "Started {startedAt}",
 
   "audit.chrome.failed.title": "This audit stopped before it finished.",
   "audit.chrome.failed.reported": "It reported: <mono>{errorMessage}</mono>",
@@ -16,18 +18,17 @@ export const auditChrome = {
   "audit.chrome.thinCrawl.noPages": "No page could be read on this site.",
   "audit.chrome.thinCrawl.onlyFirstPage": "Only the first page could be read.",
   "audit.chrome.thinCrawl.body":
-    "Either the site turns automated clients away, or the start URL links to nothing else we are allowed to follow. Check that <mono>{hostname}/robots.txt</mono> permits crawling, then try again — the <support>support page</support> can help if it persists.",
+    "Either the site turns automated clients away, or the start URL links to nothing else we are allowed to follow. Check that <mono>{hostname}/robots.txt</mono> permits crawling, then try again. The <support>support page</support> can help if it persists.",
 
   "audit.chrome.status.running": "Running",
   "audit.chrome.status.done": "Done",
   "audit.chrome.status.failed": "Failed",
 
-  "audit.chrome.launch.title": "Start New Audit",
+  "audit.chrome.launch.title": "Start a new audit",
+  "audit.chrome.launch.urlLabel": "Website address",
   "audit.chrome.launch.readOnlyNotice":
     "You have read-only access to this workspace, so you can review existing audits but not start new ones.",
-  "audit.chrome.launch.submitStarting": "Starting…",
-  "audit.chrome.launch.submit": "Start Audit",
-  "audit.chrome.launch.crawlLimitLabel": "Crawl limit",
+  "audit.chrome.launch.submit": "Start audit",
   "audit.chrome.launch.maxPagesLabel": "Max pages",
   "audit.chrome.launch.pagesRangeHint": "Enter any value from {min} to {max}.",
   "audit.chrome.launch.lighthouseTooltip":
@@ -38,11 +39,11 @@ export const auditChrome = {
   "audit.chrome.launch.lighthouseNeedsKey":
     "Lighthouse needs a free Google PageSpeed Insights key. Ask whoever runs this server to set GOOGLE_PSI_API_KEY.",
   "audit.chrome.launch.verificationConnected":
-    "Search Console property connected ({url}). Crawls over {threshold} pages are allowed on the domains it proves — that host and its subdomains.",
+    "Search Console property connected ({url}). Crawls over {threshold} pages are allowed on that host and its subdomains.",
   "audit.chrome.launch.verificationRequired":
     "Crawls over {threshold} pages require a matching verified Search Console property for the domain.",
   "audit.chrome.launch.verificationGateMismatch":
-    "{domain} is not proved by the connected Search Console property ({url}), so it can be crawled up to {limit} pages. Connect a property covering {domain} — a Domain property covers every subdomain — to crawl more.",
+    "{domain} is not proved by the connected Search Console property ({url}), so it can be crawled up to {limit} pages. To crawl more, connect a property covering {domain}. A Domain property covers every subdomain.",
   "audit.chrome.launch.verificationGateNone":
     "No Search Console property is connected, so {domain} can be crawled up to {limit} pages. Connect a matching property in Settings to crawl more.",
   "audit.chrome.launch.crawlLimitButton": "Crawl {limit} pages",
@@ -62,30 +63,28 @@ export const auditChrome = {
     "You can exclude up to {max} paths.",
   "audit.chrome.launch.excludePathsStartExcluded":
     "The start URL is excluded by “{path}”. Remove that path or start from a different URL.",
-  "audit.chrome.launch.startedToast": "Audit started!",
+  "audit.chrome.launch.startedToast": "Audit started",
   "audit.chrome.launch.startError": "Failed to start audit",
   "audit.chrome.launch.deletedToast": "Audit deleted",
   "audit.chrome.launch.confirmTitle": "Crawl up to {maxPages} pages?",
   "audit.chrome.launch.confirmBody":
-    "{startUrl} — a crawl this size is fine, it just takes a while. It runs in the background, so you can leave this page and come back.",
+    "A crawl of {startUrl} at this size takes a while. It runs in the background, so you can leave this page and come back.",
   "audit.chrome.launch.cancel": "Cancel",
   "audit.chrome.launch.confirmStart": "Start crawl",
 
   "audit.chrome.history.empty": "No audits yet",
-  "audit.chrome.history.title": "Previous Audits",
-  "audit.chrome.history.columnDate": "Date",
-  "audit.chrome.history.columnUrl": "URL",
-  "audit.chrome.history.columnStatus": "Status",
-  "audit.chrome.history.columnPages": "Pages",
+  "audit.chrome.history.emptyBody":
+    "Enter your website address above. The report will appear here when the crawl finishes.",
+  "audit.chrome.history.title": "Previous audits",
   "audit.chrome.history.columnLighthouse": "Lighthouse",
-  "audit.chrome.history.yes": "Yes",
-  "audit.chrome.history.view": "View",
   "audit.chrome.history.actionsLabel": "Audit actions",
   "audit.chrome.history.delete": "Delete audit",
+  "audit.chrome.history.deleteTitle": "Delete this audit?",
+  "audit.chrome.history.deleteBody":
+    "Its pages, issues and exports are removed for good.",
 
   // Audit — verification (src/client/features/audit/verification/**)
-  "audit.verification.recrawlStarted":
-    "Re-crawl started — verifying your fixes.",
+  "audit.verification.recrawlStarted": "Re-crawl started to check your fixes.",
   "audit.verification.recrawlError": "Could not start the re-crawl.",
   "audit.verification.recrawlButton": "Re-crawl to verify",
   "audit.verification.pending":
@@ -152,7 +151,7 @@ export const auditChrome = {
   // Audit — indexing (src/client/features/audit/indexing/**)
   "audit.indexing.heading": "Google Search Console",
   "audit.indexing.description":
-    "Check how Google sees your pages. Inspection is read-only — requesting indexing or submitting a sitemap happens in Search Console.",
+    "Check how Google sees your pages. This only reads data: request indexing or submit a sitemap in Search Console.",
   "audit.indexing.notConnected":
     "Connect Google Search Console for this project to check index status.",
   "audit.indexing.propertyMismatch":
@@ -164,14 +163,14 @@ export const auditChrome = {
     "Could not inspect this URL. Try again shortly.",
   "audit.indexing.manageSitemaps": "Manage sitemaps in Search Console",
   "audit.indexing.missingFromSitemap":
-    "{count} crawled pages are missing from your sitemap (see All Issues).",
+    "{count, plural, one {# crawled page is missing from your sitemap (see Issues).} other {# crawled pages are missing from your sitemap (see Issues).}}",
   "audit.indexing.invalidUrl": "Enter a URL on this site to inspect it.",
   "audit.indexing.inspectNotConnected":
-    "Search Console access was lost — reconnect to inspect URLs.",
+    "Search Console access was lost. Reconnect to inspect URLs.",
   "audit.indexing.inspectPropertyMismatch":
     "The connected property no longer covers this site.",
   "audit.indexing.inspectFailed":
-    "Google couldn't inspect this URL right now — it may be rate-limited or the property's access changed. Try again shortly.",
+    "Google couldn't inspect this URL right now. It may be rate-limited, or the property's access changed. Try again shortly.",
   "audit.indexing.rowCoverage": "Coverage",
   "audit.indexing.rowVerdict": "Verdict",
   "audit.indexing.rowIndexing": "Indexing",

@@ -3,9 +3,13 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { Page, Section } from "@/client/components/Page";
 import type { MessageId } from "@/client/i18n/messages";
 import { DataForSeoKeyCard } from "@/client/features/seo-credentials/DataForSeoKeyCard";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
+import { SegmentedControl } from "@/client/ui/segmented-control";
+import { SettingsRow } from "@/client/ui/settings-row";
+import { Switch } from "@/client/ui/switch";
 import { authClient, useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { version } from "../../../package.json";
@@ -66,102 +70,80 @@ function SettingsPage() {
   }
 
   return (
-    <div className="h-full overflow-auto bg-base-100 px-4 py-8 pb-24 md:px-6 md:py-12 md:pb-8">
-      <div className="mx-auto max-w-xl space-y-10">
-        <h1 className="text-2xl font-bold tracking-tight">
-          <FormattedMessage id="account.settings" />
-        </h1>
+    <Page width="narrow" title={intl.formatMessage({ id: "account.settings" })}>
+      <Section
+        title={intl.formatMessage({
+          id: "projectsSettings.settings.appearance",
+        })}
+      >
+        <SettingsRow label={intl.formatMessage({ id: "common.theme.title" })}>
+          <SegmentedControl
+            aria-label={intl.formatMessage({
+              id: "common.theme.preferenceAria",
+            })}
+            className="max-sm:w-full max-sm:[&_svg]:hidden"
+            value={themePreference}
+            onValueChange={(value) => {
+              const option = THEME_OPTIONS.find(
+                (entry) => entry.value === value,
+              );
+              if (option) setThemePreference(option.value);
+            }}
+            options={THEME_OPTIONS.map(({ value, labelId, icon: Icon }) => ({
+              value,
+              label: intl.formatMessage({ id: labelId }),
+              icon: <Icon />,
+            }))}
+          />
+        </SettingsRow>
+      </Section>
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium text-base-content/50">
-            <FormattedMessage id="projectsSettings.settings.appearance" />
-          </h2>
-          <div className="flex items-center justify-between gap-6">
-            <span className="text-sm">
-              <FormattedMessage id="common.theme.title" />
-            </span>
-            <div
-              role="radiogroup"
+      <DataForSeoKeyCard />
+
+      {isHosted ? (
+        <Section
+          title={intl.formatMessage({
+            id: "projectsSettings.settings.analytics",
+          })}
+        >
+          <div className="flex items-start justify-between gap-6 pt-1">
+            <div>
+              <p className="text-[13.5px] font-medium">
+                <FormattedMessage id="projectsSettings.settings.analyticsPitch" />
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                <FormattedMessage id="projectsSettings.settings.analyticsDescription" />
+              </p>
+            </div>
+            <Switch
+              checked={analyticsEnabled}
+              disabled={isSessionPending || isSaving || !session?.user}
+              onCheckedChange={(enabled) => {
+                void updateAnalyticsPreference(enabled);
+              }}
               aria-label={intl.formatMessage({
-                id: "common.theme.preferenceAria",
+                id: "projectsSettings.settings.analyticsToggleAria",
               })}
-              className="flex gap-0.5 rounded-lg bg-base-200 p-0.5"
-            >
-              {THEME_OPTIONS.map((option) => {
-                const isActive = option.value === themePreference;
-                const Icon = option.icon;
-
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={isActive}
-                    aria-label={intl.formatMessage({ id: option.labelId })}
-                    className={`flex cursor-pointer items-center justify-center rounded-md px-3 py-1.5 transition-colors ${
-                      isActive
-                        ? "bg-base-100 text-base-content shadow-sm"
-                        : "text-base-content/50 hover:text-base-content/80"
-                    }`}
-                    onClick={() => setThemePreference(option.value)}
-                  >
-                    <Icon className="size-4" />
-                  </button>
-                );
-              })}
-            </div>
+            />
           </div>
-        </section>
-
-        {isHosted ? (
-          <section className="space-y-3">
-            <h2 className="text-sm font-medium text-base-content/50">
-              <FormattedMessage id="projectsSettings.settings.analytics" />
-            </h2>
-            <div className="flex items-start justify-between gap-6">
-              <div>
-                <p className="text-sm">
-                  <FormattedMessage id="projectsSettings.settings.analyticsPitch" />
-                </p>
-                <p className="mt-1 text-sm text-base-content/60">
-                  <FormattedMessage id="projectsSettings.settings.analyticsDescription" />
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                className="toggle toggle-primary"
-                checked={analyticsEnabled}
-                disabled={isSessionPending || isSaving || !session?.user}
-                onChange={(event) => {
-                  void updateAnalyticsPreference(event.currentTarget.checked);
-                }}
-                aria-label={intl.formatMessage({
-                  id: "projectsSettings.settings.analyticsToggleAria",
-                })}
-              />
-            </div>
-          </section>
-        ) : (
-          // Self-hosters have no release channel to check and often no shell
-          // into the container. Surfacing the version here is what makes a bug
-          // report actionable.
-          <section className="space-y-3">
-            <h2 className="text-sm font-medium text-base-content/50">
-              <FormattedMessage id="projectsSettings.settings.about" />
-            </h2>
-            <div className="flex items-center justify-between gap-6">
-              <span className="text-sm">
-                <FormattedMessage id="projectsSettings.settings.version" />
-              </span>
-              <span className="font-mono text-sm text-base-content/60">
-                v{version}
-              </span>
-            </div>
-          </section>
-        )}
-
-        <DataForSeoKeyCard />
-      </div>
-    </div>
+        </Section>
+      ) : (
+        // Self-hosters have no release channel to check and often no shell
+        // into the container. Surfacing the version here is what makes a bug
+        // report actionable.
+        <Section
+          title={intl.formatMessage({ id: "projectsSettings.settings.about" })}
+        >
+          <div className="flex items-center justify-between gap-6 pt-1 text-[13.5px]">
+            <span className="font-medium">
+              <FormattedMessage id="projectsSettings.settings.version" />
+            </span>
+            <span className="text-muted-foreground tabular-nums">
+              v{version}
+            </span>
+          </div>
+        </Section>
+      )}
+    </Page>
   );
 }

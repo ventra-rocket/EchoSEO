@@ -23,6 +23,7 @@ const emptyDevice = {
   rankingUrl: null,
   serpFeatures: [],
   checkedAt: null,
+  suspectCheckedAt: null,
 };
 
 function makeRow(id: string, keyword: string, pinned: boolean): Row {

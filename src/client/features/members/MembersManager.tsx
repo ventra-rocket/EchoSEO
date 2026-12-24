@@ -1,24 +1,26 @@
 import { useIntl } from "react-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail } from "lucide-react";
+import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import { authClient, useSession } from "@/lib/auth-client";
+import { Section } from "@/client/components/Page";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { OrganizationNameForm } from "@/client/features/organizations/OrganizationNameForm";
+import type { PickableProject } from "@/client/features/members/ProjectAccessPicker";
 import {
-  projectAccessSummary,
-  type PickableProject,
-} from "@/client/features/members/ProjectAccessPicker";
+  InvitationList,
+  type InvitationRow,
+} from "@/client/features/members/InvitationList";
 import { InviteForm } from "@/client/features/members/InviteForm";
 import {
   MemberItem,
   type MemberRow,
 } from "@/client/features/members/MemberItem";
-import {
-  canBeLimited,
-  roleLabel,
-  type AssignableRole,
-} from "@/client/features/members/memberRoles";
+import type { AssignableRole } from "@/client/features/members/memberRoles";
+import { Alert } from "@/client/ui/alert";
+import { Badge } from "@/client/ui/badge";
+import { Empty } from "@/client/ui/empty";
+import { SkeletonList } from "@/client/ui/skeleton";
 import {
   getTeamProjectAccess,
   listWorkspaceInvitations,
@@ -26,15 +28,6 @@ import {
   stageInvitationProjectAccess,
   transferOwnership,
 } from "@/serverFunctions/members";
-
-interface InvitationRow {
-  id: string;
-  email: string;
-  role: string;
-  /** Past its expiry: still listed as pending by Better Auth, but no longer
-   * acceptable, so it is shown as expired (and can be cancelled to clear it). */
-  expired: boolean;
-}
 
 interface TeamProjectAccess {
   projects: PickableProject[];
@@ -73,18 +66,30 @@ export function MembersManager() {
   });
 
   if (membersQuery.isError) {
-    return <ErrorNote id="members.list.error" />;
+    return (
+      <Alert tone="danger">
+        {intl.formatMessage({ id: "members.list.error" })}
+      </Alert>
+    );
   }
-  if (!membersQuery.data) return <Spinner />;
+  if (!membersQuery.data) {
+    return (
+      <Section>
+        <SkeletonList rows={3} />
+      </Section>
+    );
+  }
 
   const selfRole = membersQuery.data.find((m) => m.userId === selfUserId)?.role;
   // Defense-in-depth beside the gated menu link: only owner/admin manage members.
   // Better Auth and the team-access server functions authorize server-side.
   if (selfRole !== "owner" && selfRole !== "admin") {
     return (
-      <p className="text-sm text-base-content/50">
-        {intl.formatMessage({ id: "members.noAccess" })}
-      </p>
+      <Empty
+        bordered
+        icon={<Lock />}
+        title={intl.formatMessage({ id: "members.noAccess" })}
+      />
     );
   }
 
@@ -238,25 +243,17 @@ function MembersPanel({
     removeMember.isPending;
 
   return (
-    <div className="space-y-10">
-      <OrganizationNameForm />
-
-      <InviteForm
-        projects={access?.projects ?? []}
-        pending={invite.isPending}
-        isAlreadyInvited={(email) =>
-          (invitesQuery.data ?? []).some(
-            (row) => !row.expired && row.email === email.toLowerCase(),
-          )
+    <>
+      <Section
+        flush
+        title={
+          <span className="flex items-center gap-2">
+            {intl.formatMessage({ id: "members.list.title" })}
+            <Badge size="sm">{intl.formatNumber(members.length)}</Badge>
+          </span>
         }
-        onInvite={(input) => invite.mutateAsync(input)}
-      />
-
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium text-base-content/50">
-          {intl.formatMessage({ id: "members.list.title" })}
-        </h2>
-        <ul className="divide-y divide-base-300 rounded-lg border border-base-300">
+      >
+        <ul className="divide-y divide-border">
           {members.map((member) => (
             <MemberItem
               key={member.id}
@@ -277,81 +274,28 @@ function MembersPanel({
             />
           ))}
         </ul>
-      </section>
+      </Section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium text-base-content/50">
-          {intl.formatMessage({ id: "members.invites.title" })}
-        </h2>
-        {invitesQuery.isLoading ? (
-          <Spinner />
-        ) : invitesQuery.isError ? (
-          <ErrorNote id="members.invites.error" />
-        ) : (invitesQuery.data ?? []).length === 0 ? (
-          <p className="text-sm text-base-content/50">
-            {intl.formatMessage({ id: "members.invites.empty" })}
-          </p>
-        ) : (
-          <ul className="divide-y divide-base-300 rounded-lg border border-base-300">
-            {(invitesQuery.data ?? []).map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex items-center gap-3 px-4 py-3 text-sm"
-              >
-                <Mail className="size-4 shrink-0 text-base-content/40" />
-                <span className="min-w-0 flex-1 truncate">
-                  {invitation.email}
-                </span>
-                <span
-                  className={
-                    invitation.expired ? "text-warning" : "text-base-content/50"
-                  }
-                >
-                  {invitation.expired
-                    ? intl.formatMessage({ id: "members.invites.expired" })
-                    : roleLabel(intl, invitation.role)}
-                </span>
-                {!invitation.expired &&
-                access &&
-                canBeLimited(invitation.role) ? (
-                  <span className="text-xs text-base-content/50">
-                    {projectAccessSummary(
-                      intl,
-                      access.byEmail.get(invitation.email.toLowerCase()) ??
-                        null,
-                    )}
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs"
-                  disabled={cancelInvite.isPending}
-                  onClick={() => cancelInvite.mutate(invitation.id)}
-                >
-                  {intl.formatMessage({ id: "members.invites.cancel" })}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-}
+      <InviteForm
+        projects={access?.projects ?? []}
+        pending={invite.isPending}
+        isAlreadyInvited={(email) =>
+          (invitesQuery.data ?? []).some(
+            (row) => !row.expired && row.email === email.toLowerCase(),
+          )
+        }
+        onInvite={(input) => invite.mutateAsync(input)}
+      />
 
-function Spinner() {
-  return (
-    <div className="flex justify-center py-6">
-      <span className="loading loading-spinner loading-md" />
-    </div>
-  );
-}
+      <InvitationList
+        invitations={invitesQuery.data}
+        isError={invitesQuery.isError}
+        projectsByEmail={access?.byEmail ?? null}
+        cancelling={cancelInvite.isPending}
+        onCancel={(invitationId) => cancelInvite.mutate(invitationId)}
+      />
 
-function ErrorNote({ id }: { id: string }) {
-  const intl = useIntl();
-  return (
-    <div className="alert alert-error alert-sm">
-      <span>{intl.formatMessage({ id })}</span>
-    </div>
+      <OrganizationNameForm />
+    </>
   );
 }

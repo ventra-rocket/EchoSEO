@@ -9,6 +9,11 @@ export const projectsSettings = {
   // opening the modal and the modal's title name the same action.
   "projectsSettings.newProject.action": "New project",
 
+  // Shown when the workspace has no project to open.
+  "projectsSettings.empty.title": "No projects yet",
+  "projectsSettings.empty.body":
+    "Create one for each website you work on, or import the sites already in your Search Console.",
+
   // Archived projects (ProjectsPage's ArchivedProjects section).
   "projectsSettings.archived.heading": "Archived",
   "projectsSettings.archived.noDomain": "No domain set",
@@ -37,7 +42,6 @@ export const projectsSettings = {
 
   // Project settings route (ProjectSettings.tsx)
   "projectsSettings.route.heading": "Project settings",
-  "projectsSettings.section.searchConsole": "Search Console",
   "projectsSettings.section.general": "General",
   "projectsSettings.general.save": "Save changes",
   "projectsSettings.general.updateSuccess": "Project updated",

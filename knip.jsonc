@@ -26,6 +26,11 @@
     "!.agents/**",
   ],
   "ignore": ["drizzle-prod.config.ts"],
+  // The some-uiux kit keeps its own API; a kit file nothing imports is still
+  // reported.
+  "ignoreIssues": {
+    "src/client/ui/**": ["exports", "types", "duplicates"],
+  },
   // Disable Drizzle plugin - it tries to load drizzle.config.ts which imports cloudflare:workers
   "drizzle": false,
   "ignoreDependencies": [

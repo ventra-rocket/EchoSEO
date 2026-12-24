@@ -27,7 +27,7 @@ export const aiPromptExplorer = {
   // it through featureId/descriptionId/bullets props (BrandLookupPage supplies
   // its own from the aiBrandLookup catalog).
   "aiPromptExplorer.paidGate.description":
-    "Ask one prompt across ChatGPT, Claude, Gemini, and Perplexity at the same time and compare their answers — including which sources each model cites.",
+    "Ask one prompt across ChatGPT, Claude, Gemini, and Perplexity at the same time and compare their answers, including which sources each model cites.",
   "aiPromptExplorer.paidGate.bullets.models.title": "Four models side-by-side",
   "aiPromptExplorer.paidGate.bullets.models.body":
     "Run one prompt across ChatGPT, Claude, Gemini, and Perplexity and compare answers in a single view.",
@@ -69,6 +69,8 @@ export const aiPromptExplorer = {
   "aiPromptExplorer.results.webSearchBadge": "web search",
   "aiPromptExplorer.results.tokensCount": "{count, number} tokens",
   "aiPromptExplorer.results.brandNotMentioned": "no {brand}",
+  "aiPromptExplorer.results.brandSummary":
+    "{count, number} of {total, plural, one {# answer} other {# answers}} {count, plural, one {names} other {name}} {brand}.",
   "aiPromptExplorer.results.citationsShowLess": "Show less",
   "aiPromptExplorer.results.citationsShowMore": "+{count, number} more",
 

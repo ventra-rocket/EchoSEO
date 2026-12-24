@@ -48,7 +48,7 @@ function baseProps(overrides: {
 
 describe("BrandLookupSearchCard", () => {
   it.each(["en", "vi"] as const)(
-    "shows placeholders, the aria-label and the base cost estimate (%s)",
+    "shows placeholders, the competitors label and the base cost estimate (%s)",
     (locale) => {
       const catalog = CATALOGS[locale];
       const intl = createIntl({ locale, messages: catalog });
@@ -64,7 +64,7 @@ describe("BrandLookupSearchCard", () => {
         `placeholder="${catalog["aiBrandLookup.search.competitorsPlaceholder"]}"`,
       );
       expect(markup).toContain(
-        `aria-label="${catalog["aiBrandLookup.search.competitorsAriaLabel"]}"`,
+        `>${catalog["aiBrandLookup.search.competitorsLabel"]}</label>`,
       );
       expect(markup).toContain(catalog["aiBrandLookup.search.submit"]);
       // Cost through IntlShape ("$0.85"/"0,85 US$", never a hand-rolled "$"

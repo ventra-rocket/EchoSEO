@@ -10,8 +10,8 @@ import type {
   AiVisibilityResults,
 } from "@/types/schemas/ai-visibility";
 import { PromptsCard } from "./PromptsCard";
-import { CitedDomainsCard, OverallCard, ShareCard } from "./ResultsPanels";
-import { RunControls } from "./RunControls";
+import { CitedDomainsCard, ShareCard } from "./ResultsPanels";
+import { RunCheckButton, RunSummary } from "./RunControls";
 import { TrackerSettingsForm } from "./TrackerSettingsForm";
 
 const CATALOGS = { en, vi: viMessages } as const;
@@ -135,14 +135,14 @@ describe.each(["en", "vi"] as const)("AI visibility views (%s)", (locale) => {
     const { markup, errors } = render(
       locale,
       createElement("div", null, [
-        createElement(RunControls, {
+        createElement(RunSummary, { key: "summary", overview }),
+        createElement(RunCheckButton, {
           key: "run",
           overview,
           sources: SOURCES,
           isStarting: false,
           onRun: noop,
         }),
-        createElement(OverallCard, { key: "overall", results }),
         createElement(ShareCard, { key: "share", results }),
         createElement(CitedDomainsCard, { key: "cited", results }),
         createElement(PromptsCard, {
@@ -194,7 +194,6 @@ describe.each(["en", "vi"] as const)("AI visibility views (%s)", (locale) => {
         isNew: false,
         sources: SOURCES,
         promptCount: 2,
-        isSaving: false,
         onSave: noop,
       }),
     );

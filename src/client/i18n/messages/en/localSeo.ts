@@ -8,7 +8,6 @@ export const localSeo = {
   "localSeo.action.addBusiness": "Add business",
   "localSeo.action.back": "Back to businesses",
   "localSeo.action.cancel": "Cancel",
-  "localSeo.action.close": "Close",
   "localSeo.action.create": "Create tracker",
   "localSeo.action.save": "Save changes",
   "localSeo.action.delete": "Delete",
@@ -36,6 +35,8 @@ export const localSeo = {
     "The last scheduled run was skipped: this workspace's plan does not include it.",
   "localSeo.skip.key_missing":
     "The last scheduled run was skipped: no DataForSEO key is connected.",
+  "localSeo.skip.source_missing":
+    "The last scheduled run was skipped: no service that searches Google Maps is connected. Set BRIGHTDATA_API_KEY and BRIGHTDATA_SERP_ZONE on the server, or add a DataForSEO key.",
   "localSeo.skip.no_keywords":
     "The last scheduled run was skipped: the tracker has no keywords.",
 
@@ -50,18 +51,37 @@ export const localSeo = {
   "localSeo.run.startError": "The run could not be started.",
   "localSeo.run.confirmTitle": "Run the grid now?",
   "localSeo.run.confirmBody":
-    "This makes {searches} Google Maps searches ({points} points × {keywords} keywords), about {cost} on your DataForSEO account.",
+    "This makes {searches} Google Maps searches ({points} points × {keywords} keywords).",
   "localSeo.run.confirmNote":
     "A search that fails is not retried, so nothing is bought twice. Points that fail show as failed in the grid.",
   "localSeo.run.confirmAction": "Run searches",
   "localSeo.run.center": "Center {lat}, {lng}",
+  "localSeo.run.depthSame":
+    "Each search returned {max, plural, one {# result} other {# results}}. Where the business ranks below the last one, it counts as not found and is left out of the average rank.",
+  "localSeo.run.depthRange":
+    "Searches returned {min} to {max} results. Where the business ranks below the last one, it counts as not found and is left out of the average rank.",
   "localSeo.error.runActive":
     "A run is in progress for this business. Wait for it to finish.",
 
   "localSeo.estimate.perRun":
-    "Each run: {points} points × {keywords} keywords = {searches} searches, about {cost} on your DataForSEO account.",
+    "Each run: {points} points × {keywords} keywords = {searches} searches.",
   "localSeo.estimate.scheduled":
     "Scheduled runs make the same searches automatically each time they are due.",
+  "localSeo.cost.dataforseo": "About {cost} on your DataForSEO account.",
+  "localSeo.cost.brightdata":
+    "Each search is one request on your Bright Data account. The first {free, number} requests each month are free, then {price} per 1,000.",
+
+  "localSeo.source.brightdata": "Data from Bright Data",
+  "localSeo.source.dataforseo": "Data from DataForSEO",
+  "localSeo.source.missing.title":
+    "Connect a service that searches Google Maps",
+  "localSeo.source.missing.body":
+    "Running the grid needs one of these. You pay the service directly.",
+  "localSeo.source.missing.brightdata":
+    "BRIGHTDATA_API_KEY and BRIGHTDATA_SERP_ZONE on the server: {free, number} free requests a month, then {price} per 1,000. Restart the server after setting them.",
+  "localSeo.source.missing.dataforseo":
+    "A DataForSEO key, added in Settings or set as DATAFORSEO_API_KEY on the server: about {price} per search.",
+  "localSeo.source.missing.docs": "Setup guide",
 
   "localSeo.pointError.provider_error":
     "The search provider could not complete this search.",
@@ -71,33 +91,46 @@ export const localSeo = {
     "DataForSEO refused the key, so the run stopped. Check the key in settings.",
   "localSeo.pointError.insufficient_credits":
     "Out of credits, so the run stopped.",
+  "localSeo.pointError.brightdata.key_missing":
+    "BRIGHTDATA_API_KEY or BRIGHTDATA_SERP_ZONE is no longer set on the server, so the run stopped.",
+  "localSeo.pointError.brightdata.auth_failed":
+    "Bright Data refused the key or the zone, so the run stopped. Check BRIGHTDATA_API_KEY and BRIGHTDATA_SERP_ZONE on the server.",
+  "localSeo.pointError.brightdata.insufficient_credits":
+    "The Bright Data account is suspended or out of funds, so the run stopped. Check its billing page.",
+  "localSeo.pointError.cid_missing":
+    "Some listings came back without a CID, so it is unknown whether this business is among them.",
   "localSeo.pointError.run_stopped":
     "The run stopped before this search was made.",
 
   "localSeo.detail.notFound": "This business is not tracked in this project.",
-  "localSeo.detail.cid": "CID {cid}",
   "localSeo.detail.nextRun": "Next scheduled run: {date}",
   "localSeo.detail.noRuns":
-    "No runs yet. Run the grid to see where the business ranks.",
+    "Run the grid to see where the business ranks at each of these points.",
+
+  "localSeo.setup.heading": "What each run searches",
+  "localSeo.setup.keywords": "Keywords",
+  "localSeo.setup.cid": "Google CID",
 
   "localSeo.stat.averageRank": "Average rank",
   "localSeo.stat.top3": "Top-3 share",
-  "localSeo.stat.found": "Found at",
-  "localSeo.stat.foundValue": "{found} / {total} points",
+  "localSeo.stat.found": "Points found at",
+  "localSeo.stat.foundValue": "{found}/{total}",
   "localSeo.stat.failed": "Failed searches",
 
+  "localSeo.heatmap.heading": "Rank grid",
+  "localSeo.heatmap.north": "N",
   "localSeo.heatmap.label": "Rank at each grid point, north at the top",
   "localSeo.legend.top3": "Rank 1–3",
   "localSeo.legend.top10": "Rank 4–10",
-  "localSeo.legend.top20": "Rank 11–20",
+  "localSeo.legend.below10": "Rank 11 and below",
   "localSeo.legend.none": "Not found",
   "localSeo.legend.failed": "Search failed",
   "localSeo.legend.center": "Center",
+  "localSeo.point.heading": "Selected point",
   "localSeo.cell.position": "Row {row}, column {col}",
   "localSeo.cell.rank": "Rank #{rank}",
-  "localSeo.cell.notFound": "not in the results",
-  "localSeo.cell.notFoundDetail":
-    "Not among the {count} listings returned here",
+  "localSeo.cell.notFound":
+    "{count, plural, =0 {No places were returned here} one {Not found: only # result was returned here} other {Not found among the # results returned here}}",
   "localSeo.cell.failed": "search failed",
   "localSeo.cell.pending": "Waiting for the search",
   "localSeo.cell.pickHint":
@@ -116,10 +149,10 @@ export const localSeo = {
   "localSeo.competitors.top3": "In top 3",
   "localSeo.competitors.averageRank": "Avg. rank",
   "localSeo.competitors.rating": "Rating",
-  "localSeo.competitors.ratingValue": "{rating} ★ ({reviews})",
+  "localSeo.competitors.ratingValue": "{rating, number} ★ ({reviews, number})",
 
   "localSeo.history.heading": "Run history",
-  "localSeo.history.empty": "No runs yet.",
+  "localSeo.history.empty": "No runs yet",
   "localSeo.history.manual": "Manual",
   "localSeo.history.scheduled": "Scheduled",
   "localSeo.history.progress": "{done}/{total} searches",
@@ -137,7 +170,7 @@ export const localSeo = {
   "localSeo.form.createdToast": "Tracker created.",
   "localSeo.form.updatedToast": "Tracker updated.",
   "localSeo.form.saveError": "The tracker could not be saved.",
-  "localSeo.form.mapsLink": "Google Maps link (optional)",
+  "localSeo.form.mapsLink": "Google Maps link",
   "localSeo.form.mapsLinkRead": "Fill in",
   "localSeo.form.mapsLinkHint":
     "Paste the business's full Google Maps link to fill in its name, CID and location. Short maps.app.goo.gl links do not carry these.",
@@ -148,11 +181,11 @@ export const localSeo = {
   "localSeo.form.business.heading": "Business",
   "localSeo.form.businessName": "Business name",
   "localSeo.form.cid": "Google CID (recommended)",
-  "localSeo.form.domain": "Website domain (optional)",
+  "localSeo.form.domain": "Website domain",
   "localSeo.form.domainPlaceholder": "example.com",
   "localSeo.form.matchHint":
     "With a CID only that exact listing counts, never a business with a similar name. Without one, the name must match exactly, and the website too when given.",
-  "localSeo.form.address": "Address (optional)",
+  "localSeo.form.address": "Address",
   "localSeo.form.area.heading": "Area",
   "localSeo.form.latitude": "Center latitude",
   "localSeo.form.longitude": "Center longitude",

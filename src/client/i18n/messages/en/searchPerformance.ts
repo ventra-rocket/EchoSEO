@@ -6,10 +6,26 @@ export const searchPerformance = {
   // The page's most important sentence: what "striking distance" means and why it matters.
   "searchPerf.strikingDistanceIntro":
     "Find your striking-distance keywords — queries ranking just off the top of page one, where a small improvement can win the most new clicks. Connect Search Console to see them.",
-  "searchPerf.tab.striking": "Striking distance ({count})",
-  "searchPerf.tab.strikingNoCount": "Striking distance",
+  "searchPerf.tab.striking": "Striking distance",
   "searchPerf.tab.queries": "Queries",
   "searchPerf.tab.pages": "Pages",
+  "searchPerf.tab.drops": "Drops",
+  "searchPerf.drops.cause": "What changed",
+  "searchPerf.drops.cause.gone": "No longer shown",
+  "searchPerf.drops.cause.ranking": "Lower position",
+  "searchPerf.drops.cause.demand": "Shown less often",
+  "searchPerf.drops.cause.ctr": "Clicked less often",
+  "searchPerf.drops.showQueries": "See its queries",
+  "searchPerf.drops.lost": "Lost clicks",
+  "searchPerf.drops.empty.title": "Nothing dropped",
+  "searchPerf.drops.empty":
+    "Between {start} and {end}, nothing lost clearly more clicks than normal ups and downs explain, compared with {prevStart} to {prevEnd}.",
+  "searchPerf.drops.explanation":
+    "{start} to {end}, compared with {prevStart} to {prevEnd}. Only losses larger than normal ups and downs are listed, biggest first.",
+  "searchPerf.trend.title": "{metric} per day",
+  "searchPerf.trend.current": "This period",
+  "searchPerf.trend.previous": "Period before",
+  "searchPerf.trend.pick": "Show {metric} on the chart",
   "searchPerf.filter.device": "Device filter",
   "searchPerf.filter.allDevices": "All devices",
   "searchPerf.filter.country": "Country filter",

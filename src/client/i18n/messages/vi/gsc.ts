@@ -35,7 +35,6 @@ export const gsc: Record<keyof typeof en, string> = {
   "gsc.sitePicker.propertyLabel": "Property",
   "gsc.sitePicker.selectPlaceholder": "Chọn một property…",
   "gsc.sitePicker.noAccessSuffix": "  (không có quyền truy cập)",
-  "gsc.sitePicker.saving": "Đang lưu…",
   "gsc.sitePicker.saveProperty": "Lưu property",
   "gsc.sitePicker.switchAccount": "Dùng tài khoản Google khác",
   "gsc.sitePicker.switchAccountHint":
@@ -47,7 +46,7 @@ export const gsc: Record<keyof typeof en, string> = {
   "gsc.failure.grantExpired":
     "Kết nối đã hết hạn. Hãy kết nối lại để tiếp tục.",
   "gsc.failure.providerError":
-    "Search Console không phản hồi. Đây thường là giới hạn tốc độ tạm thời — hãy thử lại sau một phút.",
+    "Search Console không phản hồi. Đây thường là giới hạn tốc độ tạm thời. Hãy thử lại sau một phút.",
   "gsc.failure.apiDisabled":
     "Search Console API chưa được bật trong dự án Google Cloud đứng sau đăng nhập Google của deployment này. Người vận hành deployment EchoSEO này cần bật nó, rồi bạn thử lại.",
 
@@ -65,7 +64,7 @@ export const gsc: Record<keyof typeof en, string> = {
 
   "gsc.import.title": "Nhập từ Search Console",
   "gsc.import.description":
-    "Mỗi property trở thành một dự án riêng, được kết nối với property đó — nhờ vậy số liệu Search Console, các lần kiểm tra và báo cáo của dự án chỉ nói về một site duy nhất.",
+    "Mỗi property trở thành một dự án riêng, được kết nối với property đó, nhờ vậy số liệu Search Console, các lần kiểm tra và báo cáo của dự án chỉ nói về một site duy nhất.",
   "gsc.import.loadError":
     "Không thể đọc danh sách property Search Console của bạn.",
   "gsc.import.empty":
@@ -81,7 +80,7 @@ export const gsc: Record<keyof typeof en, string> = {
   "gsc.import.candidate.kind.urlPrefix": "URL-prefix property",
   "gsc.import.candidate.propertyMeta": "{kind} · dự án {host}",
   "gsc.import.candidate.pathScopedReason":
-    "Search Console chỉ báo cáo dữ liệu trong đúng path mà property này bao phủ — hãy kết nối một Domain property, hoặc một property URL-prefix trỏ đúng gốc site, để nhập được site này.",
+    "Search Console chỉ báo cáo dữ liệu trong đúng path mà property này bao phủ. Hãy kết nối một Domain property, hoặc một property URL-prefix trỏ đúng gốc site, để nhập được site này.",
   "gsc.import.candidate.notCrawlable":
     "Không phải site mà ứng dụng này có thể crawl",
   "gsc.import.startAudits.label":
@@ -93,7 +92,7 @@ export const gsc: Record<keyof typeof en, string> = {
   "gsc.import.submitButtonCount": "Nhập {count}",
   "gsc.import.outcome.title": "Kết quả nhập",
   "gsc.import.outcome.created": "Đã tạo dự án {host}",
-  "gsc.import.outcome.duplicate": "Đã nhập trước đó — giữ nguyên",
+  "gsc.import.outcome.duplicate": "Đã nhập trước đó, giữ nguyên",
   "gsc.import.outcome.failedDefault": "Không thể nhập",
   "gsc.import.outcome.auditStarted": " · đang chạy crawl đầu tiên",
   "gsc.import.outcome.auditThrottled":

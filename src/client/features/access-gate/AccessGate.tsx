@@ -1,16 +1,21 @@
 import type { ReactNode } from "react";
-import { ShieldAlert, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
+import { Section } from "@/client/components/Page";
+import { Alert } from "@/client/ui/alert";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 
 export function AccessGateLoadingState() {
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
-        <div className="skeleton h-6 w-48" />
-        <div className="skeleton h-4 w-full" />
-        <div className="skeleton h-4 w-4/5" />
-        <div className="skeleton h-10 w-48" />
+    <Section>
+      <div className="space-y-4">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-9 w-40" />
       </div>
-    </div>
+    </Section>
   );
 }
 
@@ -38,46 +43,44 @@ export function AccessGate({
   onRetry: () => void;
 }) {
   return (
-    <section>
-      <div className="rounded-2xl border border-base-300 bg-base-100 p-6 md:p-7 space-y-5">
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-warning/15 p-2.5 text-warning shrink-0">
-            <Wrench className="size-5" />
-          </div>
-          <div className="max-w-3xl space-y-1.5">
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <div className="text-sm text-base-content/68">{bodyText}</div>
-            {helperText ? (
-              <div className="text-xs text-base-content/50">{helperText}</div>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            className="btn btn-primary"
+    <Empty
+      bordered
+      size="lg"
+      className="max-sm:p-8"
+      icon={<Wrench />}
+      title={title}
+      description={bodyText}
+      actions={
+        <>
+          <Button
+            size="lg"
             onClick={onRetry}
             disabled={isRefetching}
+            loading={isRefetching}
           >
             {isRefetching ? refetchingLabel : buttonLabel}
-          </button>
+          </Button>
           <a
-            className="btn btn-outline"
+            className={buttonClass("secondary", "lg")}
             href={externalUrl}
             target="_blank"
             rel="noreferrer"
           >
             {externalLabel}
           </a>
+        </>
+      }
+    >
+      {helperText ? (
+        <div className="max-w-sm text-[13px] text-muted-foreground">
+          {helperText}
         </div>
-
-        {errorMessage ? (
-          <div className="alert alert-warning">
-            <ShieldAlert className="size-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        ) : null}
-      </div>
-    </section>
+      ) : null}
+      {errorMessage ? (
+        <Alert tone="warning" className="max-w-lg text-left">
+          {errorMessage}
+        </Alert>
+      ) : null}
+    </Empty>
   );
 }

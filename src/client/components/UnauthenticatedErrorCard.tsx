@@ -32,7 +32,7 @@ export function UnauthenticatedErrorCard({
   }
 
   return (
-    <div className="card w-full max-w-md bg-base-100 border border-base-300 shadow-xl">
+    <div className="card w-full max-w-md bg-base-100 border border-border">
       <div className="card-body gap-4">
         <h2 className="card-title">
           {intl.formatMessage({ id: "common.auth.required.title" })}

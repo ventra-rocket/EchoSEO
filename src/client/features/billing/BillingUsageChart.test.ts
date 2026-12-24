@@ -6,10 +6,8 @@ import { en } from "@/client/i18n/messages/en";
 import { vi as viMessages } from "@/client/i18n/messages/vi";
 import { BillingUsageChart } from "./BillingUsageChart";
 
-// `renderToStaticMarkup` never runs effects, so `chartWidth` stays 0 and the
-// component never reaches the recharts <BarChart> branch (which needs a real
-// DOM/ResizeObserver) — only the header and the empty-state branch render,
-// which is exactly the part carrying message ids.
+// An empty month: the header and the empty state are the parts carrying
+// message ids.
 vi.mock("autumn-js/react", () => ({
   useAggregateEvents: () => ({ list: [], isLoading: false }),
 }));

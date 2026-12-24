@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
+import { buttonClass } from "@/client/ui/button";
 import type { CommandCenterAction } from "@/shared/command-center";
 import type { MessageId } from "@/client/i18n/messages";
 
@@ -42,8 +43,8 @@ export function ActionLink({
 }) {
   const intl = useIntl();
   const className = primary
-    ? "btn btn-primary min-h-11 w-full sm:w-fit"
-    : "link link-hover text-sm";
+    ? buttonClass("primary", "lg", false, "max-sm:w-full max-sm:h-11")
+    : buttonClass("secondary", "sm");
   const label = intl.formatMessage({ id: ACTION_MESSAGE_IDS[action.id].title });
 
   switch (action.target) {

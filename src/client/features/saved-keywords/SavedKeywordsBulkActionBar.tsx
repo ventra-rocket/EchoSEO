@@ -40,7 +40,9 @@ export function SavedKeywordsBulkActionBar({
               icon={<Tags className="size-3.5" />}
               onClick={onOpenTags}
             >
-              <FormattedMessage id="saved.table.bulk.tag" />
+              <span className="whitespace-nowrap">
+                <FormattedMessage id="saved.table.bulk.tag" />
+              </span>
             </TableBulkActionButton>
 
             <TableBulkExportMenu
@@ -69,13 +71,15 @@ export function SavedKeywordsBulkActionBar({
             />
           </div>
 
-          <div className="flex items-center border-l border-base-content/10 px-1.5">
+          <div className="flex items-center border-l border-border px-1.5">
             <TableBulkActionButton
               icon={<Trash2 className="size-3.5" />}
               onClick={onDelete}
               variant="danger"
             >
-              <FormattedMessage id="saved.table.bulk.delete" />
+              <span className="max-sm:sr-only">
+                <FormattedMessage id="saved.table.bulk.delete" />
+              </span>
             </TableBulkActionButton>
           </div>
         </>

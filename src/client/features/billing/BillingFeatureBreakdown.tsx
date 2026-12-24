@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { ChartBarBig } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
 import type { MessageId } from "@/client/i18n/messages";
+import { Empty } from "@/client/ui/empty";
+import { Progress } from "@/client/ui/progress";
+import { Skeleton } from "@/client/ui/skeleton";
 import {
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
@@ -173,51 +178,47 @@ export function BillingFeatureBreakdown() {
   const total = rows.reduce((sum, row) => sum + row.usd, 0);
 
   return (
-    <div className="rounded-lg border border-base-300 bg-base-100 p-4 space-y-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="font-semibold">
-          <FormattedMessage id="billingPlans.usage.byFeatureTitle" />
-        </span>
-        <span className="text-xs text-base-content/50">
-          <FormattedMessage id="billingPlans.usage.last30Days" />
-        </span>
-      </div>
-
+    <Section
+      title={intl.formatMessage({ id: "billingPlans.usage.byFeatureTitle" })}
+      description={intl.formatMessage({ id: "billingPlans.usage.last30Days" })}
+    >
       {eventsQuery.isLoading ? (
-        <div className="space-y-3">
+        <div className="space-y-5 pt-1">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="skeleton h-4 w-full" />
+            <Skeleton key={i} className="h-6 w-full" />
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <div className="text-sm text-base-content/40">
-          <FormattedMessage id="billingPlans.usage.noneRecorded" />
-        </div>
+        <Empty
+          size="sm"
+          icon={<ChartBarBig />}
+          title={intl.formatMessage({ id: "billingPlans.usage.noneRecorded" })}
+        />
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="space-y-4 pt-1">
           {rows.map((row) => (
-            <li key={row.labelId} className="space-y-1">
-              <div className="flex items-baseline justify-between gap-4 text-sm">
+            <li key={row.labelId}>
+              <div className="mb-1.5 flex items-baseline justify-between gap-4 text-[13.5px]">
                 <span>
                   <FormattedMessage id={row.labelId} />
                 </span>
-                <span className="tabular-nums text-base-content/70">
+                <span className="font-medium tabular-nums">
                   {intl.formatNumber(row.usd, {
                     style: "currency",
                     currency: "USD",
                   })}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-200">
-                <div
-                  className="h-full rounded-full bg-[#7c3aed]"
-                  style={{ width: `${(row.usd / total) * 100}%` }}
-                />
-              </div>
+              <Progress
+                aria-label={intl.formatMessage({ id: row.labelId })}
+                value={row.usd}
+                max={total}
+                valueLabel="none"
+              />
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Section>
   );
 }

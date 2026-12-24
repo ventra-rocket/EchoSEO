@@ -54,6 +54,10 @@ vi.mock("@/server/lib/psi/pagespeed", () => ({
   shapePsiResult: shapePsiResultMock,
   PsiRequestError,
 }));
+// Source precedence is covered in deep-seo-check-field-data.test.ts.
+vi.mock("@/server/lib/psi/crux", () => ({
+  fetchCruxPageVitals: () => Promise.resolve(null),
+}));
 vi.mock("@/server/services/seo-check/crawl", () => ({
   crawlSite: crawlSiteMock,
 }));

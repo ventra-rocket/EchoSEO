@@ -5,11 +5,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useIntl } from "react-intl";
 import {
+  FilterGroup,
   FilterNumberInput,
-  FilterRangeGroup,
   FilterTextInput,
 } from "@/client/features/domain/components/DomainFilterFields";
 import {
@@ -18,6 +18,9 @@ import {
 } from "@/client/features/domain/domainDebug";
 import { MAX_DATAFORSEO_FILTER_CONDITIONS } from "@/types/schemas/domain";
 import type { MessageId } from "@/client/i18n/messages";
+import { Alert } from "@/client/ui/alert";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
 
 type FilterValues = Record<string, string>;
 
@@ -149,43 +152,43 @@ export function DomainFilterPanel<TValues extends FilterValues>({
 
   return (
     <div
-      className="border-b border-base-300 bg-gradient-to-b from-base-100 to-base-200/30 px-4 py-3 space-y-3"
+      className="flex flex-col gap-4 border-b border-border bg-background/60 px-5 py-4"
       onKeyDown={handleKeyDown}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-semibold tracking-tight">
             {intl.formatMessage({ id: "domainTables.filterPanel.title" })}
           </p>
           {activeFilterCount > 0 ? (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
+            <Badge tone="success" size="sm">
               {intl.formatMessage(
                 { id: "domainTables.filterPanel.activeCount" },
                 { count: activeFilterCount },
               )}
-            </span>
+            </Badge>
           ) : null}
           {meta.dirtyCount > 0 ? (
-            <span className="badge badge-xs badge-warning border-0">
+            <Badge tone="warning" size="sm">
               {intl.formatMessage(
                 { id: "domainTables.filterPanel.unappliedCount" },
                 { count: meta.dirtyCount },
               )}
-            </span>
+            </Badge>
           ) : null}
         </div>
-        <button
-          type="button"
-          className="btn btn-xs btn-ghost gap-1"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<RotateCcw />}
           onClick={resetFilters}
           disabled={activeFilterCount === 0 && !meta.isDirty}
         >
-          <RotateCcw className="size-3" />
           {intl.formatMessage({ id: "domainTables.filterPanel.clearAll" })}
-        </button>
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {textFields.map((field) => (
           <FilterTextInput
             key={String(field.key)}
@@ -197,46 +200,45 @@ export function DomainFilterPanel<TValues extends FilterValues>({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
         {rangeFields.map((field) => (
-          <FilterRangeGroup
+          <FilterGroup
             key={String(field.minKey)}
             title={intl.formatMessage({ id: field.titleId })}
           >
-            <FilterNumberInput
-              value={draftFilters[field.minKey]}
-              onChange={(value) => handleValueChange(field.minKey, value)}
-              placeholder={minPlaceholder}
-              step={field.step}
-            />
-            <FilterNumberInput
-              value={draftFilters[field.maxKey]}
-              onChange={(value) => handleValueChange(field.maxKey, value)}
-              placeholder={maxPlaceholder}
-              step={field.step}
-            />
-          </FilterRangeGroup>
+            <div className="grid grid-cols-2 gap-2">
+              <FilterNumberInput
+                value={draftFilters[field.minKey]}
+                onChange={(value) => handleValueChange(field.minKey, value)}
+                placeholder={minPlaceholder}
+                step={field.step}
+              />
+              <FilterNumberInput
+                value={draftFilters[field.maxKey]}
+                onChange={(value) => handleValueChange(field.maxKey, value)}
+                placeholder={maxPlaceholder}
+                step={field.step}
+              />
+            </div>
+          </FilterGroup>
         ))}
       </div>
 
       {renderExtra ? renderExtra(draftFilters, handleValueChange) : null}
 
       {meta.overLimit ? (
-        <div className="alert alert-warning py-2 text-xs">
-          <AlertTriangle className="size-4 shrink-0" />
-          <span>
-            {intl.formatMessage(
-              { id: "domainTables.filterPanel.overLimit" },
-              {
-                count: meta.conditionCount,
-                max: MAX_DATAFORSEO_FILTER_CONDITIONS,
-              },
-            )}
-          </span>
-        </div>
+        <Alert tone="warning">
+          {intl.formatMessage(
+            { id: "domainTables.filterPanel.overLimit" },
+            {
+              count: meta.conditionCount,
+              max: MAX_DATAFORSEO_FILTER_CONDITIONS,
+            },
+          )}
+        </Alert>
       ) : null}
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs text-base-content/50 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[13px] text-muted-foreground tabular-nums">
           {intl.formatMessage(
             { id: "domainTables.filterPanel.conditionCount" },
             {
@@ -246,17 +248,14 @@ export function DomainFilterPanel<TValues extends FilterValues>({
           )}
         </span>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
+          <Button
+            variant="ghost"
             onClick={cancelFilterEdits}
             disabled={!meta.isDirty}
           >
             {intl.formatMessage({ id: "domainTables.filterPanel.cancel" })}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
+          </Button>
+          <Button
             onClick={applyFilters}
             disabled={!meta.isDirty || meta.overLimit}
             title={
@@ -269,12 +268,7 @@ export function DomainFilterPanel<TValues extends FilterValues>({
             }
           >
             {intl.formatMessage({ id: "domainTables.filterPanel.apply" })}
-            {meta.isDirty ? (
-              <span className="badge badge-xs ml-1 border-0 bg-primary-content/20">
-                {intl.formatNumber(meta.dirtyCount)}
-              </span>
-            ) : null}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

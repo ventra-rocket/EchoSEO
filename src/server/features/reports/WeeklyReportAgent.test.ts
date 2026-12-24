@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   tryClaim: vi.fn(),
   release: vi.fn(),
   deliverWeeklyReport: vi.fn(),
+  deliverTrafficAlert: vi.fn(),
 }));
 
 vi.mock("agents", () => ({
@@ -58,6 +59,9 @@ vi.mock("@/server/features/reports/ReportSubscriptionRepository", () => ({
 vi.mock("@/server/features/reports/WeeklyReportService", () => ({
   deliverWeeklyReport: mocks.deliverWeeklyReport,
   deliverCriticalAlert: vi.fn(),
+}));
+vi.mock("@/server/features/reports/TrafficAlertService", () => ({
+  deliverTrafficAlert: mocks.deliverTrafficAlert,
 }));
 
 import { WeeklyReportAgent } from "./WeeklyReportAgent";
@@ -110,4 +114,18 @@ it("does not wait for a crawl of another site in the project", async () => {
   mocks.runningStartUrls.mockResolvedValue(["https://shop.example.com/"]);
   await createAgent().runWeeklyScan();
   expect(mocks.startAudit).toHaveBeenCalledOnce();
+});
+
+it("gives an older subscription the daily traffic check", async () => {
+  await createAgent().runWeeklyScan();
+  expect(mocks.schedule).toHaveBeenCalledWith("0 2 * * *", "runTrafficCheck");
+});
+
+it("checks traffic daily, but not for an archived project", async () => {
+  await createAgent().runTrafficCheck();
+  expect(mocks.deliverTrafficAlert).toHaveBeenCalledOnce();
+
+  mocks.getProject.mockResolvedValue(null);
+  await createAgent().runTrafficCheck();
+  expect(mocks.deliverTrafficAlert).toHaveBeenCalledOnce();
 });

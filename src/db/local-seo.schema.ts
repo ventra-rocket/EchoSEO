@@ -114,6 +114,8 @@ export const localRankRuns = sqliteTable(
     businessName: text("business_name").notNull(),
     domain: text("domain"),
     pointsTotal: integer("points_total").notNull(),
+    // Which service searched Maps. Null on runs older than this column.
+    source: text("source", { enum: ["brightdata", "dataforseo"] }),
     error: text("error"),
     createdAt: text("created_at").notNull(),
     completedAt: text("completed_at"),

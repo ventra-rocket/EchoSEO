@@ -16,8 +16,9 @@ import type {
   LocalWorkflowStarter,
 } from "./LocalRankService";
 
-const { testDb } = vi.hoisted(() => ({
+const { testDb, resolveMapsSource } = vi.hoisted(() => ({
   testDb: { current: null } as { current: unknown },
+  resolveMapsSource: vi.fn(),
 }));
 vi.mock("@/db", () => ({
   get db() {
@@ -25,6 +26,7 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("cloudflare:workers", () => ({ env: {} }));
+vi.mock("@/server/lib/seo-data/maps-source", () => ({ resolveMapsSource }));
 
 const BILLING = {
   userId: "user_1",
@@ -68,6 +70,7 @@ beforeEach(async () => {
       VALUES ('project_1', 'org_1', 'One'),
              ('project_2', 'org_2', 'Two');
   `);
+  resolveMapsSource.mockResolvedValue("dataforseo");
   workflow = { create: vi.fn<LocalWorkflowStarter["create"]>() };
   vi.resetModules();
   ({ LocalRankService } = await import("./LocalRankService"));
@@ -88,6 +91,7 @@ describe("project scoping", () => {
         projectId: "project_2",
         trackerId,
         expectedSearches: 18,
+        expectedSource: "dataforseo",
         trigger: "manual",
         billingCustomer: { ...BILLING, projectId: "project_2" },
         workflow,
@@ -114,6 +118,7 @@ describe("project scoping", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -205,6 +210,7 @@ describe("creating and editing", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -231,6 +237,7 @@ describe("starting a run", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -249,6 +256,51 @@ describe("starting a run", () => {
     expect(started.id).toBe(started.params.runId);
   });
 
+  it("stores the service that will make the run's searches", async () => {
+    resolveMapsSource.mockResolvedValue("brightdata");
+    const { trackerId } = await createTracker("project_1");
+
+    await LocalRankService.startRun({
+      projectId: "project_1",
+      trackerId,
+      expectedSearches: 18,
+      expectedSource: "brightdata",
+      trigger: "manual",
+      billingCustomer: BILLING,
+      workflow,
+    });
+
+    expect(resolveMapsSource).toHaveBeenCalledWith("org_1");
+    const runs = await harness.raw.execute(
+      "SELECT source FROM local_rank_runs",
+    );
+    expect(runs.rows).toMatchObject([{ source: "brightdata" }]);
+  });
+
+  it.each([
+    { source: null, code: "DATAFORSEO_KEY_MISSING" },
+    { source: "brightdata", code: "VALIDATION_ERROR" },
+  ])(
+    "starts nothing when DataForSEO was shown and the source is $source",
+    async ({ source, code }) => {
+      resolveMapsSource.mockResolvedValue(source);
+      const { trackerId } = await createTracker("project_1");
+
+      await expect(
+        LocalRankService.startRun({
+          projectId: "project_1",
+          trackerId,
+          expectedSearches: 18,
+          expectedSource: "dataforseo",
+          trigger: "manual",
+          billingCustomer: BILLING,
+          workflow,
+        }),
+      ).rejects.toMatchObject({ code });
+      expect(workflow.create).not.toHaveBeenCalled();
+    },
+  );
+
   it("refuses when the tracker changed after the estimate was shown", async () => {
     const { trackerId } = await createTracker("project_1");
 
@@ -257,6 +309,7 @@ describe("starting a run", () => {
         projectId: "project_1",
         trackerId,
         expectedSearches: 9,
+        expectedSource: "dataforseo",
         trigger: "manual",
         billingCustomer: BILLING,
         workflow,
@@ -274,6 +327,7 @@ describe("starting a run", () => {
         projectId: "project_1",
         trackerId,
         expectedSearches: 18,
+        expectedSource: "dataforseo",
         trigger: "manual",
         billingCustomer: BILLING,
         workflow,
@@ -287,6 +341,7 @@ describe("starting a run", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -296,6 +351,7 @@ describe("starting a run", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -315,6 +371,7 @@ describe("starting a run", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -334,6 +391,7 @@ describe("starting a run", () => {
         projectId: "project_1",
         trackerId,
         expectedSearches: 18,
+        expectedSource: "dataforseo",
         trigger: "manual",
         billingCustomer: BILLING,
         workflow,
@@ -350,6 +408,7 @@ describe("starting a run", () => {
       projectId: "project_1",
       trackerId,
       expectedSearches: 18,
+      expectedSource: "dataforseo",
       trigger: "manual",
       billingCustomer: BILLING,
       workflow,
@@ -375,6 +434,7 @@ describe("starting a run", () => {
         projectId: "project_1",
         trackerId,
         expectedSearches: 490,
+        expectedSource: "dataforseo",
         trigger: "manual",
         billingCustomer: BILLING,
         workflow,

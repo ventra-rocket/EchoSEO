@@ -30,7 +30,7 @@ export const backlinksTables = {
 
   // Results card toolbar: the backlinks-tab one-per-domain/all-links switch
   // (BacklinksPageSections.tsx). The filter toggle button itself reuses
-  // saved.table.filter.filtersLabel / saved.table.filter.toggleTooltip.
+  // domainTables.toolbar.filtersLabel / domainTables.toolbar.toggleFiltersTitle.
   "backlinksTables.toolbar.viewAriaLabel": "Backlinks view",
   "backlinksTables.toolbar.onePerDomain": "One per domain",
   "backlinksTables.toolbar.onePerDomainTitle":
@@ -45,7 +45,7 @@ export const backlinksTables = {
 
   // Export menu (BacklinksToolbarMenus.tsx BacklinksExportMenu). The trigger
   // and its two menu items reuse common.table.export / common.sheets.export /
-  // saved.table.bulk.exportCsv instead of a second "Export"/"Export CSV" id.
+  // linkIndex.export instead of a second "Export"/"Export CSV" id.
   "backlinksTables.export.ariaLabel": "Export backlinks table",
 
   // Actions menu (BacklinksToolbarMenus.tsx BacklinksActionsMenu). The trigger

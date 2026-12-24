@@ -2,7 +2,7 @@
  * What one run's searches do to the saved grid: a point is saved once with
  * the business's rank, a refusal fails that point only, an account-wide
  * refusal stops the run, and a run that stops early is recorded as partial.
- * Runs against a real SQLite database with the DataForSEO client mocked.
+ * Runs against a real SQLite database with both Maps sources mocked.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -17,9 +17,10 @@ import type {
   searchLocalPoints as search,
 } from "./localRankCollection";
 
-const { testDb, localSearch } = vi.hoisted(() => ({
+const { testDb, localSearch, brightDataSearch } = vi.hoisted(() => ({
   testDb: { current: null } as { current: unknown },
   localSearch: vi.fn(),
+  brightDataSearch: vi.fn(),
 }));
 vi.mock("@/db", () => ({
   get db() {
@@ -29,6 +30,9 @@ vi.mock("@/db", () => ({
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: () => ({ serp: { local: localSearch } }),
+}));
+vi.mock("@/server/lib/brightdata/maps", () => ({
+  fetchBrightDataMapsListings: brightDataSearch,
 }));
 
 const CUSTOMER = {
@@ -40,6 +44,27 @@ const CUSTOMER = {
 
 function mapsItem(title: string, cid: string, extra = {}) {
   return { type: "maps_search", title, cid, ...extra };
+}
+
+const plan = {
+  runId: "run_1",
+  languageCode: "en",
+  countryCode: "US",
+  zoom: 13,
+  target: { cid: "123", businessName: "Acme Cafe", domain: null },
+};
+
+function place(title: string, cid: string | null) {
+  return {
+    title,
+    cid,
+    placeId: null,
+    domain: null,
+    address: null,
+    rating: null,
+    reviews: null,
+    sponsored: false,
+  };
 }
 
 let harness: FreeCheckTestDb;
@@ -89,6 +114,7 @@ beforeEach(async () => {
   harness = await createFreeCheckTestDb();
   testDb.current = harness.db;
   localSearch.mockReset();
+  brightDataSearch.mockReset();
   vi.resetModules();
   ({
     prepareLocalRun,
@@ -105,10 +131,10 @@ describe("prepareLocalRun", () => {
       { keyword: "coffee", row: 0, col: 1 },
     ]);
 
-    const plan = await prepareLocalRun("project_1", "run_1");
+    const prepared = await prepareLocalRun("project_1", "run_1");
 
-    expect(plan?.points).toHaveLength(2);
-    expect(plan?.target).toEqual({
+    expect(prepared?.points).toHaveLength(2);
+    expect(prepared?.target).toEqual({
       cid: "123",
       businessName: "Acme Cafe",
       domain: null,
@@ -130,13 +156,6 @@ describe("prepareLocalRun", () => {
 });
 
 describe("searchLocalPoints", () => {
-  const plan = {
-    runId: "run_1",
-    languageCode: "en",
-    zoom: 13,
-    target: { cid: "123", businessName: "Acme Cafe", domain: null },
-  };
-
   it("saves each point's rank and the listings behind it", async () => {
     await seedRun([{ keyword: "coffee", row: 1, col: 1 }]);
     localSearch.mockResolvedValue([
@@ -227,13 +246,66 @@ describe("searchLocalPoints", () => {
   });
 });
 
+describe("searchLocalPoints source", () => {
+  const batch = [
+    { id: "point_0", keyword: "coffee", latitude: 40.4, longitude: -79.9 },
+  ];
+
+  beforeEach(async () => {
+    await seedRun([{ keyword: "coffee", row: 0, col: 0 }]);
+    await harness.raw.execute(
+      "UPDATE local_rank_runs SET source = 'brightdata'",
+    );
+  });
+
+  it("searches through the service stored on the run", async () => {
+    brightDataSearch.mockResolvedValue([
+      { ...place("Acme Cafe", "123"), rank: 1 },
+    ]);
+
+    await searchLocalPoints(plan, batch, CUSTOMER);
+
+    expect(brightDataSearch).toHaveBeenCalledWith({
+      keyword: "coffee",
+      coordinate: "40.4,-79.9,13z",
+      languageCode: "en",
+      countryCode: "US",
+    });
+    expect(localSearch).not.toHaveBeenCalled();
+    expect(await readPoints()).toMatchObject([
+      { status: "completed", rank: 1, results_count: 1 },
+    ]);
+  });
+
+  it("fails the point, not the run, when listings without a CID may be the business", async () => {
+    brightDataSearch.mockResolvedValue([
+      { ...place("Rival Cafe", "9"), rank: 1 },
+      { ...place("Acme Cafe", null), rank: 2 },
+    ]);
+
+    const outcome = await searchLocalPoints(plan, batch, CUSTOMER);
+
+    expect(outcome.stop).toBeNull();
+    expect(await readPoints()).toMatchObject([
+      { status: "failed", rank: null, error: "cid_missing" },
+    ]);
+  });
+
+  it("keeps the rank when the business is found beside a listing without a CID", async () => {
+    brightDataSearch.mockResolvedValue([
+      { ...place("Rival Cafe", null), rank: 1 },
+      { ...place("Acme Cafe", "123"), rank: 2 },
+    ]);
+
+    await searchLocalPoints(plan, batch, CUSTOMER);
+
+    expect(await readPoints()).toMatchObject([
+      { status: "completed", rank: 2 },
+    ]);
+  });
+});
+
 describe("searchLocalPoints re-checks before paying", () => {
-  const plan = {
-    runId: "run_1",
-    languageCode: "en",
-    zoom: 13,
-    target: { cid: "123", businessName: "Acme Cafe", domain: null },
-  };
   const batch = [
     { id: "point_0", keyword: "coffee", latitude: 40.4, longitude: -79.9 },
     { id: "point_1", keyword: "coffee", latitude: 40.4, longitude: -79.8 },
@@ -309,6 +381,17 @@ describe("classifyLocalSearchError", () => {
     expect(
       classifyLocalSearchError(new Error("DataForSEO HTTP 403 on /v3/serp")),
     ).toBe("auth_failed");
+    expect(classifyLocalSearchError(new AppError("DATA_SOURCE_REJECTED"))).toBe(
+      "auth_failed",
+    );
+    expect(
+      classifyLocalSearchError(
+        new Error("Missing required environment variable: BRIGHTDATA_API_KEY"),
+      ),
+    ).toBe("key_missing");
+    expect(classifyLocalSearchError(new AppError("RATE_LIMITED"))).toBe(
+      "provider_error",
+    );
     expect(classifyLocalSearchError(new Error("socket hang up"))).toBe(
       "provider_error",
     );

@@ -12,39 +12,34 @@ export const savedTable = {
   "saved.table.column.difficulty": "Difficulty",
   "saved.table.column.intent": "Intent",
   "saved.table.column.tags": "Tags",
-  "saved.table.column.lastFetched": "Last Fetched",
+  "saved.table.column.lastFetched": "Updated",
   "saved.table.tooltip.competition":
     "Paid-search competition from Google Ads (0-1): higher means more advertisers bidding.",
   "saved.table.tooltip.difficulty":
     "Organic ranking difficulty (0-100): higher means harder to reach Google's top 10.",
 
-  // Empty states (SavedKeywordsTable.tsx)
-  "saved.table.empty.noMatch": "No saved keywords match the current filters.",
-  "saved.table.empty.noneYet":
-    "No saved keywords yet. Use the Keyword Research page to find and save keywords.",
+  // Empty states (SavedKeywordsTable.tsx, saved.tsx)
+  "saved.table.empty.noMatch": "No saved keywords match your filters",
+  "saved.table.empty.title": "No saved keywords yet",
+  "saved.table.empty.body":
+    "Save keywords from Keyword Research to keep them here, tag them and export them to a sheet.",
+  "saved.table.empty.find": "Find keywords",
 
   // Filter panel (SavedKeywordsFilterPanel.tsx)
-  "saved.table.filter.refineResults": "Refine results",
-  "saved.table.filter.activeCount": "{count, number} active",
-  "saved.table.filter.clearAll": "Clear all",
-  "saved.table.filter.include": "Include",
-  "saved.table.filter.includePlaceholder": "Must contain… e.g. audit",
-  "saved.table.filter.exclude": "Exclude",
-  "saved.table.filter.excludePlaceholder": "Must not contain… e.g. jobs",
+  "saved.table.filter.include": "Contains",
+  "saved.table.filter.includePlaceholder": "audit, checker",
+  "saved.table.filter.exclude": "Does not contain",
+  "saved.table.filter.excludePlaceholder": "jobs, salary",
   "saved.table.filter.removeTerm": "Remove {term}",
-  "saved.table.filter.searchVolume": "Search Volume",
+  "saved.table.filter.searchVolume": "Search volume",
   "saved.table.filter.cpcUsd": "CPC (USD)",
-  "saved.table.filter.min": "Min",
-  "saved.table.filter.max": "Max",
 
   // Filters toolbar (SavedKeywordsFilters.tsx)
-  "saved.table.filter.toggleTooltip": "Toggle table filters",
   "saved.table.filter.filtersLabel": "Filters",
 
   // Tag filter (SavedKeywordsTagFilter.tsx)
   "saved.table.tagFilter.label": "Tags",
   "saved.table.tagFilter.removeFilterTitle": "Remove filter",
-  "saved.table.tagFilter.clearSelected": "Clear",
   "saved.table.tagFilter.searchPlaceholder": "Search tags…",
   "saved.table.tagFilter.noTagsYet":
     "No tags yet. Add tags from a selection of keywords.",
@@ -60,7 +55,7 @@ export const savedTable = {
   "saved.table.bulk.exportCsv": "Export CSV",
   "saved.table.bulk.delete": "Delete",
 
-  // Status line (SavedKeywordsStatus.tsx)
+  // Count beside the filters (SavedKeywordsFilters.tsx)
   "saved.table.status.count":
     "{count, plural, one {# saved keyword} other {# saved keywords}}",
 

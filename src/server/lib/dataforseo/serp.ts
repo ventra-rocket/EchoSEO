@@ -1,3 +1,4 @@
+import { getDomain } from "tldts";
 import { z } from "zod";
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 import {
@@ -165,6 +166,21 @@ export interface RankCheckResult {
   position: number | null;
   url: string | null;
   serpFeatures: string[];
+  /** Registrable domains of the first organic results, best first. */
+  topDomains: string[];
+}
+
+/** Organic results whose sites are kept to recognise the page next time. */
+const TOP_DOMAIN_RESULTS = 10;
+
+function topOrganicDomains(items: SerpLiveItem[]): string[] {
+  const domains = new Set<string>();
+  const organic = items.filter((item) => item.type === "organic");
+  for (const item of organic.slice(0, TOP_DOMAIN_RESULTS)) {
+    const domain = item.domain ? getDomain(item.domain.toLowerCase()) : null;
+    if (domain) domains.add(domain);
+  }
+  return [...domains];
 }
 
 export function buildRankCheckResult(
@@ -190,6 +206,7 @@ export function buildRankCheckResult(
       : null,
     url: organicMatch?.url ?? null,
     serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
+    topDomains: topOrganicDomains(items),
   };
 }
 

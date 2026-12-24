@@ -30,11 +30,11 @@ export function ProjectAccessPicker({
   const picked = new Set(value ?? []);
 
   return (
-    <fieldset className="min-w-0 space-y-2" disabled={disabled}>
-      <legend className="mb-1 text-xs text-base-content/60">
+    <fieldset className="min-w-0 space-y-3" disabled={disabled}>
+      <legend className="mb-2 text-[13px] font-medium">
         {intl.formatMessage({ id: "members.access.label" })}
       </legend>
-      <div className="flex flex-wrap gap-4 text-sm">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13.5px]">
         <label className="flex cursor-pointer items-center gap-2">
           <input
             type="radio"
@@ -58,14 +58,14 @@ export function ProjectAccessPicker({
       </div>
       {value !== null ? (
         projects.length === 0 ? (
-          <p className="text-xs text-base-content/50">
+          <p className="text-[13px] text-muted-foreground">
             {intl.formatMessage({ id: "members.access.none" })}
           </p>
         ) : (
-          <ul className="max-h-48 min-w-0 space-y-1 overflow-y-auto rounded border border-base-300 p-2">
+          <ul className="max-h-52 min-w-0 divide-y divide-border overflow-y-auto rounded-xl border border-border">
             {projects.map((project) => (
               <li key={project.id} className="min-w-0">
-                <label className="flex min-w-0 cursor-pointer items-center gap-2 text-sm">
+                <label className="flex min-w-0 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-[13.5px] transition-colors hover:bg-muted/50">
                   <input
                     type="checkbox"
                     className="checkbox checkbox-sm"
@@ -85,7 +85,7 @@ export function ProjectAccessPicker({
                     {project.name}
                   </span>
                   {project.domain ? (
-                    <span className="min-w-0 truncate text-xs text-base-content/50">
+                    <span className="ml-auto min-w-0 truncate text-[13px] text-muted-foreground">
                       {project.domain}
                     </span>
                   ) : null}

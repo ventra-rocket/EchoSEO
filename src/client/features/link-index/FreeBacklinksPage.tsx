@@ -1,15 +1,21 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { Globe, Link2 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page } from "@/client/components/Page";
 import { toRegistrableDomain } from "@/client/features/link-index/domainInput";
 import { FreeBacklinksResults } from "@/client/features/link-index/FreeBacklinksResults";
 import {
+  DomainField,
+  LinkIndexForm,
+} from "@/client/features/link-index/LinkIndexForm";
+import {
   LinkIndexError,
-  LinkIndexHint,
   LinkIndexLoading,
 } from "@/client/features/link-index/LinkIndexStates";
 import { LinkViewTabs } from "@/client/features/link-index/LinkViewTabs";
+import { Empty } from "@/client/ui/empty";
 import { getFreeBacklinks } from "@/serverFunctions/linkIndex";
 
 export function FreeBacklinksPage({
@@ -22,6 +28,7 @@ export function FreeBacklinksPage({
   domain: string;
   competitor: string;
 }) {
+  const intl = useIntl();
   const navigate = useNavigate({ from: "/p/$projectId/backlinks" });
   const search = (target: string, versus: string) =>
     void navigate({
@@ -29,41 +36,38 @@ export function FreeBacklinksPage({
     });
 
   return (
-    <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="nav.backlinks" />
-            </h1>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="linkIndex.backlinks.subtitle" />
-            </p>
-          </div>
-          <LinkViewTabs page="backlinks" projectId={projectId} active="free" />
-        </div>
-        {/* Remounted per search, so the form always shows what was searched. */}
-        <BacklinksForm
-          key={`${domain}|${competitor}`}
+    <Page
+      title={intl.formatMessage({ id: "nav.backlinks" })}
+      description={intl.formatMessage({ id: "linkIndex.backlinks.subtitle" })}
+      actions={
+        <LinkViewTabs page="backlinks" projectId={projectId} active="free" />
+      }
+    >
+      {/* Remounted per search, so the form always shows what was searched. */}
+      <BacklinksForm
+        key={`${domain}|${competitor}`}
+        domain={domain}
+        competitor={competitor}
+        onSearch={search}
+      />
+      {domain ? (
+        <BacklinksContent
+          key={`${domain}|${competitor}|results`}
+          projectId={projectId}
           domain={domain}
           competitor={competitor}
-          onSearch={search}
+          onLookup={(next) => search(next, "")}
         />
-        {domain ? (
-          <BacklinksContent
-            key={`${domain}|${competitor}|results`}
-            projectId={projectId}
-            domain={domain}
-            competitor={competitor}
-            onLookup={(next) => search(next, "")}
-          />
-        ) : (
-          <LinkIndexHint>
-            <FormattedMessage id="linkIndex.backlinks.empty" />
-          </LinkIndexHint>
-        )}
-      </div>
-    </div>
+      ) : (
+        <Empty
+          bordered
+          size="lg"
+          icon={<Link2 />}
+          title={intl.formatMessage({ id: "linkIndex.backlinks.emptyTitle" })}
+          description={intl.formatMessage({ id: "linkIndex.backlinks.empty" })}
+        />
+      )}
+    </Page>
   );
 }
 
@@ -79,61 +83,47 @@ function BacklinksForm({
   const intl = useIntl();
   const [draft, setDraft] = useState(domain);
   const [draftCompetitor, setDraftCompetitor] = useState(competitor);
-  const [invalid, setInvalid] = useState(false);
-  const domainLabel = intl.formatMessage({ id: "linkIndex.form.domain" });
-  const competitorLabel = intl.formatMessage({
-    id: "linkIndex.form.competitor",
-  });
+  const [invalid, setInvalid] = useState<"domain" | "competitor" | null>(null);
 
   return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
+    <LinkIndexForm
+      submitId="linkIndex.backlinks.submit"
+      disabled={!draft.trim()}
+      problem={
+        invalid ? <FormattedMessage id="linkIndex.form.invalid" /> : null
+      }
+      onSubmit={() => {
         const target = toRegistrableDomain(draft);
         const versus = draftCompetitor.trim()
           ? toRegistrableDomain(draftCompetitor)
           : "";
-        if (target === null || versus === null) {
-          setInvalid(true);
-          return;
-        }
-        onSearch(target, versus);
+        if (target === null) setInvalid("domain");
+        else if (versus === null) setInvalid("competitor");
+        else onSearch(target, versus);
       }}
     >
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="input input-bordered w-full sm:flex-1"
-          value={draft}
-          placeholder={domainLabel}
-          aria-label={domainLabel}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <input
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="input input-bordered w-full sm:flex-1"
-          value={draftCompetitor}
-          placeholder={competitorLabel}
-          aria-label={competitorLabel}
-          onChange={(event) => setDraftCompetitor(event.target.value)}
-        />
-        <button className="btn btn-primary" disabled={!draft.trim()}>
-          <FormattedMessage id="linkIndex.backlinks.submit" />
-        </button>
-      </div>
-      {invalid ? (
-        <p role="alert" className="text-sm text-error">
-          <FormattedMessage id="linkIndex.form.invalid" />
-        </p>
-      ) : null}
-    </form>
+      <DomainField
+        id="backlinks-domain"
+        icon={<Globe />}
+        label={intl.formatMessage({ id: "linkIndex.form.domain" })}
+        placeholder={intl.formatMessage({ id: "linkIndex.form.domainExample" })}
+        invalid={invalid === "domain"}
+        value={draft}
+        onChange={setDraft}
+      />
+      <DomainField
+        id="backlinks-competitor"
+        icon={<Globe />}
+        optional
+        label={intl.formatMessage({ id: "linkIndex.form.competitor" })}
+        placeholder={intl.formatMessage({
+          id: "linkIndex.form.competitorExample",
+        })}
+        invalid={invalid === "competitor"}
+        value={draftCompetitor}
+        onChange={setDraftCompetitor}
+      />
+    </LinkIndexForm>
   );
 }
 
@@ -159,7 +149,7 @@ function BacklinksContent({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  if (reportQuery.isPending) return <LinkIndexLoading />;
+  if (reportQuery.isPending) return <LinkIndexLoading stats={4} />;
   if (reportQuery.isError) {
     return (
       <LinkIndexError

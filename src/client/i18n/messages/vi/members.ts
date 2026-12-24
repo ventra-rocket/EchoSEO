@@ -22,7 +22,6 @@ export const members: Record<keyof typeof en, string> = {
     "Địa chỉ này đã có lời mời đang chờ. Hãy huỷ lời mời đó trước nếu muốn đổi vai trò hoặc dự án.",
 
   "members.org.title": "Tên workspace",
-  "members.org.nameLabel": "Tên workspace",
   "members.org.save": "Lưu",
   "members.org.saved": "Đã đổi tên workspace.",
   "members.org.error": "Không thể đổi tên workspace.",
@@ -46,6 +45,7 @@ export const members: Record<keyof typeof en, string> = {
   "members.transfer.done": "Đã chuyển quyền sở hữu.",
   "members.transfer.error": "Không thể chuyển quyền sở hữu.",
 
+  "members.actions": "Thao tác khác",
   "members.list.title": "Thành viên",
   "members.list.error": "Không thể tải danh sách thành viên.",
 
@@ -57,6 +57,8 @@ export const members: Record<keyof typeof en, string> = {
   "members.role.error": "Không thể đổi vai trò đó.",
 
   "members.remove.label": "Xoá thành viên",
+  "members.remove.confirm":
+    "{email} sẽ mất quyền truy cập workspace này ngay lập tức. Bạn có thể mời lại sau.",
   "members.remove.done": "Đã xoá thành viên.",
   "members.remove.error": "Không thể xoá thành viên đó.",
 

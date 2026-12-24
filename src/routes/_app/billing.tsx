@@ -1,19 +1,26 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AutumnProvider, useCustomer } from "autumn-js/react";
-import { useEffect, useState } from "react";
+import { CreditCard } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page } from "@/client/components/Page";
+import { StatStrip, type Stat } from "@/client/components/StatStrip";
 import { useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { getStoredRedditAttribution } from "@/client/lib/reddit-attribution";
 import { BillingUsageChart } from "@/client/features/billing/BillingUsageChart";
 import { BillingFeatureBreakdown } from "@/client/features/billing/BillingFeatureBreakdown";
-import {
-  formatBillingAmounts,
-  parseTopUpAmount,
-} from "@/client/features/billing/HostedBillingContentUtils";
+import { BillingPlanPanel } from "@/client/features/billing/BillingPlanPanel";
+import { BuyCreditsPanel } from "@/client/features/billing/BuyCreditsPanel";
+import { formatBillingAmounts } from "@/client/features/billing/HostedBillingContentUtils";
 import { getBillingRouteState } from "@/client/features/billing/route-state";
 import { getCustomerPlanStatus } from "@/client/features/billing/plan-detection";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
+import { Spinner } from "@/client/ui/spinner";
 import {
   AUTUMN_PAID_PLAN_ID,
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
@@ -42,12 +49,28 @@ function BillingPage() {
   );
 }
 
-/**
- * The two whole-page states the billing route can render instead of the plan
- * surface. Extracted so `BillingPageContent` stays under the per-function line
- * ceiling after localization — each is a real state a reader can land on, not a
- * fragment split off to satisfy a linter.
- */
+/** The frame every state of the page sits in, so it never jumps. */
+function BillingFrame({ children }: { children: ReactNode }) {
+  const intl = useIntl();
+  return (
+    <Page title={intl.formatMessage({ id: "billingPlans.page.title" })}>
+      {children}
+    </Page>
+  );
+}
+
+function BillingLoading() {
+  return (
+    <BillingFrame>
+      <Skeleton className="h-24 rounded-2xl" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-52 rounded-2xl" />
+      </div>
+    </BillingFrame>
+  );
+}
+
 function BillingLoadError({
   error,
   onRetry,
@@ -56,32 +79,36 @@ function BillingLoadError({
   onRetry: () => void;
 }) {
   const intl = useIntl();
-
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 p-4 py-10 md:p-6 md:py-12">
-      <h1 className="text-xl font-semibold">
-        <FormattedMessage id="billingPlans.error.title" />
-      </h1>
-      <p className="text-sm text-base-content/70">
-        {getLocalizedErrorMessage(
+    <BillingFrame>
+      <Empty
+        bordered
+        size="lg"
+        icon={<CreditCard />}
+        title={intl.formatMessage({ id: "billingPlans.error.title" })}
+        description={getLocalizedErrorMessage(
           intl,
           error,
           intl.formatMessage({ id: "billingPlans.error.loadFailed" }),
         )}
-      </p>
-      <button type="button" className="btn btn-soft btn-sm" onClick={onRetry}>
-        <FormattedMessage id="common.action.retry" />
-      </button>
-    </div>
+        actions={
+          <Button variant="secondary" size="lg" onClick={onRetry}>
+            <FormattedMessage id="common.action.retry" />
+          </Button>
+        }
+      />
+    </BillingFrame>
   );
 }
 
 function BillingRedirecting() {
   return (
-    <div className="flex h-full items-center justify-center">
-      <p className="text-sm text-base-content/50">
-        <FormattedMessage id="billingPlans.pending.redirectingStripe" />
-      </p>
+    <div
+      role="status"
+      className="flex h-full items-center justify-center gap-2.5 text-sm text-muted-foreground"
+    >
+      <Spinner className="size-4" label="" />
+      <FormattedMessage id="billingPlans.pending.redirectingStripe" />
     </div>
   );
 }
@@ -118,8 +145,6 @@ function BillingPageContent() {
   );
   const totalRemaining = monthlyRemaining + topUpRemaining;
 
-  const { isValid: isValidTopUp, parsed: parsedTopUpAmount } =
-    parseTopUpAmount(topUpAmount);
   const checkoutCompleted =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("checkout") === "success";
@@ -136,7 +161,7 @@ function BillingPageContent() {
   }, [billingRouteState, checkoutCompleted]);
 
   if (billingRouteState === "loading") {
-    return null;
+    return <BillingLoading />;
   }
 
   if (billingRouteState === "error") {
@@ -185,200 +210,73 @@ function BillingPageContent() {
     topUpRemaining,
   });
 
+  const balances: Stat[] = [
+    {
+      label: intl.formatMessage({ id: "billingPlans.credits.total" }),
+      value: totalRemainingDisplay,
+    },
+  ];
+  if (!isFreePlan) {
+    balances.push(
+      {
+        label: intl.formatMessage({ id: "billingPlans.credits.monthly" }),
+        value: monthlyRemainingDisplay,
+      },
+      {
+        label: intl.formatMessage({ id: "billingPlans.credits.topup" }),
+        value: topUpRemainingDisplay,
+      },
+    );
+  }
+
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 p-4 py-10 md:p-6 md:py-12">
-      <h1 className="text-xl font-semibold">
-        <FormattedMessage id="billingPlans.page.title" />
-      </h1>
+    <BillingFrame>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      {totalRemaining <= 0 ? (
+        <Alert tone="danger">
+          <FormattedMessage
+            id={
+              isFreePlan
+                ? "billingPlans.credits.outOfCreditsFree"
+                : "billingPlans.credits.outOfCreditsPaid"
+            }
+          />
+        </Alert>
+      ) : totalRemaining < LOW_CREDITS_THRESHOLD_USD ? (
+        <Alert tone="warning">
+          <FormattedMessage
+            id={
+              isFreePlan
+                ? "billingPlans.credits.lowFree"
+                : "billingPlans.credits.lowPaid"
+            }
+            values={{ amount: priceDisplay }}
+          />
+        </Alert>
+      ) : null}
 
-      <div className="grid gap-5 md:grid-cols-2">
-        {/* Subscription card */}
-        <div className="flex flex-col justify-between rounded-lg border border-base-300 bg-base-100 p-4 gap-4">
-          <div>
-            <div className="text-2xl font-semibold tabular-nums">
-              <FormattedMessage
-                id="billingPlans.credits.remaining"
-                values={{ amount: totalRemainingDisplay }}
-              />
-            </div>
-            {!isFreePlan ? (
-              <div className="mt-1 flex gap-3 text-xs text-base-content/50">
-                <span className="tabular-nums">
-                  <FormattedMessage
-                    id="billingPlans.credits.monthlyAmount"
-                    values={{ amount: monthlyRemainingDisplay }}
-                  />
-                </span>
-                <span>&middot;</span>
-                <span className="tabular-nums">
-                  <FormattedMessage
-                    id="billingPlans.credits.topupAmount"
-                    values={{ amount: topUpRemainingDisplay }}
-                  />
-                </span>
-              </div>
-            ) : null}
-            {totalRemaining <= 0 ? (
-              <p className="mt-2 text-xs text-error">
-                <FormattedMessage
-                  id={
-                    isFreePlan
-                      ? "billingPlans.credits.outOfCreditsFree"
-                      : "billingPlans.credits.outOfCreditsPaid"
-                  }
-                />
-              </p>
-            ) : totalRemaining < LOW_CREDITS_THRESHOLD_USD ? (
-              <p className="mt-2 text-xs text-amber-600">
-                <FormattedMessage
-                  id={
-                    isFreePlan
-                      ? "billingPlans.credits.lowFree"
-                      : "billingPlans.credits.lowPaid"
-                  }
-                  values={{ amount: priceDisplay }}
-                />
-              </p>
-            ) : null}
-          </div>
+      <StatStrip
+        label={intl.formatMessage({ id: "billingPlans.credits.total" })}
+        className={isFreePlan ? "grid-cols-1" : undefined}
+        stats={balances}
+      />
 
-          <div className="text-sm">
-            <span className="font-medium">
-              <FormattedMessage id="billingPlans.plan.label" />
-            </span>{" "}
-            <span className="text-base-content/50">
-              <FormattedMessage
-                id={
-                  isFreePlan
-                    ? "billingPlans.plan.free"
-                    : "billingPlans.plan.base"
-                }
-              />
-            </span>
-          </div>
-
-          {isFreePlan ? (
-            <div className="space-y-3 border-t border-base-300 pt-3">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="text-sm font-medium">
-                  <FormattedMessage id="billingPlans.plan.base" />
-                </span>
-                <span className="text-sm font-medium tabular-nums">
-                  <FormattedMessage
-                    id="billingPlans.plan.priceLabel"
-                    values={{ amount: priceDisplay }}
-                  />
-                </span>
-              </div>
-              <ul className="space-y-1.5">
-                {(
-                  [
-                    "billingPlans.plan.featureAllAccess",
-                    "billingPlans.plan.featureCredits",
-                  ] as const
-                ).map((id) => (
-                  <li
-                    key={id}
-                    className="flex gap-2 text-xs text-base-content/60"
-                  >
-                    <span className="text-base-content/30 mt-[1px] shrink-0">
-                      &mdash;
-                    </span>
-                    <FormattedMessage
-                      id={id}
-                      values={{ amount: priceDisplay }}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <button
-                className="btn btn-soft btn-sm w-full"
-                disabled={isPending}
-                onClick={() =>
-                  void runAction(
-                    () =>
-                      customerQuery.attach({
-                        planId: AUTUMN_PAID_PLAN_ID,
-                        redirectMode: "always",
-                        successUrl: `${window.location.origin}${window.location.pathname}?checkout=success`,
-                      }),
-                    intl.formatMessage({
-                      id: "billingPlans.checkout.startError",
-                    }),
-                  )
-                }
-              >
-                <FormattedMessage id="billingPlans.plan.upgradeButton" />
-              </button>
-            </div>
-          ) : (
-            <button
-              className="btn btn-soft btn-sm w-full"
-              disabled={isPending}
-              onClick={() =>
-                void runAction(
-                  () =>
-                    customerQuery.openCustomerPortal({
-                      returnUrl: window.location.href,
-                    }),
-                  intl.formatMessage({ id: "billingPlans.portal.openError" }),
-                )
-              }
-            >
-              <FormattedMessage id="billingPlans.plan.manageButton" />
-            </button>
-          )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-6 max-lg:order-last">
+          <BillingUsageChart />
+          <BillingFeatureBreakdown />
         </div>
-
-        {/* Buy credits card — paid plan only */}
-        {!isFreePlan ? (
-          <div className="rounded-lg border border-base-300 bg-base-100 p-4 space-y-3">
-            <div>
-              <span className="font-semibold">
-                <FormattedMessage id="billingPlans.topup.title" />
-              </span>
-              <p className="mt-1 text-sm text-base-content/60">
-                <FormattedMessage id="billingPlans.topup.description" />
-              </p>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2">
-                {topUpPrefix ? (
-                  <span className="text-sm text-base-content/60">
-                    {topUpPrefix}
-                  </span>
-                ) : null}
-                <input
-                  type="number"
-                  min={10}
-                  max={99}
-                  step={1}
-                  inputMode="numeric"
-                  className="input input-bordered input-sm w-full"
-                  value={topUpAmount}
-                  onChange={(e) => setTopUpAmount(e.target.value)}
-                />
-                {topUpSuffix ? (
-                  <span className="text-sm text-base-content/60">
-                    {topUpSuffix}
-                  </span>
-                ) : null}
-              </div>
-              {topUpAmount.trim() !== "" && !isValidTopUp ? (
-                <p className="mt-1 text-xs text-error">
-                  <FormattedMessage
-                    id="billingPlans.topup.rangeHint"
-                    values={{ min: topUpMinDisplay, max: topUpMaxDisplay }}
-                  />
-                </p>
-              ) : null}
-            </div>
-
-            <button
-              className="btn btn-soft btn-sm w-full"
-              disabled={isPending || !isValidTopUp}
-              onClick={() =>
+        <div className="min-w-0 space-y-6">
+          {/* Topping up needs a paid plan. */}
+          {isFreePlan ? null : (
+            <BuyCreditsPanel
+              amount={topUpAmount}
+              onAmountChange={setTopUpAmount}
+              prefix={topUpPrefix}
+              suffix={topUpSuffix}
+              min={topUpMinDisplay}
+              max={topUpMaxDisplay}
+              onBuy={(amountUsd) =>
                 void runAction(
                   () =>
                     customerQuery.attach({
@@ -389,7 +287,7 @@ function BillingPageContent() {
                         {
                           featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
                           quantity: Math.round(
-                            parsedTopUpAmount * AUTUMN_SEO_DATA_CREDITS_PER_USD,
+                            amountUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD,
                           ),
                         },
                       ],
@@ -399,24 +297,34 @@ function BillingPageContent() {
                   }),
                 )
               }
-            >
-              <FormattedMessage id="billingPlans.topup.buyButton" />
-            </button>
-          </div>
-        ) : null}
+            />
+          )}
+          <BillingPlanPanel
+            isFreePlan={isFreePlan}
+            price={priceDisplay}
+            onUpgrade={() =>
+              void runAction(
+                () =>
+                  customerQuery.attach({
+                    planId: AUTUMN_PAID_PLAN_ID,
+                    redirectMode: "always",
+                    successUrl: `${window.location.origin}${window.location.pathname}?checkout=success`,
+                  }),
+                intl.formatMessage({ id: "billingPlans.checkout.startError" }),
+              )
+            }
+            onManage={() =>
+              void runAction(
+                () =>
+                  customerQuery.openCustomerPortal({
+                    returnUrl: window.location.href,
+                  }),
+                intl.formatMessage({ id: "billingPlans.portal.openError" }),
+              )
+            }
+          />
+        </div>
       </div>
-
-      {/* Usage chart */}
-      <BillingUsageChart />
-
-      {/* Per-feature usage breakdown */}
-      <BillingFeatureBreakdown />
-
-      {error ? <p className="text-sm text-error">{error}</p> : null}
-
-      <p className="text-xs text-base-content/40">
-        <FormattedMessage id="billingPlans.footer.poweredByStripe" />
-      </p>
-    </div>
+    </BillingFrame>
   );
 }

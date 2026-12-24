@@ -2,12 +2,22 @@
 export const onboarding = {
   // PostSignupOnboarding.tsx — progress label and the step-0 welcome header.
   // `title`/`helperText` can override the header from the route for
-  // returning users (_authenticated.onboarding.index.tsx); that route file is
-  // out of this catalog's scope, so its own copy is not translated here.
+  // returning users (_authenticated.onboarding.index.tsx).
   "onboarding.progress.step": "Step {step, number} of {total, number}",
+  // The stepper's labels, one or two words each.
+  "onboarding.progress.label": "Setup progress",
+  "onboarding.progress.interests": "Goals",
+  "onboarding.progress.workFor": "Your sites",
+  "onboarding.progress.source": "About you",
+  "onboarding.progress.searchConsole": "Search data",
+  "onboarding.progress.mcp": "AI tools",
   "onboarding.welcome.title": "Welcome to EchoSEO!",
   "onboarding.welcome.namedTitle": "Welcome to EchoSEO, {firstName}!",
   "onboarding.welcome.helper": "A few quick answers to set things up.",
+  // Accounts that signed up before onboarding existed.
+  "onboarding.returning.title": "Tell us about your work",
+  "onboarding.returning.helper":
+    "A little context helps us decide where to focus. You can also reach me anytime at {email}.",
 
   // PostSignupOnboarding.tsx — the one-time "you're in" interstitial shown
   // right after a successful checkout redirect (?checkout=success), before

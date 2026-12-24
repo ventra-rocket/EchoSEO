@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
-  AlertCircle,
   ArrowLeft,
   Columns3,
   SearchCheck,
@@ -10,6 +9,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page } from "@/client/components/Page";
+import { Alert } from "@/client/ui/alert";
+import { buttonClass } from "@/client/ui/button";
 import { explorePrompt } from "@/serverFunctions/ai-search";
 import {
   HostedPlanGate,
@@ -23,7 +25,7 @@ import { PromptExplorerLoadingState } from "@/client/features/ai-search/componen
 import { PromptExplorerHistorySection } from "@/client/features/ai-search/components/PromptExplorerHistorySection";
 import { AiSearchPaidPlanGate } from "@/client/features/ai-search/components/AiSearchPaidPlanGate";
 import { AiSearchSetupGate } from "@/client/features/ai-search/components/AiSearchSetupGate";
-import { AccessGateLoadingState } from "@/client/features/access-gate/AccessGate";
+import { AiGateLoadingState } from "@/client/features/ai-search/components/AiGateLoadingState";
 import { AiSourceMissingState } from "@/client/features/ai-search/components/AiSources";
 import { useAiEngineAccess } from "@/client/features/ai-search/useAiEngineAccess";
 import type { AiEngineSources } from "@/shared/ai-answer-source";
@@ -101,46 +103,36 @@ function PromptExplorerPageInner({
     [urlState, engines],
   );
 
-  if (planGate.isLoading) return null;
-
   return (
-    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <FormattedMessage id="nav.promptExplorer" />
-          </h1>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="aiPromptExplorer.page.subtitle" />
-          </p>
-        </div>
-
-        {access.isLoading ? (
-          <AccessGateLoadingState />
-        ) : !access.enabled ? (
-          <AiSearchSetupGate
-            errorMessage={access.errorMessage ?? access.statusErrorMessage}
-            isRefetching={access.isRefetching}
-            onRetry={access.onRetry}
-          />
-        ) : planGate.isFreePlan ? (
-          <AiSearchPaidPlanGate
-            featureId="nav.promptExplorer"
-            descriptionId="aiPromptExplorer.paidGate.description"
-            bullets={PROMPT_EXPLORER_BULLETS}
-          />
-        ) : Object.keys(engines).length === 0 ? (
-          <AiSourceMissingState />
-        ) : (
-          <PromptExplorerContent
-            projectId={projectId}
-            urlState={activeState}
-            onSubmit={onSubmit}
-            sources={engines}
-          />
-        )}
-      </div>
-    </div>
+    <Page
+      title={<FormattedMessage id="nav.promptExplorer" />}
+      description={<FormattedMessage id="aiPromptExplorer.page.subtitle" />}
+    >
+      {planGate.isLoading || access.isLoading ? (
+        <AiGateLoadingState />
+      ) : !access.enabled ? (
+        <AiSearchSetupGate
+          errorMessage={access.errorMessage ?? access.statusErrorMessage}
+          isRefetching={access.isRefetching}
+          onRetry={access.onRetry}
+        />
+      ) : planGate.isFreePlan ? (
+        <AiSearchPaidPlanGate
+          featureId="nav.promptExplorer"
+          descriptionId="aiPromptExplorer.paidGate.description"
+          bullets={PROMPT_EXPLORER_BULLETS}
+        />
+      ) : Object.keys(engines).length === 0 ? (
+        <AiSourceMissingState />
+      ) : (
+        <PromptExplorerContent
+          projectId={projectId}
+          urlState={activeState}
+          onSubmit={onSubmit}
+          sources={engines}
+        />
+      )}
+    </Page>
   );
 }
 
@@ -300,35 +292,25 @@ function PromptExplorerContent({
         validationError={validationError}
       />
 
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      ) : null}
+      {errorMessage ? <Alert tone="danger">{errorMessage}</Alert> : null}
 
       {isLoading ? (
-        <PromptExplorerLoadingState modelCount={form.models.length} />
+        <PromptExplorerLoadingState models={urlState.models} />
       ) : resultData ? (
-        <>
-          <div>
-            <Link
-              from="/p/$projectId/prompt-explorer"
-              to="/p/$projectId/prompt-explorer"
-              params={{ projectId }}
-              search={{}}
-              replace
-              className="btn btn-ghost btn-sm gap-2 px-0 text-base-content/70 hover:bg-transparent"
-            >
-              <ArrowLeft className="size-4" />
-              <FormattedMessage id="aiPromptExplorer.page.recentSearches" />
-            </Link>
-          </div>
+        <div>
+          <Link
+            from="/p/$projectId/prompt-explorer"
+            to="/p/$projectId/prompt-explorer"
+            params={{ projectId }}
+            search={{}}
+            replace
+            className={buttonClass("ghost", "sm", false, "mb-2 -ml-3")}
+          >
+            <ArrowLeft />
+            <FormattedMessage id="aiPromptExplorer.page.recentSearches" />
+          </Link>
           <PromptExplorerResults result={resultData} />
-        </>
+        </div>
       ) : !errorMessage ? (
         <PromptExplorerHistorySection
           projectId={projectId}

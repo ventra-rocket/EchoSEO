@@ -1,12 +1,18 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { RotateCw } from "lucide-react";
 import type { Locale } from "@/client/i18n/config";
 import {
   siteScreenshotUrl,
   type SiteCaptureStrategy,
 } from "@/shared/free-seo-check";
+import { Button } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
+import { SegmentedControl } from "@/client/ui/segmented-control";
+import { Skeleton } from "@/client/ui/skeleton";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
 import { Filmstrip } from "./Filmstrip";
 import { LabPanel } from "./LabPanel";
+import { ReportCard } from "./ReportCard";
 import { useVisualBundle } from "./use-visual-bundle";
 
 /** Mobile listed first to match the tab copy ("Di động / Máy tính"); desktop
@@ -33,8 +39,10 @@ export function SiteScreenshot({
   locale,
   warmInactiveStrategy = false,
   showLabPanel = false,
+  as,
 }: {
   pageUrl: string;
+  as?: "h2" | "h3";
   locale: Locale;
   /**
    * True mounts BOTH strategies' capture `<img>`s eagerly — those two GETs
@@ -63,10 +71,6 @@ export function SiteScreenshot({
     () => ({ desktop: true, mobile: warmInactiveStrategy }),
   );
   const idBase = useId();
-  const tabRefs = useRef<
-    Partial<Record<SiteCaptureStrategy, HTMLButtonElement | null>>
-  >({});
-
   const tabId = (key: SiteCaptureStrategy) => `${idBase}-tab-${key}`;
   const panelId = (key: SiteCaptureStrategy) => `${idBase}-panel-${key}`;
 
@@ -79,52 +83,27 @@ export function SiteScreenshot({
     );
   };
 
-  // Roving tabindex per the APG tabs pattern: arrows move focus AND selection
-  // (selection follows focus — two tabs, cheap panels, no async cost beyond
-  // what mounting already pays).
-  const onTablistKeyDown = (event: React.KeyboardEvent) => {
-    const index = STRATEGIES.indexOf(active);
-    let next: number | null = null;
-    if (event.key === "ArrowRight") next = (index + 1) % STRATEGIES.length;
-    else if (event.key === "ArrowLeft")
-      next = (index - 1 + STRATEGIES.length) % STRATEGIES.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = STRATEGIES.length - 1;
-    if (next === null) return;
-    event.preventDefault();
-    const key = STRATEGIES[next];
-    selectTab(key);
-    tabRefs.current[key]?.focus();
-  };
-
   return (
-    <div className="space-y-3">
-      <div
-        role="tablist"
-        aria-label={tabs.ariaLabel}
-        className="tabs tabs-box w-fit"
-        onKeyDown={onTablistKeyDown}
-      >
-        {STRATEGIES.map((key) => (
-          <button
-            key={key}
-            ref={(element) => {
-              tabRefs.current[key] = element;
-            }}
-            type="button"
-            role="tab"
-            id={tabId(key)}
-            aria-selected={active === key}
-            aria-controls={panelId(key)}
-            tabIndex={active === key ? 0 : -1}
-            className={`tab ${active === key ? "tab-active" : ""}`}
-            onClick={() => selectTab(key)}
-          >
-            {key === "mobile" ? tabs.mobileTab : tabs.desktopTab}
-          </button>
-        ))}
-      </div>
-
+    <ReportCard
+      title={CHECK_RESULT_COPY[locale].screenshot.label}
+      as={as}
+      aside={
+        <SegmentedControl
+          role="tablist"
+          aria-label={tabs.ariaLabel}
+          options={STRATEGIES.map((key) => ({
+            value: key,
+            label: key === "mobile" ? tabs.mobileTab : tabs.desktopTab,
+            id: tabId(key),
+            controls: panelId(key),
+          }))}
+          value={active}
+          onValueChange={(value) =>
+            selectTab(value === "mobile" ? "mobile" : "desktop")
+          }
+        />
+      }
+    >
       {STRATEGIES.map((key) =>
         mounted[key] ? (
           // `hidden`, not unmount: an unmounted <img> never loads, and the
@@ -136,6 +115,7 @@ export function SiteScreenshot({
             aria-labelledby={tabId(key)}
             tabIndex={0}
             hidden={active !== key}
+            className="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             <StrategyCapture
               pageUrl={pageUrl}
@@ -146,7 +126,7 @@ export function SiteScreenshot({
           </div>
         ) : null,
       )}
-    </div>
+    </ReportCard>
   );
 }
 
@@ -186,30 +166,33 @@ function StrategyCapture({
     // finalUrl), but fall back to the raw string rather than throwing in render.
   }
 
+  const labPanel = showLabPanel ? (
+    <LabPanel lab={lab} settled={settled} locale={locale} />
+  ) : null;
+
   if (status === "failed") {
     return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 px-4 py-3">
-          <span className="min-w-0 truncate text-sm text-base-content/60">
-            {copy.label} — {copy.unavailable.toLowerCase()}
+      <>
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+          <span className="min-w-0 text-[13px] text-muted-foreground">
+            {copy.unavailable}
           </span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs shrink-0"
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RotateCw />}
             onClick={() => {
               setStatus("loading");
               setAttempt((current) => current + 1);
             }}
           >
             {copy.retry}
-          </button>
+          </Button>
         </div>
         {/* The capture failing is exactly when the scores must not vanish
             with it — the bundle may exist even though the image does not. */}
-        {showLabPanel ? (
-          <LabPanel lab={lab} settled={settled} locale={locale} />
-        ) : null}
-      </div>
+        {labPanel}
+      </>
     );
   }
 
@@ -218,114 +201,90 @@ function StrategyCapture({
 
   // One stable tree for both states — the <img> must never change parents,
   // or the loading→ready flip would remount it and re-issue a request the
-  // capture service just spent ~25s serving.
+  // capture service just spent ~25s serving. The frame is there from the
+  // start too, at its final size, so the capture fills it without a jump.
   return (
-    <div className="space-y-3">
-      <figure
-        className={
-          ready
-            ? phone
-              ? "mx-auto w-full max-w-[270px] overflow-hidden rounded-[1.75rem] border border-base-300 bg-base-100 shadow-sm"
-              : "overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm"
-            : phone
-              ? "mx-auto w-full max-w-[270px]"
-              : "mx-auto w-full max-w-xl"
-        }
-      >
-        {ready ? (
-          phone ? (
+    <>
+      <div className="space-y-4 p-4 sm:p-5">
+        <figure
+          className={cn(
+            "overflow-hidden border border-border",
+            phone
+              ? "mx-auto w-full max-w-[270px] rounded-[1.75rem]"
+              : "rounded-xl",
+          )}
+        >
+          {phone ? (
             // Phone chrome: just the speaker slot — a 412px-wide capture
             // reads as a phone once it sits inside a phone-shaped bezel.
             <div
-              className="flex items-center justify-center border-b border-base-300 bg-base-200/60 py-2"
+              className="flex items-center justify-center border-b border-border bg-muted/60 py-2"
               aria-hidden="true"
             >
-              <span className="h-1.5 w-14 rounded-full bg-base-300" />
+              <span className="h-1.5 w-14 rounded-full bg-foreground/12" />
             </div>
           ) : (
             // Browser chrome: three dots and an address pill. Pure decoration —
             // the real signal is the capture below, but the frame makes it read
             // as a window onto the site rather than a bare image.
-            <div className="flex items-center gap-2 border-b border-base-300 bg-base-200/60 px-3 py-2">
+            <div className="flex items-center gap-2 border-b border-border bg-muted/60 px-3 py-2">
               <span className="flex gap-1.5" aria-hidden="true">
-                <span className="size-2.5 rounded-full bg-base-300" />
-                <span className="size-2.5 rounded-full bg-base-300" />
-                <span className="size-2.5 rounded-full bg-base-300" />
+                <span className="size-2.5 rounded-full bg-foreground/12" />
+                <span className="size-2.5 rounded-full bg-foreground/12" />
+                <span className="size-2.5 rounded-full bg-foreground/12" />
               </span>
-              <span className="mx-auto max-w-[75%] truncate rounded-full bg-base-100 px-3 py-0.5 font-mono text-xs text-base-content/60">
+              <span className="mx-auto max-w-[75%] truncate rounded-full bg-card px-3 py-0.5 text-xs text-muted-foreground">
                 {host}
               </span>
             </div>
-          )
-        ) : null}
+          )}
 
-        <div
-          className={
-            ready
-              ? `relative bg-base-200 ${phone ? "aspect-[9/16]" : "aspect-[16/10]"}`
-              : `relative overflow-hidden border border-base-300 bg-base-200 ${
-                  phone
-                    ? "aspect-[9/16] rounded-[1.75rem]"
-                    : "aspect-video rounded-box"
-                }`
-          }
-        >
-          {ready ? null : (
-            <>
-              <div
-                className="absolute inset-0 animate-pulse bg-base-300"
-                aria-hidden="true"
-              />
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-base-content/60">
-                  {copy.label}
-                </span>
-                <span className="text-xs text-base-content/50">
+          <div
+            className={cn(
+              "relative bg-muted",
+              phone ? "aspect-[9/16]" : "aspect-[16/10]",
+            )}
+          >
+            {ready ? null : (
+              <>
+                <Skeleton className="absolute inset-0 rounded-none" />
+                <span className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-balance text-muted-foreground">
                   {copy.loadingHint}
                 </span>
-              </div>
-            </>
-          )}
-          <img
-            key={attempt}
-            src={siteScreenshotUrl(pageUrl, strategy)}
-            alt={copy.alt(host)}
-            // Intrinsic dimensions at each frame's ratio so the browser can
-            // reserve space; the classes below still control rendered size.
-            width={phone ? 412 : 1600}
-            height={phone ? 733 : 1000}
-            decoding="async"
-            onLoad={() => {
-              setStatus("ready");
-              onCaptureLoaded();
-            }}
-            onError={() => {
-              setStatus("failed");
-              onCaptureFailed();
-            }}
-            // `object-top`: show the hero the visitor lands on, not the middle
-            // of a page that can run thousands of pixels tall. Kept mounted
-            // (invisible) while loading — an unmounted <img> never loads.
-            className={
-              ready
-                ? "size-full object-cover object-top"
-                : "absolute inset-0 size-full opacity-0"
-            }
-          />
-        </div>
+              </>
+            )}
+            <img
+              key={attempt}
+              src={siteScreenshotUrl(pageUrl, strategy)}
+              alt={copy.alt(host)}
+              // Intrinsic dimensions at each frame's ratio so the browser can
+              // reserve space; the classes below still control rendered size.
+              width={phone ? 412 : 1600}
+              height={phone ? 733 : 1000}
+              decoding="async"
+              onLoad={() => {
+                setStatus("ready");
+                onCaptureLoaded();
+              }}
+              onError={() => {
+                setStatus("failed");
+                onCaptureFailed();
+              }}
+              // `object-top`: show the hero the visitor lands on, not the middle
+              // of a page that can run thousands of pixels tall. Kept mounted
+              // (invisible) while loading — an unmounted <img> never loads.
+              className={cn(
+                "absolute inset-0 size-full object-cover object-top",
+                !ready && "opacity-0",
+              )}
+            />
+          </div>
+        </figure>
 
-        {ready ? (
-          <figcaption className="border-t border-base-300 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-base-content/60">
-            {copy.label}
-          </figcaption>
-        ) : null}
-      </figure>
+        {ready && frames ? <Filmstrip frames={frames} locale={locale} /> : null}
+      </div>
 
-      {ready && frames ? <Filmstrip frames={frames} locale={locale} /> : null}
-
-      {showLabPanel ? (
-        <LabPanel lab={lab} settled={settled} locale={locale} />
-      ) : null}
-    </div>
+      {labPanel}
+    </>
   );
 }

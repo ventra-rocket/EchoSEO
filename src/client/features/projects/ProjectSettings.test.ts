@@ -98,7 +98,6 @@ describe("ProjectSettings", () => {
     expect(markup).toContain(">Projects</a>"); // breadcrumb back link
     expect(markup).toContain("Project settings");
     expect(markup).toContain("Acme SEO"); // the active project's own name
-    expect(markup).toContain("Search Console");
     expect(markup).toContain('data-search-console-stub="p1"');
     expect(markup).toContain("General");
     expect(markup).toContain("Name");
@@ -123,12 +122,11 @@ describe("ProjectSettings", () => {
     expect(markup).toContain(">Dự án</a>");
     expect(markup).toContain("Cài đặt dự án");
     expect(markup).toContain("Acme SEO");
-    expect(markup).toContain("Search Console"); // brand name stays untranslated
     expect(markup).toContain('data-search-console-stub="p1"');
     expect(markup).toContain("Chung");
     // "Tên" is also a substring of "Tên miền" right below it; anchor to the
-    // standalone label span so this actually proves the Name field resolved.
-    expect(markup).toContain('font-medium">Tên</span>');
+    // standalone label so this actually proves the Name field resolved.
+    expect(markup).toContain('font-medium">Tên</label>');
     expect(markup).toContain("Tên miền");
     expect(markup).toContain("(không bắt buộc)");
     expect(markup).toContain("Lưu thay đổi");

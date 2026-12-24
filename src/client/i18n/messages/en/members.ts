@@ -19,7 +19,6 @@ export const members = {
     "This address already has a pending invitation. Cancel it first to change its role or projects.",
 
   "members.org.title": "Workspace name",
-  "members.org.nameLabel": "Workspace name",
   "members.org.save": "Save",
   "members.org.saved": "Workspace renamed.",
   "members.org.error": "We couldn't rename the workspace.",
@@ -43,6 +42,7 @@ export const members = {
   "members.transfer.done": "Ownership transferred.",
   "members.transfer.error": "We couldn't transfer ownership.",
 
+  "members.actions": "More actions",
   "members.list.title": "Members",
   "members.list.error": "We couldn't load the members.",
 
@@ -54,6 +54,8 @@ export const members = {
   "members.role.error": "We couldn't change that role.",
 
   "members.remove.label": "Remove member",
+  "members.remove.confirm":
+    "{email} will lose access to this workspace right away. You can invite them again later.",
   "members.remove.done": "Member removed.",
   "members.remove.error": "We couldn't remove that member.",
 

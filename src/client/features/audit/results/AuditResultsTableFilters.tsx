@@ -1,11 +1,14 @@
-import { SlidersHorizontal } from "lucide-react";
+import { SearchX, SlidersHorizontal } from "lucide-react";
 import { useIntl } from "react-intl";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 
 export { PagesFilterBar } from "@/client/features/audit/results/PagesFilterBar";
 export { PerformanceFilterBar } from "@/client/features/audit/results/PerformanceFilterBar";
 
 export function EmptyTableMessage({ label }: { label: string }) {
-  return <div className="py-6 text-center text-base-content/60">{label}</div>;
+  return <Empty size="sm" role="status" icon={<SearchX />} title={label} />;
 }
 
 export function TableFilterToggle({
@@ -23,24 +26,28 @@ export function TableFilterToggle({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-2.5">
-      <button
-        className={`btn btn-ghost btn-sm gap-1.5 ${showFilters ? "btn-active" : ""}`}
-        onClick={onToggle}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-2.5">
+      <Button
+        variant="ghost"
+        size="sm"
+        className={showFilters ? "-ml-3 bg-muted text-foreground" : "-ml-3"}
+        icon={<SlidersHorizontal />}
+        iconRight={
+          activeFilterCount > 0 ? (
+            <Badge size="sm" tone="info">
+              {activeFilterCount}
+            </Badge>
+          ) : null
+        }
+        aria-expanded={showFilters}
         title={intl.formatMessage({
           id: "audit.results.filters.toggleTitle",
         })}
-        type="button"
+        onClick={onToggle}
       >
-        <SlidersHorizontal className="size-3.5" />
         {intl.formatMessage({ id: "audit.results.filters.toggleLabel" })}
-        {activeFilterCount > 0 ? (
-          <span className="badge badge-xs badge-primary border-0 text-primary-content">
-            {activeFilterCount}
-          </span>
-        ) : null}
-      </button>
-      <span className="text-sm tabular-nums text-base-content/60">
+      </Button>
+      <span className="text-[13px] text-muted-foreground tabular-nums">
         {intl.formatMessage(
           { id: "audit.results.filters.resultCount" },
           { result: resultCount, total: totalCount },

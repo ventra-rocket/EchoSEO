@@ -353,6 +353,49 @@ describe("MCP tool text output (rank tracking tools)", () => {
     );
   });
 
+  it("get_rank_tracker marks positions older than an unreliable check", async () => {
+    mocks.getConfigById.mockResolvedValue({
+      id: "tracker_1",
+      domain: "example.com",
+      scheduleInterval: "daily",
+      devices: "both",
+      serpDepth: 20,
+    });
+    mocks.getLatestResults.mockResolvedValue({
+      run: { lastCheckedAt: "2026-12-02 08:00:00" },
+      rows: [
+        {
+          keyword: "seo tools",
+          pinned: false,
+          desktop: {
+            position: 3,
+            previousPosition: 3,
+            checkedAt: "2026-12-01 08:00:00",
+            suspectCheckedAt: "2026-12-02 08:00:00",
+          },
+          mobile: {
+            position: null,
+            previousPosition: null,
+            checkedAt: null,
+            suspectCheckedAt: "2026-12-02 08:00:00",
+          },
+        },
+      ],
+    });
+    const { getRankTrackerTool } = await import("./get-rank-tracker");
+
+    const out = text(
+      await getRankTrackerTool.handler(
+        { projectId: "project_1", trackerId: "tracker_1" },
+        toolExtra,
+      ),
+    );
+    expect(out).toContain("prev (mobile) | unreliable latest check");
+    expect(out).toContain(
+      "seo tools | no | 3 | 3 | — | — | desktop, mobile (no reliable data)",
+    );
+  });
+
   // A failed run's provider text can echo vendor internals; agents get the
   // cause they can act on. A partial run's stored summary names the misses.
   it("get_rank_tracker states the latest run without raw provider errors", async () => {
@@ -414,6 +457,7 @@ describe("MCP tool text output (rank tracking tools)", () => {
         trackingKeywordId: "kw_old",
         position: 9,
         checked: true,
+        suspect: false,
       },
       {
         runId: "run_2",
@@ -421,6 +465,15 @@ describe("MCP tool text output (rank tracking tools)", () => {
         trackingKeywordId: "kw_old",
         position: null,
         checked: true,
+        suspect: false,
+      },
+      {
+        runId: "run_3",
+        checkedAt: "2026-10-15 08:00:00",
+        trackingKeywordId: "kw_old",
+        position: null,
+        checked: true,
+        suspect: true,
       },
       {
         runId: "run_2",
@@ -428,6 +481,7 @@ describe("MCP tool text output (rank tracking tools)", () => {
         trackingKeywordId: "kw_new",
         position: null,
         checked: false,
+        suspect: false,
       },
     ]);
     const { getRankHistoryTool } = await import("./get-rank-history");
@@ -442,11 +496,11 @@ describe("MCP tool text output (rank tracking tools)", () => {
 
     const out = text(result);
     expect(out).toContain(
-      "trackingKeywordId | keyword | 2026-10-08 08:00 | 2026-10-01 08:00",
+      "trackingKeywordId | keyword | 2026-10-15 08:00 | 2026-10-08 08:00 | 2026-10-01 08:00",
     );
     // kw_new was added after run_1 started, so that cell is blank.
-    expect(out).toContain("kw_new | audit | not checked | ");
-    expect(out).toContain("kw_old | seo tools | — | 9");
+    expect(out).toContain("kw_new | audit |  | not checked | ");
+    expect(out).toContain("kw_old | seo tools | unreliable | — | 9");
   });
 
   it("get_rank_history reads nothing for a tracker outside the project", async () => {

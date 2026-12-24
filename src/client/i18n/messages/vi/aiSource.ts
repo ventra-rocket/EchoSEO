@@ -16,9 +16,10 @@ export const aiSource: Record<keyof typeof en, string> = {
   "aiSource.missing.body":
     "EchoSEO không có cách miễn phí để đọc câu trả lời của AI. Hãy đặt một trong các khóa sau trên máy chủ rồi khởi động lại. Bạn trả tiền trực tiếp cho dịch vụ đó.",
   "aiSource.missing.openrouter":
-    "OPENROUTER_API_KEY: ChatGPT, Claude, Gemini và Perplexity qua API. Không cần mua gói, thường từ {low} đến {high} mỗi câu trả lời.",
+    "ChatGPT, Claude, Gemini và Perplexity qua API. Không cần mua gói, thường từ {low} đến {high} mỗi câu trả lời.",
   "aiSource.missing.cloro":
-    "CLORO_API_KEY: ChatGPT, Gemini, Google AI Overview và Google AI Mode đúng như người dùng thấy. Gói miễn phí có một ít credit mỗi tháng.",
-  "aiSource.missing.dataforseo": "Bạn cũng có thể dùng khóa DataForSEO.",
+    "ChatGPT, Gemini, Google AI Overview và Google AI Mode đúng như người dùng thấy. Gói miễn phí có một ít credit mỗi tháng.",
+  "aiSource.missing.dataforseo":
+    "Nếu bạn đã dùng DataForSEO, khóa của dịch vụ này cũng hỏi được các mô hình.",
   "aiSource.missing.docs": "Hướng dẫn thiết lập",
 };

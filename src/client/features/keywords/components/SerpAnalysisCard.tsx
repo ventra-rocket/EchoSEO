@@ -1,9 +1,14 @@
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListOrdered } from "lucide-react";
 import { useIntl } from "react-intl";
 import { ExportToSheetsButton } from "@/client/components/table/ExportToSheetsButton";
 import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 import type { SerpResultItem } from "@/types/keywords";
 
+/** Google's results for a keyword. Fills a flush section edge to edge. */
 export function SerpAnalysisCard({
   items,
   keyword,
@@ -43,34 +48,61 @@ export function SerpAnalysisCard({
   const totalPages = Math.ceil(items.length / pageSize);
   const pageItems = items.slice(page * pageSize, (page + 1) * pageSize);
 
-  if (seoKeyMissing) return <DataforseoKeyMissingState />;
-  if (loading) return <SerpAnalysisLoadingState />;
-  if (error) {
+  if (seoKeyMissing) {
     return (
-      <div className="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error space-y-2">
-        <p>{error}</p>
-        {onRetry ? (
-          <button className="btn btn-xs" onClick={onRetry}>
-            {deepFetchFailed
-              ? intl.formatMessage({ id: "keywordUi.serp.showShallow" })
-              : intl.formatMessage({ id: "common.action.retry" })}
-          </button>
-        ) : null}
+      <div className="p-5">
+        <DataforseoKeyMissingState />
       </div>
     );
   }
-  if (items.length === 0) return <SerpAnalysisEmptyState keyword={keyword} />;
+  if (loading) return <SerpAnalysisLoadingState />;
+  if (error) {
+    return (
+      <div className="p-5">
+        <Alert
+          tone="danger"
+          action={
+            onRetry
+              ? {
+                  label: intl.formatMessage({
+                    id: deepFetchFailed
+                      ? "keywordUi.serp.showShallow"
+                      : "common.action.retry",
+                  }),
+                  onClick: onRetry,
+                }
+              : undefined
+          }
+        >
+          {error}
+        </Alert>
+      </div>
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <Empty
+        size="sm"
+        icon={<ListOrdered />}
+        title={intl.formatMessage({ id: "keywordUi.serp.empty.title" })}
+        description={
+          keyword
+            ? intl.formatMessage({ id: "keywordUi.serp.empty.hint" })
+            : undefined
+        }
+      />
+    );
+  }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <div className="text-xs text-base-content/50">
-          {intl.formatMessage(
-            { id: "keywordUi.serp.resultCount" },
-            { count: items.length },
-          )}
-        </div>
+    <>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-2 text-[13px] text-muted-foreground">
+        {intl.formatMessage(
+          { id: "keywordUi.serp.resultCount" },
+          { count: items.length },
+        )}
         <ExportToSheetsButton
+          className="-mr-2"
           headers={["Rank", "Title", "URL", "Domain"]}
           rows={items.map((item) => [
             item.rank,
@@ -84,7 +116,7 @@ export function SerpAnalysisCard({
       {pageItems.length === 0 && loadingMore ? (
         <SerpAnalysisLoadingState />
       ) : (
-        <SerpAnalysisTable items={pageItems} />
+        <SerpResultList items={pageItems} />
       )}
       <SerpAnalysisPagination
         page={page}
@@ -94,55 +126,37 @@ export function SerpAnalysisCard({
         deepDepth={deepDepth}
         onPageChange={onPageChange}
       />
-    </div>
+    </>
   );
 }
 
-function SerpAnalysisTable({ items }: { items: SerpResultItem[] }) {
-  const intl = useIntl();
-
+function SerpResultList({ items }: { items: SerpResultItem[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs w-full">
-        <thead>
-          <tr className="text-xs text-base-content/60">
-            <th className="w-8">#</th>
-            <th>
-              {intl.formatMessage({ id: "keywordUi.serp.table.pageColumn" })}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr
-              key={`${item.rank}-${item.url}`}
-              className="hover:bg-base-200/50"
-            >
-              <td className="font-mono text-base-content/50 text-xs">
-                {item.rank}
-              </td>
-              <td className="min-w-0 max-w-0">
-                <div className="flex flex-col gap-0.5">
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-primary hover:underline truncate flex items-center gap-1"
-                    title={item.title}
-                  >
-                    {item.title || item.url}
-                    <ExternalLink className="size-3 shrink-0 opacity-40" />
-                  </a>
-                  <span className="text-xs text-base-content/40 truncate">
-                    {item.domain}
-                  </span>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="divide-y divide-border">
+      {items.map((item) => (
+        <li key={`${item.rank}-${item.url}`}>
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={item.title}
+            className="group flex gap-3 px-5 py-3 outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50"
+          >
+            <span className="w-6 shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
+              {item.rank}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm leading-5 font-medium group-hover:text-primary">
+                {item.title || item.url}
+              </span>
+              <span className="block truncate text-[13px] text-muted-foreground">
+                {item.domain}
+              </span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -171,8 +185,8 @@ function SerpAnalysisPagination({
     canLoadMore && !loadingMore && page >= totalPages - 1;
 
   return (
-    <div className="flex items-center justify-between mt-3 pt-3 border-t border-base-200">
-      <span className="text-xs text-base-content/50">
+    <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+      <span className="text-[13px] text-muted-foreground tabular-nums">
         {loadingMore
           ? intl.formatMessage({ id: "keywordUi.serp.loadingMore" })
           : intl.formatMessage(
@@ -180,17 +194,20 @@ function SerpAnalysisPagination({
               { page: page + 1, totalPages },
             )}
       </span>
-      <div className="flex gap-1">
-        <button
-          className="btn btn-ghost btn-xs"
+      <div className="-mr-2 flex gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<ChevronLeft />}
           disabled={page === 0 || loadingMore}
           onClick={() => onPageChange(page - 1)}
         >
-          <ChevronLeft className="size-3.5" />
           {intl.formatMessage({ id: "keywordUi.serp.pagination.prev" })}
-        </button>
-        <button
-          className="btn btn-ghost btn-xs"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconRight={<ChevronRight />}
           disabled={loadingMore || (page >= totalPages - 1 && !canLoadMore)}
           onClick={() => onPageChange(page + 1)}
         >
@@ -200,38 +217,27 @@ function SerpAnalysisPagination({
                 { depth: deepDepth },
               )
             : intl.formatMessage({ id: "keywordUi.serp.pagination.next" })}
-          <ChevronRight className="size-3.5" />
-        </button>
+        </Button>
       </div>
     </div>
   );
 }
 
-function SerpAnalysisLoadingState() {
+export function SerpAnalysisLoadingState() {
   return (
-    <div className="space-y-2">
-      {Array.from({ length: 8 }).map((_, index) => (
-        <div
-          key={index}
-          className="h-8 rounded bg-base-200 animate-pulse"
-          style={{ animationDelay: `${index * 50}ms` }}
-        />
+    <div className="divide-y divide-border" aria-busy>
+      {Array.from({ length: 8 }, (_, index) => (
+        <div key={index} className="flex gap-3 px-5 py-3.5">
+          <Skeleton className="size-4 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton
+              className="h-4"
+              style={{ width: `${90 - ((index * 13) % 40)}%` }}
+            />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        </div>
       ))}
-    </div>
-  );
-}
-
-function SerpAnalysisEmptyState({ keyword }: { keyword?: string | null }) {
-  const intl = useIntl();
-
-  return (
-    <div className="text-sm text-base-content/50 text-center py-8">
-      <p>{intl.formatMessage({ id: "keywordUi.serp.empty.title" })}</p>
-      {keyword ? (
-        <p className="mt-1">
-          {intl.formatMessage({ id: "keywordUi.serp.empty.hint" })}
-        </p>
-      ) : null}
     </div>
   );
 }

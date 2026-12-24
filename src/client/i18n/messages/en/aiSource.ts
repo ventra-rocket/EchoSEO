@@ -15,9 +15,10 @@ export const aiSource = {
   "aiSource.missing.body":
     "EchoSEO has no free way to read AI answers. Set one of these keys on the server and restart it. You pay the service directly.",
   "aiSource.missing.openrouter":
-    "OPENROUTER_API_KEY: ChatGPT, Claude, Gemini and Perplexity through their APIs. No subscription, usually {low} to {high} per answer.",
+    "ChatGPT, Claude, Gemini and Perplexity through their APIs. No subscription, usually {low} to {high} per answer.",
   "aiSource.missing.cloro":
-    "CLORO_API_KEY: ChatGPT, Gemini, Google AI Overview and Google AI Mode as visitors see them. The free plan has a small monthly credit.",
-  "aiSource.missing.dataforseo": "You can also use a DataForSEO key.",
+    "ChatGPT, Gemini, Google AI Overview and Google AI Mode as visitors see them. The free plan has a small monthly credit.",
+  "aiSource.missing.dataforseo":
+    "If you already use DataForSEO, its key also reaches the models.",
   "aiSource.missing.docs": "Setup guide",
 } as const;

@@ -38,6 +38,11 @@ import {
   listSiteAuditsTool,
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
 import { getLinkingDomainsTool } from "@/server/mcp/tools/get-linking-domains";
+import {
+  getPageBriefTool,
+  getSearchDropsTool,
+  getSearchTasksTool,
+} from "@/server/mcp/tools/search-improvement-tools";
 import { suggestKeywordsTool } from "@/server/mcp/tools/suggest-keywords";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 
@@ -342,6 +347,33 @@ export function registerOpenSeoMcpTools(server: McpServer) {
       deleteSiteAuditTool.name,
       deleteSiteAuditTool.config.outputSchema,
       deleteSiteAuditTool.handler,
+    ),
+  );
+  server.registerTool(
+    getSearchDropsTool.name,
+    getSearchDropsTool.config,
+    instrumentMcpToolHandler(
+      getSearchDropsTool.name,
+      getSearchDropsTool.config.outputSchema,
+      getSearchDropsTool.handler,
+    ),
+  );
+  server.registerTool(
+    getPageBriefTool.name,
+    getPageBriefTool.config,
+    instrumentMcpToolHandler(
+      getPageBriefTool.name,
+      getPageBriefTool.config.outputSchema,
+      getPageBriefTool.handler,
+    ),
+  );
+  server.registerTool(
+    getSearchTasksTool.name,
+    getSearchTasksTool.config,
+    instrumentMcpToolHandler(
+      getSearchTasksTool.name,
+      getSearchTasksTool.config.outputSchema,
+      getSearchTasksTool.handler,
     ),
   );
 }

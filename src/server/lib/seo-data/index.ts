@@ -1,4 +1,5 @@
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { fetchBrightDataMapsListings } from "@/server/lib/brightdata/maps";
 import {
   fetchCloroLiveSerp,
   fetchCloroRankCheck,
@@ -19,8 +20,14 @@ import type {
   AiAnswer,
   AiAnswerRequest,
 } from "@/server/lib/seo-data/ai-answer";
+import {
+  parseMapsListings,
+  type LocalListing,
+  type MapsSearchInput,
+} from "@/server/lib/seo-data/local-listings";
 import { resolveSerpSource } from "@/server/lib/seo-data/serp-source";
 import type { AiAnswerSource } from "@/shared/ai-answer-source";
+import { LOCAL_RANK_DEPTH, type LocalRankSource } from "@/shared/local-seo";
 
 /**
  * The capability surface an SEO data provider exposes to feature services and
@@ -40,8 +47,9 @@ type DataforseoSerp = ReturnType<typeof createDataforseoClient>["serp"];
 
 /**
  * Resolve the SEO data provider for a billing customer. DataForSEO serves every
- * domain except Google organic results, which Cloro can serve instead, and AI
- * answers, which Cloro and OpenRouter can.
+ * domain except Google organic results, which Cloro can serve instead, the
+ * local rank grid's Maps searches, which Bright Data can, and AI answers, which
+ * Cloro and OpenRouter can.
  */
 export function createSeoDataProvider(customer: BillingCustomerContext) {
   const dataforseo = createDataforseoClient(customer);
@@ -73,6 +81,29 @@ export function createSeoDataProvider(customer: BillingCustomerContext) {
         input.provider === "cloro"
           ? fetchCloroRankCheckTaskResult(input)
           : dataforseo.serp.rankCheckTaskGet(input),
+      // The caller picks the source with `resolveMapsSource` when a run starts,
+      // stores it, and collects the whole run through it.
+      mapsListings: async (
+        source: LocalRankSource,
+        input: MapsSearchInput,
+      ): Promise<LocalListing[]> => {
+        switch (source) {
+          case "brightdata":
+            return fetchBrightDataMapsListings(input);
+          case "dataforseo":
+            return parseMapsListings(
+              await dataforseo.serp.local({
+                keyword: input.keyword,
+                locationCoordinate: input.coordinate,
+                languageCode: input.languageCode,
+                searchType: "maps",
+                device: "mobile",
+                depth: LOCAL_RANK_DEPTH,
+                searchPlaces: false,
+              }),
+            );
+        }
+      },
     },
     aiSearch: {
       ...dataforseo.aiSearch,

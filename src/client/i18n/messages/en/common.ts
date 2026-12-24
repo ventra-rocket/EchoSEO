@@ -23,6 +23,7 @@ export const common = {
   "common.action.home": "Home",
   "common.action.back": "Go back",
   "common.action.close": "Close",
+  "common.action.cancel": "Cancel",
   "common.action.openSetupGuide": "Open setup guide",
   "common.error.default": "Something went wrong. Please try again.",
   "common.error.code.unauthenticated": "Please sign in and try again.",

@@ -92,7 +92,6 @@ describe("landing copy", () => {
         copy.reportHeading,
         copy.skipToContent,
         copy.footerProductLine,
-        copy.footerHomeAria,
         copy.intro,
         copy.faqHeading,
         // Both are last-resort messages, shown only when something already went

@@ -29,21 +29,31 @@ export type LocalRunStatus = (typeof LOCAL_RUN_STATUSES)[number];
 export const LOCAL_POINT_STATUSES = ["pending", "completed", "failed"] as const;
 export type LocalPointStatus = (typeof LOCAL_POINT_STATUSES)[number];
 
+/** Services that can search Google Maps at a coordinate. */
+export const LOCAL_RANK_SOURCES = ["brightdata", "dataforseo"] as const;
+export type LocalRankSource = (typeof LOCAL_RANK_SOURCES)[number];
+
 /**
  * Why a point has no rank, stored as a code so the dashboard can say it in the
  * reader's language. `provider_error` covers every refusal the provider gives
- * for one search; the account-wide ones stop the rest of the run.
+ * for one search; the account-wide ones stop the rest of the run. `cid_missing`
+ * is a search whose listings lack the CID the tracker matches by, so it cannot
+ * say the business is absent.
  */
 export const LOCAL_POINT_ERRORS = [
   "provider_error",
   "key_missing",
   "auth_failed",
   "insufficient_credits",
+  "cid_missing",
   "run_stopped",
 ] as const;
 export type LocalPointError = (typeof LOCAL_POINT_ERRORS)[number];
 
-/** Listings requested per point. Maps bills one request up to depth 100. */
+/**
+ * Listings requested per point from DataForSEO, which bills one request up to
+ * depth 100. Bright Data has no such setting.
+ */
 export const LOCAL_RANK_DEPTH = 20;
 /** Keywords one tracker may hold. */
 export const MAX_LOCAL_KEYWORDS = 10;
@@ -62,6 +72,12 @@ export const LOCAL_RUN_STALE_AFTER_MS = 45 * 60 * 1000;
 
 /** DataForSEO Google Maps live search, one request up to depth 100. */
 const LOCAL_MAPS_SEARCH_USD = 0.002;
+/**
+ * Bright Data's free monthly requests, shared by all its products, and its
+ * pay-as-you-go price after them. https://brightdata.com/pricing/serp
+ */
+export const BRIGHTDATA_FREE_REQUESTS_PER_MONTH = 5_000;
+export const BRIGHTDATA_USD_PER_1000_REQUESTS = 1.5;
 
 const KM_PER_MILE = 1.609344;
 export const MIN_LOCAL_SPACING_KM = 0.1;
@@ -101,7 +117,10 @@ export function localSearchesPerRun(gridSize: number, keywords: number) {
   return gridSize * gridSize * keywords;
 }
 
-/** What one run costs on the user's DataForSEO account, before any markup. */
+/**
+ * The size of one run, and what it costs on the user's DataForSEO account
+ * before any markup.
+ */
 export function estimateLocalRunUsd(gridSize: number, keywords: number) {
   const searches = localSearchesPerRun(gridSize, keywords);
   return {
@@ -223,12 +242,12 @@ export function localPointCoordinate(
   return `${point.latitude},${point.longitude},${zoom}z`;
 }
 
-/** Heatmap band for a rank: 1-3, 4-10, 11-20, or not found. */
-export type LocalRankBand = "top3" | "top10" | "top20" | "none";
+/** Heatmap band for a rank: 1-3, 4-10, 11 and below, or not found. */
+export type LocalRankBand = "top3" | "top10" | "below10" | "none";
 
 export function localRankBand(rank: number | null): LocalRankBand {
   if (rank == null) return "none";
   if (rank <= 3) return "top3";
   if (rank <= 10) return "top10";
-  return "top20";
+  return "below10";
 }

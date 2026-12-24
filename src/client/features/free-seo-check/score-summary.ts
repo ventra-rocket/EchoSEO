@@ -1,8 +1,6 @@
 /**
- * Data and layout logic behind the merged score panel (categories + Core Web
- * Vitals + Lighthouse in one bordered box). The CWV thresholds and the
- * responsive hairline matrix are the parts a refactor can silently break, so
- * they live in a plain module with unit tests.
+ * How the Core Web Vitals are read and coloured. The thresholds are the part a
+ * refactor can silently break, so they live in a plain module with unit tests.
  */
 import type { DeepReport } from "@/server/services/seo-check/deep-types";
 
@@ -59,25 +57,4 @@ export function metricTone(
   if (value <= good) return "text-success";
   if (value <= needsImprovement) return "text-warning";
   return "text-error";
-}
-
-/**
- * Internal hairlines for a score-panel cell, by cell index.
- *
- * The panel's grid is 2 columns by default (phones and the lg+ side rail),
- * widening to 4 columns only between `sm` and `lg`, where the page is a single
- * full-width column. Tailwind's `divide-*` utilities can't express "left edge
- * of every column but the first, top edge of every row but the first" across
- * that breakpoint flip, so each cell carries its own border classes.
- */
-export function scoreCellBorders(index: number): string {
-  const parts = [
-    index % 2 === 1 ? "border-l" : "",
-    index >= 2 ? "border-t" : "",
-    index % 4 === 0 ? "sm:border-l-0" : "sm:border-l",
-    index >= 4 ? "sm:border-t" : "sm:border-t-0",
-    index % 2 === 1 ? "lg:border-l" : "lg:border-l-0",
-    index >= 2 ? "lg:border-t" : "lg:border-t-0",
-  ];
-  return parts.filter(Boolean).join(" ");
 }

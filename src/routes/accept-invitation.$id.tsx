@@ -2,7 +2,16 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { MailOpen, MailX } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AUTH_ACTION,
+  AuthPageCard,
+  AuthPageShell,
+} from "@/client/features/auth/AuthPage";
+import { Button } from "@/client/ui/button";
+import { Skeleton } from "@/client/ui/skeleton";
+import { Spinner } from "@/client/ui/spinner";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getSignInHrefForLocation } from "@/lib/auth-redirect";
 
@@ -80,64 +89,65 @@ function AcceptInvitationPage() {
   });
 
   if (sessionPending || !session?.user) {
-    return <CenteredSpinner />;
+    return (
+      <div className="grid h-dvh place-items-center bg-background">
+        <Spinner className="size-6 text-muted-foreground" />
+      </div>
+    );
   }
 
+  const busy = accept.isPending || reject.isPending;
+  const title = intl.formatMessage({ id: "invite.title" });
+
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-base-200 px-4">
-      <div className="w-full max-w-md space-y-6 rounded-xl border border-base-300 bg-base-100 p-8 shadow-sm">
-        <h1 className="text-xl font-bold tracking-tight">
-          {intl.formatMessage({ id: "invite.title" })}
-        </h1>
-
-        {invitation.isLoading ? (
-          <CenteredSpinner />
-        ) : invitation.isError || !invitation.data ? (
-          <p className="text-sm text-base-content/60">
-            {intl.formatMessage({ id: "invite.unavailable" })}
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-base-content/70">
-              {intl.formatMessage(
-                { id: "invite.body" },
-                {
-                  organization:
-                    invitation.data.organizationName ??
-                    intl.formatMessage({ id: "invite.aWorkspace" }),
-                },
-              )}
-            </p>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="btn btn-primary flex-1"
-                disabled={accept.isPending || reject.isPending}
-                onClick={() => accept.mutate()}
-              >
-                {intl.formatMessage({ id: "invite.accept" })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={accept.isPending || reject.isPending}
-                onClick={() => reject.mutate()}
-              >
-                {intl.formatMessage({ id: "invite.decline" })}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CenteredSpinner() {
-  return (
-    <div className="flex justify-center py-10">
-      <span className="loading loading-spinner loading-md" />
-    </div>
+    <AuthPageShell>
+      {invitation.isLoading ? (
+        <AuthPageCard icon={<MailOpen />} title={title}>
+          <Skeleton className="mx-auto h-4 w-56" />
+          <Skeleton className="h-10 w-full rounded-[10px]" />
+        </AuthPageCard>
+      ) : invitation.isError || !invitation.data ? (
+        <AuthPageCard
+          icon={<MailX />}
+          title={title}
+          helperText={intl.formatMessage({ id: "invite.unavailable" })}
+        />
+      ) : (
+        <AuthPageCard
+          icon={<MailOpen />}
+          title={title}
+          helperText={intl.formatMessage(
+            { id: "invite.body" },
+            {
+              organization:
+                invitation.data.organizationName ??
+                intl.formatMessage({ id: "invite.aWorkspace" }),
+            },
+          )}
+        >
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button
+              variant="secondary"
+              size="lg"
+              className={AUTH_ACTION}
+              loading={reject.isPending}
+              disabled={busy}
+              onClick={() => reject.mutate()}
+            >
+              {intl.formatMessage({ id: "invite.decline" })}
+            </Button>
+            <Button
+              size="lg"
+              className={AUTH_ACTION}
+              loading={accept.isPending}
+              disabled={busy}
+              onClick={() => accept.mutate()}
+            >
+              {intl.formatMessage({ id: "invite.accept" })}
+            </Button>
+          </div>
+        </AuthPageCard>
+      )}
+    </AuthPageShell>
   );
 }

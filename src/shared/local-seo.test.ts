@@ -134,7 +134,7 @@ describe("localRankBand", () => {
     expect(localRankBand(1)).toBe("top3");
     expect(localRankBand(3)).toBe("top3");
     expect(localRankBand(4)).toBe("top10");
-    expect(localRankBand(11)).toBe("top20");
+    expect(localRankBand(11)).toBe("below10");
     expect(localRankBand(null)).toBe("none");
   });
 });

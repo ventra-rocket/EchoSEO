@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Plus } from "lucide-react";
+import { FolderPlus, Plus } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import {
@@ -12,15 +12,22 @@ import {
 import { getSiteCards } from "@/serverFunctions/audit";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { getLastProjectId } from "@/client/lib/active-project";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import { GscImportModal } from "@/client/features/gsc/GscImportModal";
+import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { SiteCard } from "@/client/features/audit/cards/SiteCard";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 
 export const Route = createFileRoute("/_app/projects")({
   component: ProjectsPage,
 });
 
 function ProjectsPage() {
+  const intl = useIntl();
   const [creating, setCreating] = React.useState(false);
   const [importing, setImporting] = React.useState(false);
   // Read after mount to keep SSR/first render stable.
@@ -42,72 +49,80 @@ function ProjectsPage() {
     queryFn: () => getSiteCards(),
   });
 
+  // Ahrefs' own onboarding is this button. A user who has connected Google
+  // should not have to retype domains this app can already read from their
+  // verified properties.
+  const actions = (
+    <>
+      <Button
+        variant="secondary"
+        size="lg"
+        icon={<GoogleGlyph />}
+        onClick={() => setImporting(true)}
+      >
+        <FormattedMessage id="gsc.import.title" />
+      </Button>
+      <Button size="lg" icon={<Plus />} onClick={() => setCreating(true)}>
+        <FormattedMessage id="projectsSettings.newProject.action" />
+      </Button>
+    </>
+  );
+
   return (
-    <div className="h-full overflow-auto bg-base-100 px-4 py-8 pb-24 md:px-6 md:py-12 md:pb-8">
-      <div className="mx-auto w-full max-w-3xl space-y-6">
-        {/* Wraps: two buttons and the description do not fit one 390px row, and
-            a `shrink-0` group there clipped "New project" off the viewport
-            entirely rather than merely making it narrow. */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              <FormattedMessage id="projectsSettings.page.title" />
-            </h1>
-            <p className="mt-1 text-sm text-base-content/60">
-              <FormattedMessage id="projectsSettings.page.subtitle" />
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {/* Ahrefs' own onboarding is this button. A user who has connected
-                Google should not have to retype domains this app can already
-                read from their verified properties. */}
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => setImporting(true)}
-            >
-              <Download className="size-4" />
-              <FormattedMessage id="gsc.import.title" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => setCreating(true)}
-            >
-              <Plus className="size-4" />
-              <FormattedMessage id="projectsSettings.newProject.action" />
-            </button>
-          </div>
+    <Page
+      title={intl.formatMessage({ id: "projectsSettings.page.title" })}
+      description={intl.formatMessage({ id: "projectsSettings.page.subtitle" })}
+      actions={projects.length > 0 ? actions : null}
+    >
+      {projectsQuery.isLoading ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
         </div>
+      ) : projectsQuery.isError ? (
+        <QueryErrorAlert
+          message={getLocalizedErrorMessage(
+            intl,
+            projectsQuery.error,
+            intl.formatMessage({ id: "common.error.default" }),
+          )}
+          onRetry={() => void projectsQuery.refetch()}
+          isRetrying={projectsQuery.isFetching}
+        />
+      ) : projects.length === 0 ? (
+        <Empty
+          bordered
+          size="lg"
+          icon={<FolderPlus />}
+          title={intl.formatMessage({ id: "projectsSettings.empty.title" })}
+          description={intl.formatMessage({
+            id: "projectsSettings.empty.body",
+          })}
+          actions={actions}
+        />
+      ) : (
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {projects.map((project) => (
+            <li key={project.id} className="min-w-0">
+              <SiteCard
+                projectId={project.id}
+                projectName={project.name}
+                domain={project.domain}
+                // A project with no audit target has no card row at all; the
+                // component renders the "run the first audit" state for it.
+                card={
+                  cardsQuery.data?.find(
+                    (entry) => entry.projectId === project.id,
+                  ) ?? null
+                }
+                isCurrent={project.id === currentProjectId}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
-        {projectsQuery.isLoading ? (
-          <div className="flex justify-center py-10">
-            <span className="loading loading-spinner loading-md" />
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {projects.map((project) => (
-              <li key={project.id}>
-                <SiteCard
-                  projectId={project.id}
-                  projectName={project.name}
-                  domain={project.domain}
-                  // A project with no audit target has no card row at all; the
-                  // component renders the "run the first audit" state for it.
-                  card={
-                    cardsQuery.data?.find(
-                      (entry) => entry.projectId === project.id,
-                    ) ?? null
-                  }
-                  isCurrent={project.id === currentProjectId}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <ArchivedProjects />
-      </div>
+      <ArchivedProjects />
 
       {creating ? (
         <CreateProjectModal onClose={() => setCreating(false)} />
@@ -115,7 +130,7 @@ function ProjectsPage() {
       {importing ? (
         <GscImportModal onClose={() => setImporting(false)} />
       ) : null}
-    </div>
+    </Page>
   );
 }
 
@@ -153,38 +168,41 @@ function ArchivedProjects() {
   if (archived.length === 0) return null;
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-medium text-base-content/50">
-        <FormattedMessage id="projectsSettings.archived.heading" />
-      </h2>
-      <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300">
+    <Section
+      flush
+      title={intl.formatMessage({ id: "projectsSettings.archived.heading" })}
+    >
+      <ul className="divide-y divide-border">
         {archived.map((project) => (
           <li
             key={project.id}
-            className="flex items-center justify-between gap-3 p-3"
+            className="flex items-center justify-between gap-4 px-5 py-3.5"
           >
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate font-medium text-base-content/70">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">
                 {project.name}
               </span>
-              <span className="truncate text-xs text-base-content/50">
+              <span className="block truncate text-[13px] text-muted-foreground">
                 {project.domain ??
                   intl.formatMessage({
                     id: "projectsSettings.archived.noDomain",
                   })}
               </span>
             </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm shrink-0"
-              onClick={() => restoreMutation.mutate(project.id)}
+            <Button
+              variant="secondary"
+              loading={
+                restoreMutation.isPending &&
+                restoreMutation.variables === project.id
+              }
               disabled={restoreMutation.isPending}
+              onClick={() => restoreMutation.mutate(project.id)}
             >
               <FormattedMessage id="projectsSettings.archived.restore" />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

@@ -19,11 +19,11 @@ export const backlinksOverview: Record<keyof typeof en, string> = {
   "backlinksOverview.search.validation.pageQueryOrFragment":
     "Hãy bỏ phần truy vấn hoặc neo (? hoặc #) để tra cứu chính xác một trang.",
 
+  "backlinksOverview.scope.label": "Phạm vi tra cứu",
   "backlinksOverview.scope.domain": "Toàn site",
   "backlinksOverview.scope.page": "Đúng trang",
 
   "backlinksOverview.nav.recentSearches": "Tìm kiếm gần đây",
-  "backlinksOverview.overview.target": "Mục tiêu: {target}",
   "backlinksOverview.overview.updated": "Cập nhật {date}",
   "backlinksOverview.overview.updatedFallback": "gần đây",
   "backlinksOverview.overview.pageScopeNotice":
@@ -70,6 +70,10 @@ export const backlinksOverview: Record<keyof typeof en, string> = {
   "backlinksOverview.chart.legend.newBacklinks": "Liên kết mới",
 
   "backlinksOverview.history.empty": "Nhập tên miền hoặc URL để bắt đầu",
+  "backlinksOverview.history.emptyDescription":
+    "Bạn sẽ thấy những website trỏ liên kết về, thay đổi trong năm qua và các trang được trỏ về nhiều nhất.",
+  "backlinksOverview.history.removeAriaLabel":
+    "Xóa lượt tìm kiếm gần đây cho {target}",
   "backlinksOverview.history.count":
     "{count, plural, other {# tìm kiếm gần đây}}",
 

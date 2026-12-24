@@ -110,10 +110,10 @@ export const reportSends = sqliteTable(
     subscriptionId: text("subscription_id")
       .notNull()
       .references(() => reportSubscriptions.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["weekly", "alert"] }).notNull(),
+    kind: text("kind", { enum: ["weekly", "alert", "traffic"] }).notNull(),
     // What this send is "about", derived from content and never from the clock
     // at send time: the ISO week for `weekly` (e.g. "2026-W33"), the audit id for
-    // `alert`. A clock-derived key would change between an attempt and its retry,
+    // `alert`, the last day of the low week for `traffic`. A clock-derived key would change between an attempt and its retry,
     // so the retry would claim a fresh period and the subscriber would get a
     // second copy of the same report.
     periodKey: text("period_key").notNull(),

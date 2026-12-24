@@ -3,6 +3,9 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { DOMAIN_KEYWORDS_PAGE_SIZES } from "@/types/schemas/domain";
+import { buttonClass } from "@/client/ui/button";
+import { Select } from "@/client/ui/select";
+import { Spinner } from "@/client/ui/spinner";
 
 type Props = {
   page: number;
@@ -49,34 +52,28 @@ export function DomainKeywordsPagination({
           );
 
   return (
-    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2 text-sm text-base-content/70 tabular-nums">
+    <div className="flex flex-col gap-3 border-t border-border px-5 py-3 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-2 tabular-nums">
         <span>{rangeLabel}</span>
-        {isLoading ? (
-          <span className="loading loading-spinner loading-xs" />
-        ) : null}
+        {isLoading ? <Spinner className="size-3.5" label="" /> : null}
       </div>
 
-      <div className="flex items-center gap-6">
-        <label className="flex items-center gap-2 text-sm text-base-content/70">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:justify-between">
+        <label className="flex items-center gap-2">
           <span className="whitespace-nowrap">
             {intl.formatMessage({ id: "common.table.rowsPerPage" })}
           </span>
-          <select
-            className="select select-bordered select-sm w-20"
+          <Select
+            size="sm"
+            className="w-18"
             value={pageSize}
+            options={DOMAIN_KEYWORDS_PAGE_SIZES.map(String)}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
-          >
-            {DOMAIN_KEYWORDS_PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <div className="flex items-center gap-2">
-          <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
+          <span className="whitespace-nowrap tabular-nums">
             {totalPages != null
               ? intl.formatMessage(
                   { id: "common.table.pageOf" },
@@ -91,7 +88,7 @@ export function DomainKeywordsPagination({
               onPageChange={onPageChange}
               label={intl.formatMessage({ id: "common.table.previousPage" })}
             >
-              <ChevronLeft className="size-4" />
+              <ChevronLeft />
             </PageLink>
             <PageLink
               page={page + 1}
@@ -99,7 +96,7 @@ export function DomainKeywordsPagination({
               onPageChange={onPageChange}
               label={intl.formatMessage({ id: "common.table.nextPage" })}
             >
-              <ChevronRight className="size-4" />
+              <ChevronRight />
             </PageLink>
           </div>
         </div>
@@ -131,7 +128,12 @@ function PageLink({
       })}
       aria-label={label}
       aria-disabled={disabled}
-      className={`btn btn-ghost btn-sm btn-square ${disabled ? "btn-disabled" : ""}`}
+      className={buttonClass(
+        "ghost",
+        "md",
+        true,
+        disabled ? "pointer-events-none opacity-40" : undefined,
+      )}
       onClick={(event) => {
         if (disabled) {
           event.preventDefault();

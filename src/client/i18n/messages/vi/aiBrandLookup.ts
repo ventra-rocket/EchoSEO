@@ -9,9 +9,10 @@ import type { aiBrandLookup as en } from "../en/aiBrandLookup";
 export const aiBrandLookup: Record<keyof typeof en, string> = {
   "aiBrandLookup.page.subtitle":
     "Xem cách tìm kiếm AI đề cập đến bất kỳ tên thương hiệu hoặc tên miền nào.",
+  "aiBrandLookup.search.queryLabel": "Thương hiệu hoặc tên miền",
 
   "aiBrandLookup.gate.description":
-    "Xem cách ChatGPT và Google AI Overview đề cập đến bất kỳ thương hiệu hoặc tên miền nào — tổng số lượt đề cập, các prompt mẫu có xuất hiện, và các trang được trích dẫn cùng.",
+    "Xem cách ChatGPT và Google AI Overview đề cập đến bất kỳ thương hiệu hoặc tên miền nào: tổng số lượt đề cập, các prompt mẫu có xuất hiện, và các trang được trích dẫn cùng.",
   "aiBrandLookup.gate.bullet.visibility.title": "Theo dõi độ hiện diện AI",
   "aiBrandLookup.gate.bullet.visibility.body":
     "Xem số lượt ước tính các câu trả lời của ChatGPT và Google AI Overview có đề cập đến thương hiệu của bạn, và theo dõi xu hướng theo từng tháng.",
@@ -26,7 +27,7 @@ export const aiBrandLookup: Record<keyof typeof en, string> = {
   "aiBrandLookup.search.queryPlaceholder": "Nhập tên thương hiệu hoặc tên miền",
   "aiBrandLookup.search.competitorsPlaceholder":
     "Thêm đối thủ cạnh tranh (cách nhau bằng dấu phẩy)",
-  "aiBrandLookup.search.competitorsAriaLabel": "Đối thủ cạnh tranh",
+  "aiBrandLookup.search.competitorsLabel": "Đối thủ cạnh tranh",
   "aiBrandLookup.search.competitorsHelp":
     "Thêm tối đa 5 thương hiệu hoặc tên miền đối thủ để xem Share of Voice của bạn.",
   "aiBrandLookup.search.submit": "Tra cứu",
@@ -41,7 +42,7 @@ export const aiBrandLookup: Record<keyof typeof en, string> = {
   "aiBrandLookup.search.error.competitorTooLong":
     "Mỗi đối thủ cạnh tranh phải dưới {max, number} ký tự",
   "aiBrandLookup.search.error.competitorMatchesTarget":
-    "“{competitor}” trùng với thương hiệu bạn đang tra cứu — hãy xóa khỏi danh sách đối thủ cạnh tranh",
+    "“{competitor}” trùng với thương hiệu bạn đang tra cứu. Hãy xóa khỏi danh sách đối thủ cạnh tranh",
 
   "aiBrandLookup.results.lookupError":
     "Không thể hoàn tất lượt tra cứu này. Vui lòng thử lại.",
@@ -51,7 +52,7 @@ export const aiBrandLookup: Record<keyof typeof en, string> = {
   "aiBrandLookup.results.noMentionsFound":
     "Không tìm thấy lượt đề cập AI nào cho {target}.",
   "aiBrandLookup.results.platformsUnavailableNote":
-    "Lưu ý: {platforms} hiện không khả dụng — một số lượt đề cập có thể bị thiếu.",
+    "Lưu ý: {platforms} hiện không khả dụng nên một số lượt đề cập có thể bị thiếu.",
   "aiBrandLookup.results.targetType.domain": "Tên miền",
   "aiBrandLookup.results.targetType.keyword": "Từ khóa",
   "aiBrandLookup.results.updated": "Cập nhật {relative}",
@@ -63,7 +64,7 @@ export const aiBrandLookup: Record<keyof typeof en, string> = {
   "aiBrandLookup.results.stat.aiSearchVolume.tooltip":
     "Nhu cầu tìm kiếm hàng tháng ước tính cho các prompt mà thương hiệu hoặc tên miền được tìm kiếm xuất hiện trong câu trả lời AI. Đây là nhu cầu prompt, không phải số lượt đề cập.",
   "aiBrandLookup.results.chatGptCountryTooltip":
-    "DataForSEO chỉ lập chỉ mục lượt đề cập ChatGPT cho tiếng Anh (Mỹ) — không thể chọn quốc gia cho nền tảng này.",
+    "DataForSEO chỉ lập chỉ mục lượt đề cập ChatGPT cho tiếng Anh (Mỹ). Không thể chọn quốc gia cho nền tảng này.",
   "aiBrandLookup.results.platformUnavailable": "không khả dụng",
   "aiBrandLookup.results.mentionTrend.title":
     "Xu hướng lượt đề cập (12 tháng gần nhất)",
@@ -77,8 +78,6 @@ export const aiBrandLookup: Record<keyof typeof en, string> = {
   "aiBrandLookup.shareOfVoice.youBadge": "Bạn",
 
   "aiBrandLookup.mentionTrend.empty": "Chưa đủ dữ liệu lịch sử.",
-  "aiBrandLookup.mentionTrend.tooltip":
-    "{count, plural, other {# lượt đề cập}}",
 
   "aiBrandLookup.history.emptyMessage":
     "Tìm kiếm tên thương hiệu hoặc tên miền để xem AI đề cập đến nó như thế nào",

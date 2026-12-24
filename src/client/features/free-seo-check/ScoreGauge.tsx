@@ -1,40 +1,38 @@
 import type { Locale } from "@/client/i18n/config";
+import { cn } from "@/client/ui/lib/utils";
 import { useCountUp } from "./use-count-up";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
-import {
-  BAND_COLOR_VAR,
-  BAND_TEXT,
-  scoreBand,
-  scoreGrade,
-} from "./score-presentation";
+import { BAND_STROKE, scoreBand } from "./score-presentation";
 
-const RADIUS = 42;
+const RADIUS = 44;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
- * Circular score gauge (Concept A) with a monospace count-up readout and letter
- * grade (Concept B). The ring sweep and the number are both driven by a single
- * eased count-up value, so they animate together and settle at the same time.
+ * A 0-100 score as a ring. Not the app's `ScoreRing`: that one turns amber at
+ * 50, while these reports call anything under 60 poor, in words, beside it.
  */
-export function ScoreGauge({
+export function ScoreDial({
   score,
+  shown = score,
   locale,
+  className,
 }: {
   score: number;
+  /** The value drawn right now, while the ring fills. */
+  shown?: number;
   locale: Locale;
+  className?: string;
 }) {
-  const copy = CHECK_RESULT_COPY[locale].gauge;
-  const shown = useCountUp(score);
-  const band = scoreBand(score);
-  const grade = scoreGrade(score);
-  const fraction = Math.max(0, Math.min(1, shown / 100));
-  const dashOffset = CIRCUMFERENCE * (1 - fraction);
-
   return (
-    <div className="relative mx-auto grid size-40 place-items-center">
+    <div
+      className={cn(
+        "relative grid size-36 shrink-0 place-items-center",
+        className,
+      )}
+    >
       <svg
         viewBox="0 0 100 100"
-        className="size-40 -rotate-90"
+        className="absolute inset-0 -rotate-90"
         aria-hidden="true"
       >
         <circle
@@ -42,43 +40,53 @@ export function ScoreGauge({
           cy="50"
           r={RADIUS}
           fill="none"
-          strokeWidth="8"
-          strokeLinecap="round"
-          className="fsc-gauge-track"
+          strokeWidth="7"
+          className="stroke-foreground/9"
         />
         <circle
           cx="50"
           cy="50"
           r={RADIUS}
           fill="none"
-          strokeWidth="8"
+          strokeWidth="7"
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={dashOffset}
-          style={{ stroke: BAND_COLOR_VAR[band] }}
+          strokeDashoffset={
+            CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, shown / 100)))
+          }
+          className={cn(
+            BAND_STROKE[scoreBand(score)],
+            shown <= 0 && "opacity-0",
+          )}
         />
       </svg>
-
-      <div className="absolute flex flex-col items-center">
-        <span
-          className={`font-mono text-4xl font-bold tabular-nums ${BAND_TEXT[band]}`}
-        >
+      <div className="relative flex flex-col items-center">
+        <span className="text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
           {Math.round(shown)}
         </span>
-        <span className="text-[0.7rem] text-base-content/60">
-          {copy.outOf100}
+        <span className="mt-1.5 text-xs text-muted-foreground">
+          {CHECK_RESULT_COPY[locale].gauge.outOf100}
         </span>
       </div>
-
-      {/* Anchored ON the ring: bottom-center, its own surface color masking the
-          stroke behind it, so it reads as a clasp on the gauge rather than a
-          stray element floating in the card's corner. */}
-      <span
-        className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 rounded-full border border-current bg-base-100 px-2 font-mono text-xs font-bold ${BAND_TEXT[band]}`}
-        aria-label={copy.gradeAria(grade)}
-      >
-        {grade}
-      </span>
     </div>
+  );
+}
+
+/** The real report's dial: ring and number share one count-up, so they settle
+ * together. */
+export function ScoreGauge({
+  score,
+  locale,
+}: {
+  score: number;
+  locale: Locale;
+}) {
+  return (
+    <ScoreDial
+      score={score}
+      shown={useCountUp(score)}
+      locale={locale}
+      className="mx-auto"
+    />
   );
 }

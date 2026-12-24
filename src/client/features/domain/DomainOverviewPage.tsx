@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useForm, useStore } from "@tanstack/react-form";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Search, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEFAULT_DOMAIN_KEYWORDS_PAGE_SIZE,
@@ -14,7 +14,12 @@ import {
   getLanguageCode,
   isLabsLocationCode,
 } from "@/client/features/keywords/locations";
+import { Page, Section } from "@/client/components/Page";
+import { StatStrip } from "@/client/components/StatStrip";
 import { useDomainSearchHistory } from "@/client/hooks/useDomainSearchHistory";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/client/ui/tabs";
 import type { DomainSearchHistoryItem } from "@/client/hooks/useDomainSearchHistory";
 import {
   getDomainSearchChangeValidationErrors,
@@ -27,7 +32,6 @@ import { DomainHistorySection } from "@/client/features/domain/components/Domain
 import { DomainSearchCard } from "@/client/features/domain/components/DomainSearchCard";
 import { KeywordsTab } from "@/client/features/domain/components/KeywordsTab";
 import { PagesTab } from "@/client/features/domain/components/PagesTab";
-import { StatCard } from "@/client/features/domain/components/StatCard";
 import { LinkViewTabs } from "@/client/features/link-index/LinkViewTabs";
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
 import type { SearchTabInput } from "@/client/features/search-tabs/types";
@@ -484,160 +488,146 @@ export function DomainOverviewPage({
     navigateToInput: navigateToSearchTab,
   });
 
-  const tabControls = routeState.domain ? (
-    <div className="flex flex-col gap-2">
-      <div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm gap-2 px-0 text-base-content/70 hover:bg-transparent"
-          onClick={() => {
-            searchTabs.setActiveTab(null);
-            onShowRecentSearches();
-          }}
-        >
-          <ArrowLeft className="size-4" />
-          <FormattedMessage id="domainOverview.recentSearches.button" />
-        </button>
-      </div>
-      <SearchTabStrip
-        projectId={projectId}
-        activeTabId={searchTabs.activeTabId}
-        tabs={searchTabs.tabs}
-        onSelect={searchTabs.selectTab}
-        onClose={searchTabs.closeTab}
-        onViewed={searchTabs.markTabViewed}
-      />
-    </div>
+  const tabStrip = routeState.domain ? (
+    <SearchTabStrip
+      projectId={projectId}
+      activeTabId={searchTabs.activeTabId}
+      tabs={searchTabs.tabs}
+      onSelect={searchTabs.selectTab}
+      onClose={searchTabs.closeTab}
+      onViewed={searchTabs.markTabViewed}
+    />
   ) : null;
 
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="nav.domainOverview" />
-            </h1>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="domainOverview.page.subtitle" />
-            </p>
-          </div>
-          <LinkViewTabs page="domain" projectId={projectId} active="paid" />
-        </div>
+    <Page
+      title={intl.formatMessage({ id: "nav.domainOverview" })}
+      description={intl.formatMessage({ id: "domainOverview.page.subtitle" })}
+      actions={
+        <LinkViewTabs page="domain" projectId={projectId} active="paid" />
+      }
+      back={
+        routeState.domain ? (
+          <Button
+            variant="quiet"
+            icon={<ArrowLeft />}
+            onClick={() => {
+              searchTabs.setActiveTab(null);
+              onShowRecentSearches();
+            }}
+          >
+            <FormattedMessage id="domainOverview.recentSearches.button" />
+          </Button>
+        ) : null
+      }
+    >
+      <DomainSearchCard
+        controlsForm={state.controlsForm}
+        isLoading={state.isLoading}
+        onSubmit={state.handleSearchSubmit}
+        onSortChange={(sort) =>
+          state.applySort(sort, getDefaultSortOrder(sort))
+        }
+        onLocationChange={(locationCode) =>
+          state.applyLocationChange(locationCode)
+        }
+      />
 
-        <DomainSearchCard
-          controlsForm={state.controlsForm}
-          isLoading={state.isLoading}
-          onSubmit={state.handleSearchSubmit}
-          onSortChange={(sort) =>
-            state.applySort(sort, getDefaultSortOrder(sort))
-          }
-          onLocationChange={(locationCode) =>
-            state.applyLocationChange(locationCode)
-          }
+      {state.isLoading ? (
+        <>
+          {tabStrip}
+          <DomainOverviewLoadingState />
+        </>
+      ) : state.overview === null ? (
+        <DomainHistorySection
+          history={state.history}
+          historyLoaded={state.historyLoaded}
+          seoKeyMissing={state.seoKeyMissing}
+          onRemoveHistoryItem={state.removeHistoryItem}
+          onSelectHistoryItem={state.handleHistorySelect}
         />
-
-        {state.isLoading ? (
-          <>
-            {tabControls}
-            <DomainOverviewLoadingState />
-          </>
-        ) : state.overview === null ? (
-          <div className="space-y-4 pt-1">
-            <DomainHistorySection
-              history={state.history}
-              historyLoaded={state.historyLoaded}
-              seoKeyMissing={state.seoKeyMissing}
-              onRemoveHistoryItem={state.removeHistoryItem}
-              onSelectHistoryItem={state.handleHistorySelect}
+      ) : (
+        <>
+          {tabStrip}
+          {state.overview.hasData ? (
+            <StatStrip
+              label={state.overview.domain}
+              stats={[
+                {
+                  icon: <TrendingUp className="shrink-0" />,
+                  label: intl.formatMessage({
+                    id: "domainOverview.stats.organicTraffic",
+                  }),
+                  value: formatMetric(intl, state.overview.organicTraffic),
+                },
+                {
+                  icon: <Search className="shrink-0" />,
+                  label: intl.formatMessage({
+                    id: "domainOverview.stats.organicKeywords",
+                  }),
+                  value: formatMetric(intl, state.overview.organicKeywords),
+                },
+              ]}
             />
-          </div>
-        ) : (
-          <>
-            {tabControls}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <StatCard
-                labelId="domainOverview.stats.organicTraffic"
-                value={formatMetric(
-                  intl,
-                  state.overview.organicTraffic,
-                  state.overview.hasData,
-                )}
-              />
-              <StatCard
-                labelId="domainOverview.stats.organicKeywords"
-                value={formatMetric(
-                  intl,
-                  state.overview.organicKeywords,
-                  state.overview.hasData,
-                )}
-              />
-            </div>
+          ) : (
+            <Alert>
+              <FormattedMessage id="domainOverview.result.notEnoughData" />
+            </Alert>
+          )}
 
-            {!state.overview.hasData ? (
-              <div className="alert alert-info">
-                <span>
-                  <FormattedMessage id="domainOverview.result.notEnoughData" />
-                </span>
-              </div>
-            ) : null}
-
-            <div className="border border-base-300 rounded-xl bg-base-100 overflow-hidden">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3 border-b border-base-300">
-                <div role="tablist" className="tabs tabs-box w-fit">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={routeState.tab === "keywords"}
-                    className={`tab ${routeState.tab === "keywords" ? "tab-active" : ""}`}
-                    onClick={() => state.handleTabChange("keywords")}
-                  >
+          <Section flush>
+            <div className="border-b border-border px-3 py-2.5">
+              <Tabs
+                variant="pill"
+                value={routeState.tab}
+                onValueChange={(next) =>
+                  state.handleTabChange(next === "pages" ? "pages" : "keywords")
+                }
+              >
+                <TabsList
+                  aria-label={intl.formatMessage({ id: "nav.domainOverview" })}
+                >
+                  <TabsTrigger value="keywords">
                     <FormattedMessage id="domainOverview.tabs.keywords" />
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={routeState.tab === "pages"}
-                    className={`tab ${routeState.tab === "pages" ? "tab-active" : ""}`}
-                    onClick={() => state.handleTabChange("pages")}
-                  >
+                  </TabsTrigger>
+                  <TabsTrigger value="pages">
                     <FormattedMessage id="domainOverview.tabs.pages" />
-                  </button>
-                </div>
-              </div>
-
-              {routeState.tab === "keywords" ? (
-                <KeywordsTab
-                  key="keywords"
-                  projectId={projectId}
-                  domain={state.overview.domain}
-                  languageCode={state.languageCode}
-                  routeState={routeState}
-                  canSaveKeywords={state.canSaveKeywords}
-                  setSearchParams={state.setSearchParams}
-                  onSortClick={state.handleSortColumnClick}
-                  onPageChange={state.goToPage}
-                  onPageSizeChange={state.setPageSize}
-                  seoKeyMissing={state.seoKeyMissing}
-                />
-              ) : (
-                <PagesTab
-                  key="pages"
-                  projectId={projectId}
-                  domain={state.overview.domain}
-                  languageCode={state.languageCode}
-                  routeState={routeState}
-                  setSearchParams={state.setSearchParams}
-                  onSortClick={state.handleSortColumnClick}
-                  onPageChange={state.goToPage}
-                  onPageSizeChange={state.setPageSize}
-                  seoKeyMissing={state.seoKeyMissing}
-                />
-              )}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+
+            {routeState.tab === "keywords" ? (
+              <KeywordsTab
+                key="keywords"
+                projectId={projectId}
+                domain={state.overview.domain}
+                languageCode={state.languageCode}
+                routeState={routeState}
+                canSaveKeywords={state.canSaveKeywords}
+                setSearchParams={state.setSearchParams}
+                onSortClick={state.handleSortColumnClick}
+                onPageChange={state.goToPage}
+                onPageSizeChange={state.setPageSize}
+                seoKeyMissing={state.seoKeyMissing}
+              />
+            ) : (
+              <PagesTab
+                key="pages"
+                projectId={projectId}
+                domain={state.overview.domain}
+                languageCode={state.languageCode}
+                routeState={routeState}
+                setSearchParams={state.setSearchParams}
+                onSortClick={state.handleSortColumnClick}
+                onPageChange={state.goToPage}
+                onPageSizeChange={state.setPageSize}
+                seoKeyMissing={state.seoKeyMissing}
+              />
+            )}
+          </Section>
+        </>
+      )}
+    </Page>
   );
 }

@@ -1,9 +1,7 @@
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, X } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
-import { Modal } from "@/client/components/Modal";
 import { LocationSelect } from "@/client/components/LocationSelect";
 import {
   getLanguageCode,
@@ -13,6 +11,12 @@ import {
   getErrorCode,
   getLocalizedErrorMessage,
 } from "@/client/lib/error-messages";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Field } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
+import { Textarea } from "@/client/ui/textarea";
 import {
   createLocalTracker,
   updateLocalTracker,
@@ -21,11 +25,13 @@ import {
   estimateLocalRunUsd,
   LOCAL_SCHEDULE_INTERVALS,
   maxLocalKeywordsForGrid,
+  type LocalRankSource,
 } from "@/shared/local-seo";
 import type { LocalRankTracker } from "@/types/schemas/local-seo";
 import { LocalAreaFields } from "./LocalAreaFields";
 import { LocalBusinessFields } from "./LocalBusinessFields";
-import { formatUsd, SCHEDULE_IDS } from "./localSeoLabels";
+import { LocalRunCost } from "./LocalSource";
+import { SCHEDULE_IDS } from "./localSeoLabels";
 import {
   countryOf,
   defaultDistanceUnit,
@@ -40,6 +46,8 @@ type Props = {
   tracker: LocalRankTracker | null;
   keywords: string[];
   defaultLocationCode?: number;
+  /** Null when no connected service can search Google Maps. */
+  source: LocalRankSource | null;
   onClose: () => void;
   onSaved: (trackerId: string) => void;
 };
@@ -49,6 +57,7 @@ export function LocalTrackerFormModal({
   tracker,
   keywords,
   defaultLocationCode,
+  source,
   onClose,
   onSaved,
 }: Props) {
@@ -90,17 +99,6 @@ export function LocalTrackerFormModal({
       );
       onSaved(trackerId);
     },
-    onError: (error) => {
-      toast.error(
-        getErrorCode(error) === "CONFLICT"
-          ? intl.formatMessage({ id: "localSeo.error.runActive" })
-          : getLocalizedErrorMessage(
-              intl,
-              error,
-              intl.formatMessage({ id: "localSeo.form.saveError" }),
-            ),
-      );
-    },
   });
 
   const canSave =
@@ -111,31 +109,39 @@ export function LocalTrackerFormModal({
     !save.isPending;
 
   return (
-    <Modal
-      maxWidth="max-w-2xl"
-      onClose={onClose}
-      labelledBy="local-tracker-form-title"
+    <Dialog
+      open
+      sheet
+      size="lg"
+      className="max-h-[calc(100dvh-2rem)]"
+      bodyClassName="px-5 pt-2 pb-5"
+      onOpenChange={() => {
+        if (!save.isPending) onClose();
+      }}
+      title={intl.formatMessage({
+        id: tracker ? "localSeo.form.editTitle" : "localSeo.form.createTitle",
+      })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+            <FormattedMessage id="localSeo.action.cancel" />
+          </Button>
+          <Button
+            type="submit"
+            form={fieldId}
+            loading={save.isPending}
+            disabled={!canSave && !save.isPending}
+          >
+            <FormattedMessage
+              id={tracker ? "localSeo.action.save" : "localSeo.action.create"}
+            />
+          </Button>
+        </>
+      }
     >
-      <div className="flex items-center justify-between">
-        <h2 id="local-tracker-form-title" className="text-lg font-semibold">
-          <FormattedMessage
-            id={
-              tracker ? "localSeo.form.editTitle" : "localSeo.form.createTitle"
-            }
-          />
-        </h2>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm btn-square"
-          onClick={onClose}
-          aria-label={intl.formatMessage({ id: "localSeo.action.close" })}
-        >
-          <X className="size-4" />
-        </button>
-      </div>
-
       <form
-        className="flex flex-col gap-4"
+        id={fieldId}
+        className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
           if (canSave) save.mutate();
@@ -145,13 +151,13 @@ export function LocalTrackerFormModal({
 
         <LocalAreaFields draft={draft} onChange={patch} />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-5 sm:grid-cols-2">
           <div
-            className="form-control"
+            className="flex flex-col gap-1.5"
             role="group"
             aria-labelledby={`${fieldId}-country`}
           >
-            <span id={`${fieldId}-country`} className="label-text mb-1 text-xs">
+            <span id={`${fieldId}-country`} className="text-[13px] font-medium">
               <FormattedMessage id="localSeo.form.country" />
             </span>
             <LocationSelect
@@ -167,113 +173,99 @@ export function LocalTrackerFormModal({
               }}
             />
           </div>
-          <label htmlFor={`${fieldId}-1`} className="form-control">
-            <span className="label-text mb-1 text-xs">
-              <FormattedMessage id="localSeo.form.language" />
-            </span>
-            <select
+          <Field
+            id={`${fieldId}-1`}
+            label={intl.formatMessage({ id: "localSeo.form.language" })}
+          >
+            <Select
               id={`${fieldId}-1`}
-              className="select select-bordered select-sm w-full"
               value={draft.languageCode}
               onChange={(event) => patch({ languageCode: event.target.value })}
-            >
-              {SERP_LANGUAGE_OPTIONS.map((language) => (
-                <option key={language.code} value={language.code}>
-                  {language.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={SERP_LANGUAGE_OPTIONS.map((language) => ({
+                value: language.code,
+                label: language.label,
+              }))}
+            />
+          </Field>
+          <Field
+            id={`${fieldId}-2`}
+            className="sm:col-span-2"
+            label={intl.formatMessage(
+              { id: "localSeo.form.keywords" },
+              { max: maxKeywords },
+            )}
+            error={
+              tooManyKeywords
+                ? intl.formatMessage(
+                    { id: "localSeo.form.tooManyKeywords" },
+                    { max: maxKeywords, size: draft.gridSize },
+                  )
+                : undefined
+            }
+          >
+            <Textarea
+              id={`${fieldId}-2`}
+              minRows={4}
+              value={draft.keywordsText}
+              onChange={(event) => patch({ keywordsText: event.target.value })}
+            />
+          </Field>
+          <Field
+            id={`${fieldId}-3`}
+            className="sm:col-span-2"
+            label={intl.formatMessage({ id: "localSeo.form.schedule" })}
+            hint={
+              draft.scheduleInterval === "manual"
+                ? undefined
+                : intl.formatMessage({ id: "localSeo.estimate.scheduled" })
+            }
+          >
+            <Select
+              id={`${fieldId}-3`}
+              value={draft.scheduleInterval}
+              onChange={(event) => {
+                const value = LOCAL_SCHEDULE_INTERVALS.find(
+                  (interval) => interval === event.target.value,
+                );
+                if (value) patch({ scheduleInterval: value });
+              }}
+              options={LOCAL_SCHEDULE_INTERVALS.map((interval) => ({
+                value: interval,
+                label: intl.formatMessage({ id: SCHEDULE_IDS[interval] }),
+              }))}
+            />
+          </Field>
         </div>
 
-        <label htmlFor={`${fieldId}-2`} className="form-control">
-          <span className="label-text mb-1 text-xs">
-            <FormattedMessage
-              id="localSeo.form.keywords"
-              values={{ max: maxKeywords }}
-            />
-          </span>
-          <textarea
-            id={`${fieldId}-2`}
-            className={`textarea textarea-bordered w-full text-sm ${tooManyKeywords ? "textarea-error" : ""}`}
-            rows={4}
-            value={draft.keywordsText}
-            onChange={(event) => patch({ keywordsText: event.target.value })}
-          />
-          {tooManyKeywords && (
-            <span className="mt-1 text-xs text-error">
-              <FormattedMessage
-                id="localSeo.form.tooManyKeywords"
-                values={{ max: maxKeywords, size: draft.gridSize }}
-              />
-            </span>
-          )}
-        </label>
-
-        <label htmlFor={`${fieldId}-3`} className="form-control">
-          <span className="label-text mb-1 text-xs">
-            <FormattedMessage id="localSeo.form.schedule" />
-          </span>
-          <select
-            id={`${fieldId}-3`}
-            className="select select-bordered select-sm w-full"
-            value={draft.scheduleInterval}
-            onChange={(event) => {
-              const value = LOCAL_SCHEDULE_INTERVALS.find(
-                (interval) => interval === event.target.value,
-              );
-              if (value) patch({ scheduleInterval: value });
-            }}
-          >
-            {LOCAL_SCHEDULE_INTERVALS.map((interval) => (
-              <option key={interval} value={interval}>
-                {intl.formatMessage({ id: SCHEDULE_IDS[interval] })}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="rounded-lg bg-base-200/50 px-3 py-2.5 text-xs text-base-content/70">
+        <p className="rounded-xl bg-muted/70 px-4 py-3 text-[13px] text-muted-foreground">
           <FormattedMessage
             id="localSeo.estimate.perRun"
             values={{
               points: estimate.points,
               keywords: keywordList.length,
               searches: estimate.searches,
-              cost: (
-                <span className="font-mono font-semibold text-base-content">
-                  {formatUsd(intl, estimate.costUsd)}
-                </span>
-              ),
             }}
           />
-          {draft.scheduleInterval !== "manual" && (
-            <div className="mt-0.5">
-              <FormattedMessage id="localSeo.estimate.scheduled" />
-            </div>
-          )}
-        </div>
+          {source ? (
+            <>
+              {" "}
+              <LocalRunCost source={source} dataforseoUsd={estimate.costUsd} />
+            </>
+          ) : null}
+        </p>
 
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={onClose}
-          >
-            <FormattedMessage id="localSeo.action.cancel" />
-          </button>
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={!canSave}
-          >
-            {save.isPending && <Loader2 className="size-4 animate-spin" />}
-            <FormattedMessage
-              id={tracker ? "localSeo.action.save" : "localSeo.action.create"}
-            />
-          </button>
-        </div>
+        {save.isError ? (
+          <Alert tone="danger">
+            {getErrorCode(save.error) === "CONFLICT"
+              ? intl.formatMessage({ id: "localSeo.error.runActive" })
+              : getLocalizedErrorMessage(
+                  intl,
+                  save.error,
+                  intl.formatMessage({ id: "localSeo.form.saveError" }),
+                )}
+          </Alert>
+        ) : null}
       </form>
-    </Modal>
+    </Dialog>
   );
 }

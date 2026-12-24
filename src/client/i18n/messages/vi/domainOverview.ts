@@ -7,6 +7,7 @@ export const domainOverview: Record<keyof typeof en, string> = {
   "domainOverview.recentSearches.button": "Tìm kiếm gần đây",
 
   "domainOverview.search.domainPlaceholder": "Nhập tên miền",
+  "domainOverview.search.sortLabel": "Sắp xếp kết quả",
   "domainOverview.search.sort.rank": "Theo thứ hạng",
   "domainOverview.search.sort.traffic": "Theo lưu lượng truy cập",
   "domainOverview.search.sort.volume": "Theo lượng tìm kiếm",
@@ -26,7 +27,6 @@ export const domainOverview: Record<keyof typeof en, string> = {
 
   "domainOverview.stats.organicTraffic": "Lưu lượng truy cập tự nhiên ước tính",
   "domainOverview.stats.organicKeywords": "Từ khóa tự nhiên",
-  "domainOverview.stats.noData": "Không đủ dữ liệu",
 
   "domainOverview.result.notEnoughData":
     "Chưa đủ dữ liệu cho tên miền này. Hãy thử tên miền khác hoặc bao gồm tên miền phụ.",
@@ -34,6 +34,8 @@ export const domainOverview: Record<keyof typeof en, string> = {
   "domainOverview.tabs.keywords": "Từ khóa hàng đầu",
   "domainOverview.tabs.pages": "Trang hàng đầu",
 
+  "domainOverview.history.emptyDescription":
+    "Bạn sẽ thấy lượng truy cập ước tính từ tìm kiếm, các từ khóa đang có hạng và những trang mạnh nhất của tên miền đó.",
   "domainOverview.history.emptyPrompt": "Nhập tên miền để bắt đầu",
   "domainOverview.history.recentCount":
     "{count, plural, other {# lượt tìm kiếm gần đây}}",

@@ -1,14 +1,18 @@
-import type { WorkflowStep } from "cloudflare:workers";
+import type { WorkflowSleepDuration } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { firstRejectionMessage } from "@/server/features/rank-tracking/services/rankCheckRunStatus";
-import { selectMissesToRecheck } from "@/server/features/rank-tracking/services/rankCheckRecheck";
 import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo";
 import type {
   PostedRankCheckTask,
-  RankCheckResult,
   RankCheckTaskInput,
 } from "@/server/lib/dataforseo";
 import type { SeoDataProvider } from "@/server/lib/seo-data";
+import {
+  saveResults,
+  selectRecheckPairs,
+  type RankCheckResultWithDevice,
+  type SaveMode,
+} from "@/server/workflows/rankCheckResults";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { KEYWORDS_PER_BATCH } from "@/shared/rank-tracking";
 
@@ -18,53 +22,24 @@ const SINGLE_ATTEMPT_STEP_CONFIG = {
 };
 
 type KeywordEntry = { id: string; keyword: string };
-type RankCheckResultWithDevice = RankCheckResult & {
-  device: "desktop" | "mobile";
-};
 
-function mapResultsToSnapshotRows(
-  runId: string,
-  results: RankCheckResultWithDevice[],
-) {
-  return results.map((r) => ({
-    runId,
-    trackingKeywordId: r.keywordId,
-    keyword: r.keyword,
-    device: r.device,
-    position: r.position,
-    url: r.url,
-    serpFeatures:
-      r.serpFeatures.length > 0 ? JSON.stringify(r.serpFeatures) : null,
-  }));
-}
-
-/**
- * How a step persists its results. A first read inserts every result; a
- * recheck of a miss only ever upgrades it, so it writes the results that found
- * the domain over the run's existing "not found" and drops the rest (the miss
- * already stored stands — two reads agree).
- */
-type SaveMode = "insert" | "upgradeMiss";
-
-async function saveResults(
-  runId: string,
-  results: RankCheckResultWithDevice[],
-  mode: SaveMode,
-): Promise<number> {
-  const toSave =
-    mode === "insert" ? results : results.filter((r) => r.position !== null);
-  if (toSave.length === 0) return 0;
-  const rows = mapResultsToSnapshotRows(runId, toSave);
-  if (mode === "insert") {
-    await RankTrackingRepository.insertSnapshots(rows);
-  } else {
-    await RankTrackingRepository.replaceSnapshots(rows);
-  }
-  return toSave.length;
+/** The slice of `WorkflowStep` a check uses, so tests can pass a plain fake. */
+interface RankCheckStep {
+  do<T>(
+    name: string,
+    config: typeof SINGLE_ATTEMPT_STEP_CONFIG | typeof COLLECT_STEP_CONFIG,
+    callback: () => Promise<T>,
+  ): Promise<T>;
+  sleep(name: string, duration: WorkflowSleepDuration): Promise<void>;
 }
 
 interface CheckContext {
-  client: SeoDataProvider;
+  client: {
+    serp: Pick<
+      SeoDataProvider["serp"],
+      "rankCheck" | "rankCheckTaskPost" | "rankCheckTaskGet"
+    >;
+  };
   keywords: KeywordEntry[];
   devices: RankTrackingConfig["devices"];
   serpDepth: number;
@@ -72,6 +47,7 @@ interface CheckContext {
   locationCode: number;
   languageCode: string;
   runId: string;
+  configId: string;
 }
 
 /** The devices a config checks, in a fixed order. */
@@ -117,7 +93,7 @@ interface LiveBatchOutcome {
 async function checkBatchLive(
   ctx: CheckContext,
   tasks: RankCheckTaskInput[],
-  mode: SaveMode = "insert",
+  mode: SaveMode = "firstRead",
 ): Promise<LiveBatchOutcome> {
   const settled = await Promise.allSettled(
     tasks.map((task) =>
@@ -145,7 +121,7 @@ async function checkBatchLive(
       );
     }
   }
-  const written = await saveResults(ctx.runId, results, mode);
+  const written = await saveResults(ctx, results, mode);
   return {
     written,
     failureReason: firstRejectionMessage(settled),
@@ -159,7 +135,7 @@ async function checkBatchLive(
  * Billing is handled per-call by the metered client.
  */
 export async function runLiveCheck(
-  step: WorkflowStep,
+  step: RankCheckStep,
   ctx: CheckContext,
 ): Promise<string | null> {
   let failureReason: string | null = null;
@@ -283,7 +259,7 @@ async function collectQueuedRound(
     });
   }
 
-  const collected = await saveResults(ctx.runId, completed, mode);
+  const collected = await saveResults(ctx, completed, mode);
   if (collected > 0) {
     // Progress for the UI; finalize recounts from the DB anyway.
     const snapshots = await RankTrackingRepository.getSnapshotsForRun(
@@ -320,13 +296,13 @@ export interface QueuedCheckStats {
  * queue is used twice in one run.
  */
 export async function runQueuedCheck(
-  step: WorkflowStep,
+  step: RankCheckStep,
   ctx: CheckContext,
   {
     taskInputs = expandToTaskInputs(ctx.keywords, ctx.devices),
     liveFallback = true,
     stepPrefix = "",
-    saveMode = "insert",
+    saveMode = "firstRead",
   }: {
     taskInputs?: RankCheckTaskInput[];
     liveFallback?: boolean;
@@ -450,60 +426,57 @@ export async function runQueuedCheck(
   return stats;
 }
 
+/** How many pairs of a run were read again, and how many changed as a result. */
+export interface RecheckStats {
+  rechecked: number;
+  replaced: number;
+}
+
 /**
- * Give each suspect "not found" in this run one more read (see
- * selectMissesToRecheck for which misses qualify), and keep a position the
- * second read finds. A manual run rechecks on the live endpoint, since the user
+ * Give each doubtful result in this run, a miss or a page that looks made up,
+ * one more read (see selectPairsToRecheck for which qualify) and keep the
+ * better of the two. A manual run rechecks on the live endpoint, since the user
  * is waiting on it; a scheduled run rechecks through the cheaper queue with no
- * live fallback, so the extra spend never exceeds one queued read per miss.
+ * live fallback, so the extra spend never exceeds one queued read per pair.
  */
-export async function recheckMisses(
-  step: WorkflowStep,
+export async function recheckDoubtfulResults(
+  step: RankCheckStep,
   ctx: CheckContext,
-  input: { configId: string; trigger: "manual" | "scheduled" },
-): Promise<{ rechecked: number; found: number }> {
-  const pairs = await step.do(
-    "recheck-select",
-    COLLECT_STEP_CONFIG,
-    async () => {
-      // The run is still active, so completed runs are all earlier checks.
-      const [current, previous] = await Promise.all([
-        RankTrackingRepository.getSnapshotsForRun(ctx.runId),
-        RankTrackingRepository.getLatestSnapshotsForKeywords(input.configId),
-      ]);
-      return selectMissesToRecheck({
-        keywords: ctx.keywords,
-        devices: deviceList(ctx.devices),
-        current,
-        previous,
-      });
-    },
+  trigger: "manual" | "scheduled",
+): Promise<RecheckStats> {
+  const pairs = await step.do("recheck-select", COLLECT_STEP_CONFIG, () =>
+    selectRecheckPairs({
+      runId: ctx.runId,
+      configId: ctx.configId,
+      keywords: ctx.keywords,
+      devices: deviceList(ctx.devices),
+    }),
   );
-  if (pairs.length === 0) return { rechecked: 0, found: 0 };
+  if (pairs.length === 0) return { rechecked: 0, replaced: 0 };
 
   console.log(
-    `[rank-check] ${ctx.runId} rechecking ${pairs.length} miss(es) (trigger=${input.trigger})`,
+    `[rank-check] ${ctx.runId} rechecking ${pairs.length} result(s) (trigger=${trigger})`,
   );
 
-  if (input.trigger === "scheduled") {
+  if (trigger === "scheduled") {
     const stats = await runQueuedCheck(step, ctx, {
       taskInputs: pairs,
       liveFallback: false,
       stepPrefix: "recheck-",
-      saveMode: "upgradeMiss",
+      saveMode: "secondRead",
     });
-    return { rechecked: pairs.length, found: stats.queueCollected };
+    return { rechecked: pairs.length, replaced: stats.queueCollected };
   }
 
-  let found = 0;
+  let replaced = 0;
   for (let i = 0; i < pairs.length; i += KEYWORDS_PER_BATCH) {
     const batch = pairs.slice(i, i + KEYWORDS_PER_BATCH);
     const outcome = await step.do(
       `recheck-live-batch-${Math.floor(i / KEYWORDS_PER_BATCH)}`,
       SINGLE_ATTEMPT_STEP_CONFIG,
-      () => checkBatchLive(ctx, batch, "upgradeMiss"),
+      () => checkBatchLive(ctx, batch, "secondRead"),
     );
-    found += outcome.written;
+    replaced += outcome.written;
   }
-  return { rechecked: pairs.length, found };
+  return { rechecked: pairs.length, replaced };
 }

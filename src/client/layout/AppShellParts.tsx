@@ -3,43 +3,25 @@ import { useIntl } from "react-intl";
 import { Sidebar, SidebarRail } from "@/client/components/Sidebar";
 
 /**
- * The responsive work area beneath the topbar: a persistent icon rail at tablet
- * width (768–1279px), a persistent full sidebar at desktop width (≥1280px), and
- * the single scroll container that owns page content in every mode. The scroll
- * container is the stable skip-link target (`#app-main-content`); pages keep
- * their own `<main>` inside it. The mobile (<768px) drawer is rendered at the
- * shell root as a modal, not here.
+ * The persistent navigation: an icon rail at tablet width (768–1279px) and the
+ * full sidebar from 1280px. Phones use the drawer instead.
  */
-function AppContent({
+function SideNavigation({
   projectId,
-  onExpandNav,
-  children,
+  onExpand,
 }: {
-  projectId: string | null;
-  onExpandNav: () => void;
-  children: React.ReactNode;
+  projectId: string;
+  onExpand: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1">
-      {projectId ? (
-        <>
-          <div className="hidden md:flex xl:hidden">
-            <SidebarRail projectId={projectId} onExpand={onExpandNav} />
-          </div>
-          <div className="hidden xl:flex">
-            <Sidebar mode="full" projectId={projectId} />
-          </div>
-        </>
-      ) : null}
-
-      <div
-        id="app-main-content"
-        tabIndex={-1}
-        className="min-w-0 flex-1 overflow-auto outline-none"
-      >
-        {children}
+    <>
+      <div className="hidden md:flex xl:hidden">
+        <SidebarRail projectId={projectId} onExpand={onExpand} />
       </div>
-    </div>
+      <div className="hidden xl:flex">
+        <Sidebar mode="full" projectId={projectId} />
+      </div>
+    </>
   );
 }
 
@@ -71,7 +53,7 @@ function NavDrawer({
         type="button"
         data-testid="nav-drawer-backdrop"
         aria-label={intl.formatMessage({ id: "nav.closeSidebar" })}
-        className="absolute inset-0 bg-black/45"
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
@@ -173,4 +155,4 @@ function useFocusTrap({
   }, [active, containerRef, onEscape]);
 }
 
-export { AppContent, NavDrawer };
+export { NavDrawer, SideNavigation };

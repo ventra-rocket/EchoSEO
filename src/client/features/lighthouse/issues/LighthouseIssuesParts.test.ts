@@ -4,7 +4,7 @@ import { createIntl, RawIntlProvider } from "react-intl";
 import { describe, expect, it } from "vitest";
 import {
   LighthouseIssueList,
-  LighthouseIssuesHeader,
+  LighthouseIssuesPage,
 } from "./LighthouseIssuesParts";
 import { LighthouseIssuesSummary } from "./LighthouseIssuesSummary";
 import { en } from "@/client/i18n/messages/en";
@@ -33,11 +33,11 @@ function renderWithIntl(
 
 const SEVERITY_COUNTS = { critical: 2, warning: 1, info: 0 };
 
-describe("LighthouseIssuesHeader", () => {
+describe("LighthouseIssuesPage", () => {
   it("renders the title, back button and severity badges in English", () => {
     const markup = renderWithIntl(
       "en",
-      createElement(LighthouseIssuesHeader, {
+      createElement(LighthouseIssuesPage, {
         backLabel: "Site Audit",
         onBack: () => {},
         finalUrl: "https://example.com/",
@@ -57,7 +57,7 @@ describe("LighthouseIssuesHeader", () => {
   it("renders the title, back button and severity badges in Vietnamese", () => {
     const markup = renderWithIntl(
       "vi",
-      createElement(LighthouseIssuesHeader, {
+      createElement(LighthouseIssuesPage, {
         backLabel: "Site Audit",
         onBack: () => {},
         finalUrl: "https://example.com/",
@@ -80,7 +80,7 @@ describe("LighthouseIssuesHeader", () => {
     // reasoning as the {price}/month assertion in BacklinksPageStates.test.ts.
     const markup = renderWithIntl(
       "vi",
-      createElement(LighthouseIssuesHeader, {
+      createElement(LighthouseIssuesPage, {
         backLabel: "Site Audit",
         onBack: () => {},
         scannedAt: "2026-07-28 10:00:00",

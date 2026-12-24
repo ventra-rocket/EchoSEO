@@ -13,6 +13,8 @@ interface LegalChromeCopy {
   termsLinkLabel: string;
   privacyLinkLabel: string;
   checkerLinkLabel: string;
+  /** Names the list of section links beside the document. */
+  contentsLabel: string;
   homeAria: string;
   /** Names the language being switched TO, as that language names itself. */
   languageSwitchLabel: string;
@@ -25,6 +27,7 @@ export const LEGAL_CHROME_COPY: Record<Locale, LegalChromeCopy> = {
     termsLinkLabel: "Terms and Conditions",
     privacyLinkLabel: "Privacy Policy",
     checkerLinkLabel: "Free SEO Checker",
+    contentsLabel: "On this page",
     homeAria: "EchoSEO home",
     languageSwitchLabel: "Tiếng Việt",
     languageSwitchAria: "Xem trang này bằng tiếng Việt",
@@ -34,6 +37,7 @@ export const LEGAL_CHROME_COPY: Record<Locale, LegalChromeCopy> = {
     termsLinkLabel: "Điều khoản sử dụng",
     privacyLinkLabel: "Chính sách quyền riêng tư",
     checkerLinkLabel: "Công cụ kiểm tra SEO",
+    contentsLabel: "Trong trang này",
     homeAria: "Trang chủ EchoSEO",
     languageSwitchLabel: "English",
     languageSwitchAria: "View this page in English",

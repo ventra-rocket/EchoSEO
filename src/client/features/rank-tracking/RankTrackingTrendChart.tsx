@@ -10,98 +10,100 @@ import {
   YAxis,
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 
 export interface TrendSeries {
   /** key into each data row holding the position value (1 = best, serpDepth = bottom band) */
   dataKey: string;
   name: string;
   color: string;
-  /** dashed = device line where nulls are plotted in the bottom "not in top N" band */
-  strokeDasharray?: string;
 }
 
 interface TooltipEntry {
   dataKey?: string | number;
-  name?: string;
   value: number | null;
-  color?: string;
 }
 
 /** Narrowed shape of a recharts tooltip payload entry (typed `any` upstream). */
 interface RechartsPayloadEntry {
   dataKey?: string | number;
-  name?: string;
   value?: number | string | null;
-  color?: string;
 }
 
+const TICK = { fontSize: 11, fill: "var(--color-muted-foreground)" };
+const HEIGHT = 224;
+const QUARTERS = [0.25, 0.5, 0.75, 1];
+
 /**
- * Shared inverted-axis line chart for rank trends. Y-axis is reversed so #1 is
- * pinned at the top and an improving line moves up. The very bottom of the
- * plot (= serpDepth) is a muted "Not in top {serpDepth}" band; callers plot
- * null positions at `serpDepth` so a drop reads as the line dipping into the
- * band rather than a silent gap.
+ * Inverted-axis line chart of one keyword's position. The Y axis is reversed so
+ * #1 is pinned at the top and an improving line moves up, which the kit's Chart
+ * cannot draw. The very bottom of the plot (= serpDepth) is a muted "not found"
+ * band; callers plot null positions at `serpDepth` so a drop reads as the line
+ * dipping into the band rather than a silent gap.
  */
 export function RankTrendChart({
   data,
   series,
   serpDepth,
-  height = 224,
   renderTooltip,
-  showBottomBand = false,
 }: {
   data: Array<Record<string, unknown>>;
   series: TrendSeries[];
   serpDepth: number;
-  height?: number;
   renderTooltip: (label: number, entries: TooltipEntry[]) => ReactNode;
-  /** Show the muted "not in top {serpDepth}" band — only meaningful for a
-   * single keyword's position line, not for an averaged value. */
-  showBottomBand?: boolean;
 }) {
   const { containerRef, width: chartWidth } = useChartWidth();
   const intl = useIntl();
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px] text-base-content/50">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span>{intl.formatMessage({ id: "rank.charts.trend.axisLabel" })}</span>
-        <span className="inline-flex items-center gap-1">
-          {intl.formatMessage({ id: "rank.charts.trend.better" })}{" "}
-          <span aria-hidden>↑</span>
-        </span>
+        {series.length > 1 && (
+          <span className="flex items-center gap-4">
+            {series.map((line) => (
+              <span
+                key={line.dataKey}
+                className="inline-flex items-center gap-1.5"
+              >
+                <span
+                  aria-hidden
+                  className="h-0.5 w-3.5 rounded-full"
+                  style={{ backgroundColor: line.color }}
+                />
+                {line.name}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
-      <div ref={containerRef} className="w-full min-w-0" style={{ height }}>
+      <div
+        ref={containerRef}
+        className="w-full min-w-0"
+        style={{ height: HEIGHT }}
+      >
         {chartWidth > 0 ? (
           <LineChart
             width={chartWidth}
-            height={height}
+            height={HEIGHT}
             data={data}
-            margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
           >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="currentColor"
-              opacity={0.1}
-              vertical={false}
+            <CartesianGrid stroke="var(--color-border)" vertical={false} />
+            <ReferenceArea
+              y1={serpDepth - 0.5}
+              y2={serpDepth}
+              fill="currentColor"
+              fillOpacity={0.06}
+              ifOverflow="extendDomain"
             />
-            {/* Muted bottom band: not in top {serpDepth} */}
-            {showBottomBand && (
-              <ReferenceArea
-                y1={serpDepth - 0.5}
-                y2={serpDepth}
-                fill="currentColor"
-                fillOpacity={0.06}
-                ifOverflow="extendDomain"
-              />
-            )}
             <XAxis
               dataKey="checkedAt"
               type="number"
               scale="time"
               domain={["dataMin", "dataMax"]}
               tickFormatter={(value: number) => formatDateTick(intl, value)}
-              tick={{ fontSize: 10, fill: "#888" }}
+              tick={TICK}
               tickLine={false}
               axisLine={false}
               minTickGap={32}
@@ -109,8 +111,10 @@ export function RankTrendChart({
             <YAxis
               reversed
               domain={[1, serpDepth]}
-              allowDecimals={false}
-              tick={{ fontSize: 10, fill: "#888" }}
+              // Position 1 is the axis' end, so it is always labelled.
+              ticks={[1, ...QUARTERS.map((q) => Math.round(serpDepth * q))]}
+              interval={0}
+              tick={TICK}
               tickLine={false}
               axisLine={false}
               width={32}
@@ -124,14 +128,16 @@ export function RankTrendChart({
                 const entries: TooltipEntry[] = payload.map(
                   (p: RechartsPayloadEntry) => ({
                     dataKey: p.dataKey,
-                    name: p.name,
                     value: typeof p.value === "number" ? p.value : null,
-                    color: p.color,
                   }),
                 );
                 return renderTooltip(label, entries);
               }}
-              cursor={{ stroke: "rgba(150,150,150,0.3)" }}
+              cursor={{
+                stroke: "var(--color-muted-foreground)",
+                strokeDasharray: "3 3",
+                strokeOpacity: 0.5,
+              }}
             />
             {series.map((s) => (
               <Line
@@ -141,9 +147,8 @@ export function RankTrendChart({
                 name={s.name}
                 stroke={s.color}
                 strokeWidth={2}
-                strokeDasharray={s.strokeDasharray}
-                dot={{ r: 2 }}
-                activeDot={{ r: 4 }}
+                dot={{ r: 2.5, strokeWidth: 0, fill: s.color }}
+                activeDot={{ r: 4, stroke: "var(--color-card)" }}
                 connectNulls={false}
                 isAnimationActive={false}
               />
@@ -165,8 +170,8 @@ export function formatDateTick(
 /** Responsive chart width via ResizeObserver — recharts needs an explicit px
  * width. Uses a callback ref so it measures whenever the chart node mounts,
  * including after a loading state (an effect-on-mount would miss that and leave
- * the width stuck at 0). Shared by the line chart and the distribution chart. */
-export function useChartWidth() {
+ * the width stuck at 0). */
+function useChartWidth() {
   const [width, setWidth] = useState(0);
   const observerRef = useRef<ResizeObserver | null>(null);
 
@@ -199,19 +204,15 @@ export function TrendRangeToggle({
 }) {
   const intl = useIntl();
   return (
-    <div className="join">
-      {TREND_RANGES.map((range) => (
-        <button
-          key={range.id}
-          type="button"
-          className={`btn btn-xs join-item ${
-            value === range.sinceDays ? "btn-active" : "btn-ghost"
-          }`}
-          onClick={() => onChange(range.sinceDays)}
-        >
-          {intl.formatMessage({ id: range.id })}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      size="sm"
+      aria-label={intl.formatMessage({ id: "rank.charts.range.label" })}
+      options={TREND_RANGES.map((range) => ({
+        value: String(range.sinceDays),
+        label: intl.formatMessage({ id: range.id }),
+      }))}
+      value={String(value)}
+      onValueChange={(next) => onChange(Number(next))}
+    />
   );
 }

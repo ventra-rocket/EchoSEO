@@ -11,6 +11,7 @@ import {
   createFreeCheckTestDb,
   type FreeCheckTestDb,
 } from "@/server/services/seo-check/__tests__/free-check-test-db";
+import { eq } from "drizzle-orm";
 import { organization } from "@/db/better-auth-schema";
 import {
   projects,
@@ -158,6 +159,45 @@ describe("RankTrackingRepository — history reads", () => {
     );
     const run2 = trend.find((row) => row.runId === "run-2");
     expect(Number(run2?.keywordsTotal) - Number(run2?.total)).toBe(1);
+  });
+
+  it("never hands on the position of a suspect check", async () => {
+    await harness.db
+      .update(rankSnapshots)
+      .set({ position: 3, suspect: true })
+      .where(eq(rankSnapshots.runId, "run-2"));
+
+    const cells = await RankTrackingRepository.getPositionMatrix(
+      CONFIG_ID,
+      "desktop",
+      12,
+    );
+    expect(
+      cells.find(
+        (c) => c.runId === "run-2" && c.trackingKeywordId === "kw-old",
+      ),
+    ).toMatchObject({ position: null, checked: true, suspect: true });
+
+    const history = await RankTrackingRepository.getKeywordHistory(
+      CONFIG_ID,
+      "kw-old",
+      730,
+    );
+    expect(history.map((p) => [p.position, p.suspect])).toEqual(
+      expect.arrayContaining([
+        [9, false],
+        [null, true],
+      ]),
+    );
+
+    // The run stays on the distribution chart, with nothing counted as ranking.
+    const trend = await RankTrackingRepository.getConfigTrend(
+      CONFIG_ID,
+      "desktop",
+      730,
+    );
+    const run2 = trend.find((row) => row.runId === "run-2");
+    expect(run2).toMatchObject({ total: 0, top3: 0, keywordsTotal: 2 });
   });
 
   it("lets a recheck replace a run's miss with the position it found", async () => {

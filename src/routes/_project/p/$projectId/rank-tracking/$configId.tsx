@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage } from "react-intl";
+import { useIntl } from "react-intl";
+import { SearchX } from "lucide-react";
 import {
   getRankTrackingConfigSummaries,
   getRankTrackingConfigs,
 } from "@/serverFunctions/rank-tracking";
-import { RankTrackingDomainDetail } from "@/client/features/rank-tracking/RankTrackingDomainDetail";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import {
+  BackToTrackersLink,
+  RankTrackingDomainDetail,
+} from "@/client/features/rank-tracking/RankTrackingDomainDetail";
 import { RankTrackingConfigModal } from "@/client/features/rank-tracking/RankTrackingConfigModal";
-import { RankTrackingLocationBar } from "@/client/features/rank-tracking/RankTrackingLocationBar";
+import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton, SkeletonList } from "@/client/ui/skeleton";
 
 export const Route = createFileRoute(
   "/_project/p/$projectId/rank-tracking/$configId",
@@ -17,13 +25,14 @@ export const Route = createFileRoute(
 });
 
 function RankTrackingConfigRoute() {
+  const intl = useIntl();
   const { projectId, configId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showAddLocation, setShowAddLocation] = useState(false);
 
-  const { data: configs, isPending } = useQuery({
+  const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
     queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
   });
@@ -35,7 +44,7 @@ function RankTrackingConfigRoute() {
     enabled: showAddLocation,
   });
 
-  const config = configs?.find((c) => c.id === configId) ?? null;
+  const config = configsQuery.data?.find((c) => c.id === configId) ?? null;
 
   const invalidateConfigs = () => {
     void queryClient.invalidateQueries({
@@ -46,49 +55,62 @@ function RankTrackingConfigRoute() {
     });
   };
 
-  const handleBack = () => {
-    void navigate({
-      to: "/p/$projectId/rank-tracking",
-      params: { projectId },
-    });
-  };
-
   // `isPending`, not `isLoading`: a paused/disabled fetch leaves isLoading
   // false while data is still undefined, which fell through to "not found".
-  if (isPending) {
+  if (configsQuery.isPending) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <span className="loading loading-spinner loading-lg" />
-      </div>
+      <Page
+        back={<BackToTrackersLink projectId={projectId} />}
+        title={<Skeleton className="h-8 w-56" />}
+        description={<Skeleton className="h-4 w-80 max-w-full" />}
+      >
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Section>
+          <SkeletonList label={intl.formatMessage({ id: "ui.loading" })} />
+        </Section>
+      </Page>
     );
   }
 
   if (!config) {
     return (
-      <>
-        <p className="text-sm text-base-content/70">
-          <FormattedMessage id="rank.config.detail.notFound" />
-        </p>
-        <button className="btn btn-ghost btn-sm" onClick={handleBack}>
-          <FormattedMessage id="rank.config.detail.backToDomains" />
-        </button>
-      </>
+      <Page
+        back={<BackToTrackersLink projectId={projectId} />}
+        title={intl.formatMessage({ id: "nav.rankTracking" })}
+      >
+        {configsQuery.isError ? (
+          <QueryErrorAlert
+            message={getLocalizedErrorMessage(
+              intl,
+              configsQuery.error,
+              intl.formatMessage({ id: "common.error.default" }),
+            )}
+            onRetry={() => void configsQuery.refetch()}
+            isRetrying={configsQuery.isFetching}
+          />
+        ) : (
+          <Empty
+            bordered
+            size="lg"
+            icon={<SearchX />}
+            title={intl.formatMessage({ id: "rank.config.detail.notFound" })}
+            description={intl.formatMessage({
+              id: "rank.config.detail.notFoundBody",
+            })}
+          />
+        )}
+      </Page>
     );
   }
 
   return (
     <>
-      <RankTrackingLocationBar
-        config={config}
-        configs={configs ?? []}
-        projectId={projectId}
-        onAddLocation={() => setShowAddLocation(true)}
-      />
       <RankTrackingDomainDetail
         config={config}
+        configs={configsQuery.data ?? []}
         projectId={projectId}
-        onBack={handleBack}
         onEdit={() => setShowConfigModal(true)}
+        onAddLocation={() => setShowAddLocation(true)}
       />
 
       {showConfigModal && (

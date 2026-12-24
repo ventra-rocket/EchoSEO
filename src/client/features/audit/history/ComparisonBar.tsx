@@ -1,10 +1,12 @@
-import { AlertTriangle, Info } from "lucide-react";
+import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import type { IssueComparison } from "@/server/features/audit/services/AuditComparisonService";
 import {
   crawlDay,
   describeComparisonWindow,
 } from "@/client/features/audit/history/comparison-window";
+import { cn } from "@/client/ui/lib/utils";
+import { Spinner } from "@/client/ui/spinner";
 
 /**
  * Renders the outcome of comparing this crawl against a baseline. The three
@@ -30,8 +32,8 @@ export function ComparisonBar({
   if (!comparison) {
     if (isLoading) {
       return (
-        <div className="flex items-center gap-2 rounded-lg border border-base-300 bg-base-200/40 px-3 py-2 text-sm text-base-content/60">
-          <span className="loading loading-spinner loading-xs" />
+        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <Spinner className="size-3.5" label="" />
           <span>
             {intl.formatMessage({ id: "audit.history.comparisonBar.loading" })}
           </span>
@@ -85,7 +87,7 @@ export function ComparisonBar({
   const crawlLabels = describeComparisonWindow(window);
 
   return (
-    <div className="rounded-lg border border-base-300 bg-base-200/40 px-3 py-2.5">
+    <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <ChangeChip
           value={totals.added}
@@ -109,14 +111,14 @@ export function ComparisonBar({
           tone="flat"
         />
       </div>
-      <p className="mt-1.5 text-xs text-base-content/60">
+      <p className="mt-1 text-xs text-muted-foreground">
         {intl.formatMessage(
           { id: "audit.history.comparisonBar.crawlLabelsLine" },
           { current: crawlLabels.current, baseline: crawlLabels.baseline },
         )}
       </p>
       {resolvedOnlyRules.length > 0 && (
-        <p className="mt-1 text-xs text-success">
+        <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
           {intl.formatMessage({
             id: "audit.history.comparisonBar.fixedSinceThen",
           })}{" "}
@@ -139,23 +141,25 @@ function ChangeChip({
   tone: "up" | "down" | "flat";
 }) {
   const intl = useIntl();
-  const toneClass =
-    tone === "up"
-      ? "text-warning"
-      : tone === "down"
-        ? "text-success"
-        : "text-base-content/70";
   // No +/− on a zero: "0 new" is a real (measured) count, but "+0" reads as a
   // fabricated increment where nothing changed.
   const sign =
     value === 0 ? "" : tone === "up" ? "+" : tone === "down" ? "−" : "";
   return (
-    <span className="flex items-baseline gap-1 text-sm">
-      <span className={`font-semibold tabular-nums ${toneClass}`}>
+    <span className="flex items-baseline gap-1.5 text-sm">
+      <span
+        className={cn(
+          "font-semibold tabular-nums",
+          value > 0 && tone === "up" && "text-amber-700 dark:text-amber-300",
+          value > 0 &&
+            tone === "down" &&
+            "text-emerald-700 dark:text-emerald-300",
+        )}
+      >
         {sign}
         {intl.formatNumber(value)}
       </span>
-      <span className="text-base-content/60">{label}</span>
+      <span className="text-muted-foreground">{label}</span>
     </span>
   );
 }
@@ -165,20 +169,18 @@ function Notice({
   children,
 }: {
   tone: "info" | "warning";
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const Icon = tone === "warning" ? AlertTriangle : Info;
-  const wrapClass =
-    tone === "warning"
-      ? "border-warning/40 bg-warning/10 text-warning-content/90"
-      : "border-base-300 bg-base-200/40 text-base-content/70";
-  const iconClass = tone === "warning" ? "text-warning" : "";
   return (
-    <div
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${wrapClass}`}
+    <p
+      className={cn(
+        "min-w-0 text-[13px] text-pretty",
+        tone === "warning"
+          ? "text-amber-800 dark:text-amber-300"
+          : "text-muted-foreground",
+      )}
     >
-      <Icon className={`size-4 shrink-0 mt-0.5 ${iconClass}`} />
-      <span>{children}</span>
-    </div>
+      {children}
+    </p>
   );
 }

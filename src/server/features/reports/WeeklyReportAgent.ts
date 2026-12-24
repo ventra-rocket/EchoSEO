@@ -16,7 +16,8 @@ import {
   deliverWeeklyReport,
 } from "@/server/features/reports/WeeklyReportService";
 import { getOrigin } from "@/server/lib/audit/url-utils";
-import { WEEKLY_REPORT_CRON } from "@/shared/reports";
+import { deliverTrafficAlert } from "@/server/features/reports/TrafficAlertService";
+import { TRAFFIC_CHECK_CRON, WEEKLY_REPORT_CRON } from "@/shared/reports";
 
 /**
  * Per-site scheduler for the periodic report. One instance per
@@ -88,12 +89,13 @@ export class WeeklyReportAgent extends Agent<
   initialState: WeeklyReportAgentState = { pending: null };
 
   /**
-   * Arm the weekly cadence. Safe to call on every subscription save: cron
+   * Arm the weekly report and the daily traffic check. Safe to call on every subscription save: cron
    * schedules are idempotent on (callback, expression, payload), so repeated
    * calls return the existing schedule instead of stacking duplicates.
    */
   async arm(): Promise<void> {
     await this.schedule(WEEKLY_REPORT_CRON, "runWeeklyScan");
+    await this.schedule(TRAFFIC_CHECK_CRON, "runTrafficCheck");
   }
 
   /**
@@ -123,6 +125,8 @@ export class WeeklyReportAgent extends Agent<
       await this.disarm();
       return;
     }
+    // Subscriptions older than the daily traffic check pick it up here.
+    await this.arm();
     // Skipped, not disarmed: restoring the project resumes its reports.
     if (!(await ProjectRepository.getProjectById(subscription.projectId))) {
       return;
@@ -204,6 +208,23 @@ export class WeeklyReportAgent extends Agent<
       auditId,
       attempt: 1,
     });
+  }
+
+  /** Cron callback: mail the owner when search clicks fell clearly. */
+  async runTrafficCheck(): Promise<void> {
+    const subscription = await ReportSubscriptionRepository.getByTargetId(
+      this.name,
+    );
+    if (!subscription || !subscription.enabled) {
+      await this.disarm();
+      return;
+    }
+    const [project, target] = await Promise.all([
+      ProjectRepository.getProjectById(subscription.projectId),
+      AuditTargetRepository.getById(this.name),
+    ]);
+    if (!project || !target) return;
+    await deliverTrafficAlert({ subscription, target, now: new Date() });
   }
 
   /** Delayed callback: has the crawl produced something worth reporting yet? */

@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
 import {
+  getSearchPerformanceDrops,
+  getSearchPerformanceReport,
   getSearchPerformanceStriking,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
@@ -25,6 +27,17 @@ export const DEFAULT_FILTER_INPUT: FilterInput = {
   dateRange: "last_28_days",
   scope: "overall",
 };
+
+export function reportQueryOptions(
+  projectId: string,
+  filterInput: FilterInput,
+) {
+  return queryOptions({
+    queryKey: ["searchPerformance", projectId, filterInput],
+    queryFn: () =>
+      getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
+  });
+}
 
 // Under the report's key, so connecting or disconnecting Search Console
 // refreshes both.
@@ -69,6 +82,20 @@ export function tableQueryOptions(
     queryFn: () =>
       getSearchPerformanceTable({
         data: { projectId, dimension, page, pageSize, ...filterInput },
+      }),
+  });
+}
+
+export function dropsQueryOptions(
+  projectId: string,
+  dimension: SearchPerformanceTableDimension,
+  filterInput: FilterInput,
+) {
+  return queryOptions({
+    queryKey: ["searchPerformance", projectId, "drops", dimension, filterInput],
+    queryFn: () =>
+      getSearchPerformanceDrops({
+        data: { projectId, dimension, ...filterInput },
       }),
   });
 }

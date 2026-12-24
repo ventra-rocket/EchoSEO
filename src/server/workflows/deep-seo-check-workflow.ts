@@ -5,6 +5,9 @@
  * outputs — PSI is not re-called and the crawl is not repeated. A PSI *shaping*
  * failure (bad payload) is wrapped in NonRetryableError so a successful PSI call
  * is never retried. Persistence is R2-first, then the D1 `done` commit.
+ *
+ * Mobile Core Web Vitals come from the Chrome UX Report API first, then from
+ * whatever PSI returned (its own field data, else the lab run).
  */
 import {
   WorkflowEntrypoint,
@@ -13,6 +16,7 @@ import {
 } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import { getRequiredEnvValue } from "@/server/lib/runtime-env";
+import { fetchCruxPageVitals } from "@/server/lib/psi/crux";
 import {
   fetchPageSpeed,
   PsiRequestError,
@@ -87,6 +91,29 @@ async function fetchShapedPageSpeed(
   }
 }
 
+/**
+ * Replaces PSI's Core Web Vitals with Chrome UX Report data when Chrome has
+ * some for this page. Never throws: the PSI call has already used quota
+ * by now, and an error escaping the step would make the Workflow repeat it.
+ */
+async function withCruxVitals(
+  psi: PsiResult,
+  url: string,
+  reportId: string,
+): Promise<PsiResult> {
+  try {
+    const apiKey = await getRequiredEnvValue("GOOGLE_PSI_API_KEY");
+    const vitals = await fetchCruxPageVitals(url, apiKey);
+    return vitals ? { ...psi, coreWebVitals: vitals, cwvSource: "field" } : psi;
+  } catch (error) {
+    console.warn(
+      `Deep check ${reportId} Chrome UX Report lookup failed; using PSI data:`,
+      error,
+    );
+    return psi;
+  }
+}
+
 export async function runDeepSeoCheck(
   step: DeepCheckStep,
   params: DeepSeoCheckParams,
@@ -96,8 +123,14 @@ export async function runDeepSeoCheck(
   try {
     await step.do("mark-running", () => markReportRunning(reportId));
 
-    const psi = await step.do("pagespeed", () =>
-      fetchShapedPageSpeed(url, reportId, "mobile", "deep"),
+    // The Chrome UX Report lookup runs after PSI succeeds, inside the same
+    // step: PSI retries do not repeat it, and a replay reuses the merged result.
+    const psi = await step.do("pagespeed", async () =>
+      withCruxVitals(
+        await fetchShapedPageSpeed(url, reportId, "mobile", "deep"),
+        url,
+        reportId,
+      ),
     );
 
     // Desktop is a comparative display strategy, never scored — best-effort by

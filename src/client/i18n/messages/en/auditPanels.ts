@@ -7,7 +7,6 @@ export const auditPanels = {
   "audit.progress.phase.crawling": "Crawling",
   "audit.progress.phase.lighthouse": "Lighthouse",
   "audit.progress.phase.finalizing": "Finalizing",
-  "audit.progress.phase.running": "Running",
   "audit.progress.heading.lighthouse": "Running Lighthouse checks",
   "audit.progress.heading.crawling": "Crawling pages",
   "audit.progress.heading.discovery": "Reading sitemaps",
@@ -24,7 +23,7 @@ export const auditPanels = {
   "audit.progress.crawlRate": "Crawling at {rate} pages/s",
   "audit.progress.refusedRequestsSuffix":
     "{count, plural, one { · the site refused # request so far} other { · the site refused # requests so far}}",
-  "audit.progress.crawledPagesHeading": "Crawled Pages ({count})",
+  "audit.progress.crawledPagesHeading": "Crawled pages ({count})",
   "audit.progress.updated": "Updated {time}",
 
   // Audit — history (src/client/features/audit/history/**): baseline
@@ -65,11 +64,11 @@ export const auditPanels = {
   "audit.history.comparisonBar.compareError":
     "Couldn't compare with the selected crawl. The issues below are still this crawl's own findings.",
   "audit.history.comparisonBar.singleSnapshot":
-    "Findings from this crawl only. This is the first audit of this site — a second audit will show what's new and what's fixed.",
+    "This is the first audit of this site. A second one will show what is new and what is fixed.",
   "audit.history.comparisonBar.notComparableBaselineNotMaterialized":
-    "Can't compare with the crawl of {date} yet — its issue analysis hasn't finished, so a comparison would wrongly read every earlier issue as resolved.",
+    "Can't compare with the crawl of {date} yet. Its issue analysis hasn't finished, so every earlier issue would wrongly read as resolved.",
   "audit.history.comparisonBar.notComparableDefault":
-    "Can't compare yet — issue analysis for this crawl hasn't finished.",
+    "Can't compare yet: issue analysis for this crawl hasn't finished.",
   "audit.history.comparisonBar.chipNew": "new",
   "audit.history.comparisonBar.chipResolved": "resolved",
   "audit.history.comparisonBar.chipStillPresent": "still present",
@@ -90,8 +89,6 @@ export const auditPanels = {
   "audit.cards.noindexSuffix":
     "{count, plural, one { · # page noindex} other { · # pages noindex}}",
   "audit.cards.health.notAnalysed": "Issues not analysed for this crawl",
-  "audit.cards.health.scoreDescription":
-    "{score}% of pages with no critical or high issue ({clean}/{crawled})",
   "audit.cards.health.critical": "{count} critical",
   "audit.cards.health.high": "{count} high",
   "audit.cards.health.low": "{count} low",

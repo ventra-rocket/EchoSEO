@@ -1,7 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ExternalLink, Loader2, Search } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
 import { getAuditIndexStatus, inspectAuditUrl } from "@/serverFunctions/audit";
 
 /**
@@ -30,48 +33,40 @@ export function GoogleIndexStatusCard({
   if (!context) return null;
 
   return (
-    <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-3 p-4">
-        <div>
-          <h2 className="font-medium">
-            <FormattedMessage id="audit.indexing.heading" />
-          </h2>
-          <p className="text-xs text-base-content/60">
-            <FormattedMessage id="audit.indexing.description" />
-          </p>
-        </div>
+    <Section
+      title={<FormattedMessage id="audit.indexing.heading" />}
+      description={<FormattedMessage id="audit.indexing.description" />}
+    >
+      {context.state === "not_connected" && (
+        <p className="text-sm text-muted-foreground">
+          <FormattedMessage id="audit.indexing.notConnected" />
+        </p>
+      )}
 
-        {context.state === "not_connected" && (
-          <p className="text-sm text-base-content/60">
-            <FormattedMessage id="audit.indexing.notConnected" />
-          </p>
-        )}
-
-        {context.state === "property_mismatch" && (
-          <p className="text-sm text-base-content/60">
-            <FormattedMessage
-              id="audit.indexing.propertyMismatch"
-              values={{
-                property: context.property,
-                mono: (chunks) => <span className="font-mono">{chunks}</span>,
-              }}
-            />
-          </p>
-        )}
-
-        {context.state === "ready" && (
-          <ReadyBody
-            projectId={projectId}
-            auditId={auditId}
-            canInspect={canInspect}
-            property={context.property}
-            sitemapsDeepLink={context.sitemapsDeepLink}
-            startUrl={context.startUrl}
-            missingFromSitemapCount={context.missingFromSitemapCount}
+      {context.state === "property_mismatch" && (
+        <p className="text-sm text-muted-foreground">
+          <FormattedMessage
+            id="audit.indexing.propertyMismatch"
+            values={{
+              property: context.property,
+              mono: (chunks) => <span className="font-mono">{chunks}</span>,
+            }}
           />
-        )}
-      </div>
-    </div>
+        </p>
+      )}
+
+      {context.state === "ready" && (
+        <ReadyBody
+          projectId={projectId}
+          auditId={auditId}
+          canInspect={canInspect}
+          property={context.property}
+          sitemapsDeepLink={context.sitemapsDeepLink}
+          startUrl={context.startUrl}
+          missingFromSitemapCount={context.missingFromSitemapCount}
+        />
+      )}
+    </Section>
   );
 }
 
@@ -104,7 +99,7 @@ function ReadyBody({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-base-content/60">
+      <p className="text-xs text-muted-foreground">
         <FormattedMessage
           id="audit.indexing.propertyLabel"
           values={{
@@ -123,39 +118,34 @@ function ReadyBody({
             if (trimmed) inspect.mutate(trimmed);
           }}
         >
-          <input
+          <Input
             type="url"
             value={url}
             onChange={(event) => setUrl(event.currentTarget.value)}
-            className="input input-bordered input-sm flex-1"
             aria-label={intl.formatMessage({
               id: "audit.indexing.urlInputLabel",
             })}
           />
-          <button
+          <Button
             type="submit"
-            className="btn btn-sm btn-primary gap-2"
-            disabled={inspect.isPending}
+            variant="secondary"
+            icon={<Search />}
+            loading={inspect.isPending}
           >
-            {inspect.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Search className="size-4" />
-            )}
             <FormattedMessage id="audit.indexing.checkButton" />
-          </button>
+          </Button>
         </form>
       )}
 
       {inspect.isError && (
-        <p className="text-xs text-error">
+        <p className="text-[13px] text-red-700 dark:text-red-300">
           <FormattedMessage id="audit.indexing.inspectError" />
         </p>
       )}
 
       {result && <InspectionResult result={result} />}
 
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-[13px]">
         <a
           className="link link-primary inline-flex items-center gap-1"
           href={sitemapsDeepLink}
@@ -166,7 +156,7 @@ function ReadyBody({
           <ExternalLink className="size-3.5" />
         </a>
         {missingFromSitemapCount > 0 && (
-          <span className="text-xs text-base-content/60">
+          <span className="text-xs text-muted-foreground">
             <FormattedMessage
               id="audit.indexing.missingFromSitemap"
               values={{ count: missingFromSitemapCount }}
@@ -187,28 +177,28 @@ function InspectionResult({
 
   if (result.state === "invalid_url") {
     return (
-      <p className="text-xs text-warning">
+      <p className="text-[13px] text-amber-800 dark:text-amber-300">
         <FormattedMessage id="audit.indexing.invalidUrl" />
       </p>
     );
   }
   if (result.state === "not_connected") {
     return (
-      <p className="text-xs text-warning">
+      <p className="text-[13px] text-amber-800 dark:text-amber-300">
         <FormattedMessage id="audit.indexing.inspectNotConnected" />
       </p>
     );
   }
   if (result.state === "property_mismatch") {
     return (
-      <p className="text-xs text-warning">
+      <p className="text-[13px] text-amber-800 dark:text-amber-300">
         <FormattedMessage id="audit.indexing.inspectPropertyMismatch" />
       </p>
     );
   }
   if (result.state === "inspect_failed") {
     return (
-      <p className="text-xs text-warning">
+      <p className="text-[13px] text-amber-800 dark:text-amber-300">
         <FormattedMessage id="audit.indexing.inspectFailed" />
       </p>
     );
@@ -216,7 +206,7 @@ function InspectionResult({
 
   const { inspection } = result;
   return (
-    <div className="rounded border border-base-300 bg-base-200/40 p-3 text-sm">
+    <div className="rounded-xl bg-muted/50 p-3.5 text-[13px]">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <Row
           label={intl.formatMessage({ id: "audit.indexing.rowCoverage" })}
@@ -253,9 +243,9 @@ function InspectionResult({
 function Row({ label, value }: { label: string; value: string | null }) {
   return (
     <>
-      <dt className="text-base-content/60">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="truncate" title={value ?? undefined}>
-        {value ?? "—"}
+        {value ?? "-"}
       </dd>
     </>
   );

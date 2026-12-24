@@ -3,7 +3,7 @@ import type { savedModals as en } from "../en/savedModals";
 // Saved Keywords: header, bulk-tags modal, tag management rows and their confirmations.
 export const savedModals: Record<keyof typeof en, string> = {
   "saved.header.subtitle":
-    "Lưu ý tưởng từ khóa từ quá trình nghiên cứu, sắp xếp bằng thẻ và quay lại khi bạn sẵn sàng hành động.",
+    "Những từ khóa bạn chọn để làm. Nhóm chúng bằng thẻ và xuất ra khi cần.",
   "saved.header.actionsMenu.trigger": "Thao tác",
   "saved.header.actionsMenu.updating": "Đang cập nhật...",
   "saved.header.actionsMenu.updateStats": "Cập nhật số liệu từ khóa",
@@ -20,11 +20,10 @@ export const savedModals: Record<keyof typeof en, string> = {
   "saved.importModal.tooMany":
     "{count, number} từ khóa. Mỗi lần chỉ nhập tối đa {max, number} từ khóa.",
   "saved.importModal.countryLabel": "Quốc gia",
-  "saved.importModal.tagLabel": "Thẻ (không bắt buộc)",
+  "saved.importModal.tagLabel": "Thẻ",
   "saved.importModal.tagPlaceholder": "VD: Danh sách khách hàng",
   "saved.importModal.fetchStats":
     "Lấy lượng tìm kiếm, độ khó và CPC ngay. Mỗi từ khóa là một lượt tra cứu DataForSEO có tính phí.",
-  "saved.importModal.cancel": "Hủy",
   "saved.importModal.submit": "Nhập",
   "saved.importModal.importing": "Đang nhập...",
   "saved.importModal.success": "{count, plural, other {Đã nhập # từ khóa}}",
@@ -37,19 +36,19 @@ export const savedModals: Record<keyof typeof en, string> = {
   "saved.bulkTagsModal.removeTagsTab": "Gỡ thẻ",
   "saved.bulkTagsModal.removeFromSelectionTitle": "Bỏ khỏi lựa chọn",
   "saved.bulkTagsModal.searchPlaceholder": "Tìm hoặc tạo…",
-  "saved.bulkTagsModal.createLabel": "Tạo",
-  "saved.bulkTagsModal.createQuery": "“{query}”",
+  "saved.bulkTagsModal.createQuery": "Tạo “{query}”",
   "saved.bulkTagsModal.emptyNoTags":
     "Chưa có thẻ nào. Nhập tên ở trên để tạo thẻ mới.",
   "saved.bulkTagsModal.emptyNoMatches":
     "Không có thẻ nào khớp với tìm kiếm đó.",
   "saved.bulkTagsModal.removeEmpty":
     "Các từ khóa đã chọn không có thẻ nào để gỡ.",
+  "saved.bulkTagsModal.removeHint":
+    "Chọn những thẻ cần gỡ khỏi các từ khóa đã chọn.",
   "saved.bulkTagsModal.willBeRemovedTitle": "Sẽ được gỡ",
   "saved.bulkTagsModal.clickToRemoveTitle": "Nhấp để gỡ",
   "saved.bulkTagsModal.removeSummary":
     "{count, plural, other {# thẻ}} sẽ được gỡ khỏi các từ khóa đã chọn.",
-  "saved.bulkTagsModal.cancel": "Hủy",
   "saved.bulkTagsModal.apply": "Áp dụng",
 
   "saved.tagManage.updateSuccessToast": "Đã cập nhật thẻ",
@@ -69,12 +68,10 @@ export const savedModals: Record<keyof typeof en, string> = {
   "saved.tagManage.row.color.violet": "Tím",
   "saved.tagManage.row.color.fuchsia": "Hồng cánh sen",
   "saved.tagManage.row.delete": "Xóa",
-  "saved.tagManage.row.cancel": "Hủy",
   "saved.tagManage.row.save": "Lưu",
 
   "saved.deleteModal.title": "Xóa từ khóa?",
   "saved.deleteModal.body":
     "Thao tác này sẽ xóa vĩnh viễn {count, plural, other {# từ khóa đã lưu}}.",
-  "saved.deleteModal.cancel": "Hủy",
   "saved.deleteModal.confirm": "Xóa {count, plural, other {# từ khóa}}",
 };

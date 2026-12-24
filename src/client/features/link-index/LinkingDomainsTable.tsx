@@ -1,13 +1,22 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink } from "lucide-react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { ExternalLink, Search, SearchX } from "lucide-react";
+import { useIntl } from "react-intl";
 import {
   AppDataTable,
   useAppTable,
 } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { TablePagination } from "@/client/components/table/TablePagination";
+import {
+  FLUSH_TABLE_CLASS,
+  TABLE_LINK_CLASS,
+} from "@/client/features/domain/components/tableStyles";
+import { AuthorityMeter } from "@/client/features/link-index/AuthorityMeter";
+import { buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Input } from "@/client/ui/input";
+import { cn } from "@/client/ui/lib/utils";
 import type { LinkProfile } from "@/shared/link-profile";
 
 const PAGE_SIZES = [50, 100, 200] as const;
@@ -16,9 +25,12 @@ type LinkingDomain = LinkProfile["referrers"][number];
 
 export function LinkingDomainsTable({
   domains,
+  note,
   onLookup,
 }: {
   domains: LinkingDomain[];
+  /** What to know before reading this list. */
+  note: ReactNode;
   onLookup: (domain: string) => void;
 }) {
   const intl = useIntl();
@@ -44,7 +56,10 @@ export function LinkingDomainsTable({
           <span className="flex items-center gap-1">
             <button
               type="button"
-              className="link link-hover break-all text-left"
+              className={cn(
+                TABLE_LINK_CLASS,
+                "cursor-pointer text-left font-medium break-all",
+              )}
               title={intl.formatMessage(
                 { id: "linkIndex.lookup" },
                 { domain: original.domain },
@@ -57,13 +72,13 @@ export function LinkingDomainsTable({
               href={`https://${original.domain}`}
               target="_blank"
               rel="noreferrer nofollow"
-              className="btn btn-ghost btn-xs btn-square"
+              className={buttonClass("ghost", "xs", true)}
               aria-label={intl.formatMessage(
                 { id: "linkIndex.open" },
                 { domain: original.domain },
               )}
             >
-              <ExternalLink className="size-3.5" />
+              <ExternalLink />
             </a>
           </span>
         ),
@@ -78,10 +93,12 @@ export function LinkingDomainsTable({
             align="right"
           />
         ),
-        cell: ({ row: { original } }) => intl.formatNumber(original.authority),
+        cell: ({ row: { original } }) => (
+          <AuthorityMeter value={original.authority} />
+        ),
         meta: {
           headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
+          cellClassName: "text-right",
         },
       },
     ],
@@ -99,22 +116,30 @@ export function LinkingDomainsTable({
   const filterLabel = intl.formatMessage({ id: "linkIndex.filter" });
 
   return (
-    <div className="flex flex-col gap-2">
-      <input
-        type="search"
-        className="input input-bordered input-sm w-full sm:w-72"
-        value={filter}
-        placeholder={filterLabel}
-        aria-label={filterLabel}
-        onChange={(event) => setFilter(event.target.value)}
-      />
+    <>
+      <div className="flex flex-col gap-3 border-b border-border px-5 py-3 md:flex-row-reverse md:items-center md:justify-between md:gap-8">
+        <Input
+          type="search"
+          icon={<Search />}
+          className="md:w-64 md:flex-none"
+          value={filter}
+          placeholder={filterLabel}
+          aria-label={filterLabel}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+        <p className="max-w-3xl text-[13px] text-pretty text-muted-foreground">
+          {note}
+        </p>
+      </div>
       <AppDataTable
         table={table}
-        className="table table-sm"
+        className={FLUSH_TABLE_CLASS}
         empty={
-          <p className="p-6 text-sm text-base-content/70">
-            <FormattedMessage id="linkIndex.noRows" />
-          </p>
+          <Empty
+            role="status"
+            icon={<SearchX />}
+            title={intl.formatMessage({ id: "linkIndex.noRows" })}
+          />
         }
       />
       <TablePagination
@@ -127,6 +152,6 @@ export function LinkingDomainsTable({
         onPageChange={(page) => table.setPageIndex(page - 1)}
         onPageSizeChange={(size) => table.setPageSize(size)}
       />
-    </div>
+    </>
   );
 }

@@ -7,18 +7,25 @@ import { LOCATIONS } from "@/client/features/keywords/locations";
 import {
   AlertTriangle,
   Archive,
-  Globe,
-  Plus,
   ChevronRight,
-  Search,
+  Plus,
+  SearchX,
+  TrendingUp,
 } from "lucide-react";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Empty } from "@/client/ui/empty";
+import { cn } from "@/client/ui/lib/utils";
+import { SkeletonList } from "@/client/ui/skeleton";
 import {
   getRankTrackingConfigSummaries,
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
-import { Modal } from "@/client/components/Modal";
 import type { MessageId } from "@/client/i18n/messages";
-import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import type { RankTrackingSkipReason } from "@/shared/rank-tracking";
 import { DomainListFilterBar } from "./RankTrackingFilters";
 import {
@@ -33,7 +40,7 @@ import {
 import { parseRankTimestamp } from "./rankTimestamps";
 import { marketLabel } from "./RankTrackingMarketFields";
 import { needsLanguageLabel } from "./rankTrackingMarkets";
-import { ScheduleRunTimeSuffix } from "./ScheduleTimeField";
+import { DEVICE_SUMMARY_IDS, ScheduleSummary } from "./TrackerSummary";
 
 type ConfigSummary = Awaited<
   ReturnType<typeof getRankTrackingConfigSummaries>
@@ -44,26 +51,8 @@ type ConfigSummary = Awaited<
 // (e.g. archiving dropped the count) so they never get orphaned.
 const FILTER_BAR_MIN_DOMAINS = 6;
 
-// The compact "location · devices · schedule" summary line (here and in
-// RankTrackingDetailHeader) needs the same device/schedule wording the config
-// form uses, just shorter — "Desktop" rather than "Desktop only". Duplicated
-// in both files rather than shared: the lookup itself is trivial, and the
-// actual translations live once in the catalog, so there is nothing to drift.
-const DEVICE_SUMMARY_IDS: Record<RankTrackingConfig["devices"], MessageId> = {
-  both: "rank.config.device.both",
-  desktop: "rank.config.device.desktop",
-  mobile: "rank.config.device.mobile",
-};
-
-const SCHEDULE_SUMMARY_IDS: Record<
-  RankTrackingConfig["scheduleInterval"],
-  MessageId
-> = {
-  daily: "rank.config.schedule.daily",
-  weekly: "rank.config.schedule.weekly",
-  monthly: "rank.config.schedule.monthly",
-  manual: "rank.config.schedule.manual",
-};
+// Tracker, keywords, schedule, last check, actions.
+const COLUMNS = "lg:grid-cols-[minmax(0,1fr)_5rem_19rem_8rem_4rem] lg:gap-x-6";
 
 // Every reason the cron can write must say something, or a config sits idle
 // with the row looking healthy. Keyed on the writer's union so a new reason
@@ -95,10 +84,11 @@ export function RankTrackingDomainList({
   const [filters, setFilters] = useState<DomainListFilters>(
     EMPTY_DOMAIN_LIST_FILTERS,
   );
-  const { data: summaries, isPending } = useQuery({
+  const summariesQuery = useQuery({
     queryKey: ["rankTrackingConfigSummaries", projectId],
     queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
   });
+  const summaries = summariesQuery.data;
   const allSummaries = useMemo(() => summaries ?? [], [summaries]);
   const filteredSummaries = useMemo(
     () => applyDomainListFilters(allSummaries, filters),
@@ -129,123 +119,156 @@ export function RankTrackingDomainList({
     },
   });
 
+  const addButton = (
+    <Button size="lg" icon={<Plus />} onClick={onAddDomain}>
+      <FormattedMessage id="rank.config.action.addDomain" />
+    </Button>
+  );
+
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-0 p-0">
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <h2 className="text-sm font-semibold">
-            <FormattedMessage id="rank.config.domainList.heading" />
-          </h2>
-          <button
-            className="btn btn-primary btn-sm gap-1"
-            onClick={onAddDomain}
-          >
-            <Plus className="size-3.5" />
-            <FormattedMessage id="rank.config.action.addDomain" />
-          </button>
-        </div>
-        {(allSummaries.length >= FILTER_BAR_MIN_DOMAINS ||
-          activeFilterCount > 0) && (
-          <DomainListFilterBar
-            filters={filters}
-            options={filterOptions}
-            activeFilterCount={activeFilterCount}
-            onChange={setFilters}
-            onReset={() => setFilters(EMPTY_DOMAIN_LIST_FILTERS)}
+    <Page
+      // Reuses the nav label rather than a second copy of the same two words:
+      // a separate id would let the sidebar and the page heading drift apart.
+      title={intl.formatMessage({ id: "nav.rankTracking" })}
+      description={intl.formatMessage({ id: "rank.page.subtitle" })}
+      actions={allSummaries.length > 0 ? addButton : null}
+    >
+      {summariesQuery.isPending ? (
+        <Section>
+          <SkeletonList
+            rows={3}
+            label={intl.formatMessage({ id: "ui.loading" })}
           />
-        )}
-        <div className="divide-y divide-base-300 border-t border-base-300">
-          {/* Without this the empty state ("no domains tracked yet") flashes
-              on every load, because `summaries` is undefined while pending. */}
-          {isPending ? (
-            <div className="space-y-4 px-5 py-4" aria-busy>
-              {Array.from({ length: 3 }).map((_, index) => (
-                <div key={index} className="space-y-2">
-                  <div className="skeleton h-4 w-48" />
-                  <div className="skeleton h-3 w-72" />
-                </div>
-              ))}
-            </div>
-          ) : allSummaries.length === 0 ? (
-            <div className="px-5 py-10 text-center space-y-2">
-              <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-base-200">
-                <Globe className="size-5 text-base-content/40" />
-              </div>
-              <p className="text-sm font-medium text-base-content/70">
-                <FormattedMessage id="rank.config.domainList.empty.title" />
-              </p>
-              <p className="text-xs text-base-content/40">
-                <FormattedMessage id="rank.config.domainList.empty.body" />
-              </p>
-            </div>
-          ) : filteredSummaries.length === 0 ? (
-            <div className="px-5 py-10 text-center space-y-3">
-              <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-base-200">
-                <Search className="size-5 text-base-content/40" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-base-content/70">
-                  <FormattedMessage id="rank.config.domainList.filterEmpty.title" />
-                </p>
-                <p className="text-xs text-base-content/40">
-                  <FormattedMessage id="rank.config.domainList.filterEmpty.body" />
-                </p>
-              </div>
-              <button
-                className="btn btn-ghost btn-xs"
-                onClick={() => setFilters(EMPTY_DOMAIN_LIST_FILTERS)}
-                disabled={activeFilterCount === 0}
-              >
-                <FormattedMessage id="rank.config.domainList.filterEmpty.clear" />
-              </button>
-            </div>
-          ) : (
-            filteredSummaries.map((summary) => (
-              <DomainRow
-                key={summary.id}
-                projectId={projectId}
-                summary={summary}
-                showLanguage={needsLanguageLabel(summary, allSummaries)}
-                onArchive={() => setArchiveTarget(summary)}
-              />
-            ))
+        </Section>
+      ) : summariesQuery.isError ? (
+        <QueryErrorAlert
+          message={getLocalizedErrorMessage(
+            intl,
+            summariesQuery.error,
+            intl.formatMessage({ id: "common.error.default" }),
           )}
-        </div>
-      </div>
+          onRetry={() => void summariesQuery.refetch()}
+          isRetrying={summariesQuery.isFetching}
+        />
+      ) : allSummaries.length === 0 ? (
+        <Empty
+          bordered
+          size="lg"
+          icon={<TrendingUp />}
+          title={intl.formatMessage({
+            id: "rank.config.domainList.empty.title",
+          })}
+          description={intl.formatMessage({
+            id: "rank.config.domainList.empty.body",
+          })}
+          actions={addButton}
+        />
+      ) : (
+        <Section
+          flush
+          title={
+            <span className="flex items-center gap-2">
+              <FormattedMessage id="rank.config.domainList.heading" />
+              <Badge size="sm">{intl.formatNumber(allSummaries.length)}</Badge>
+            </span>
+          }
+        >
+          {(allSummaries.length >= FILTER_BAR_MIN_DOMAINS ||
+            activeFilterCount > 0) && (
+            <DomainListFilterBar
+              filters={filters}
+              options={filterOptions}
+              activeFilterCount={activeFilterCount}
+              onChange={setFilters}
+              onReset={() => setFilters(EMPTY_DOMAIN_LIST_FILTERS)}
+            />
+          )}
+          {filteredSummaries.length === 0 ? (
+            <Empty
+              role="status"
+              icon={<SearchX />}
+              title={intl.formatMessage({
+                id: "rank.config.domainList.filterEmpty.title",
+              })}
+              description={intl.formatMessage({
+                id: "rank.config.domainList.filterEmpty.body",
+              })}
+              actions={
+                <Button
+                  variant="secondary"
+                  onClick={() => setFilters(EMPTY_DOMAIN_LIST_FILTERS)}
+                >
+                  <FormattedMessage id="rank.config.domainList.filterEmpty.clear" />
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              <div
+                className={cn(
+                  "hidden border-b border-border px-5 py-2 text-xs font-medium text-muted-foreground lg:grid",
+                  COLUMNS,
+                )}
+              >
+                <span>
+                  <FormattedMessage id="rank.config.form.domainLabel" />
+                </span>
+                <span className="text-right">
+                  <FormattedMessage id="rank.config.domainList.row.keywordsLabel" />
+                </span>
+                <span>
+                  <FormattedMessage id="rank.config.form.scheduleLabel" />
+                </span>
+                <span>
+                  <FormattedMessage id="rank.config.domainList.row.lastCheckLabel" />
+                </span>
+              </div>
+              <ul className="divide-y divide-border">
+                {filteredSummaries.map((summary) => (
+                  <DomainRow
+                    key={summary.id}
+                    projectId={projectId}
+                    summary={summary}
+                    showLanguage={needsLanguageLabel(summary, allSummaries)}
+                    onArchive={() => setArchiveTarget(summary)}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+        </Section>
+      )}
 
       {archiveTarget && (
-        <Modal
-          onClose={() => setArchiveTarget(null)}
-          labelledBy="archive-domain-title"
-        >
-          <h3 id="archive-domain-title" className="text-lg font-semibold">
-            <FormattedMessage
-              id="rank.config.domainList.archiveModal.title"
-              values={{ domain: archiveTarget.domain }}
-            />
-          </h3>
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage id="rank.config.domainList.archiveModal.body" />
-          </p>
-          <div className="flex justify-end gap-2">
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => setArchiveTarget(null)}
-            >
-              <FormattedMessage id="rank.config.action.cancel" />
-            </button>
-            <button
-              className="btn btn-error btn-sm gap-1"
-              onClick={() => archiveMutation.mutate(archiveTarget.id)}
-              disabled={archiveMutation.isPending}
-            >
-              <Archive className="size-3.5" />
-              <FormattedMessage id="rank.config.domainList.archiveModal.confirm" />
-            </button>
-          </div>
-        </Modal>
+        <Dialog
+          open
+          sheet
+          onOpenChange={() => setArchiveTarget(null)}
+          title={intl.formatMessage(
+            { id: "rank.config.domainList.archiveModal.title" },
+            { domain: archiveTarget.domain },
+          )}
+          description={intl.formatMessage({
+            id: "rank.config.domainList.archiveModal.body",
+          })}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setArchiveTarget(null)}>
+                <FormattedMessage id="rank.config.action.cancel" />
+              </Button>
+              <Button
+                variant="destructive"
+                icon={<Archive />}
+                loading={archiveMutation.isPending}
+                onClick={() => archiveMutation.mutate(archiveTarget.id)}
+              >
+                <FormattedMessage id="rank.config.domainList.archiveModal.confirm" />
+              </Button>
+            </>
+          }
+        />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -262,85 +285,95 @@ function DomainRow({
   onArchive: () => void;
 }) {
   const intl = useIntl();
+  const lastCheck = summary.lastRunCompletedAt
+    ? intl.formatDate(parseRankTimestamp(summary.lastRunCompletedAt), {
+        dateStyle: "medium",
+      })
+    : null;
+  const archiveLabel = intl.formatMessage({
+    id: "rank.config.domainList.row.archiveTitle",
+  });
   const skipReasonId = summary.lastSkipReason
     ? SKIP_REASON_ID_BY_VALUE[summary.lastSkipReason]
     : undefined;
   return (
-    <div className="relative flex w-full items-center gap-4 px-5 py-3.5 transition-colors hover:bg-base-200/50">
+    <li
+      className={cn(
+        "group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors hover:bg-muted/40",
+        COLUMNS,
+      )}
+    >
       <Link
         to="/p/$projectId/rank-tracking/$configId"
         params={{ projectId, configId: summary.id }}
-        className="absolute inset-0 z-0"
+        className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         aria-label={intl.formatMessage(
           { id: "rank.config.domainList.row.openAria" },
           { domain: summary.domain },
         )}
       />
-      <div className="min-w-0 flex-1 pointer-events-none">
-        <p className="font-medium truncate">{summary.domain}</p>
-        <p className="text-xs text-base-content/60">
+      <div className="pointer-events-none min-w-0">
+        <p className="truncate text-sm font-medium">{summary.domain}</p>
+        <p className="truncate text-[13px] text-muted-foreground">
           {showLanguage
             ? marketLabel(summary)
-            : (LOCATIONS[summary.locationCode] ?? "US")}{" "}
-          &middot;{" "}
-          {intl.formatMessage({ id: DEVICE_SUMMARY_IDS[summary.devices] })}{" "}
-          &middot;{" "}
-          {intl.formatMessage({
-            id: SCHEDULE_SUMMARY_IDS[summary.scheduleInterval],
-          })}
-          <ScheduleRunTimeSuffix config={summary} />
-          {/* An interval alone doesn't run anything — the cron reads the
-              separate opt-in. Say when the schedule is only a setting. */}
-          {summary.scheduleInterval !== "manual" &&
-            !summary.scheduledEnabled && (
-              <FormattedMessage id="rank.config.summary.paused" />
-            )}
-          {summary.lastRunCompletedAt && (
-            <FormattedMessage
-              id="rank.config.summary.lastRunSuffix"
-              values={{
-                date: intl.formatDate(
-                  parseRankTimestamp(summary.lastRunCompletedAt),
-                  { dateStyle: "medium" },
-                ),
-              }}
-            />
-          )}
+            : (LOCATIONS[summary.locationCode] ?? "US")}
+          {" · "}
+          {intl.formatMessage({ id: DEVICE_SUMMARY_IDS[summary.devices] })}
         </p>
         {skipReasonId && (
-          <p className="flex items-center gap-1 text-xs text-warning">
-            <AlertTriangle className="size-3" />
+          <p className="mt-1 flex items-start gap-1.5 text-[13px] text-amber-700 dark:text-amber-300">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <FormattedMessage id={skipReasonId} />
           </p>
         )}
       </div>
-      <div className="hidden sm:flex items-center gap-6 text-sm pointer-events-none">
-        {summary.keywordCount > 0 && (
-          <div className="text-center">
-            <p className="text-xs uppercase tracking-wide text-base-content/60">
-              <FormattedMessage id="rank.config.domainList.row.keywordsLabel" />
-            </p>
-            <p className="font-mono font-medium">
-              <FormattedNumber value={summary.keywordCount} />
-            </p>
-          </div>
-        )}
+      {/* One wrapping line under the domain on small screens, columns above. */}
+      <div className="pointer-events-none flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground lg:contents">
+        <span className="lg:text-right lg:text-sm lg:font-medium lg:text-foreground lg:tabular-nums">
+          <span className="lg:hidden">
+            <FormattedMessage
+              id="rank.config.domainList.row.keywordCount"
+              values={{ count: summary.keywordCount }}
+            />
+          </span>
+          <span className="max-lg:hidden">
+            <FormattedNumber value={summary.keywordCount} />
+          </span>
+        </span>
+        <span>
+          <ScheduleSummary config={summary} />
+        </span>
+        <span className="tabular-nums">
+          {lastCheck ? (
+            <>
+              <span className="lg:hidden">
+                <FormattedMessage
+                  id="rank.config.summary.lastCheck"
+                  values={{ date: lastCheck }}
+                />
+              </span>
+              <span className="max-lg:hidden">{lastCheck}</span>
+            </>
+          ) : (
+            <FormattedMessage id="rank.config.domainList.row.neverChecked" />
+          )}
+        </span>
       </div>
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs text-base-content/40 hover:text-error relative z-10"
-        title={intl.formatMessage({
-          id: "rank.config.domainList.row.archiveTitle",
-        })}
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          onArchive();
-        }}
-      >
-        <Archive className="size-4" />
-      </button>
-      <ChevronRight className="size-4 shrink-0 text-base-content/40 pointer-events-none" />
-    </div>
+      <div className="flex items-center justify-end gap-1 max-lg:col-start-2 max-lg:row-span-2 max-lg:row-start-1">
+        <Button
+          variant="ghost"
+          className="relative"
+          icon={<Archive />}
+          aria-label={archiveLabel}
+          title={archiveLabel}
+          onClick={onArchive}
+        />
+        <ChevronRight
+          aria-hidden
+          className="pointer-events-none size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+        />
+      </div>
+    </li>
   );
 }

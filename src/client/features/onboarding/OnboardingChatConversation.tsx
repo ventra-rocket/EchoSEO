@@ -3,20 +3,19 @@ import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { type UIMessage } from "ai";
 import { useCustomer } from "autumn-js/react";
 import { useEffect, useRef, useState } from "react";
-import {
-  Sparkles,
-  Loader2,
-  Check,
-  AlertTriangle,
-  ChevronRight,
-} from "lucide-react";
+import { AlertTriangle, Check, ChevronRight } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Markdown } from "@/client/components/Markdown";
+import { Alert } from "@/client/ui/alert";
+import { cn, focusRing } from "@/client/ui/lib/utils";
+import { Spinner } from "@/client/ui/spinner";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { MessageId } from "@/client/i18n/messages";
 import { AUTUMN_PAID_PLAN_ID } from "@/shared/billing";
 import { FREE_ONBOARDING_QUESTION_LIMIT } from "@/shared/onboardingChat";
 import {
+  AssistantMark,
+  CHAT_LINK,
   ChatComposer,
   ChatGate,
   SuggestedQuestions,
@@ -48,17 +47,21 @@ function ReasoningBlock({
   const [expanded, setExpanded] = useState(false);
   const isStreaming = part.state === "streaming";
   return (
-    <div className="text-base-content/60">
+    <div className="text-muted-foreground">
       <button
         type="button"
         onClick={() => setExpanded((open) => !open)}
-        className="inline-flex items-center gap-1.5 text-xs hover:text-base-content/80"
+        className={cn(
+          "inline-flex cursor-pointer items-center gap-1.5 rounded-md py-0.5 text-[13px] transition-colors hover:text-foreground",
+          focusRing,
+        )}
+        aria-expanded={expanded}
       >
         {isStreaming ? (
-          <Loader2 className="size-3 animate-spin" />
+          <Spinner className="size-3" label="" />
         ) : (
           <ChevronRight
-            className={`size-3 transition-transform ${expanded ? "rotate-90" : ""}`}
+            className={`size-3.5 transition-transform ${expanded ? "rotate-90" : ""}`}
           />
         )}
         <span>
@@ -72,7 +75,7 @@ function ReasoningBlock({
         </span>
       </button>
       {expanded ? (
-        <div className="mt-1.5 whitespace-pre-wrap border-l-2 border-base-300 pl-3 text-xs text-base-content/50">
+        <div className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-3 text-[13px] leading-relaxed">
           {part.text}
         </div>
       ) : null}
@@ -131,16 +134,19 @@ function ToolBadge({ part }: { part: UIMessage["parts"][number] }) {
   const isRunning = !isError && !isDone;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${
-        isError ? "bg-error/10 text-error" : "bg-base-200 text-base-content/70"
-      }`}
+      className={cn(
+        "mr-1.5 inline-flex h-6.5 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium",
+        isError
+          ? "bg-red-500/12 text-red-700 dark:text-red-300"
+          : "bg-card text-muted-foreground ring-1 ring-border",
+      )}
     >
       {isRunning ? (
-        <Loader2 className="size-3 animate-spin" />
+        <Spinner className="size-3" label="" />
       ) : isError ? (
         <AlertTriangle className="size-3" />
       ) : (
-        <Check className="size-3" />
+        <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
       )}
       <span>
         {intl.formatMessage({ id: isRunning ? labels.running : labels.done })}
@@ -155,7 +161,7 @@ function ChatBubble({ message }: { message: UIMessage }) {
   if (isUser) {
     return (
       <div className="flex justify-end pl-8 sm:pl-16">
-        <div className="rounded-box rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-content">
+        <div className="rounded-2xl rounded-br-md bg-primary/10 px-4 py-2.5 text-sm leading-relaxed">
           {message.parts.map((part, index) =>
             part.type === "text" ? (
               <span key={index} className="whitespace-pre-wrap">
@@ -170,9 +176,7 @@ function ChatBubble({ message }: { message: UIMessage }) {
 
   return (
     <div className="flex gap-3">
-      <div className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles className="size-4" />
-      </div>
+      <AssistantMark />
       <div className="min-w-0 flex-1 space-y-2 pt-0.5 text-sm">
         {message.parts.map((part, index) => {
           if (part.type === "reasoning") {
@@ -341,7 +345,10 @@ export function OnboardingChatConversation({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-6">
+        <div
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto px-4 pt-16 pb-6 sm:px-6 lg:pt-8"
+        >
           <div className="mx-auto max-w-2xl space-y-6">
             <WelcomeMessage
               domain={domain}
@@ -356,31 +363,23 @@ export function OnboardingChatConversation({
 
             {showTyping ? (
               <div className="flex gap-3">
-                <div className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Sparkles className="size-4" />
-                </div>
-                <div className="flex items-center gap-2 pt-2 text-base-content/40">
+                <AssistantMark />
+                <div className="flex items-center gap-2 pt-2 text-muted-foreground">
                   <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-                    <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-                    <span className="size-1.5 animate-bounce rounded-full bg-current" />
+                    <span className="size-1.5 animate-bounce rounded-full bg-current motion-reduce:animate-none [animation-delay:-0.3s]" />
+                    <span className="size-1.5 animate-bounce rounded-full bg-current motion-reduce:animate-none [animation-delay:-0.15s]" />
+                    <span className="size-1.5 animate-bounce rounded-full bg-current motion-reduce:animate-none" />
                   </span>
                 </div>
               </div>
             ) : null}
 
             {status === "error" ? (
-              <div className="flex gap-3">
-                <div className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-error/10 text-error">
-                  <Sparkles className="size-4" />
-                </div>
-                <p className="pt-1 text-sm text-error">
-                  {/* Billing gates (free-question cap / out-of-credits) come
-                      back as normal assistant messages now, so this only covers
-                      genuine failures. */}
-                  <FormattedMessage id="onboardingChat.conversation.genericError" />
-                </p>
-              </div>
+              // Billing gates (free-question cap / out-of-credits) come back as
+              // normal assistant messages, so this only covers genuine failures.
+              <Alert tone="danger">
+                <FormattedMessage id="onboardingChat.conversation.genericError" />
+              </Alert>
             ) : null}
 
             {showSuggestions ? (
@@ -409,10 +408,10 @@ export function OnboardingChatConversation({
             onUpgrade={() => void startCheckout()}
           />
         ) : (
-          <div className="flex-shrink-0 border-t border-base-300 px-5 py-3">
+          <div className="shrink-0 px-4 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-2xl space-y-2">
               {showRemainingHint ? (
-                <p className="px-1 text-xs text-base-content/50">
+                <p className="px-1 text-[13px] text-muted-foreground">
                   <FormattedMessage
                     id="onboardingChat.composer.remainingHint"
                     values={{
@@ -420,7 +419,7 @@ export function OnboardingChatConversation({
                       upgradeLink: (chunks) => (
                         <button
                           type="button"
-                          className="link link-primary"
+                          className={CHAT_LINK}
                           disabled={isStartingCheckout}
                           onClick={() => void startCheckout()}
                         >

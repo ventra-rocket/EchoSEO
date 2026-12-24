@@ -1,9 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import {
-  GscNotConnectedError,
-  GscService,
-  isExpectedGrantFailure,
-} from "@/server/features/gsc/services/GscService";
+import { disconnectedState } from "@/server/features/gsc/disconnectedState";
+import { GscService } from "@/server/features/gsc/services/GscService";
 import {
   GSC_API_MAX_ROW_LIMIT,
   resolveDateRange,
@@ -16,7 +13,7 @@ import {
   sumSearchTotals,
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
-import { GscApiError } from "@/server/lib/gscClient";
+import { SearchDropsService } from "@/server/features/search-improvement/SearchDropsService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   GSC_BRANDED_CLASSIFICATIONS,
@@ -86,22 +83,6 @@ function buildGscFilters(
     });
   }
   return omit ? filters.filter((filter) => filter.dimension !== omit) : filters;
-}
-
-/** The page's answer to a failed GSC read, or null for a real fault (429, 5xx)
- *  the caller rethrows. A disabled Search Console API is a deployment setup
- *  fault reconnecting can't fix, so it gets its own state ahead of the
- *  connect card shown for a missing or dead/denied grant. */
-function disconnectedState(
-  error: unknown,
-): { connected: false; apiDisabled?: true } | null {
-  if (error instanceof GscApiError && error.apiDisabled) {
-    return { connected: false as const, apiDisabled: true as const };
-  }
-  if (error instanceof GscNotConnectedError || isExpectedGrantFailure(error)) {
-    return { connected: false as const };
-  }
-  return null;
 }
 
 /**
@@ -180,6 +161,9 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         },
         totals: sumSearchTotals(current.rows),
         prevTotals: sumSearchTotals(previous.rows),
+        // One row per day with data, keyed by its date.
+        daily: toDimensionRows(current.rows),
+        prevDaily: toDimensionRows(previous.rows),
         countries: toDimensionRows(countries.rows),
         // Google returns no rows for properties it doesn't classify by brand;
         // null when the split wasn't asked for (non-web, or a query filter).
@@ -224,6 +208,35 @@ export const getSearchPerformanceStriking = createServerFn({ method: "POST" })
         connected: true as const,
         range: { startDate, endDate },
         ...buildStrikingDistanceRows(queryPages.rows, data),
+      };
+    } catch (error) {
+      const state = disconnectedState(error);
+      if (state) return state;
+      throw error;
+    }
+  });
+
+/**
+ * Pages or queries that lost clicks between the chosen period and the one
+ * before it, under the page's filters. All first-party GSC data, free.
+ */
+export const getSearchPerformanceDrops = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .inputValidator((data: unknown) =>
+    searchPerformanceTableExportInputSchema.parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    try {
+      return {
+        connected: true as const,
+        ...(await SearchDropsService.listDrops({
+          projectId: context.projectId,
+          dimension: data.dimension,
+          dateRange: data.dateRange,
+          type: data.searchType,
+          scope: data.scope,
+          filters: buildGscFilters(data),
+        })),
       };
     } catch (error) {
       const state = disconnectedState(error);

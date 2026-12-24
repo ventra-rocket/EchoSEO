@@ -3,6 +3,7 @@ import type { Locale } from "@/client/i18n/config";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
 import { buildPageReadRows } from "./page-read-rows";
 import { formatMeasurement } from "./format-measurement";
+import { ReportCard } from "./ReportCard";
 
 /**
  * The values actually found on the scanned page, with their measured lengths.
@@ -19,38 +20,37 @@ import { formatMeasurement } from "./format-measurement";
  */
 export function PageReadPanel({
   pageSummary,
+  as,
   locale,
 }: {
   pageSummary: LiteReport["pageSummary"];
+  as?: "h2" | "h3";
   locale: Locale;
 }) {
   const copy = CHECK_RESULT_COPY[locale].pageRead;
   const rows = buildPageReadRows(pageSummary, copy);
 
   return (
-    <section className="rounded-box border border-base-300 bg-base-100 p-4">
-      <h3 className="mb-3 text-sm font-medium">{copy.heading}</h3>
-      <dl className="space-y-2.5">
+    <ReportCard title={copy.heading} as={as}>
+      <dl className="divide-y divide-border">
         {rows.map((row) => (
           <div
             key={row.label}
-            className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
+            className="grid gap-x-4 gap-y-0.5 px-4 py-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)] sm:px-5"
           >
-            <dt className="shrink-0 font-mono text-xs uppercase tracking-wide text-base-content/60 sm:w-40">
+            <dt className="text-[13px] text-muted-foreground sm:leading-5">
               {row.label}
             </dt>
-            <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+            <dd className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
               {row.value ? (
                 // Wrapped rather than truncated: the length is the finding, so
                 // hiding the tail would hide what the verdict is about.
-                <span className="break-words">{row.value}</span>
+                <span className="min-w-0 break-words">{row.value}</span>
               ) : (
-                <span className="italic text-base-content/60">
-                  {copy.missing}
-                </span>
+                <span className="text-muted-foreground">{copy.missing}</span>
               )}
               {row.measurement ? (
-                <span className="shrink-0 font-mono text-xs text-base-content/60">
+                <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                   {formatMeasurement(row.measurement, locale)}
                 </span>
               ) : null}
@@ -58,6 +58,6 @@ export function PageReadPanel({
           </div>
         ))}
       </dl>
-    </section>
+    </ReportCard>
   );
 }

@@ -1,7 +1,6 @@
 import { orgMayUsePaidFeatures } from "@/server/billing/subscription";
-import { resolveDataforseoCredentialAccess } from "@/server/lib/dataforseo/credential-access-policy";
-import { resolveDataforseoCredentials } from "@/server/lib/dataforseo/resolve-credentials";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { resolveMapsSource } from "@/server/lib/seo-data/maps-source";
 import { computeNextCheckAt } from "@/shared/rank-tracking";
 import { localSearchesPerRun } from "@/shared/local-seo";
 import { LocalRankRepository as repo } from "./LocalRankRepository";
@@ -63,10 +62,8 @@ export async function runScheduledLocalRankRuns(env: {
         await claim("plan_required");
         continue;
       }
-      const access = await resolveDataforseoCredentialAccess(
-        await resolveDataforseoCredentials(organizationId),
-      );
-      if (access === "unavailable") {
+      const source = await resolveMapsSource(organizationId);
+      if (!source) {
         await claim("key_missing");
         continue;
       }
@@ -76,6 +73,7 @@ export async function runScheduledLocalRankRuns(env: {
         projectId: tracker.projectId,
         trackerId: tracker.id,
         expectedSearches: searches,
+        expectedSource: source,
         trigger: "scheduled",
         billingCustomer: {
           userId: "system",

@@ -7,6 +7,10 @@ export const projectsSettings: Record<keyof typeof en, string> = {
     "Mỗi dự án là một workspace riêng với Search Console, theo dõi thứ hạng và kiểm tra website của riêng nó.",
   "projectsSettings.newProject.action": "Dự án mới",
 
+  "projectsSettings.empty.title": "Chưa có dự án nào",
+  "projectsSettings.empty.body":
+    "Tạo một dự án cho mỗi website bạn làm, hoặc nhập các website đã có trong Search Console của bạn.",
+
   "projectsSettings.archived.heading": "Đã lưu trữ",
   "projectsSettings.archived.noDomain": "Chưa đặt tên miền",
   "projectsSettings.archived.restore": "Khôi phục",
@@ -29,7 +33,6 @@ export const projectsSettings: Record<keyof typeof en, string> = {
   "projectsSettings.action.cancel": "Hủy",
 
   "projectsSettings.route.heading": "Cài đặt dự án",
-  "projectsSettings.section.searchConsole": "Search Console",
   "projectsSettings.section.general": "Chung",
   "projectsSettings.general.save": "Lưu thay đổi",
   "projectsSettings.general.updateSuccess": "Đã cập nhật dự án",

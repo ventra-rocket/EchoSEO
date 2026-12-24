@@ -26,8 +26,8 @@ export function TableBulkActionBar({
       : "flex justify-center";
   const toolbarClass =
     placement === "fixed"
-      ? "pointer-events-auto flex items-stretch overflow-visible rounded-xl border border-base-content/15 bg-base-100/95 shadow-2xl backdrop-blur"
-      : "flex items-stretch overflow-visible rounded-xl border border-base-content/15 bg-base-200";
+      ? "pointer-events-auto flex items-stretch overflow-visible rounded-2xl border border-border bg-popover/95 shadow-[0_16px_48px_-12px_rgb(0_0_0/0.35)] backdrop-blur motion-safe:animate-[su-rise_var(--su-dur)_var(--su-ease-out)]"
+      : "flex items-stretch overflow-visible rounded-2xl border border-border bg-muted/50";
 
   return (
     <div className={wrapperClass}>
@@ -50,7 +50,9 @@ export function TableBulkActionBar({
           <span className="font-medium tabular-nums">
             {intl.formatNumber(selectedCount)}
           </span>
-          <span className="text-base-content/60">{resolvedSelectedLabel}</span>
+          <span className="text-muted-foreground max-sm:sr-only">
+            {resolvedSelectedLabel}
+          </span>
         </div>
         {actions}
       </div>
@@ -81,7 +83,7 @@ export function TableBulkActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm disabled:opacity-50 ${color}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors disabled:opacity-50 ${color}`}
     >
       {icon}
       {children}
@@ -108,7 +110,7 @@ export function TableBulkExportMenu({
         tabIndex={0}
         disabled={busy}
         aria-haspopup="menu"
-        className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm whitespace-nowrap text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
       >
         {busy ? (
           <Loader2 className="size-3.5 animate-spin" />

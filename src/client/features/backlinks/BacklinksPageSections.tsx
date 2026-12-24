@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from "react";
-import { SlidersHorizontal } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { OnChangeFn, SortingState } from "@tanstack/react-table";
 import type { MessageId } from "@/client/i18n/messages";
@@ -20,7 +19,13 @@ import { buildBacklinksTabExport } from "./export";
 import type { BacklinksDomainExpansion } from "./useBacklinksDomainExpansion";
 import type { BacklinksFiltersState } from "./useBacklinksFilters";
 import { useAhrefsDomainRatings } from "./useAhrefsDomainRatings";
+import { Section } from "@/client/components/Page";
 import { TablePagination } from "@/client/components/table/TablePagination";
+import { FilterToggleButton } from "@/client/features/domain/components/FilterToggleButton";
+import { TableLoadingRows } from "@/client/features/domain/components/TableLoadingRows";
+import { Alert } from "@/client/ui/alert";
+import { SegmentedControl } from "@/client/ui/segmented-control";
+import { Tabs, TabsList, TabsTrigger } from "@/client/ui/tabs";
 import {
   BACKLINKS_PAGE_SIZES,
   DEFAULT_BACKLINKS_SPAM_THRESHOLD,
@@ -111,26 +116,29 @@ export function BacklinksResultsCard({
   }, [domainRatings, ratableDomains, loadRatings]);
 
   return (
-    <div className="border border-base-300 rounded-xl bg-base-100 overflow-hidden">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3 border-b border-base-300">
-        <div className="space-y-2">
-          <div role="tablist" className="tabs tabs-box w-fit">
+    <Section flush>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+        <Tabs
+          variant="pill"
+          value={activeTab}
+          onValueChange={(next) => {
+            const chosen = BACKLINKS_RESULTS_TABS.find(
+              ({ tab }) => tab === next,
+            );
+            if (chosen) onTabChange(chosen.tab);
+          }}
+          className="min-w-0"
+        >
+          <TabsList aria-label={intl.formatMessage({ id: "nav.backlinks" })}>
             {BACKLINKS_RESULTS_TABS.map(({ labelId, tab }) => (
-              <TabLink
-                key={tab}
-                activeTab={activeTab}
-                labelId={labelId}
-                onSelect={onTabChange}
-                tab={tab}
-              />
+              <TabsTrigger key={tab} value={tab}>
+                <FormattedMessage id={labelId} />
+              </TabsTrigger>
             ))}
-          </div>
-          <p className="max-w-xl text-sm text-base-content/60">
-            <FormattedMessage id={TAB_DESCRIPTIONS[activeTab]} />
-          </p>
-        </div>
+          </TabsList>
+        </Tabs>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
           <BacklinksExportMenu
             activeTab={activeTab}
             exportTarget={exportTarget}
@@ -147,61 +155,26 @@ export function BacklinksResultsCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-base-300">
-        <button
-          className={`btn btn-ghost btn-sm gap-1.5 ${filters.showFilters ? "btn-active" : ""}`}
-          onClick={() => filters.setShowFilters((current) => !current)}
-          title={intl.formatMessage({
-            id: "saved.table.filter.toggleTooltip",
+      <p className="px-5 pt-3 text-[13px] text-pretty text-muted-foreground">
+        <FormattedMessage id={TAB_DESCRIPTIONS[activeTab]} />
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-3 py-2">
+        <FilterToggleButton
+          label={intl.formatMessage({
+            id: "domainTables.toolbar.filtersLabel",
           })}
-        >
-          <SlidersHorizontal className="size-3.5" />
-          <FormattedMessage id="saved.table.filter.filtersLabel" />
-          {activeFilterCount > 0 ? (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              {activeFilterCount}
-            </span>
-          ) : null}
-        </button>
-        {activeTab === "backlinks" ? (
-          <div
-            role="tablist"
-            aria-label={intl.formatMessage({
-              id: "backlinksTables.toolbar.viewAriaLabel",
-            })}
-            className="ml-auto tabs tabs-box tabs-xs w-fit"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view !== "all"}
-              className={`tab ${view !== "all" ? "tab-active" : ""}`}
-              title={intl.formatMessage({
-                id: "backlinksTables.toolbar.onePerDomainTitle",
-              })}
-              onClick={() => onViewChange(undefined)}
-            >
-              <FormattedMessage id="backlinksTables.toolbar.onePerDomain" />
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "all"}
-              className={`tab ${view === "all" ? "tab-active" : ""}`}
-              title={intl.formatMessage({
-                id: "backlinksTables.toolbar.allLinksTitle",
-              })}
-              onClick={() => onViewChange("all")}
-            >
-              <FormattedMessage id="backlinksTables.toolbar.allLinks" />
-            </button>
-          </div>
-        ) : null}
+          title={intl.formatMessage({
+            id: "domainTables.toolbar.toggleFiltersTitle",
+          })}
+          open={filters.showFilters}
+          activeCount={activeFilterCount}
+          onToggle={() => filters.setShowFilters((current) => !current)}
+        />
         {activeTab === "backlinks" ? (
           // Spam score is a heuristic, not a verdict on a link, so hiding
           // likely spam is a default the user can switch off.
           <label
-            className="flex items-center gap-1.5 text-xs text-base-content/70"
+            className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground max-sm:px-2"
             title={intl.formatMessage(
               { id: "backlinksTables.toolbar.includeSpamTitle" },
               { threshold: DEFAULT_BACKLINKS_SPAM_THRESHOLD },
@@ -219,6 +192,39 @@ export function BacklinksResultsCard({
             />
           </label>
         ) : null}
+        {activeTab === "backlinks" ? (
+          <SegmentedControl
+            size="sm"
+            className="sm:ml-auto"
+            aria-label={intl.formatMessage({
+              id: "backlinksTables.toolbar.viewAriaLabel",
+            })}
+            value={view ?? "onePerDomain"}
+            options={[
+              {
+                value: "onePerDomain",
+                label: intl.formatMessage({
+                  id: "backlinksTables.toolbar.onePerDomain",
+                }),
+                title: intl.formatMessage({
+                  id: "backlinksTables.toolbar.onePerDomainTitle",
+                }),
+              },
+              {
+                value: "all",
+                label: intl.formatMessage({
+                  id: "backlinksTables.toolbar.allLinks",
+                }),
+                title: intl.formatMessage({
+                  id: "backlinksTables.toolbar.allLinksTitle",
+                }),
+              },
+            ]}
+            onValueChange={(next) =>
+              onViewChange(next === "all" ? "all" : undefined)
+            }
+          />
+        ) : null}
       </div>
 
       {filters.showFilters ? (
@@ -229,14 +235,16 @@ export function BacklinksResultsCard({
         />
       ) : null}
 
-      <div className="p-4">
+      <div>
         {tabErrorMessage ? (
-          <div className="alert alert-error mb-3">
-            <span>{tabErrorMessage}</span>
+          <div className="p-5">
+            <Alert tone="danger">{tabErrorMessage}</Alert>
           </div>
         ) : null}
         {isTabLoading && !tabErrorMessage ? (
-          <TabLoadingState labelId={TAB_LOADING_LABELS[activeTab]} />
+          <TableLoadingRows
+            label={intl.formatMessage({ id: TAB_LOADING_LABELS[activeTab] })}
+          />
         ) : null}
         {!isTabLoading && !tabErrorMessage ? (
           <>
@@ -279,7 +287,7 @@ export function BacklinksResultsCard({
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
       />
-    </div>
+    </Section>
   );
 }
 
@@ -299,43 +307,4 @@ function collectRatableDomains(tabRows: BacklinksTabRows): string[] {
   return [
     ...new Set(domains.filter((domain): domain is string => Boolean(domain))),
   ];
-}
-
-function TabLink({
-  activeTab,
-  labelId,
-  onSelect,
-  tab,
-}: {
-  activeTab: BacklinksSearchState["tab"];
-  labelId: MessageId;
-  onSelect: (tab: BacklinksSearchState["tab"]) => void;
-  tab: BacklinksSearchState["tab"];
-}) {
-  const isActive = activeTab === tab;
-
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={isActive}
-      className={`tab ${isActive ? "tab-active" : ""}`}
-      onClick={() => onSelect(tab)}
-    >
-      <FormattedMessage id={labelId} />
-    </button>
-  );
-}
-
-function TabLoadingState({ labelId }: { labelId: MessageId }) {
-  return (
-    <div className="space-y-3 py-2">
-      <p className="text-sm text-base-content/60">
-        <FormattedMessage id={labelId} />
-      </p>
-      <div className="skeleton h-10 w-full" />
-      <div className="skeleton h-10 w-full" />
-      <div className="skeleton h-10 w-full" />
-    </div>
-  );
 }

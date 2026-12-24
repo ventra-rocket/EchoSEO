@@ -36,7 +36,7 @@ import { buildUnsubscribeUrl } from "@/shared/reports";
  * failing (revoked key, hard rate limit) and a caller looping over several
  * subscriptions should stop rather than burn the rest of the batch.
  */
-type ReportDeliveryOutcome = "sent" | "skipped" | "deferred" | "blocked";
+export type ReportDeliveryOutcome = "sent" | "skipped" | "deferred" | "blocked";
 
 type DeliveryContext = {
   sender: EmailSender;
@@ -48,7 +48,7 @@ type DeliveryContext = {
  * is mostly links, and a mail whose links go nowhere is worse than a missing
  * mail — it also burns the recipient's trust in the address.
  */
-async function loadDeliveryContext(): Promise<DeliveryContext | null> {
+export async function loadDeliveryContext(): Promise<DeliveryContext | null> {
   const [sender, origin] = await Promise.all([
     getEmailSender(),
     getAppPublicOrigin(),

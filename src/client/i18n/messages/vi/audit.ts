@@ -3,16 +3,25 @@ import type { audit as en } from "@/client/i18n/messages/en/audit";
 // Audit — results, issues and competitors (src/client/features/audit/**).
 export const audit: Record<keyof typeof en, string> = {
   // Audit — results (src/client/features/audit/results/**)
-  "audit.results.tab.pages": "Trang ({count})",
-  "audit.results.tab.performance": "Hiệu năng ({count})",
-  "audit.results.tab.allIssues": "Tất cả lỗi",
+  "audit.results.tab.pages": "Trang",
+  "audit.results.tab.performance": "Hiệu năng",
+  "audit.results.tab.allIssues": "Lỗi",
   "audit.results.tab.search": "Tìm kiếm",
+  "audit.results.noticeDetails": "Lý do và ý nghĩa",
+  "audit.results.health.title": "Điểm sức khỏe",
+  "audit.results.health.scoreLabel": "Điểm sức khỏe {score} trên 100",
+  "audit.results.health.scoreBody":
+    "{clean, number}/{crawled, number} trang đã crawl không có lỗi nghiêm trọng hoặc lỗi mức cao.",
+  "audit.results.health.issuesFound":
+    "{count, plural, =0 {Không có lỗi nào} other {Tìm thấy # lỗi}}",
+  "audit.results.health.fixFirst": "Sửa những lỗi này trước",
+  "audit.results.health.seeAll": "{count, plural, other {Xem cả # lỗi}}",
 
   "audit.results.search.consoleTitle": "Search Console",
-  "audit.results.search.consoleTag": "chính chủ · miễn phí",
-  "audit.results.search.referringDomainsTitle": "Off-page · Tên miền trỏ về",
+  "audit.results.search.consoleTag": "Dữ liệu Google của chính bạn, miễn phí",
+  "audit.results.search.referringDomainsTitle": "Tên miền trỏ về",
   "audit.results.search.referringDomainsTag":
-    "dữ liệu nhà cung cấp · dùng credit",
+    "Từ nhà cung cấp dữ liệu, tốn credit",
 
   "audit.results.truncatedNotice.title":
     "Lần crawl này dừng lại ở {limit} trang.",
@@ -30,7 +39,7 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.results.throttledNotice.title":
     "{count, plural, other {# trang}} không được đọc do trang web đã giới hạn tốc độ của lần crawl này.",
   "audit.results.throttledNotice.body":
-    "Những trang đó nhận phản hồi <mono>429 Too Many Requests</mono> — phản ánh tốc độ chúng tôi yêu cầu, không phải lỗi của trang. Chúng bị loại khỏi số trang lỗi và khỏi mọi kiểm tra on-page, đồng thời được liệt kê trong bộ lọc trạng thái <em>Giới hạn tốc độ</em>.",
+    "Những trang đó trả về <mono>429 Too Many Requests</mono>. Mã này phản ánh tốc độ chúng tôi gửi yêu cầu, không phải lỗi của trang. Chúng không được tính vào số trang lỗi và mọi kiểm tra on-page, và nằm trong bộ lọc trạng thái <em>Giới hạn tốc độ</em>.",
   "audit.results.throttledNotice.note":
     "Trình crawl sẽ tự giảm tốc độ và thử lại khi gặp tình huống này. Nếu vẫn liên tục xảy ra, hãy cho phép trình crawl của chúng tôi trong quy tắc giới hạn tốc độ của site để lần kiểm tra có thể phủ toàn bộ site.",
 
@@ -38,10 +47,11 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.results.stats.totalUrls": "Tổng số URL",
   "audit.results.stats.lighthouseTests": "Lượt kiểm tra Lighthouse",
   "audit.results.stats.avgResponse": "Phản hồi trung bình",
-  "audit.results.stats.avgLighthousePerf": "Lighthouse Perf trung bình",
-  "audit.results.stats.avgLighthouseSeo": "Lighthouse SEO trung bình",
-  "audit.results.stats.avgLighthouseA11y": "Lighthouse A11y trung bình",
-  "audit.results.stats.lighthouseFailures": "Lỗi Lighthouse",
+  "audit.results.stats.avgLighthousePerf": "Hiệu năng trung bình",
+  "audit.results.stats.avgLighthouseSeo": "SEO trung bình",
+  "audit.results.stats.avgLighthouseA11y": "Truy cập trung bình",
+  "audit.results.stats.lighthouseFailed":
+    "{count, plural, other {# lượt thất bại}}",
 
   "audit.results.columns.url": "URL",
   "audit.results.columns.status": "Trạng thái",
@@ -60,13 +70,13 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.results.columns.ttfb": "TTFB",
   "audit.results.columns.issues": "Lỗi",
 
-  "audit.results.pagesTable.missingTitle": "thiếu",
+  "audit.results.pagesTable.missingTitle": "Thiếu",
   "audit.results.pagesTable.emptyFiltered": "Không có trang nào khớp bộ lọc.",
   "audit.results.pagesTable.loadError": "Không tải được trang kết quả này.",
   "audit.results.export.failed": "Xuất dữ liệu thất bại. Vui lòng thử lại.",
 
-  "audit.results.performanceTable.failed": "lỗi",
-  "audit.results.performanceTable.ok": "ok",
+  "audit.results.performanceTable.failed": "Lỗi",
+  "audit.results.performanceTable.ok": "OK",
   "audit.results.performanceTable.defaultFailureMessage":
     "Lighthouse không trả về điểm ở hạng mục nào",
   "audit.results.performanceTable.viewIssues": "Xem lỗi",
@@ -121,9 +131,12 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.issues.group.structuredData": "Dữ liệu có cấu trúc",
   "audit.issues.group.performance": "Hiệu năng",
   "audit.issues.group.aiGeo": "AI / GEO",
+  "audit.issues.severity.critical": "Nghiêm trọng",
+  "audit.issues.severity.high": "Cao",
+  "audit.issues.severity.low": "Thấp",
 
   "audit.issues.uncoveredNote":
-    "Lần kiểm tra này chưa bao phủ: chuỗi chuyển hướng (crawl chỉ lưu URL cuối cùng), dữ liệu có cấu trúc (mục trong catalog chỉ mang tính hướng dẫn — chưa có gì đánh giá nó thành một phát hiện), và các kiểm tra AI/GEO (cần dữ liệu robots.txt và llms.txt mà crawl của audit không thu thập).",
+    "Lần kiểm tra này chưa bao gồm: chuỗi chuyển hướng (crawl chỉ lưu URL cuối cùng), dữ liệu có cấu trúc (mới có hướng dẫn, chưa có phép kiểm tra), và kiểm tra AI/GEO (cần robots.txt và llms.txt mà lần crawl này không tải).",
 
   "audit.issues.loadError": "Không thể tải danh sách lỗi cho lần kiểm tra này.",
 
@@ -134,7 +147,7 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.issues.notMaterialized.waitingBody":
     "Các trang đã crawl xong; các kiểm tra biến chúng thành danh sách lỗi sẽ chạy ngay sau đó. Mục này sẽ tự cập nhật.",
   "audit.issues.notMaterialized.failedBody":
-    "Các trang đã được crawl, nhưng các kiểm tra biến chúng thành danh sách lỗi đã không hoàn tất. Đây không phải một kết quả sạch — hãy chạy lại kiểm tra để có kết quả đó.",
+    "Các trang đã được crawl, nhưng các kiểm tra biến chúng thành danh sách lỗi đã không hoàn tất. Đây không phải là kết quả sạch. Hãy chạy lại kiểm tra để có kết quả.",
 
   "audit.issues.none.title": "Không tìm thấy lỗi nào.",
   "audit.issues.none.body":
@@ -143,16 +156,17 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.issues.groupList.emptyFiltered": "Không có lỗi nào khớp bộ lọc.",
   "audit.issues.groupList.summary":
     "{issueCount, plural, other {# lỗi}} · {urlCount, plural, other {# URL}}",
-  "audit.issues.groupList.newSinceBaseline": "Mới so với baseline",
-  "audit.issues.groupList.resolvedSinceBaseline": "Đã xử lý so với baseline",
+  "audit.issues.groupList.urlCount": "{count, plural, other {# URL}}",
+  "audit.issues.groupList.newSinceBaseline": "Mới so với lần crawl trước",
+  "audit.issues.groupList.resolvedSinceBaseline":
+    "Đã xử lý so với lần crawl trước",
   "audit.issues.groupList.allGroups": "Tất cả nhóm",
   "audit.issues.groupList.severity": "Mức độ",
-  "audit.issues.groupList.anySeverity": "Bất kỳ",
+  "audit.issues.groupList.group": "Nhóm lỗi",
+  "audit.issues.groupList.anySeverity": "Tất cả",
 
-  "audit.issues.detail.closeDetails": "Đóng chi tiết lỗi",
   "audit.issues.detail.affectedCount":
     "{count, plural, other {# URL bị ảnh hưởng}}",
-  "audit.issues.detail.close": "Đóng",
   "audit.issues.detail.loadError": "Không thể tải danh sách URL bị ảnh hưởng.",
   "audit.issues.detail.howToFixIt": "Cách khắc phục",
   "audit.issues.detail.googleDocumentation": "Tài liệu của Google",
@@ -163,11 +177,10 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.issues.detail.previous": "Trước",
   "audit.issues.detail.next": "Sau",
 
-  "audit.issues.evidence.columnUrl": "URL",
-  "audit.issues.evidence.columnStatus": "Trạng thái",
-  "audit.issues.evidence.columnEvidence": "Bằng chứng",
   "audit.issues.evidence.hideEvidence": "Ẩn bằng chứng",
   "audit.issues.evidence.showEvidence": "Xem ảnh chụp bằng chứng",
+  "audit.issues.evidence.statusFail": "Không đạt",
+  "audit.issues.evidence.statusWarn": "Cảnh báo",
 
   "audit.issues.screenshot.loading": "Đang tải bằng chứng…",
   "audit.issues.screenshot.loadError": "Không thể tải bằng chứng cho URL này.",
@@ -175,7 +188,7 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.issues.screenshot.caption":
     "Render từ trang trực tiếp qua PageSpeed · chụp lúc {date}",
   "audit.issues.screenshot.unavailable":
-    "Không có ảnh chụp cho URL này — URL này không được crawl như một trang HTML trong lần kiểm tra này.",
+    "Không có ảnh chụp cho URL này vì lần kiểm tra này không crawl nó như một trang HTML.",
   "audit.issues.screenshot.renderFailed":
     "Lần thử gần nhất không render được trang này.",
   "audit.issues.screenshot.tryAgain": "Thử lại",
@@ -198,11 +211,11 @@ export const audit: Record<keyof typeof en, string> = {
   // Audit — competitors (src/client/features/audit/competitors/**)
   "audit.competitors.card.title": "Đối thủ cạnh tranh",
   "audit.competitors.card.description":
-    "Nêu tối đa {max} tên miền bạn cạnh tranh. Mỗi trang của bạn được ghép với trang tương ứng của họ và chấm theo cùng bộ quy tắc, nên đây là so sánh trang với trang chứ không phải tên miền với tên miền.",
+    "Nhập tối đa {max} tên miền. Mỗi trang của bạn được ghép với một trang của họ và kiểm tra theo cùng bộ quy tắc.",
   "audit.competitors.card.loading": "Đang tải danh sách đối thủ",
   "audit.competitors.card.remove": "Xóa {host}",
   "audit.competitors.card.limitReached":
-    "Ba là giới hạn tối đa. Xóa bớt một để so sánh với tên miền khác — mỗi đối thủ nghĩa là phải crawl thêm trang của họ, và một bảng so sánh với mười site sẽ chẳng ai đọc.",
+    "Tối đa ba đối thủ, vì mỗi đối thủ là thêm một lần crawl trang của họ. Hãy xóa bớt một để so sánh với tên miền khác.",
   "audit.competitors.card.domainPlaceholder": "competitor.com",
   "audit.competitors.card.namePlaceholder": "Tên (không bắt buộc)",
   "audit.competitors.card.add": "Thêm",
@@ -219,7 +232,7 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.competitors.table.loading": "Đang tải bảng so sánh",
   "audit.competitors.table.title": "So sánh từng trang",
   "audit.competitors.table.description":
-    "Trang của bạn và của họ, được chấm theo cùng mười một quy tắc on-page và kỹ thuật. Core Web Vitals, sitemap và kiểm tra trang mồ côi không được so sánh: các số liệu này đến từ một lần crawl đầy đủ site của bạn, và chúng tôi không làm việc đó với site đối thủ.",
+    "Hai bên được kiểm tra theo cùng mười một quy tắc. Không so sánh tốc độ, sitemap và trang mồ côi.",
   "audit.competitors.table.runComparison": "Chạy so sánh",
   "audit.competitors.table.compareToastSuccess":
     "Đã so sánh với {count, plural, other {# đối thủ}}.",
@@ -230,20 +243,22 @@ export const audit: Record<keyof typeof en, string> = {
   "audit.competitors.table.noPagePairs":
     "Chưa có cặp trang nào. Chạy so sánh để ghép trang của bạn với trang của họ.",
   "audit.competitors.table.vs": "vs",
-  "audit.competitors.table.pairedByHandBadge": "ghép thủ công",
-  "audit.competitors.table.matchPercent": "khớp {percent}%",
+  "audit.competitors.table.pairedByHandBadge": "Ghép thủ công",
+  "audit.competitors.table.matchPercent": "Khớp {percent}%",
   "audit.competitors.table.notScoredForPair": "Chưa có điểm nào cho cặp này.",
   "audit.competitors.table.notComparedYet": "Chưa được so sánh.",
   "audit.competitors.table.columnRule": "Quy tắc",
   "audit.competitors.table.columnYou": "Bạn",
   "audit.competitors.table.columnThem": "Họ",
-  "audit.competitors.table.behind": "kém hơn",
-  "audit.competitors.table.ahead": "vượt trội",
+  "audit.competitors.table.behind": "Kém hơn",
+  "audit.competitors.table.ahead": "Tốt hơn",
+  "audit.competitors.table.behindCount": "Kém {count, number}",
+  "audit.competitors.table.aheadCount": "Hơn {count, number}",
   "audit.competitors.table.savePairing": "Lưu ghép cặp",
   "audit.competitors.table.cancel": "Hủy",
   "audit.competitors.table.pairDifferentPage": "Ghép với trang khác",
   "audit.competitors.table.unpairedSummary":
-    "{count} trang của bạn chưa có trang tương ứng trên {host} — hãy ghép thủ công",
+    "{count, plural, other {# trang của bạn chưa có trang tương ứng trên {host}}}",
   "audit.competitors.table.mustBeUrlOn": "Phải là URL thuộc {host}",
   "audit.competitors.table.pairByHand": "Ghép thủ công",
 };

@@ -27,7 +27,7 @@ export function RankTrackingSearchActualsNote({
 
   if (actuals.state === "not_connected") {
     return (
-      <p className="text-xs text-base-content/55">
+      <p className="border-t border-border px-5 py-3 text-xs text-pretty text-muted-foreground">
         <FormattedMessage
           id="rank.table.searchActuals.notConnected"
           values={{
@@ -48,13 +48,15 @@ export function RankTrackingSearchActualsNote({
 
   if (actuals.state === "property_mismatch") {
     return (
-      <p className="text-xs text-base-content/55">
+      <p className="border-t border-border px-5 py-3 text-xs text-pretty text-muted-foreground">
         <FormattedMessage
           id="rank.table.searchActuals.propertyMismatch"
           values={{
             property: actuals.property,
             domain,
-            mono: (chunks) => <span className="font-mono">{chunks}</span>,
+            mono: (chunks) => (
+              <span className="font-medium text-foreground">{chunks}</span>
+            ),
           }}
         />
       </p>
@@ -62,7 +64,7 @@ export function RankTrackingSearchActualsNote({
   }
 
   return (
-    <p className="text-xs text-base-content/55">
+    <p className="border-t border-border px-5 py-3 text-xs text-pretty text-muted-foreground">
       <FormattedMessage
         id="rank.table.searchActuals.ready"
         values={{
@@ -78,7 +80,9 @@ export function RankTrackingSearchActualsNote({
             dateStyle: "medium",
             timeZone: "UTC",
           }),
-          mono: (chunks) => <span className="font-mono">{chunks}</span>,
+          mono: (chunks) => (
+            <span className="font-medium text-foreground">{chunks}</span>
+          ),
         }}
       />
       {!actuals.complete && (

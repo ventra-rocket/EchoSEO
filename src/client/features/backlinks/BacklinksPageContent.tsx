@@ -183,7 +183,7 @@ export function BacklinksBody({
   return (
     <>
       {tabStrip}
-      <BacklinksOverviewPanels projectId={projectId} data={overviewData} />
+      <BacklinksOverviewPanels data={overviewData} />
       <BacklinksResultsCard
         projectId={projectId}
         activeTab={searchState.tab}

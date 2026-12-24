@@ -44,10 +44,8 @@ export function PromptExplorerHistorySection({ projectId, ...props }: Props) {
       )}
       renderItem={(item) => (
         <>
-          <p className="font-medium text-base-content truncate">
-            {item.prompt}
-          </p>
-          <p className="text-sm text-base-content/60 truncate">
+          <p className="truncate text-sm font-medium">{item.prompt}</p>
+          <p className="truncate text-[13px] text-muted-foreground">
             {item.models.map(formatModelLabel).join(", ")}
           </p>
         </>

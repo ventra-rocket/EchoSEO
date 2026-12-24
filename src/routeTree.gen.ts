@@ -54,6 +54,7 @@ import { Route as ProjectPProjectIdAuditRouteImport } from './routes/_project/p/
 import { Route as ProjectPProjectIdBacklinksRouteImport } from './routes/_project/p/$projectId/backlinks'
 import { Route as ProjectPProjectIdBrandLookupRouteImport } from './routes/_project/p/$projectId/brand-lookup'
 import { Route as ProjectPProjectIdDomainRouteImport } from './routes/_project/p/$projectId/domain'
+import { Route as ProjectPProjectIdImprovementsRouteImport } from './routes/_project/p/$projectId/improvements'
 import { Route as ProjectPProjectIdKeywordsRouteImport } from './routes/_project/p/$projectId/keywords'
 import { Route as ProjectPProjectIdLocalSeoRouteImport } from './routes/_project/p/$projectId/local-seo'
 import { Route as ProjectPProjectIdPromptExplorerRouteImport } from './routes/_project/p/$projectId/prompt-explorer'
@@ -65,6 +66,8 @@ import { Route as ApiAuditExportsDownloadRouteImport } from './routes/api/audit/
 import { Route as ApiAuditScreenshotGetRouteImport } from './routes/api/audit/screenshot/get'
 import { Route as ApiGscOauthCallbackRouteImport } from './routes/api/gsc/oauth/callback'
 import { Route as ProjectPProjectIdAuditIndexRouteImport } from './routes/_project/p/$projectId/audit/index'
+import { Route as ProjectPProjectIdImprovementsIndexRouteImport } from './routes/_project/p/$projectId/improvements/index'
+import { Route as ProjectPProjectIdImprovementsTaskIdRouteImport } from './routes/_project/p/$projectId/improvements/$taskId'
 import { Route as ProjectPProjectIdLocalSeoIndexRouteImport } from './routes/_project/p/$projectId/local-seo/index'
 import { Route as ProjectPProjectIdLocalSeoTrackerIdRouteImport } from './routes/_project/p/$projectId/local-seo/$trackerId'
 import { Route as ProjectPProjectIdRankTrackingIndexRouteImport } from './routes/_project/p/$projectId/rank-tracking/index'
@@ -300,6 +303,12 @@ const ProjectPProjectIdDomainRoute = ProjectPProjectIdDomainRouteImport.update({
   path: '/domain',
   getParentRoute: () => ProjectPProjectIdRouteRoute,
 } as any)
+const ProjectPProjectIdImprovementsRoute =
+  ProjectPProjectIdImprovementsRouteImport.update({
+    id: '/improvements',
+    path: '/improvements',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
+  } as any)
 const ProjectPProjectIdKeywordsRoute =
   ProjectPProjectIdKeywordsRouteImport.update({
     id: '/keywords',
@@ -361,6 +370,18 @@ const ProjectPProjectIdAuditIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => ProjectPProjectIdAuditRoute,
+  } as any)
+const ProjectPProjectIdImprovementsIndexRoute =
+  ProjectPProjectIdImprovementsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectPProjectIdImprovementsRoute,
+  } as any)
+const ProjectPProjectIdImprovementsTaskIdRoute =
+  ProjectPProjectIdImprovementsTaskIdRouteImport.update({
+    id: '/$taskId',
+    path: '/$taskId',
+    getParentRoute: () => ProjectPProjectIdImprovementsRoute,
   } as any)
 const ProjectPProjectIdLocalSeoIndexRoute =
   ProjectPProjectIdLocalSeoIndexRouteImport.update({
@@ -434,6 +455,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
   '/p/$projectId/domain': typeof ProjectPProjectIdDomainRoute
+  '/p/$projectId/improvements': typeof ProjectPProjectIdImprovementsRouteWithChildren
   '/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
   '/p/$projectId/local-seo': typeof ProjectPProjectIdLocalSeoRouteWithChildren
   '/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
@@ -445,9 +467,11 @@ export interface FileRoutesByFullPath {
   '/api/audit/screenshot/get': typeof ApiAuditScreenshotGetRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
   '/p/$projectId/': typeof ProjectPProjectIdIndexRoute
+  '/p/$projectId/improvements/$taskId': typeof ProjectPProjectIdImprovementsTaskIdRoute
   '/p/$projectId/local-seo/$trackerId': typeof ProjectPProjectIdLocalSeoTrackerIdRoute
   '/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
   '/p/$projectId/audit/': typeof ProjectPProjectIdAuditIndexRoute
+  '/p/$projectId/improvements/': typeof ProjectPProjectIdImprovementsIndexRoute
   '/p/$projectId/local-seo/': typeof ProjectPProjectIdLocalSeoIndexRoute
   '/p/$projectId/rank-tracking/': typeof ProjectPProjectIdRankTrackingIndexRoute
   '/p/$projectId/audit/issues/$resultId': typeof ProjectPProjectIdAuditIssuesResultIdRoute
@@ -500,9 +524,11 @@ export interface FileRoutesByTo {
   '/api/audit/screenshot/get': typeof ApiAuditScreenshotGetRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
   '/p/$projectId': typeof ProjectPProjectIdIndexRoute
+  '/p/$projectId/improvements/$taskId': typeof ProjectPProjectIdImprovementsTaskIdRoute
   '/p/$projectId/local-seo/$trackerId': typeof ProjectPProjectIdLocalSeoTrackerIdRoute
   '/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
   '/p/$projectId/audit': typeof ProjectPProjectIdAuditIndexRoute
+  '/p/$projectId/improvements': typeof ProjectPProjectIdImprovementsIndexRoute
   '/p/$projectId/local-seo': typeof ProjectPProjectIdLocalSeoIndexRoute
   '/p/$projectId/rank-tracking': typeof ProjectPProjectIdRankTrackingIndexRoute
   '/p/$projectId/audit/issues/$resultId': typeof ProjectPProjectIdAuditIssuesResultIdRoute
@@ -553,6 +579,7 @@ export interface FileRoutesById {
   '/_project/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/_project/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
   '/_project/p/$projectId/domain': typeof ProjectPProjectIdDomainRoute
+  '/_project/p/$projectId/improvements': typeof ProjectPProjectIdImprovementsRouteWithChildren
   '/_project/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
   '/_project/p/$projectId/local-seo': typeof ProjectPProjectIdLocalSeoRouteWithChildren
   '/_project/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
@@ -564,9 +591,11 @@ export interface FileRoutesById {
   '/api/audit/screenshot/get': typeof ApiAuditScreenshotGetRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
   '/_project/p/$projectId/': typeof ProjectPProjectIdIndexRoute
+  '/_project/p/$projectId/improvements/$taskId': typeof ProjectPProjectIdImprovementsTaskIdRoute
   '/_project/p/$projectId/local-seo/$trackerId': typeof ProjectPProjectIdLocalSeoTrackerIdRoute
   '/_project/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
   '/_project/p/$projectId/audit/': typeof ProjectPProjectIdAuditIndexRoute
+  '/_project/p/$projectId/improvements/': typeof ProjectPProjectIdImprovementsIndexRoute
   '/_project/p/$projectId/local-seo/': typeof ProjectPProjectIdLocalSeoIndexRoute
   '/_project/p/$projectId/rank-tracking/': typeof ProjectPProjectIdRankTrackingIndexRoute
   '/_project/p/$projectId/audit/issues/$resultId': typeof ProjectPProjectIdAuditIssuesResultIdRoute
@@ -614,6 +643,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/backlinks'
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/domain'
+    | '/p/$projectId/improvements'
     | '/p/$projectId/keywords'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/prompt-explorer'
@@ -625,9 +655,11 @@ export interface FileRouteTypes {
     | '/api/audit/screenshot/get'
     | '/api/gsc/oauth/callback'
     | '/p/$projectId/'
+    | '/p/$projectId/improvements/$taskId'
     | '/p/$projectId/local-seo/$trackerId'
     | '/p/$projectId/rank-tracking/$configId'
     | '/p/$projectId/audit/'
+    | '/p/$projectId/improvements/'
     | '/p/$projectId/local-seo/'
     | '/p/$projectId/rank-tracking/'
     | '/p/$projectId/audit/issues/$resultId'
@@ -680,9 +712,11 @@ export interface FileRouteTypes {
     | '/api/audit/screenshot/get'
     | '/api/gsc/oauth/callback'
     | '/p/$projectId'
+    | '/p/$projectId/improvements/$taskId'
     | '/p/$projectId/local-seo/$trackerId'
     | '/p/$projectId/rank-tracking/$configId'
     | '/p/$projectId/audit'
+    | '/p/$projectId/improvements'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/audit/issues/$resultId'
@@ -732,6 +766,7 @@ export interface FileRouteTypes {
     | '/_project/p/$projectId/backlinks'
     | '/_project/p/$projectId/brand-lookup'
     | '/_project/p/$projectId/domain'
+    | '/_project/p/$projectId/improvements'
     | '/_project/p/$projectId/keywords'
     | '/_project/p/$projectId/local-seo'
     | '/_project/p/$projectId/prompt-explorer'
@@ -743,9 +778,11 @@ export interface FileRouteTypes {
     | '/api/audit/screenshot/get'
     | '/api/gsc/oauth/callback'
     | '/_project/p/$projectId/'
+    | '/_project/p/$projectId/improvements/$taskId'
     | '/_project/p/$projectId/local-seo/$trackerId'
     | '/_project/p/$projectId/rank-tracking/$configId'
     | '/_project/p/$projectId/audit/'
+    | '/_project/p/$projectId/improvements/'
     | '/_project/p/$projectId/local-seo/'
     | '/_project/p/$projectId/rank-tracking/'
     | '/_project/p/$projectId/audit/issues/$resultId'
@@ -1097,6 +1134,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdDomainRouteImport
       parentRoute: typeof ProjectPProjectIdRouteRoute
     }
+    '/_project/p/$projectId/improvements': {
+      id: '/_project/p/$projectId/improvements'
+      path: '/improvements'
+      fullPath: '/p/$projectId/improvements'
+      preLoaderRoute: typeof ProjectPProjectIdImprovementsRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/_project/p/$projectId/keywords': {
       id: '/_project/p/$projectId/keywords'
       path: '/keywords'
@@ -1173,6 +1217,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/p/$projectId/audit/'
       preLoaderRoute: typeof ProjectPProjectIdAuditIndexRouteImport
       parentRoute: typeof ProjectPProjectIdAuditRoute
+    }
+    '/_project/p/$projectId/improvements/': {
+      id: '/_project/p/$projectId/improvements/'
+      path: '/'
+      fullPath: '/p/$projectId/improvements/'
+      preLoaderRoute: typeof ProjectPProjectIdImprovementsIndexRouteImport
+      parentRoute: typeof ProjectPProjectIdImprovementsRoute
+    }
+    '/_project/p/$projectId/improvements/$taskId': {
+      id: '/_project/p/$projectId/improvements/$taskId'
+      path: '/$taskId'
+      fullPath: '/p/$projectId/improvements/$taskId'
+      preLoaderRoute: typeof ProjectPProjectIdImprovementsTaskIdRouteImport
+      parentRoute: typeof ProjectPProjectIdImprovementsRoute
     }
     '/_project/p/$projectId/local-seo/': {
       id: '/_project/p/$projectId/local-seo/'
@@ -1255,6 +1313,24 @@ const ProjectPProjectIdAuditRouteWithChildren =
     ProjectPProjectIdAuditRouteChildren,
   )
 
+interface ProjectPProjectIdImprovementsRouteChildren {
+  ProjectPProjectIdImprovementsTaskIdRoute: typeof ProjectPProjectIdImprovementsTaskIdRoute
+  ProjectPProjectIdImprovementsIndexRoute: typeof ProjectPProjectIdImprovementsIndexRoute
+}
+
+const ProjectPProjectIdImprovementsRouteChildren: ProjectPProjectIdImprovementsRouteChildren =
+  {
+    ProjectPProjectIdImprovementsTaskIdRoute:
+      ProjectPProjectIdImprovementsTaskIdRoute,
+    ProjectPProjectIdImprovementsIndexRoute:
+      ProjectPProjectIdImprovementsIndexRoute,
+  }
+
+const ProjectPProjectIdImprovementsRouteWithChildren =
+  ProjectPProjectIdImprovementsRoute._addFileChildren(
+    ProjectPProjectIdImprovementsRouteChildren,
+  )
+
 interface ProjectPProjectIdLocalSeoRouteChildren {
   ProjectPProjectIdLocalSeoTrackerIdRoute: typeof ProjectPProjectIdLocalSeoTrackerIdRoute
   ProjectPProjectIdLocalSeoIndexRoute: typeof ProjectPProjectIdLocalSeoIndexRoute
@@ -1297,6 +1373,7 @@ interface ProjectPProjectIdRouteRouteChildren {
   ProjectPProjectIdBacklinksRoute: typeof ProjectPProjectIdBacklinksRoute
   ProjectPProjectIdBrandLookupRoute: typeof ProjectPProjectIdBrandLookupRoute
   ProjectPProjectIdDomainRoute: typeof ProjectPProjectIdDomainRoute
+  ProjectPProjectIdImprovementsRoute: typeof ProjectPProjectIdImprovementsRouteWithChildren
   ProjectPProjectIdKeywordsRoute: typeof ProjectPProjectIdKeywordsRoute
   ProjectPProjectIdLocalSeoRoute: typeof ProjectPProjectIdLocalSeoRouteWithChildren
   ProjectPProjectIdPromptExplorerRoute: typeof ProjectPProjectIdPromptExplorerRoute
@@ -1315,6 +1392,8 @@ const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
     ProjectPProjectIdBacklinksRoute: ProjectPProjectIdBacklinksRoute,
     ProjectPProjectIdBrandLookupRoute: ProjectPProjectIdBrandLookupRoute,
     ProjectPProjectIdDomainRoute: ProjectPProjectIdDomainRoute,
+    ProjectPProjectIdImprovementsRoute:
+      ProjectPProjectIdImprovementsRouteWithChildren,
     ProjectPProjectIdKeywordsRoute: ProjectPProjectIdKeywordsRoute,
     ProjectPProjectIdLocalSeoRoute: ProjectPProjectIdLocalSeoRouteWithChildren,
     ProjectPProjectIdPromptExplorerRoute: ProjectPProjectIdPromptExplorerRoute,

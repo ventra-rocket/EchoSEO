@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { AlertCircle, Search } from "lucide-react";
+import { Globe } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { getFieldError, getFormError } from "@/client/lib/forms";
 import type { DomainOverviewControlsForm } from "@/client/features/domain/DomainOverviewPage";
@@ -7,6 +7,20 @@ import { toSortMode } from "@/client/features/domain/utils";
 import type { DomainSortMode } from "@/client/features/domain/types";
 import { LABS_LOCATION_OPTIONS } from "@/client/features/keywords/locations";
 import { LocationSelect } from "@/client/components/LocationSelect";
+import { Section } from "@/client/components/Page";
+import type { MessageId } from "@/client/i18n/messages";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
+
+const SORT_OPTIONS: { value: DomainSortMode; labelId: MessageId }[] = [
+  { value: "rank", labelId: "domainOverview.search.sort.rank" },
+  { value: "traffic", labelId: "domainOverview.search.sort.traffic" },
+  { value: "volume", labelId: "domainOverview.search.sort.volume" },
+  { value: "score", labelId: "domainOverview.search.sort.score" },
+  { value: "cpc", labelId: "domainOverview.search.sort.cpc" },
+];
 
 type Props = {
   controlsForm: DomainOverviewControlsForm;
@@ -24,151 +38,127 @@ export function DomainSearchCard({
   onLocationChange,
 }: Props) {
   const intl = useIntl();
+  const domainLabel = intl.formatMessage({
+    id: "domainOverview.search.domainPlaceholder",
+  });
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
-        <form
-          className="flex flex-col gap-3 lg:flex-row lg:items-center"
-          onSubmit={onSubmit}
-        >
-          <controlsForm.Field name="domain">
-            {(field) => {
-              const domainError = getFieldError(field.state.meta.errors);
-
-              return (
-                <label
-                  className={`input input-bordered flex items-center gap-2 w-full lg:flex-1 lg:min-w-0 lg:max-w-md ${domainError ? "input-error" : ""}`}
-                >
-                  <Search className="size-4 text-base-content/60" />
-                  <input
-                    className="grow min-w-0"
-                    placeholder={intl.formatMessage({
-                      id: "domainOverview.search.domainPlaceholder",
-                    })}
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    aria-invalid={domainError ? true : undefined}
-                    aria-describedby={
-                      domainError ? "domain-input-error" : undefined
-                    }
-                  />
-                </label>
-              );
-            }}
-          </controlsForm.Field>
-
-          <controlsForm.Field name="locationCode">
-            {(field) => (
-              <LocationSelect
-                value={field.state.value}
-                options={LABS_LOCATION_OPTIONS}
-                className="w-full lg:w-44 lg:shrink-0"
-                onChange={(code) => {
-                  field.handleChange(code);
-                  onLocationChange(code);
-                }}
-              />
-            )}
-          </controlsForm.Field>
-
-          <controlsForm.Field name="sort">
-            {(field) => (
-              <select
-                className="select select-bordered shrink-0"
-                value={field.state.value}
-                onChange={(event) => {
-                  const next = toSortMode(event.target.value) ?? "traffic";
-                  field.handleChange(next);
-                  onSortChange(next);
-                }}
-              >
-                <option value="rank">
-                  {intl.formatMessage({
-                    id: "domainOverview.search.sort.rank",
-                  })}
-                </option>
-                <option value="traffic">
-                  {intl.formatMessage({
-                    id: "domainOverview.search.sort.traffic",
-                  })}
-                </option>
-                <option value="volume">
-                  {intl.formatMessage({
-                    id: "domainOverview.search.sort.volume",
-                  })}
-                </option>
-                <option value="score">
-                  {intl.formatMessage({
-                    id: "domainOverview.search.sort.score",
-                  })}
-                </option>
-                <option value="cpc">
-                  {intl.formatMessage({ id: "domainOverview.search.sort.cpc" })}
-                </option>
-              </select>
-            )}
-          </controlsForm.Field>
-
-          <controlsForm.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
-              <button
-                type="submit"
-                className="btn btn-primary shrink-0 px-6"
-                disabled={isLoading || isSubmitting}
-              >
-                {isLoading || isSubmitting ? (
-                  <FormattedMessage id="domainOverview.search.submitting" />
-                ) : (
-                  <FormattedMessage id="domainOverview.search.submit" />
-                )}
-              </button>
-            )}
-          </controlsForm.Subscribe>
-        </form>
-
+    <Section>
+      <form
+        className="grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_11rem_14rem_auto]"
+        onSubmit={onSubmit}
+      >
         <controlsForm.Field name="domain">
           {(field) => {
             const domainError = getFieldError(field.state.meta.errors);
 
-            return domainError ? (
-              <p id="domain-input-error" className="text-sm text-error">
-                {domainError}
-              </p>
-            ) : null;
+            return (
+              <div className="col-span-2 lg:col-span-1">
+                <Input
+                  size="lg"
+                  icon={<Globe />}
+                  inputMode="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={domainLabel}
+                  aria-label={domainLabel}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  invalid={Boolean(domainError)}
+                  aria-describedby={
+                    domainError ? "domain-input-error" : undefined
+                  }
+                />
+                {domainError ? (
+                  <p
+                    id="domain-input-error"
+                    className="mt-1.5 text-[13px] text-error"
+                  >
+                    {domainError}
+                  </p>
+                ) : null}
+              </div>
+            );
           }}
         </controlsForm.Field>
 
-        <controlsForm.Subscribe selector={(state) => state.errorMap.onSubmit}>
-          {(submitError) => {
-            const errorMessage = getFormError(submitError);
+        <controlsForm.Field name="locationCode">
+          {(field) => (
+            <LocationSelect
+              value={field.state.value}
+              options={LABS_LOCATION_OPTIONS}
+              className="min-w-0 [&>button]:h-9 [&>button]:rounded-[10px] [&>button]:text-sm pointer-coarse:[&>button]:h-11"
+              onChange={(code) => {
+                field.handleChange(code);
+                onLocationChange(code);
+              }}
+            />
+          )}
+        </controlsForm.Field>
 
-            return errorMessage ? (
-              <div className="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error flex items-start gap-2">
-                <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
-            ) : null;
-          }}
-        </controlsForm.Subscribe>
+        <controlsForm.Field name="sort">
+          {(field) => (
+            <Select
+              size="lg"
+              aria-label={intl.formatMessage({
+                id: "domainOverview.search.sortLabel",
+              })}
+              value={field.state.value}
+              options={SORT_OPTIONS.map(({ value, labelId }) => ({
+                value,
+                label: intl.formatMessage({ id: labelId }),
+              }))}
+              onChange={(event) => {
+                const next = toSortMode(event.target.value) ?? "traffic";
+                field.handleChange(next);
+                onSortChange(next);
+              }}
+            />
+          )}
+        </controlsForm.Field>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="label cursor-pointer gap-2 py-0">
-            <controlsForm.Field name="subdomains">
-              {(field) => (
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-sm"
-                  checked={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.checked)}
-                />
+        <controlsForm.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button
+              type="submit"
+              size="lg"
+              className="col-span-2 lg:col-span-1"
+              loading={isLoading || isSubmitting}
+            >
+              {isLoading || isSubmitting ? (
+                <FormattedMessage id="domainOverview.search.submitting" />
+              ) : (
+                <FormattedMessage id="domainOverview.search.submit" />
               )}
-            </controlsForm.Field>
-            <span className="label-text">
-              <FormattedMessage id="domainOverview.search.includeSubdomains" />
-            </span>
-          </label>
-        </div>
-      </div>
-    </div>
+            </Button>
+          )}
+        </controlsForm.Subscribe>
+      </form>
+
+      <label className="mt-3.5 flex w-fit cursor-pointer items-center gap-2 text-[13.5px]">
+        <controlsForm.Field name="subdomains">
+          {(field) => (
+            <input
+              type="checkbox"
+              className="checkbox checkbox-sm"
+              checked={field.state.value}
+              onChange={(event) => field.handleChange(event.target.checked)}
+            />
+          )}
+        </controlsForm.Field>
+        <FormattedMessage id="domainOverview.search.includeSubdomains" />
+      </label>
+
+      <controlsForm.Subscribe selector={(state) => state.errorMap.onSubmit}>
+        {(submitError) => {
+          const errorMessage = getFormError(submitError);
+
+          return errorMessage ? (
+            <Alert tone="danger" className="mt-4">
+              {errorMessage}
+            </Alert>
+          ) : null;
+        }}
+      </controlsForm.Subscribe>
+    </Section>
   );
 }

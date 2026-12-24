@@ -1,7 +1,10 @@
 import type { ComponentType, ReactNode } from "react";
-import { Clock, History, X } from "lucide-react";
+import { History, X } from "lucide-react";
 import { useIntl, FormattedMessage } from "react-intl";
+import { Section } from "@/client/components/Page";
 import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 
 type Props<TItem extends { timestamp: number }> = {
   history: TItem[];
@@ -45,68 +48,59 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
 
   if (history.length === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-base-300 bg-base-100/70 p-6 text-center text-base-content/55 space-y-2">
-        <EmptyIcon className="size-9 mx-auto opacity-35" />
-        <p className="text-base font-medium text-base-content/80">
-          <FormattedMessage id={emptyMessageId} />
-        </p>
-      </section>
+      <Empty
+        bordered
+        icon={<EmptyIcon />}
+        title={<FormattedMessage id={emptyMessageId} />}
+      />
     );
   }
 
-  const noun = intl.formatMessage({ id: nounId });
-
   return (
-    <section className="rounded-2xl border border-base-300 bg-base-100 p-5 md:p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <History className="size-4 text-base-content/45" />
-          <span className="text-sm text-base-content/60">
-            {intl.formatMessage(
-              { id: "aiPromptExplorer.history.recentCount" },
-              { count: history.length, noun },
-            )}
-          </span>
-        </div>
-      </div>
-
-      <div className="grid gap-2">
+    <Section
+      flush
+      title={intl.formatMessage(
+        { id: "aiPromptExplorer.history.recentCount" },
+        { count: history.length, noun: intl.formatMessage({ id: nounId }) },
+      )}
+    >
+      <ul className="divide-y divide-border">
         {history.map((item) => (
-          <div
+          <li
             key={item.timestamp}
-            className="group flex items-center gap-2 rounded-lg border border-base-300 bg-base-100 p-2"
+            className="flex items-center gap-2 pr-3 transition-colors hover:bg-muted/50"
           >
             {renderItemLink(
               item,
               <>
-                <Clock className="size-4 text-base-content/40 shrink-0" />
-                <div className="min-w-0">{renderItem(item)}</div>
+                <History
+                  aria-hidden
+                  className="size-4 flex-none text-muted-foreground"
+                />
+                <div className="min-w-0 flex-1">{renderItem(item)}</div>
+                <span className="flex-none text-[13px] text-muted-foreground tabular-nums">
+                  {intl.formatDate(item.timestamp, {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </span>
               </>,
             )}
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-base-content/40">
-                {intl.formatDate(item.timestamp, {
-                  month: "short",
-                  day: "numeric",
-                })}
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs opacity-0 group-hover:opacity-100 p-1"
-                onClick={() => onRemoveHistoryItem(item.timestamp)}
-                aria-label={intl.formatMessage({
-                  id: "aiPromptExplorer.history.removeAria",
-                })}
-              >
-                <X className="size-3" />
-              </button>
-            </div>
-          </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<X />}
+              onClick={() => onRemoveHistoryItem(item.timestamp)}
+              aria-label={intl.formatMessage({
+                id: "aiPromptExplorer.history.removeAria",
+              })}
+            />
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </Section>
   );
 }
 
 export const HISTORY_ITEM_LINK_CLASS =
-  "flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-left transition-colors hover:bg-base-200";
+  "flex min-w-0 flex-1 items-center gap-3.5 py-3 pl-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset";

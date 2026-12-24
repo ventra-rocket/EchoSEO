@@ -65,7 +65,7 @@ function EchoMark({
       >
         <path
           d="M22 34 A13 13 0 0 1 22 52"
-          stroke="var(--color-accent)"
+          stroke="var(--color-warning)"
           strokeWidth="5"
         />
         <path

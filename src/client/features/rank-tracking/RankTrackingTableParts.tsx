@@ -1,108 +1,108 @@
-import { Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
+import { Badge } from "@/client/ui/badge";
+import { cn } from "@/client/ui/lib/utils";
 import { formatExportTimestamp } from "./rankTimestamps";
+import { LastReliableCheckMarker, NoReliableData } from "./UnreliableCheck";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type {
   RankTrackingDeviceResult,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
 
-const FEATURE_SHORT_LABEL_IDS: Record<string, string> = {
-  featured_snippet: "rank.table.serp.featuredSnippet.short",
-  people_also_ask: "rank.table.serp.peopleAlsoAsk.short",
-  ai_overview: "rank.table.serp.aiOverview.short",
-  local_pack: "rank.table.serp.localPack.short",
-  knowledge_panel: "rank.table.serp.knowledgePanel.short",
-  video: "rank.table.serp.video.short",
-  images: "rank.table.serp.images.short",
-  shopping: "rank.table.serp.shopping.short",
-  top_stories: "rank.table.serp.topStories.short",
-};
-
-const FEATURE_TOOLTIP_IDS: Record<string, string> = {
-  featured_snippet: "rank.table.serp.featuredSnippet.tooltip",
-  people_also_ask: "rank.table.serp.peopleAlsoAsk.tooltip",
-  ai_overview: "rank.table.serp.aiOverview.tooltip",
-  local_pack: "rank.table.serp.localPack.tooltip",
-  knowledge_panel: "rank.table.serp.knowledgePanel.tooltip",
-  video: "rank.table.serp.video.tooltip",
-  images: "rank.table.serp.images.tooltip",
-  shopping: "rank.table.serp.shopping.tooltip",
-  top_stories: "rank.table.serp.topStories.tooltip",
-};
-
-export function SerpFeatureTags({ features }: { features: string[] }) {
-  const intl = useIntl();
-  const notable = features.filter((f) => f in FEATURE_SHORT_LABEL_IDS);
-  if (notable.length === 0) return null;
-  return (
-    <div className="flex gap-1 flex-wrap">
-      {notable.map((f) => (
-        <span
-          key={f}
-          className="badge badge-xs gap-0.5 cursor-help bg-base-300 border-0 text-base-content/70"
-          title={intl.formatMessage({ id: FEATURE_TOOLTIP_IDS[f] })}
-        >
-          {f === "ai_overview" && <Sparkles className="size-2.5" />}
-          {intl.formatMessage({ id: FEATURE_SHORT_LABEL_IDS[f] })}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 export function DeviceRankCell({
   result,
 }: {
   result: RankTrackingDeviceResult;
 }) {
-  const { position, previousPosition } = result;
-
-  // Nothing at all
-  if (position === null && previousPosition === null) {
-    return <span className="text-base-content/40">-</span>;
-  }
-
-  // Was ranking, now lost
-  if (position === null && previousPosition !== null) {
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <span className="font-mono text-xs text-base-content/40 w-6 text-right">
-          {previousPosition}
-        </span>
-        <span className="text-base-content/30">→</span>
-        <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-error/20 text-error">
-          <FormattedMessage id="rank.table.rank.lost" />
-        </span>
-      </span>
-    );
-  }
-
-  // First check — no previous data
-  if (previousPosition === null) {
-    return <span className="font-mono">{position}</span>;
-  }
-
-  // Both exist — show old → new with colored badge
-  const change = previousPosition - position!;
-  let badgeClass = "bg-base-200 text-base-content";
-  if (change > 0) badgeClass = "bg-success/20 text-success";
-  if (change < 0) badgeClass = "bg-warning/20 text-warning";
-
+  const { suspectCheckedAt, checkedAt } = result;
+  if (!suspectCheckedAt) return <RankChange {...result} />;
+  if (!checkedAt) return <NoReliableData suspectCheckedAt={suspectCheckedAt} />;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="font-mono text-xs text-base-content/40 w-6 text-right">
-        {previousPosition}
-      </span>
-      <span className="text-base-content/30">→</span>
+      <RankChange {...result} />
+      <LastReliableCheckMarker
+        suspectCheckedAt={suspectCheckedAt}
+        checkedAt={checkedAt}
+      />
+    </span>
+  );
+}
+
+type PositionPair = Pick<
+  RankTrackingDeviceResult,
+  "position" | "previousPosition"
+>;
+
+function RankChange(pair: PositionPair) {
+  const { position, previousPosition } = pair;
+  if (position === null && previousPosition === null) return <NoValue />;
+  return (
+    <span className="inline-flex items-center gap-2">
+      {/* A fixed box, so the positions of a column line up digit by digit. */}
       <span
-        className={`font-mono rounded px-1.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+        className={cn(
+          "w-6 text-right tabular-nums",
+          position === null
+            ? "text-muted-foreground line-through"
+            : "font-semibold",
+        )}
       >
-        {position}
+        {position ?? previousPosition}
       </span>
+      <RankMove {...pair} />
+    </span>
+  );
+}
+
+/** How far a keyword moved since the check it is compared with, if it did. */
+export function RankMove({ position, previousPosition }: PositionPair) {
+  const intl = useIntl();
+  if (previousPosition === null || position === previousPosition) return null;
+  const before = intl.formatMessage(
+    { id: "rank.table.rank.before" },
+    { position: previousPosition },
+  );
+  if (position === null) {
+    return (
+      <Badge size="sm" tone="danger" title={before}>
+        <FormattedMessage id="rank.table.rank.lost" />
+      </Badge>
+    );
+  }
+  const improved = position < previousPosition;
+  const Arrow = improved ? ArrowUp : ArrowDown;
+  return (
+    <Badge
+      size="sm"
+      tone={improved ? "success" : "danger"}
+      title={before}
+      className="gap-0.5"
+    >
+      <Arrow aria-hidden />
+      {intl.formatNumber(Math.abs(previousPosition - position))}
+    </Badge>
+  );
+}
+
+/** Nothing measured in this cell; `title` says why when there is more to say. */
+export function NoValue({
+  title,
+  children = "–",
+}: {
+  title?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <span
+      className={cn("text-muted-foreground/70", title && "cursor-help")}
+      title={title}
+    >
+      {children}
     </span>
   );
 }
@@ -114,15 +114,13 @@ export function DeviceUrlCell({
   result: RankTrackingDeviceResult;
   domain: string;
 }) {
-  if (!result.rankingUrl) {
-    return <span className="text-base-content/40 text-xs">-</span>;
-  }
+  if (!result.rankingUrl) return <NoValue />;
   return (
     <a
       href={toFullUrl(result.rankingUrl, domain)}
       target="_blank"
       rel="noopener noreferrer"
-      className="link link-hover block truncate text-xs"
+      className="block max-w-48 truncate text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
       title={result.rankingUrl}
     >
       {toPath(result.rankingUrl)}
@@ -132,38 +130,34 @@ export function DeviceUrlCell({
 
 export function VolumeCell({ value }: { value: number | null }) {
   const intl = useIntl();
-  if (value == null) return <span className="text-base-content/40">-</span>;
+  if (value == null) return <NoValue />;
   return (
-    <span className="font-mono text-sm">
+    <>
       {intl.formatNumber(value, {
         notation: "compact",
         maximumFractionDigits: 1,
       })}
-    </span>
+    </>
   );
 }
 
 export function DifficultyCell({ value }: { value: number | null }) {
-  if (value == null) return <span className="text-base-content/40">-</span>;
-  let badgeClass = "bg-success/20 text-success";
-  if (value > 60) badgeClass = "bg-error/20 text-error";
-  else if (value > 30) badgeClass = "bg-warning/20 text-warning";
+  if (value == null) return <NoValue />;
   return (
-    <span
-      className={`font-mono rounded px-1.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+    <Badge
+      size="sm"
+      tone={value > 60 ? "danger" : value > 30 ? "warning" : "success"}
     >
       {value}
-    </span>
+    </Badge>
   );
 }
 
 export function CpcCell({ value }: { value: number | null }) {
   const intl = useIntl();
-  if (value == null) return <span className="text-base-content/40">-</span>;
+  if (value == null) return <NoValue />;
   return (
-    <span className="font-mono text-sm">
-      {intl.formatNumber(value, { style: "currency", currency: "USD" })}
-    </span>
+    <>{intl.formatNumber(value, { style: "currency", currency: "USD" })}</>
   );
 }
 
@@ -218,21 +212,18 @@ export function GscCountCell({
   const intl = useIntl();
   if (value == null) {
     return (
-      <span
-        className="text-base-content/40"
-        title={intl.formatMessage({ id: gscCountTooltip(complete) })}
-      >
+      <NoValue title={intl.formatMessage({ id: gscCountTooltip(complete) })}>
         {complete ? "0" : "?"}
-      </span>
+      </NoValue>
     );
   }
   return (
-    <span className="font-mono text-sm">
+    <>
       {intl.formatNumber(value, {
         notation: "compact",
         maximumFractionDigits: 1,
       })}
-    </span>
+    </>
   );
 }
 
@@ -247,21 +238,18 @@ export function GscPositionCell({
   const intl = useIntl();
   if (value == null) {
     return (
-      <span
-        className="text-base-content/40"
+      <NoValue
         title={intl.formatMessage({ id: gscPositionTooltip(complete) })}
-      >
-        -
-      </span>
+      />
     );
   }
   return (
-    <span className="font-mono text-sm">
+    <>
       {intl.formatNumber(value, {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
       })}
-    </span>
+    </>
   );
 }
 
@@ -310,6 +298,7 @@ export function buildRankTrackingExport(
           "Desktop URL",
           "Desktop SERP Features",
           "Desktop Checked At (UTC)",
+          "Desktop Newer Unreliable Check At (UTC)",
         ]
       : []),
     ...(showMobile
@@ -319,6 +308,7 @@ export function buildRankTrackingExport(
           "Mobile URL",
           "Mobile SERP Features",
           "Mobile Checked At (UTC)",
+          "Mobile Newer Unreliable Check At (UTC)",
         ]
       : []),
     ...(gsc
@@ -345,6 +335,9 @@ export function buildRankTrackingExport(
           row.desktop.checkedAt
             ? formatExportTimestamp(row.desktop.checkedAt)
             : "",
+          row.desktop.suspectCheckedAt
+            ? formatExportTimestamp(row.desktop.suspectCheckedAt)
+            : "",
         ]
       : []),
     ...(showMobile
@@ -355,6 +348,9 @@ export function buildRankTrackingExport(
           row.mobile.serpFeatures.join(", "),
           row.mobile.checkedAt
             ? formatExportTimestamp(row.mobile.checkedAt)
+            : "",
+          row.mobile.suspectCheckedAt
+            ? formatExportTimestamp(row.mobile.suspectCheckedAt)
             : "",
         ]
       : []),

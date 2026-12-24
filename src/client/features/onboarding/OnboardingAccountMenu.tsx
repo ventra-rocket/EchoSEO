@@ -1,6 +1,7 @@
 import { Settings, User } from "lucide-react";
 import { useIntl } from "react-intl";
 import { ThemePreferenceMenuItems } from "@/client/components/ThemePreferenceMenuItems";
+import { buttonClass } from "@/client/ui/button";
 import { signOutAndRedirect } from "@/lib/auth-client";
 
 // Account dropdown shared by the onboarding wizard and the onboarding chat so a
@@ -20,28 +21,28 @@ export function OnboardingAccountMenu({
   if (!email) return null;
 
   return (
-    <div className="fixed top-4 right-4">
+    <div className="fixed top-4 right-4 z-20">
       <div className="dropdown dropdown-end">
         <button
           type="button"
           tabIndex={0}
-          className="btn btn-ghost btn-circle"
+          className={buttonClass("secondary", "lg", true, "rounded-full")}
           aria-label={intl.formatMessage({ id: "account.menuLabel" })}
         >
-          <User className="h-5 w-5" />
+          <User aria-hidden="true" />
         </button>
         <ul
           tabIndex={0}
-          className="dropdown-content z-20 menu mt-3 min-w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+          className="dropdown-content menu z-20 mt-2 w-60 border border-border bg-popover p-2"
         >
           <li className="menu-title max-w-full">
-            <span className="truncate text-base-content" data-ph-mask>
+            <span className="truncate text-foreground" data-ph-mask>
               {email}
             </span>
           </li>
           <li>
             <a href="/settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
+              <Settings className="size-4" />
               {intl.formatMessage({ id: "account.settings" })}
             </a>
           </li>

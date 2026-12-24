@@ -12,7 +12,8 @@
     "web",
     "src/routeTree.gen.ts",
     "worker-configuration.d.ts",
-    "scripts"
+    "scripts",
+    "src/client/ui"
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",

@@ -39,25 +39,31 @@ export const rankConfig = {
   "rank.config.domainList.row.openAria": "Open {domain}",
   "rank.config.domainList.row.archiveTitle": "Archive domain",
   "rank.config.domainList.row.creditsSkipped":
-    "Scheduled check skipped — insufficient credits",
+    "Scheduled check skipped: insufficient credits",
   "rank.config.domainList.row.planSkipped":
-    "Scheduled check skipped — paid plan required",
+    "Scheduled check skipped: paid plan required",
   "rank.config.domainList.row.keySkipped":
     "Scheduled check skipped: no search data key connected",
   "rank.config.domainList.row.noKeywordsSkipped":
-    "Scheduled check skipped — no keywords tracked yet",
+    "Scheduled check skipped: no keywords tracked yet",
   "rank.config.domainList.row.keywordsLabel": "Keywords",
+  "rank.config.domainList.row.keywordCount":
+    "{count, plural, one {# keyword} other {# keywords}}",
+  "rank.config.domainList.row.lastCheckLabel": "Last check",
+  "rank.config.domainList.row.neverChecked": "Not checked yet",
   // Leading space: appended directly after the schedule label with no other
   // separator, same convention as audit.progress.lighthouseFailedSuffix.
-  "rank.config.summary.paused": " (paused)",
-  "rank.config.summary.lastRunSuffix": " · Last: {date}",
+  "rank.config.summary.paused": "Paused",
+  "rank.config.summary.lastCheck": "Last check {date}",
 
   // Rank tracking — domain detail page + header (RankTrackingDomainDetail.tsx,
   // RankTrackingDetailHeader.tsx)
   "rank.config.detail.backToDomains": "Back to domains",
   // Shown by the `$configId` route when the id in the URL matches no config —
   // a shared or stale link, so it needs the way back beside it.
-  "rank.config.detail.notFound": "Domain configuration not found.",
+  "rank.config.detail.notFound": "Tracker not found",
+  "rank.config.detail.notFoundBody":
+    "The link may be old, or the domain was archived.",
   "rank.config.detail.creditsSkippedAlert":
     "Last scheduled check was skipped due to insufficient credits. Top up your balance to resume automatic tracking.",
   "rank.config.detail.planSkippedAlert":
@@ -89,7 +95,7 @@ export const rankConfig = {
   "rank.config.detail.addKeywords": "Add Keywords",
   "rank.config.detail.costPerCheck": "~{amount}/check",
   "rank.config.detail.addKeywordsFirstToast":
-    'Add keywords first — use "Add Keywords" above.',
+    'Add keywords first: use "Add Keywords" above.',
   "rank.config.detail.checkNowUseMenuToast":
     'Use "Check rankings" in the ⋯ menu to check these keywords',
   "rank.config.detail.keywordsCopiedToast": "Keywords copied to clipboard",
@@ -107,25 +113,20 @@ export const rankConfig = {
   "rank.config.form.countryLabel": "Country",
   "rank.config.form.languageLabel": "Language",
   "rank.config.form.languageHint":
-    "Defaults to the country's language. Rank tracking can follow any language in any country — pick the one your customers search in.",
+    "Defaults to the country's language. Rank tracking can follow any language in any country. Pick the one your customers search in.",
   "rank.config.form.devicesLabel": "Devices",
-  "rank.config.form.deviceOnly.desktop": "Desktop only",
-  "rank.config.form.deviceOnly.mobile": "Mobile only",
   "rank.config.form.devicesHint":
     "Most Google searches come from mobile, but select this based on your customer.",
   "rank.config.form.devicesBothInfo":
     "Tracking both devices uses 2x credits per keyword check",
   "rank.config.form.scheduleLabel": "Schedule",
-  "rank.config.form.scheduleMonthly": "Monthly (end of month)",
-  "rank.config.form.scheduleManualOnly": "Manual only",
   "rank.config.form.scheduleDailyInfo":
     "Daily checks use 7x more credits than weekly",
   "rank.config.form.depthLabel": "Search Depth",
   "rank.config.form.depthOption":
     "{pages, plural, one {# page} other {# pages}} (top {results} results)",
   "rank.config.form.depthHint": "10 pages is ~8x more expensive than 1 page",
-  "rank.config.form.domainRequiredToast": "Please enter a domain",
-  "rank.config.form.domainInvalidToast": "Please enter a valid domain",
+  "rank.config.form.domainInvalid": "Enter a domain such as example.com",
   "rank.config.form.createSuccessToast": "Domain added for rank tracking",
   "rank.config.form.createErrorDefault": "Failed to save config",
   "rank.config.form.updateSuccessToast": "Configuration updated",
@@ -144,14 +145,21 @@ export const rankConfig = {
   "rank.config.checkModal.subtitle":
     "{count, plural, one {# keyword} other {# keywords}} × {deviceCount, plural, one {# device} other {# devices}} = {totalChecks, plural, one {# SERP check} other {# SERP checks}}",
   "rank.config.checkModal.runNow": "Run Now",
-  "rank.config.checkModal.etaSeconds": "Results in ~{seconds}s",
-  "rank.config.checkModal.etaMinutes": "Results in ~{minutes} min",
+  "rank.config.checkModal.costLabel": "Estimated cost",
+  "rank.config.checkModal.etaLabel": "Results in about",
+  "rank.config.checkModal.etaSeconds":
+    "{seconds, plural, one {# second} other {# seconds}}",
+  "rank.config.checkModal.etaMinutes":
+    "{minutes, plural, one {# minute} other {# minutes}}",
   "rank.config.checkModal.cost": "~{amount}",
 
   // Rank tracking — cost estimate note (CostEstimateNote.tsx)
   "rank.config.costNote.perKeyword": "~{amount} per keyword per check",
   "rank.config.costNote.monthlyEstimate":
     "50 keywords would cost ~{amount}/month",
+  // Also shown in the check confirm modal.
+  "rank.config.costNote.extraRead":
+    "If your site is missing or the results look unusual, that keyword may be read once more at the same price.",
 
   // Rank tracking — free plan alert (FreePlanAlert.tsx)
   "rank.config.freePlan.body":
@@ -160,7 +168,8 @@ export const rankConfig = {
   // Rank tracking — add keywords panel + suggestion step (AddKeywordsPanel.tsx,
   // KeywordSuggestionStep.tsx)
   "rank.config.addKeywords.placeholder": "Enter keywords, one per line",
-  "rank.config.addKeywords.add": "Add",
+  "rank.config.addKeywords.add":
+    "{count, plural, =0 {Add keywords} one {Add # keyword} other {Add # keywords}}",
   "rank.config.addKeywords.errorDefault": "Failed to add keywords",
   "rank.config.addKeywords.matchCase": "Match case",
   "rank.config.addKeywords.matchCaseHint":
@@ -169,7 +178,7 @@ export const rankConfig = {
   // alike: the server collapses all three into one silently-dropped count, so
   // this can't claim more precision than that without a server change.
   "rank.config.addKeywords.skippedToast":
-    "{skipped, plural, one {# keyword wasn't added — already tracked or over the limit} other {# keywords weren't added — already tracked or over the limit}}",
+    "{skipped, plural, one {# keyword wasn't added: already tracked or over the limit} other {# keywords weren't added: already tracked or over the limit}}",
   "rank.config.keywordSuggestions.column.keyword": "Keyword",
   "rank.config.keywordSuggestions.column.keywordTooltip":
     "The search term this domain ranks for",
@@ -188,8 +197,10 @@ export const rankConfig = {
   "rank.config.keywordSuggestions.title.error": "Couldn't fetch keywords",
   "rank.config.keywordSuggestions.title.empty": "No rankings found",
   "rank.config.keywordSuggestions.title.choose": "Choose keywords to track",
+  "rank.config.keywordSuggestions.notSupportedTitle":
+    "No suggestions for this country",
   "rank.config.keywordSuggestions.notSupportedBody":
-    "Ranked-keyword suggestions aren't available for this country. Continue and add the keywords you want to track manually.",
+    "Continue and add the keywords you want to track yourself.",
   "rank.config.keywordSuggestions.continue": "Continue",
   "rank.config.keywordSuggestions.loadingHint":
     "This usually takes a few seconds",

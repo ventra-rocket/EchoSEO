@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
 import type { DeepReport } from "@/server/services/seo-check/deep-types";
 import type { Locale } from "@/client/i18n/config";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
 import { formatScanDate } from "./report-format";
-import { CWV_METRICS, metricTone, scoreCellBorders } from "./score-summary";
+import { MetricGrid } from "./MetricGrid";
+import { CWV_METRICS, metricTone } from "./score-summary";
 import {
   desktopLab,
   hasLabData,
@@ -13,6 +14,8 @@ import {
   type StrategyLab,
 } from "./strategy-lab";
 
+const STRATEGIES: readonly StrategyKey[] = ["mobile", "desktop"];
+
 const PSI_KEYS: (keyof DeepReport["psiScores"])[] = [
   "performance",
   "seo",
@@ -20,22 +23,8 @@ const PSI_KEYS: (keyof DeepReport["psiScores"])[] = [
   "bestPractices",
 ];
 
-/** Same responsive grid as the score summary panel — the two stack in one rail. */
-const GRID = "mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2";
-
-function GroupLabel({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="font-mono text-[11px] uppercase tracking-widest text-base-content/60">
-      {children}
-    </h2>
-  );
-}
-
 /**
- * One strategy's lab groups — the same Core Web Vitals + Lighthouse cells the
- * score summary panel used to render, now per tab. A fragment on purpose: the
- * parent section's `divide-y` draws the hairlines, so these divs must be its
- * direct children.
+ * One strategy's lab groups: Core Web Vitals, then the Lighthouse scores.
  *
  * Each group names its source and the instant it was measured. These are the
  * numbers readers re-run in their own browser, so an unlabelled cluster invites
@@ -69,66 +58,52 @@ function LabGroups({
   return (
     <>
       {cwv ? (
-        <div className="p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <div>
+          <div className="px-4 py-3.5 sm:px-5">
             {/* "Core Web Vitals" is the Google product term in every locale. */}
-            <GroupLabel>Core Web Vitals</GroupLabel>
-            <span className="text-xs text-base-content/60">
+            <h2 className="text-[15px] font-semibold tracking-tight">
+              Core Web Vitals
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {lab.cwvSource === "field"
                 ? copy.coreWebVitals.sourceField
                 : copy.coreWebVitals.sourceLab}{" "}
               · {measured}
-            </span>
+            </p>
           </div>
-          <div className={GRID}>
-            {CWV_METRICS.map((metric, index) => {
-              const value = cwv[metric.key];
-              return (
-                <div
-                  key={metric.key}
-                  className={`border-base-300 px-3 py-2.5 text-center ${scoreCellBorders(index)}`}
-                >
-                  <div
-                    className={`font-mono text-xl font-bold tabular-nums ${metricTone(
-                      value,
-                      metric.good,
-                      metric.needsImprovement,
-                    )}`}
-                  >
-                    {metric.format(value)}
-                  </div>
-                  <div className="mt-0.5 text-xs text-base-content/60">
-                    {metric.label}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <MetricGrid
+            narrow
+            metrics={CWV_METRICS.map((metric) => ({
+              label: metric.label,
+              value: metric.format(cwv[metric.key]),
+              tone: metricTone(
+                cwv[metric.key],
+                metric.good,
+                metric.needsImprovement,
+              ),
+            }))}
+          />
         </div>
       ) : null}
 
       {psiPresent.length > 0 ? (
-        <div className="p-4">
-          {/* Product name — never translated. */}
-          <GroupLabel>Google Lighthouse</GroupLabel>
-          <p className="mt-1 text-xs text-base-content/60">
-            {psiSource} · {measured}
-          </p>
-          <div className={GRID}>
-            {psiPresent.map((key, index) => (
-              <div
-                key={key}
-                className={`border-base-300 px-3 py-2.5 text-center ${scoreCellBorders(index)}`}
-              >
-                <div className="font-mono text-xl font-bold tabular-nums">
-                  {lab.psiScores[key]}
-                </div>
-                <div className="mt-0.5 text-xs text-base-content/60">
-                  {copy.deepReport.psiLabels[key]}
-                </div>
-              </div>
-            ))}
+        <div>
+          <div className="px-4 py-3.5 sm:px-5">
+            {/* Product name — never translated. */}
+            <h2 className="text-[15px] font-semibold tracking-tight">
+              Google Lighthouse
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {psiSource} · {measured}
+            </p>
           </div>
+          <MetricGrid
+            narrow
+            metrics={psiPresent.map((key) => ({
+              label: copy.deepReport.psiLabels[key],
+              value: lab.psiScores[key],
+            }))}
+          />
         </div>
       ) : null}
     </>
@@ -165,34 +140,27 @@ export function StrategyLabPanel({
   const activeLab = activeStrategy === "desktop" && desktop ? desktop : mobile;
 
   return (
-    <section className="divide-y divide-base-300 rounded-box border border-base-300 bg-base-100">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
       {desktop ? (
-        <div className="p-3">
-          <div
+        <div className="border-b border-border px-4 py-3 sm:px-5">
+          <SegmentedControl
             role="tablist"
             aria-label={copy.ariaLabel}
-            className="tabs tabs-box w-fit"
-          >
-            {(["mobile", "desktop"] as const).map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={active === key}
-                className={`tab ${active === key ? "tab-active" : ""}`}
-                onClick={() => setActive(key)}
-              >
-                {key === "mobile" ? copy.mobileTab : copy.desktopTab}
-              </button>
-            ))}
-          </div>
+            options={STRATEGIES.map((key) => ({
+              value: key,
+              label: key === "mobile" ? copy.mobileTab : copy.desktopTab,
+            }))}
+            value={active}
+            onValueChange={(value) =>
+              setActive(value === "desktop" ? "desktop" : "mobile")
+            }
+          />
+          {active === "desktop" ? (
+            <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+              {copy.desktopComparativeNote}
+            </p>
+          ) : null}
         </div>
-      ) : null}
-
-      {desktop && active === "desktop" ? (
-        <p className="px-4 py-2.5 text-xs text-base-content/60">
-          {copy.desktopComparativeNote}
-        </p>
       ) : null}
 
       {hasLabData(activeLab) ? (
@@ -203,7 +171,7 @@ export function StrategyLabPanel({
           locale={locale}
         />
       ) : (
-        <p className="px-4 py-3 text-xs text-base-content/60">
+        <p className="border-b border-border px-4 py-3.5 text-[13px] text-muted-foreground sm:px-5">
           {copy.noStrategyData}
         </p>
       )}
@@ -211,15 +179,10 @@ export function StrategyLabPanel({
       {/* Always visible, never a tooltip: this is the answer to "why doesn't
           this match the Lighthouse I just ran?", and a reader who cannot find
           it discounts every number above it. */}
-      <p className="px-4 py-2.5 text-xs text-base-content/60">
-        {provenance.localRunDiffers}
-      </p>
-
-      {!desktop ? (
-        <p className="px-4 py-2.5 text-xs text-base-content/60">
-          {copy.desktopNotCaptured}
-        </p>
-      ) : null}
+      <div className="space-y-1.5 bg-muted/40 px-4 py-3.5 text-xs leading-relaxed text-muted-foreground sm:px-5">
+        <p>{provenance.localRunDiffers}</p>
+        {!desktop ? <p>{copy.desktopNotCaptured}</p> : null}
+      </div>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import {
   ChevronRight,
@@ -7,107 +7,122 @@ import {
   Info,
   TriangleAlert,
 } from "lucide-react";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import { categoryLabel, severityLabel } from "./utils";
 import type { LighthouseIssue } from "./types";
 
 export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const detailsId = useId();
   const hasDetails = !!(issue.description || issue.items.length > 0);
 
-  return (
+  const title = (
     <>
-      <tr
-        className={`hover:bg-base-200/50 transition-colors ${hasDetails ? "cursor-pointer" : ""}`}
-        onClick={() => hasDetails && setOpen(!open)}
-      >
-        <td className="py-3 pl-4 pr-2">
-          {hasDetails ? (
-            <ChevronRight
-              className={`size-3.5 text-base-content/40 transition-transform ${open ? "rotate-90" : ""}`}
-            />
-          ) : null}
-        </td>
-        <td className="py-3 pr-3">
-          <span
-            className={`badge badge-sm border ${severityBadgeClass(issue.severity)} gap-1 lowercase`}
-          >
-            {severityIcon(issue.severity)}
-            {severityLabel(intl, issue.severity)}
-          </span>
-        </td>
-        <td className="py-3 pr-3">
-          <div>
-            {/* Lighthouse's own audit title and displayValue — the exact
-                sentence Lighthouse wrote, not EchoSEO's copy. Rendered
-                exactly as received; see the notice above the table for the
-                on-screen disclosure. */}
-            <p className="font-medium text-sm leading-snug">{issue.title}</p>
-            {issue.displayValue ? (
-              <p className="text-xs text-base-content/50 mt-0.5">
-                {issue.displayValue}
-              </p>
-            ) : null}
-          </div>
-        </td>
-        <td className="py-3 pr-3 hidden sm:table-cell">
-          <span className="text-xs text-base-content/50">
-            {categoryLabel(intl, issue.category)}
-          </span>
-        </td>
-        <td className="py-3 pr-3 hidden md:table-cell text-right">
-          {issue.impactMs != null || issue.impactBytes != null ? (
-            <span className="text-xs tabular-nums text-base-content/50">
-              {issue.impactMs ? formatImpactMs(intl, issue.impactMs) : null}
-              {issue.impactMs && issue.impactBytes ? " / " : null}
-              {issue.impactBytes
-                ? formatImpactBytes(intl, issue.impactBytes)
-                : null}
-            </span>
-          ) : null}
-        </td>
-        <td className="py-3 pr-4 text-right">
-          {issue.score != null ? (
-            <span className="text-xs tabular-nums text-base-content/50">
-              {intl.formatNumber(issue.score)}
-            </span>
-          ) : null}
-        </td>
-      </tr>
-      {open ? (
-        <tr className="!bg-transparent">
-          <td colSpan={6} className="pb-4 pt-2 pl-[8.5rem] pr-4">
-            <div className="space-y-3">
-              {issue.description ? (
-                <div className="text-sm text-base-content/70 leading-relaxed">
-                  {renderInlineMarkdown(issue.description)}
-                </div>
-              ) : null}
-              {issue.items.length > 0 ? (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium text-base-content/60 text-xs">
-                    {intl.formatMessage(
-                      { id: "lighthouseIssues.row.affectedItems" },
-                      { count: issue.items.length },
-                    )}
-                  </summary>
-                  <div className="mt-2 space-y-1.5">
-                    {issue.items.map((item, itemIndex) => (
-                      <pre
-                        key={`${issue.auditKey}-${itemIndex}`}
-                        className="bg-base-200/60 p-2 rounded overflow-x-auto text-xs leading-relaxed"
-                      >
-                        {item}
-                      </pre>
-                    ))}
-                  </div>
-                </details>
-              ) : null}
-            </div>
-          </td>
-        </tr>
+      {/* Lighthouse's own audit title and displayValue: the exact sentence
+          Lighthouse wrote, not EchoSEO's copy. Rendered exactly as received;
+          see the notice under the table for the on-screen disclosure. */}
+      <span className="block text-sm leading-snug font-medium">
+        {issue.title}
+      </span>
+      {issue.displayValue ? (
+        <span className="mt-0.5 block text-[13px] font-normal text-muted-foreground">
+          {issue.displayValue}
+        </span>
       ) : null}
     </>
+  );
+
+  return (
+    <tr
+      className={hasDetails ? "cursor-pointer" : undefined}
+      onClick={() => hasDetails && setOpen(!open)}
+    >
+      <td className="py-3 pr-0 align-top">
+        <SeverityIcon
+          severity={issue.severity}
+          label={severityLabel(intl, issue.severity)}
+        />
+      </td>
+      <td className="py-3 align-top">
+        {hasDetails ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? detailsId : undefined}
+            className={cn(
+              "flex w-full cursor-pointer items-start gap-2 rounded-md text-left",
+              focusRing,
+            )}
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(!open);
+            }}
+          >
+            <span className="min-w-0 flex-1">{title}</span>
+            <ChevronRight
+              aria-hidden
+              className={cn(
+                "mt-0.5 size-4 flex-none text-muted-foreground transition-transform motion-reduce:transition-none",
+                open && "rotate-90",
+              )}
+            />
+          </button>
+        ) : (
+          title
+        )}
+        {open ? <IssueDetails id={detailsId} issue={issue} /> : null}
+      </td>
+      <td className="hidden py-3 align-top text-[13px] text-muted-foreground sm:table-cell">
+        {categoryLabel(intl, issue.category)}
+      </td>
+      <td className="hidden py-3 text-right align-top text-[13px] text-muted-foreground tabular-nums md:table-cell">
+        {issue.impactMs ? formatImpactMs(intl, issue.impactMs) : null}
+        {issue.impactMs && issue.impactBytes ? " / " : null}
+        {issue.impactBytes ? formatImpactBytes(intl, issue.impactBytes) : null}
+      </td>
+      <td className="py-3 text-right align-top text-[13px] tabular-nums">
+        {issue.score != null ? intl.formatNumber(issue.score) : null}
+      </td>
+    </tr>
+  );
+}
+
+/** Clicks here are for its own links and list, not for closing the row. */
+function IssueDetails({ id, issue }: { id: string; issue: LighthouseIssue }) {
+  const intl = useIntl();
+  return (
+    <div
+      id={id}
+      className="mt-2 cursor-auto space-y-3"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {issue.description ? (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {renderInlineMarkdown(issue.description)}
+        </p>
+      ) : null}
+      {issue.items.length > 0 ? (
+        <details className="text-[13px]">
+          <summary className="w-fit cursor-pointer font-medium">
+            {intl.formatMessage(
+              { id: "lighthouseIssues.row.affectedItems" },
+              { count: issue.items.length },
+            )}
+          </summary>
+          <div className="mt-2 space-y-1.5">
+            {issue.items.map((item, itemIndex) => (
+              <pre
+                key={`${issue.auditKey}-${itemIndex}`}
+                className="overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed"
+              >
+                {item}
+              </pre>
+            ))}
+          </div>
+        </details>
+      ) : null}
+    </div>
   );
 }
 
@@ -187,10 +202,10 @@ function renderInlineMarkdown(markdown: string): ReactNode {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="link link-primary inline-flex items-center gap-1"
+        className="link link-primary"
       >
         {label}
-        <ExternalLink className="size-3" />
+        <ExternalLink className="ml-1 inline size-3" />
       </a>,
     );
 
@@ -205,18 +220,36 @@ function renderInlineMarkdown(markdown: string): ReactNode {
   return nodes.length ? nodes : markdown;
 }
 
-function severityBadgeClass(severity: "critical" | "warning" | "info") {
-  if (severity === "critical") {
-    return "border-error/30 bg-error/10 text-error/80";
-  }
-  if (severity === "warning") {
-    return "border-warning/35 bg-warning/10 text-warning/80";
-  }
-  return "border-info/30 bg-info/10 text-info/80";
-}
+const SEVERITY_ICON = {
+  critical: {
+    Icon: FileWarning,
+    className: "bg-red-500/12 text-red-700 dark:text-red-300",
+  },
+  warning: {
+    Icon: TriangleAlert,
+    className: "bg-amber-500/14 text-amber-800 dark:text-amber-300",
+  },
+  info: {
+    Icon: Info,
+    className: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
+  },
+} as const;
 
-function severityIcon(severity: "critical" | "warning" | "info") {
-  if (severity === "critical") return <FileWarning className="size-3" />;
-  if (severity === "warning") return <TriangleAlert className="size-3" />;
-  return <Info className="size-3" />;
+function SeverityIcon({
+  severity,
+  label,
+}: {
+  severity: LighthouseIssue["severity"];
+  label: string;
+}) {
+  const { Icon, className } = SEVERITY_ICON[severity];
+  return (
+    <span
+      title={label}
+      className={cn("grid size-5.5 place-items-center rounded-full", className)}
+    >
+      <Icon aria-hidden className="size-3" />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }

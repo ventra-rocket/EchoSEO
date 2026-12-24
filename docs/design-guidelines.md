@@ -10,54 +10,46 @@ Scope of this document: the authenticated shell and the Project Command Center
 (Phase A). The public Free SEO Checker keeps its own `.fsc-*` design system and
 is out of scope here.
 
-## Identity and tokens
+## Identity and components
 
-- **Type:** IBM Plex Sans (body) and IBM Plex Mono (readouts), self-hosted, from
-  `src/client/styles/app.css`. No new font or network asset.
-- **Themes:** the two existing daisyUI themes `openseo` (light) and
-  `openseo-dark` (dark). No third theme; dark is the primary surface. The active
-  theme is written to `data-theme` by the pre-hydration script in
-  `src/client/lib/theme.ts` from the `theme-preference` store.
-- **Colour:** semantic daisyUI tokens only — teal `primary` for
-  selection/action, amber `accent`/`warning` for attention, plus
-  `success`/`error`/`info`. Status is never colour-only: it always pairs an icon
-  or text label with the hue.
-- **Surfaces:** near-flat `base-100` work surfaces on the `base-200` ground,
-  hairline `base-300` dividers, small controlled radius, minimal shadow.
+The interface is built from [some-uiux](https://github.com/QuocHuannn/some-uiux),
+VentraRocket's own MIT component kit for React and Tailwind.
 
-### Signal Console utilities (`app.css`)
-
-A small scoped vocabulary, all prefixed `.signal-*`, composes the tokens above.
-It never touches `.fsc-*` or the global themes.
-
-| Utility                                | Purpose                                                                           |
-| -------------------------------------- | --------------------------------------------------------------------------------- |
-| `.signal-panel`                        | Flat raised work surface (border + `base-100`).                                   |
-| `.signal-panel-inset`                  | Quiet surface on the ground (provenance, rails).                                  |
-| `.signal-divider`                      | Hairline separator from `base-content`.                                           |
-| `.signal-label`                        | Small, quiet, uppercase section/evidence label (not a heading).                   |
-| `.signal-meta`                         | Muted metadata (source, freshness, provenance).                                   |
-| `.signal-value`                        | Tabular primary readout.                                                          |
-| `.signal-row`                          | Compact interactive row with a 44px touch target.                                 |
-| `.signal-focus`                        | Shared visible focus ring for custom controls.                                    |
-| `.signal-interactive` / `.signal-spin` | Colour transition / refresh spin, both suppressed under `prefers-reduced-motion`. |
-
-### Density dials
-
-Density **8/10**, visual variance **4/10**, motion **3/10**. Prefer information
-per row over whitespace; keep variance and motion low.
+- **Kit components** live in `src/client/ui/`, copied from the kit and kept close
+  to it (excluded from lint). The words they show on their own are react-intl ids
+  under `ui.*`. To add one, copy it from the kit, point its imports at
+  `@/client/ui/`, and rename raw variables such as `var(--border)` to
+  `var(--color-border)`.
+- **Page parts** live in `src/client/components/`: `Page` (frame and header of
+  every signed-in screen), `Section` (the one card style), `StatStrip`,
+  `DeltaBadge`, `ScoreRing`. A card never sits inside a card.
+- **Theme:** `src/client/styles/ui-kit.css` maps the kit's tokens onto the two
+  themes in `app.css` (`openseo`, `openseo-dark`) and redraws the daisyUI classes
+  that are still in use in the same style. Use token classes (`bg-card`,
+  `text-muted-foreground`, `border-border`), never raw colours.
+- **Colour:** neutral surfaces. Teal `primary` marks the one main action and the
+  active item; emerald, amber, red and sky tints mark a state, always with an
+  icon or a word beside them.
+- **Type:** IBM Plex Sans and Mono, self-hosted. Page title 24px semibold,
+  section title 15px semibold, body 14px, secondary 13px. No uppercase labels.
+  Numbers are tabular.
+- **States:** loading shows a skeleton in the shape of the content, nothing to
+  show uses `Empty` with the next action, and an error offers a retry.
+- **Motion:** 120 to 280 ms, only for a change the user caused, none under
+  reduced motion.
 
 ## Responsive shell
 
 One accessible representation of each navigation item exists per breakpoint. The
-sidebar owns tool navigation; the topbar owns context and utilities (brand,
-project switcher, language, help, account).
+sidebar owns the brand, the project switcher, tool navigation, project settings
+and help; the topbar owns the breadcrumb, page search (Cmd+K or Ctrl+K),
+language and account.
 
-| Viewport   | Structure                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| ≥1280px    | 56px topbar + persistent 240px full sidebar                                                  |
-| 768–1279px | 56px topbar + persistent 64–72px icon rail; its expand control opens the full drawer overlay |
-| <768px     | 56px topbar + hamburger → 288px modal drawer                                                 |
+| Viewport   | Structure                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| ≥1280px    | 56px topbar + persistent 248px full sidebar                                               |
+| 768–1279px | 56px topbar + persistent 64px icon rail; its expand control opens the full drawer overlay |
+| <768px     | 56px topbar + hamburger → 288px modal drawer                                              |
 
 No horizontal page overflow at 375 / 768 / 1440px in either theme. Rail/sidebar
 and content use `min-w-0`; wide content scrolls inside its own container.
@@ -95,25 +87,25 @@ compiler-enforced. Shell and project-switcher strings live under `shell.*` /
 
 ## Command Center evidence hierarchy
 
-The project home renders six layers top to bottom, driven by the pure view-model
-`command-center-view-model.ts`:
+The project home renders these layers top to bottom, driven by the pure
+view-model `command-center-view-model.ts`:
 
 1. Project context and source freshness.
-2. Evidence-first next action.
-3. Four-cell signal strip.
-4. Data-health rows.
-5. Priority workspace.
-6. Provenance disclosure.
+2. A traffic drop, when the last full week is clearly below the four before.
+3. Evidence-first next action.
+4. Four-cell signal strip.
+5. Search Console, last 28 days against the 28 before, when it is connected.
+6. Data health and the priority queue.
+7. Provenance disclosure.
 
 ## Data-honesty invariants
 
 These are contract, not styling. They are enforced by the pure view-model and
 covered by `command-center-view-model.test.ts`.
 
-- **No fake trend.** No delta, sparkline, direction, baseline, or percentage is
-  rendered, because `getProjectCommandCenter` exposes current state, not a
-  persisted comparison series. There is no trend utility to reach for. Add one
-  only when the server returns comparable snapshots.
+- **No fake trend.** A change, direction or percentage is shown only where the
+  server returns two comparable periods, as Search Console does. The audit and
+  rank cells show current state only, because no comparable series is stored.
 - **Never invent zero/success.** An unknown or unavailable source is shown as
   such, never as a `0`, a clean result, or a success. Empty recommendations mean
   "done" only when every relevant source is known; otherwise the next-action

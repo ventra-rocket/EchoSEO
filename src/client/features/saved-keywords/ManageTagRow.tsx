@@ -1,7 +1,9 @@
-import { Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import {
   resolveTagColor,
   TAG_COLOR_KEYS,
@@ -35,6 +37,8 @@ export function ManageTagRow({
   onCancel: () => void;
 }) {
   const intl = useIntl();
+  const nameId = useId();
+  const colorId = useId();
   const [name, setName] = useState(tag.name);
   const currentColor = resolveTagColor(tag);
   const [color, setColor] = useState<TagColorKey>(currentColor);
@@ -43,74 +47,68 @@ export function ManageTagRow({
   const canSave = (nameChanged || colorChanged) && !isBusy;
 
   return (
-    <div className="space-y-2 border-y border-base-300 bg-base-200/40 px-3 py-2.5">
-      <div className="space-y-1">
-        <label className="text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
-          <FormattedMessage id="saved.tagManage.row.renameLabel" />
-        </label>
-        <div className="flex items-center gap-1.5">
-          <Pencil className="size-3 opacity-50" />
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="min-w-0 flex-1 rounded border border-base-300 bg-base-100 px-2 py-1 text-sm outline-none focus:border-primary"
-          />
-        </div>
-      </div>
+    <div className="my-1 space-y-3 rounded-lg bg-muted/60 p-3">
+      <Field
+        id={nameId}
+        label={intl.formatMessage({ id: "saved.tagManage.row.renameLabel" })}
+      >
+        <Input
+          id={nameId}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </Field>
 
-      <div className="space-y-1">
-        <label className="text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+      <div role="radiogroup" aria-labelledby={colorId}>
+        <span id={colorId} className="mb-2 block text-[13px] font-medium">
           <FormattedMessage id="saved.tagManage.row.colorLabel" />
-        </label>
-        <div className="flex flex-wrap items-center gap-1.5">
+        </span>
+        <div className="flex flex-wrap items-center gap-2.5 px-0.5 pointer-coarse:justify-between pointer-coarse:gap-1">
           {TAG_COLOR_KEYS.map((key) => (
             <button
               key={key}
               type="button"
+              role="radio"
+              aria-checked={color === key}
               aria-label={intl.formatMessage({ id: COLOR_LABEL_IDS[key] })}
-              className={`size-5 rounded-full transition ${tagSwatchClass(key)} ${
-                color === key
-                  ? "ring-2 ring-offset-2 ring-offset-base-200 ring-base-content/40"
-                  : "hover:scale-110"
-              }`}
+              className={cn(
+                "size-5 cursor-pointer rounded-full transition-transform hover:scale-110 motion-reduce:transform-none pointer-coarse:size-6.5",
+                focusRing,
+                tagSwatchClass(key),
+                color === key &&
+                  "ring-2 ring-foreground/70 ring-offset-2 ring-offset-popover",
+              )}
               onClick={() => setColor(key)}
             />
           ))}
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-1">
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 text-xs text-error hover:underline disabled:opacity-50"
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="destructive"
+          size="sm"
+          className="mr-auto"
           onClick={onDelete}
           disabled={isBusy}
         >
-          <Trash2 className="size-3" />
           <FormattedMessage id="saved.tagManage.row.delete" />
-        </button>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            className="rounded px-2 py-1 text-xs text-base-content/70 hover:bg-base-300"
-            onClick={onCancel}
-          >
-            <FormattedMessage id="saved.tagManage.row.cancel" />
-          </button>
-          <button
-            type="button"
-            className="rounded bg-primary px-2 py-1 text-xs font-medium text-primary-content disabled:opacity-50"
-            disabled={!canSave}
-            onClick={() =>
-              onSave({
-                name: nameChanged ? name.trim() : undefined,
-                color: colorChanged ? color : undefined,
-              })
-            }
-          >
-            <FormattedMessage id="saved.tagManage.row.save" />
-          </button>
-        </div>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          <FormattedMessage id="common.action.cancel" />
+        </Button>
+        <Button
+          size="sm"
+          disabled={!canSave}
+          onClick={() =>
+            onSave({
+              name: nameChanged ? name.trim() : undefined,
+              color: colorChanged ? color : undefined,
+            })
+          }
+        >
+          <FormattedMessage id="saved.tagManage.row.save" />
+        </Button>
       </div>
     </div>
   );

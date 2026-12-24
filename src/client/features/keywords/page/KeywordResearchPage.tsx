@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { FormattedMessage } from "react-intl";
 import { useCallback, useMemo } from "react";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Page } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
@@ -19,6 +21,9 @@ import type {
 import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
 import { KeywordViewTabs } from "@/client/features/keyword-ideas/KeywordViewTabs";
+import { Alert } from "@/client/ui/alert";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
 import { KeywordResearchEmptyState } from "./KeywordResearchEmptyState";
 import { KeywordResearchLoadingState } from "./KeywordResearchLoadingState";
 import { KeywordResearchResults } from "./KeywordResearchResults";
@@ -173,49 +178,39 @@ export function KeywordResearchPage(input: Props) {
   });
 
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="keywordResearch.page.title" />
-            </h1>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="keywordResearch.page.subtitle" />
-            </p>
-          </div>
-          <KeywordViewTabs projectId={projectId} active="volume" />
+    <Page
+      title={<FormattedMessage id="keywordResearch.page.title" />}
+      description={<FormattedMessage id="keywordResearch.page.subtitle" />}
+      actions={<KeywordViewTabs projectId={projectId} active="volume" />}
+    >
+      <KeywordResearchSearchBar controller={controller} />
+      {controller.hasSearched ? (
+        <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <Button
+            variant="ghost"
+            size="md"
+            data-testid="keyword-research-recent-searches"
+            className="-ml-2 px-2"
+            icon={<ArrowLeft />}
+            onClick={showRecentSearches}
+          >
+            <FormattedMessage id="keywordResearch.page.recentSearches" />
+          </Button>
+          <SearchTabStrip
+            projectId={projectId}
+            tabs={searchTabs.tabs}
+            activeTabId={searchTabs.activeTabId}
+            onSelect={searchTabs.selectTab}
+            onClose={searchTabs.closeTab}
+            onViewed={searchTabs.markTabViewed}
+          />
         </div>
-
-        <KeywordResearchSearchBar controller={controller} />
-        {controller.hasSearched ? (
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              data-testid="keyword-research-recent-searches"
-              className="btn btn-ghost btn-sm w-fit gap-2 px-0 text-base-content/70 hover:bg-transparent"
-              onClick={showRecentSearches}
-            >
-              <ArrowLeft className="size-4" />
-              <FormattedMessage id="keywordResearch.page.recentSearches" />
-            </button>
-            <SearchTabStrip
-              projectId={projectId}
-              tabs={searchTabs.tabs}
-              activeTabId={searchTabs.activeTabId}
-              onSelect={searchTabs.selectTab}
-              onClose={searchTabs.closeTab}
-              onViewed={searchTabs.markTabViewed}
-            />
-          </div>
-        ) : null}
-        <KeywordResearchContent
-          controller={controller}
-          projectId={input.projectId}
-        />
+      ) : null}
+      <KeywordResearchContent controller={controller} projectId={projectId} />
+      {controller.showSaveDialog ? (
         <KeywordSaveDialog controller={controller} />
-      </div>
-    </div>
+      ) : null}
+    </Page>
   );
 }
 
@@ -234,24 +229,21 @@ function KeywordResearchContent({
     const isCreditsError =
       getErrorCode(controller.researchMutationError) === "INSUFFICIENT_CREDITS";
 
-    return (
-      <div className="flex-1 flex items-center justify-center pt-1">
-        <div className="w-full max-w-xl rounded-xl border border-error/30 bg-error/10 p-5 text-error space-y-3">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            <p className="text-sm">{controller.researchError}</p>
-          </div>
-          {isCreditsError ? (
-            <Link to={BILLING_ROUTE} className="btn btn-sm">
-              <FormattedMessage id="keywordResearch.page.error.goToBilling" />
-            </Link>
-          ) : (
-            <button className="btn btn-sm" onClick={controller.retrySearch}>
-              <FormattedMessage id="common.action.retry" />
-            </button>
-          )}
-        </div>
-      </div>
+    return isCreditsError ? (
+      <Alert tone="danger">
+        <p>{controller.researchError}</p>
+        <Link
+          to={BILLING_ROUTE}
+          className={buttonClass("secondary", "sm", false, "mt-2.5")}
+        >
+          <FormattedMessage id="keywordResearch.page.error.goToBilling" />
+        </Link>
+      </Alert>
+    ) : (
+      <QueryErrorAlert
+        message={controller.researchError}
+        onRetry={controller.retrySearch}
+      />
     );
   }
 
@@ -272,38 +264,31 @@ function KeywordSaveDialog({
 }: {
   controller: KeywordResearchControllerState;
 }) {
-  if (!controller.showSaveDialog) return null;
-
+  const close = () => controller.setShowSaveDialog(false);
   return (
-    <div className="modal modal-open">
-      <div className="modal-box">
-        <h3 className="font-bold text-lg">
-          <FormattedMessage
-            id="keywordResearch.page.saveDialog.title"
-            values={{ count: controller.selectedRows.size }}
-          />
-        </h3>
-        <div className="py-4">
-          <p className="text-base-content/70 text-sm">
-            <FormattedMessage id="keywordResearch.page.saveDialog.body" />
-          </p>
-        </div>
-        <div className="modal-action">
-          <button
-            className="btn"
-            onClick={() => controller.setShowSaveDialog(false)}
-          >
-            <FormattedMessage id="keywordResearch.page.saveDialog.cancel" />
-          </button>
-          <button className="btn btn-primary" onClick={controller.confirmSave}>
+    <Dialog
+      sheet
+      open
+      onOpenChange={close}
+      title={
+        <FormattedMessage
+          id="keywordResearch.page.saveDialog.title"
+          values={{ count: controller.selectedRows.size }}
+        />
+      }
+      description={
+        <FormattedMessage id="keywordResearch.page.saveDialog.body" />
+      }
+      footer={
+        <>
+          <Button variant="ghost" onClick={close}>
+            <FormattedMessage id="common.action.cancel" />
+          </Button>
+          <Button onClick={controller.confirmSave}>
             <FormattedMessage id="keywordResearch.page.saveDialog.confirm" />
-          </button>
-        </div>
-      </div>
-      <div
-        className="modal-backdrop"
-        onClick={() => controller.setShowSaveDialog(false)}
-      />
-    </div>
+          </Button>
+        </>
+      }
+    />
   );
 }

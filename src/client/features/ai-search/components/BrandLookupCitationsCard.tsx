@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { type SortingState } from "@tanstack/react-table";
-import { ChevronDown, Download, Sheet, SlidersHorizontal } from "lucide-react";
+import { Download, Sheet, SlidersHorizontal } from "lucide-react";
 import { useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
 import { useAppTable } from "@/client/components/table/AppDataTable";
+import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
 import {
   buildBrandLookupExport,
@@ -27,18 +29,16 @@ import {
 } from "@/client/features/ai-search/brandLookupFiltering";
 import { useBrandLookupFilters } from "@/client/features/ai-search/useBrandLookupFilters";
 import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/client/ui/tabs";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 const DEFAULT_PAGES_SORT: SortingState = [{ id: "capturedVolume", desc: true }];
 const DEFAULT_QUERIES_SORT: SortingState = [
   { id: "aiSearchVolume", desc: true },
 ];
-
-// DaisyUI focus-dropdowns stay open until the active element blurs.
-function closeExportMenu(): void {
-  const active = document.activeElement;
-  if (active instanceof HTMLElement) active.blur();
-}
 
 export function CitationTabsCard({
   result,
@@ -128,7 +128,6 @@ export function CitationTabsCard({
 
   const handleExportCsv = () => {
     downloadBrandLookupCsv(activeTab, result.resolvedTarget, exportTable);
-    closeExportMenu();
   };
 
   const handleExportSheets = () => {
@@ -137,13 +136,9 @@ export function CitationTabsCard({
       rows: exportTable.rows,
       feature: `brand_lookup_${activeTab}`,
     });
-    closeExportMenu();
   };
 
-  const canExport = exportTable.rows.length > 0;
-
   const currentFilterCount = filters[activeTab].activeFilterCount;
-  const queriesActive = activeTab === "queries";
   const pagesActive = activeTab === "pages";
 
   // When the active tab's platform column is hidden, surface the lone platform
@@ -155,121 +150,110 @@ export function CitationTabsCard({
   // it is interpolated into the sentence as a value rather than translated —
   // formatMessage returns an array here because a value is a ReactNode.
   const captionBrand = (
-    <strong className="text-base-content/80">{result.resolvedTarget}</strong>
+    <strong className="font-medium text-foreground">
+      {result.resolvedTarget}
+    </strong>
   );
 
   return (
-    <section className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
-      <div className="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
-        <div role="tablist" className="tabs tabs-box w-fit">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={queriesActive}
-            className={`tab ${queriesActive ? "tab-active" : ""}`}
-            onClick={() => setActiveTab("queries")}
-          >
-            {intl.formatMessage({ id: "aiCitations.card.tab.queries" })}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={pagesActive}
-            className={`tab ${pagesActive ? "tab-active" : ""}`}
-            onClick={() => setActiveTab("pages")}
-          >
-            {intl.formatMessage({ id: "aiCitations.card.tab.pages" })}
-          </button>
-        </div>
-
-        <div className="dropdown dropdown-end">
-          <div
-            tabIndex={0}
-            role="button"
-            className={`btn btn-ghost btn-sm gap-1.5 ${canExport ? "" : "btn-disabled"}`}
-          >
-            <Download className="size-3.5" />
-            {intl.formatMessage({ id: "common.table.export" })}
-            <ChevronDown className="size-3.5" />
-          </div>
-          <ul
-            tabIndex={0}
-            className="menu dropdown-content z-10 mt-1 w-48 rounded-box border border-base-300 bg-base-100 p-1 shadow"
-          >
-            <li>
-              <button
-                type="button"
-                onClick={handleExportSheets}
-                disabled={!canExport}
-              >
-                <Sheet className="size-4" />
-                {intl.formatMessage({ id: "common.sheets.export" })}
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                disabled={!canExport}
-              >
-                <Download className="size-4" />
-                {intl.formatMessage({ id: "aiCitations.card.export.csv" })}
-              </button>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 border-b border-base-300 px-4 py-2">
-        <button
-          type="button"
-          className={`btn btn-ghost btn-sm gap-1.5 ${filters.showFilters ? "btn-active" : ""}`}
-          onClick={() => filters.setShowFilters((current) => !current)}
-          title={intl.formatMessage({
-            id: "aiCitations.card.filters.toggleTitle",
-          })}
+    <Section flush>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <Tabs
+          variant="pill"
+          value={activeTab}
+          onValueChange={(next) =>
+            setActiveTab(next === "pages" ? "pages" : "queries")
+          }
         >
-          <SlidersHorizontal className="size-3.5" />
-          {intl.formatMessage({ id: "aiCitations.card.filters.label" })}
-          {currentFilterCount > 0 ? (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              {intl.formatNumber(currentFilterCount)}
-            </span>
-          ) : null}
-        </button>
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-2 text-xs text-base-content/60">
-        <span>
-          {pagesActive
-            ? intl.formatMessage(
-                { id: "aiCitations.card.caption.pages" },
-                { brand: captionBrand },
-              )
-            : intl.formatMessage(
-                { id: "aiCitations.card.caption.queries" },
-                { brand: captionBrand },
-              )}
-        </span>
-        {captionPlatform ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-base-content/70">
-            <span
-              className={`size-1.5 rounded-full ${PLATFORM_DOT_CLASS[captionPlatform]}`}
+          <TabsList aria-label={intl.formatMessage({ id: "nav.brandLookup" })}>
+            <TabsTrigger
+              value="queries"
+              badge={intl.formatNumber(filteredQueries.length)}
+            >
+              {intl.formatMessage({ id: "aiCitations.card.tab.queries" })}
+            </TabsTrigger>
+            <TabsTrigger
+              value="pages"
+              badge={intl.formatNumber(filteredPages.length)}
+            >
+              {intl.formatMessage({ id: "aiCitations.card.tab.pages" })}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            icon={<SlidersHorizontal />}
+            aria-expanded={filters.showFilters}
+            className={cn(filters.showFilters && "bg-muted text-foreground")}
+            onClick={() => filters.setShowFilters((current) => !current)}
+            title={intl.formatMessage({
+              id: "aiCitations.card.filters.toggleTitle",
+            })}
+          >
+            {intl.formatMessage({ id: "aiCitations.card.filters.label" })}
+            {currentFilterCount > 0 ? (
+              <Badge size="sm" tone="success" className="ml-2">
+                {intl.formatNumber(currentFilterCount)}
+              </Badge>
+            ) : null}
+          </Button>
+          {exportTable.rows.length > 0 ? (
+            <TableExportMenu
+              buttonClassName="btn btn-ghost btn-sm gap-1"
+              actions={[
+                {
+                  label: intl.formatMessage({ id: "common.sheets.export" }),
+                  icon: <Sheet className="size-4" />,
+                  onClick: handleExportSheets,
+                },
+                {
+                  label: intl.formatMessage({
+                    id: "aiCitations.card.export.csv",
+                  }),
+                  icon: <Download className="size-4" />,
+                  onClick: handleExportCsv,
+                },
+              ]}
             />
-            {formatPlatformLabel(captionPlatform)}
-          </span>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       {filters.showFilters ? (
         <BrandLookupFilterPanel activeTab={activeTab} filters={filters} />
       ) : null}
 
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pt-4 pb-2 text-[13px] text-muted-foreground">
+        <span>
+          {intl.formatMessage(
+            {
+              id: pagesActive
+                ? "aiCitations.card.caption.pages"
+                : "aiCitations.card.caption.queries",
+            },
+            { brand: captionBrand },
+          )}
+        </span>
+        {captionPlatform ? (
+          <span className="inline-flex shrink-0 items-center gap-1.5">
+            <span
+              aria-hidden
+              className={cn(
+                "size-2 rounded-full",
+                PLATFORM_DOT_CLASS[captionPlatform],
+              )}
+            />
+            {formatPlatformLabel(captionPlatform)}
+          </span>
+        ) : null}
+      </div>
+
       {activeTab === "pages" ? (
         <TopPagesTable table={pagesTable} />
       ) : (
         <TopQueriesTable table={queriesTable} />
       )}
-    </section>
+    </Section>
   );
 }

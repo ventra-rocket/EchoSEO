@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
-import { AlertCircle, Camera, Loader2 } from "lucide-react";
+import { AlertCircle, Camera } from "lucide-react";
 import {
   captureAuditScreenshot,
   getAuditScreenshot,
 } from "@/serverFunctions/audit-screenshots";
 import { getAuditAccess } from "@/serverFunctions/audit";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Button } from "@/client/ui/button";
+import { Spinner } from "@/client/ui/spinner";
 
 /**
  * On-demand evidence screenshot for one affected URL.
@@ -52,8 +54,8 @@ export function IssueEvidenceScreenshot({
 
   if (state.isLoading) {
     return (
-      <div className="flex items-center gap-2 py-3 text-xs text-base-content/60">
-        <Loader2 className="size-3.5 animate-spin" />
+      <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
+        <Spinner className="size-3.5" label="" />
         <FormattedMessage id="audit.issues.screenshot.loading" />
       </div>
     );
@@ -61,7 +63,7 @@ export function IssueEvidenceScreenshot({
 
   if (state.isError || !state.data) {
     return (
-      <div className="flex items-center gap-2 py-3 text-xs text-error">
+      <div className="flex items-center gap-2 py-3 text-xs text-red-700 dark:text-red-300">
         <AlertCircle className="size-3.5" />
         <FormattedMessage id="audit.issues.screenshot.loadError" />
       </div>
@@ -80,9 +82,9 @@ export function IssueEvidenceScreenshot({
             { url },
           )}
           loading="lazy"
-          className="max-h-[520px] w-auto max-w-full rounded border border-base-300"
+          className="max-h-[520px] w-auto max-w-full rounded-lg border border-border"
         />
-        <figcaption className="text-xs text-base-content/50">
+        <figcaption className="text-xs text-muted-foreground">
           <FormattedMessage
             id="audit.issues.screenshot.caption"
             values={{ date: formatCapturedAt(intl, data.capturedAt) }}
@@ -94,7 +96,7 @@ export function IssueEvidenceScreenshot({
 
   if (data.status === "unavailable") {
     return (
-      <p className="py-3 text-xs text-base-content/50">
+      <p className="py-3 text-xs text-muted-foreground">
         <FormattedMessage id="audit.issues.screenshot.unavailable" />
       </p>
     );
@@ -107,23 +109,19 @@ export function IssueEvidenceScreenshot({
   return (
     <div className="space-y-2 py-2">
       {failed && (
-        <p className="text-xs text-base-content/60">
+        <p className="text-xs text-muted-foreground">
           <FormattedMessage id="audit.issues.screenshot.renderFailed" />
         </p>
       )}
 
       {canCapture ? (
-        <button
-          type="button"
-          className="btn btn-outline btn-xs"
-          disabled={capture.isPending}
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Camera />}
+          loading={capture.isPending}
           onClick={() => capture.mutate()}
         >
-          {capture.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Camera className="size-3.5" />
-          )}
           <FormattedMessage
             id={
               failed
@@ -131,9 +129,9 @@ export function IssueEvidenceScreenshot({
                 : "audit.issues.screenshot.captureEvidence"
             }
           />
-        </button>
+        </Button>
       ) : (
-        <p className="text-xs text-base-content/50">
+        <p className="text-xs text-muted-foreground">
           <FormattedMessage
             id={
               failed
@@ -145,7 +143,7 @@ export function IssueEvidenceScreenshot({
       )}
 
       {capture.isError && (
-        <p className="flex items-center gap-1.5 text-xs text-error">
+        <p className="flex items-center gap-1.5 text-xs text-red-700 dark:text-red-300">
           <AlertCircle className="size-3.5" />
           {getLocalizedErrorMessage(
             intl,

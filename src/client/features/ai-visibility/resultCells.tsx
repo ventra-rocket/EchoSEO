@@ -1,6 +1,7 @@
 import { Check, CircleAlert, CircleSlash, Clock, Minus, X } from "lucide-react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
+import { cn } from "@/client/ui/lib/utils";
 import type {
   AiVisibilityPromptEngineCell,
   AiVisibilityRate,
@@ -10,7 +11,7 @@ import type {
 export function RateText({ rate }: { rate: AiVisibilityRate | undefined }) {
   const intl = useIntl();
   if (!rate || rate.rate === null) {
-    return <span className="text-base-content/40">—</span>;
+    return <span className="text-muted-foreground">—</span>;
   }
   return <>{intl.formatNumber(rate.rate / 100, { style: "percent" })}</>;
 }
@@ -21,37 +22,37 @@ const LATEST: Record<
 > = {
   mentioned: {
     icon: Check,
-    className: "text-success",
+    className: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
     labelId: "aiVisibility.prompts.cell.mentioned",
   },
   not_mentioned: {
     icon: X,
-    className: "text-base-content/50",
+    className: "bg-muted text-muted-foreground",
     labelId: "aiVisibility.prompts.cell.notMentioned",
   },
   not_shown: {
     icon: CircleSlash,
-    className: "text-base-content/40",
+    className: "bg-muted text-muted-foreground",
     labelId: "aiVisibility.prompts.cell.notShown",
   },
   failed: {
     icon: CircleAlert,
-    className: "text-warning",
+    className: "bg-amber-500/14 text-amber-800 dark:text-amber-300",
     labelId: "aiVisibility.prompts.cell.failed",
   },
   pending: {
     icon: Clock,
-    className: "text-info",
+    className: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
     labelId: "aiVisibility.prompts.cell.pending",
   },
   none: {
     icon: Minus,
-    className: "text-base-content/30",
+    className: "text-muted-foreground",
     labelId: "aiVisibility.prompts.cell.none",
   },
 };
 
-/** Latest answer state (icon) plus the mention rate over recent checks. */
+/** Latest answer state (icon and tint) plus the mention rate over recent checks. */
 export function EngineCell({
   cell,
 }: {
@@ -62,21 +63,16 @@ export function EngineCell({
   const Icon = state.icon;
   const label = intl.formatMessage({ id: state.labelId });
   return (
-    <span className="inline-flex items-center gap-1 tabular-nums">
-      <Icon className={`size-4 ${state.className}`} aria-label={label}>
-        <title>{label}</title>
-      </Icon>
-      <span className="text-xs">
-        <RateText rate={cell} />
-      </span>
-    </span>
-  );
-}
-
-export function NoDataText() {
-  return (
-    <span className="text-sm text-base-content/50">
-      <FormattedMessage id="aiVisibility.results.noData" />
+    <span
+      title={label}
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium tabular-nums",
+        state.className,
+      )}
+    >
+      <Icon aria-hidden className="size-3.5" strokeWidth={2.25} />
+      <span className="sr-only">{label}</span>
+      {cell && cell.rate !== null ? <RateText rate={cell} /> : null}
     </span>
   );
 }

@@ -1,5 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
+import { Badge } from "@/client/ui/badge";
+import { buttonClass } from "@/client/ui/button";
+import { Spinner } from "@/client/ui/spinner";
 import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { HeaderHelpLabel } from "@/client/features/keywords/components";
@@ -32,27 +35,27 @@ function BacklinkFlags({ row }: { row: BacklinksRow }) {
   return (
     <div className="flex flex-wrap gap-1">
       {row.isLost ? (
-        <span className="badge badge-sm badge-error badge-outline">
+        <Badge tone="danger" size="sm">
           <FormattedMessage id="backlinksTables.flag.lost" />
-        </span>
+        </Badge>
       ) : null}
       {row.isBroken ? (
-        <span className="badge badge-sm badge-warning badge-outline">
+        <Badge tone="warning" size="sm">
           <FormattedMessage id="backlinksTables.flag.broken" />
-        </span>
+        </Badge>
       ) : null}
       {row.isDofollow === false ? (
-        <span className="badge badge-sm badge-outline">
+        <Badge size="sm">
           <FormattedMessage id="backlinksTables.flag.nofollow" />
-        </span>
+        </Badge>
       ) : null}
       {row.linksCount != null && row.linksCount > 1 ? (
-        <span className="badge badge-sm badge-outline min-w-fit whitespace-nowrap">
+        <Badge size="sm">
           <FormattedMessage
             id="backlinksTables.flag.linksCount"
             values={{ count: row.linksCount }}
           />
-        </span>
+        </Badge>
       ) : null}
     </div>
   );
@@ -61,14 +64,14 @@ function BacklinkFlags({ row }: { row: BacklinksRow }) {
 function StatusCell({ status }: { status: "loading" | "error" | "empty" }) {
   if (status === "loading") {
     return (
-      <span className="flex items-center gap-2 pl-6 text-sm text-base-content/60">
-        <span className="loading loading-spinner loading-xs" />
+      <span className="flex items-center gap-2 pl-7 text-[13px] text-muted-foreground">
+        <Spinner className="size-3.5" label="" />
         <FormattedMessage id="backlinksTables.state.loadingLinks" />
       </span>
     );
   }
   return (
-    <span className="pl-6 text-sm text-base-content/60">
+    <span className="block pl-7 text-[13px] text-muted-foreground">
       <FormattedMessage
         id={
           status === "error"
@@ -95,11 +98,11 @@ function SourceCell({
   const { row, depth, expandable, expanded } = displayRow;
   if (depth > 0) {
     return (
-      <div className="break-all pl-6">
+      <div className="break-all pl-7">
         {row.urlFrom ? (
-          <BacklinksSourceLink url={row.urlFrom} maxLength={48} muted />
+          <BacklinksSourceLink url={row.urlFrom} maxLength={28} muted />
         ) : (
-          <span className="text-base-content/55">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </div>
     );
@@ -111,7 +114,7 @@ function SourceCell({
       {expandable && row.domainFrom && onToggleDomain ? (
         <button
           type="button"
-          className="btn btn-ghost btn-xs btn-square shrink-0 -ml-1"
+          className={buttonClass("ghost", "xs", true, "-ml-1.5")}
           aria-label={intl.formatMessage(
             {
               id: expanded
@@ -124,14 +127,14 @@ function SourceCell({
           onClick={() => onToggleDomain(row.domainFrom ?? "")}
         >
           <ChevronRight
-            className={`size-4 transition-transform ${expanded ? "rotate-90" : ""}`}
+            className={`transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
           />
         </button>
       ) : null}
       <div>
-        <div className="font-semibold">{domainLabel}</div>
+        <div className="font-medium">{domainLabel}</div>
         {row.urlFrom ? (
-          <BacklinksSourceLink url={row.urlFrom} maxLength={48} muted />
+          <BacklinksSourceLink url={row.urlFrom} maxLength={28} muted />
         ) : null}
       </div>
     </div>
@@ -165,7 +168,7 @@ function buildBaseColumns(
           })}
         />
       ),
-      size: 250,
+      size: 240,
       minSize: 180,
       cell: ({ row }) => (
         <SourceCell displayRow={row.original} onToggleDomain={onToggleDomain} />
@@ -209,12 +212,12 @@ function buildBaseColumns(
       minSize: 100,
       cell: linkCell((row) => (
         <div className="space-y-0.5 break-words">
-          <span className="text-sm">
+          <span>
             {row.anchor ||
               intl.formatMessage({ id: "backlinksTables.anchorEmpty" })}
           </span>
           {row.itemType ? (
-            <div className="text-xs text-base-content/55">{row.itemType}</div>
+            <div className="text-xs text-muted-foreground">{row.itemType}</div>
           ) : null}
         </div>
       )),
@@ -250,7 +253,7 @@ function buildBaseColumns(
       minSize: 50,
       sortDescFirst: true,
       cell: linkCell((row) => (
-        <div className="text-right tabular-nums text-sm">
+        <div className="text-right tabular-nums">
           {formatNumber(intl, row.rank)}
         </div>
       )),
@@ -271,7 +274,7 @@ function buildBaseColumns(
       minSize: 50,
       sortDescFirst: true,
       cell: linkCell((row) => (
-        <div className="text-right tabular-nums text-sm">
+        <div className="text-right tabular-nums">
           {formatNumber(intl, row.domainFromRank)}
         </div>
       )),
@@ -296,7 +299,7 @@ function buildBaseColumns(
       cell: linkCell((row) => {
         const value = row.spamScore;
         return (
-          <div className="text-right tabular-nums text-sm">
+          <div className="text-right tabular-nums">
             {value != null && value > 0 ? Math.round(value) : null}
           </div>
         );
@@ -317,14 +320,14 @@ function buildBaseColumns(
           })}
         />
       ),
-      size: 110,
+      size: 150,
       minSize: 80,
       sortDescFirst: true,
       cell: linkCell((row) => (
-        <div className="whitespace-nowrap text-sm">
+        <div className="whitespace-nowrap">
           <div>{formatCompactDate(intl, row.firstSeen)}</div>
           {row.lastSeen ? (
-            <div className="text-xs text-base-content/55">
+            <div className="text-xs text-muted-foreground">
               {intl.formatMessage(
                 { id: "backlinksTables.lastSeen" },
                 { date: formatCompactDate(intl, row.lastSeen) },
@@ -371,7 +374,7 @@ export function buildBacklinksColumns(
       const domain = row.domainFrom?.replace(/^www\./, "");
       const dr = domain ? (ratings[domain] ?? null) : null;
       return (
-        <div className="text-right tabular-nums text-sm">
+        <div className="text-right tabular-nums">
           {dr == null ? "—" : formatDecimal(intl, dr)}
         </div>
       );

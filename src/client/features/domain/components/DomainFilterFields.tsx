@@ -1,12 +1,5 @@
-import type { ReactNode } from "react";
-
-function FilterFieldLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-      {children}
-    </span>
-  );
-}
+import { useId, type ReactNode } from "react";
+import { Field, Input } from "@/client/ui/input";
 
 export function FilterTextInput({
   label,
@@ -19,16 +12,16 @@ export function FilterTextInput({
   onChange: (value: string) => void;
   placeholder: string;
 }) {
+  const id = useId();
   return (
-    <label className="form-control gap-1.5">
-      <FilterFieldLabel>{label}</FilterFieldLabel>
-      <input
-        className="input input-bordered input-sm w-full bg-base-100"
+    <Field id={id} label={label}>
+      <Input
+        id={id}
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </Field>
   );
 }
 
@@ -44,8 +37,7 @@ export function FilterNumberInput({
   step?: string;
 }) {
   return (
-    <input
-      className="input input-bordered input-xs bg-base-100"
+    <Input
       type="text"
       inputMode="decimal"
       step={step}
@@ -56,17 +48,21 @@ export function FilterNumberInput({
   );
 }
 
-export function FilterRangeGroup({
+/** A labelled group of controls that belong to one filter, e.g. its min and max. */
+export function FilterGroup({
   title,
   children,
 }: {
   title: string;
   children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <div className="rounded-lg border border-base-300 bg-base-100 p-2.5 space-y-2">
-      <FilterFieldLabel>{title}</FilterFieldLabel>
-      <div className="grid grid-cols-2 gap-2">{children}</div>
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-1.5">
+      <span id={id} className="text-[13px] font-medium">
+        {title}
+      </span>
+      {children}
     </div>
   );
 }

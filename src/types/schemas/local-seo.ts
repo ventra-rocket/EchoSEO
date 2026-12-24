@@ -13,6 +13,7 @@ import {
 import {
   LOCAL_DISTANCE_UNITS,
   LOCAL_GRID_SIZES,
+  LOCAL_RANK_SOURCES,
   LOCAL_SCHEDULE_INTERVALS,
   MAX_LOCAL_KEYWORDS,
   MAX_LOCAL_SPACING_KM,
@@ -103,6 +104,8 @@ export const startLocalRunSchema = localTrackerIdSchema.extend({
    * between (a teammate edited the tracker) is refused rather than charged.
    */
   expectedSearches: z.number().int().positive(),
+  /** The service whose price the owner saw. */
+  expectedSource: z.enum(LOCAL_RANK_SOURCES),
 });
 
 export const getLocalRunSchema = localTrackerIdSchema.extend({

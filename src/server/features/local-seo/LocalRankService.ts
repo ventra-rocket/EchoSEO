@@ -1,5 +1,6 @@
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
+import { resolveMapsSource } from "@/server/lib/seo-data/maps-source";
 import { computeNextCheckAt } from "@/shared/rank-tracking";
 import {
   buildLocalGrid,
@@ -11,6 +12,7 @@ import {
   MAX_LOCAL_SEARCHES_PER_RUN,
   MAX_LOCAL_TRACKERS_PER_PROJECT,
   maxLocalKeywordsForGrid,
+  type LocalRankSource,
   type LocalScheduleInterval,
 } from "@/shared/local-seo";
 import type {
@@ -186,13 +188,14 @@ async function getTrackerDetail(projectId: string, trackerId: string) {
 
 /**
  * Starts a run for every keyword at every point. The caller states how many
- * searches it showed the owner; any difference refuses the run so nothing is
- * bought that was not seen.
+ * searches it showed the owner and from which service; any difference refuses
+ * the run so nothing is bought that was not seen.
  */
 async function startRun(input: {
   projectId: string;
   trackerId: string;
   expectedSearches: number;
+  expectedSource: LocalRankSource;
   trigger: "manual" | "scheduled";
   billingCustomer: BillingCustomerContext;
   workflow: LocalWorkflowStarter;
@@ -218,6 +221,19 @@ async function startRun(input: {
       `One run can make at most ${MAX_LOCAL_SEARCHES_PER_RUN} searches.`,
     );
   }
+  const source = await resolveMapsSource(input.billingCustomer.organizationId);
+  if (!source) {
+    throw new AppError(
+      "DATAFORSEO_KEY_MISSING",
+      "No service that can search Google Maps is connected.",
+    );
+  }
+  if (source !== input.expectedSource) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "The data source changed since the estimate was shown. Review the new estimate and run again.",
+    );
+  }
   // Closes a stale run first so it cannot block this one forever.
   await activeRun(input.projectId, tracker.id);
 
@@ -238,6 +254,7 @@ async function startRun(input: {
       businessName: tracker.businessName,
       domain: tracker.domain,
       pointsTotal: searches,
+      source,
       createdAt: new Date().toISOString(),
     },
     keywords.flatMap(({ keyword }) =>

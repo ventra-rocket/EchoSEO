@@ -3,6 +3,7 @@ import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import {
+  EmptyCell,
   extractPathname,
   HttpStatusBadge,
 } from "@/client/features/audit/shared";
@@ -15,6 +16,8 @@ import {
 
 const pageColumnHelper = createColumnHelper<PageRow>();
 
+const NUMERIC = { cellClassName: "text-right tabular-nums whitespace-nowrap" };
+
 /**
  * A URL the crawler read off a customer's site, so third-party input. A
  * `javascript:` URL that reached `href` would be clickable from inside an
@@ -26,7 +29,7 @@ function CrawledUrlCell({ url }: { url: string }) {
 
   if (!safeUrl) {
     return (
-      <span className="text-xs text-base-content/60" title={url}>
+      <span className="text-muted-foreground" title={url}>
         {extractPathname(url)}
       </span>
     );
@@ -37,10 +40,11 @@ function CrawledUrlCell({ url }: { url: string }) {
       href={safeUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="link link-primary inline-flex items-center gap-1 text-xs"
+      className="inline-flex max-w-full items-center gap-1 font-medium hover:underline"
+      title={url}
     >
       <span className="truncate">{extractPathname(url)}</span>
-      <ExternalLink className="size-3 shrink-0" />
+      <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
     </a>
   );
 }
@@ -55,7 +59,7 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
         />
       ),
       cell: ({ getValue }) => <CrawledUrlCell url={getValue()} />,
-      meta: { cellClassName: "max-w-[240px] truncate" },
+      meta: { cellClassName: "min-w-40 max-w-[260px] truncate" },
     }),
     pageColumnHelper.accessor("statusCode", {
       header: ({ column }) => (
@@ -79,7 +83,7 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
         return title ? (
           <span title={title}>{title}</span>
         ) : (
-          <span className="text-error text-xs">
+          <span className="text-red-700 dark:text-red-300">
             {intl.formatMessage({
               id: "audit.results.pagesTable.missingTitle",
             })}
@@ -87,23 +91,27 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
         );
       },
       sortingFn: stringNullsLast,
-      meta: { cellClassName: "max-w-[220px] truncate" },
+      meta: { cellClassName: "min-w-48 max-w-[320px] truncate" },
     }),
     pageColumnHelper.accessor("h1Count", {
       header: ({ column }) => (
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.h1" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
     }),
     pageColumnHelper.accessor("wordCount", {
       header: ({ column }) => (
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.words" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
     }),
     pageColumnHelper.display({
       id: "images",
@@ -111,11 +119,13 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.images" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
       cell: ({ row }) =>
         row.original.imagesMissingAlt > 0 ? (
-          <span className="text-warning">
+          <span className="text-amber-700 dark:text-amber-300">
             {row.original.imagesMissingAlt}/{row.original.imagesTotal}
           </span>
         ) : (
@@ -131,15 +141,13 @@ export function buildPagesColumns(intl: IntlShape): ColumnDef<PageRow>[] {
         <SortableHeader
           column={column}
           label={intl.formatMessage({ id: "audit.results.columns.speed" })}
+          align="right"
         />
       ),
+      meta: NUMERIC,
       cell: ({ getValue }) => {
         const value = getValue();
-        return value ? (
-          <span className="text-xs">{value}ms</span>
-        ) : (
-          <span className="text-xs text-base-content/40">-</span>
-        );
+        return value ? <>{value}ms</> : <EmptyCell />;
       },
       sortingFn: numericNullsLast,
     }),

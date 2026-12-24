@@ -8,6 +8,12 @@ import {
   useAppTable,
 } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import {
+  FLUSH_TABLE_CLASS,
+  NUMBER_COLUMN,
+  TABLE_LINK_CLASS,
+} from "@/client/features/domain/components/tableStyles";
+import { cn } from "@/client/ui/lib/utils";
 import { HeaderHelpLabel } from "@/client/features/keywords/components";
 import { EmptyTableState } from "./BacklinksPageEmptyTableState";
 import type { TopPageRow } from "./backlinksPageTypes";
@@ -38,7 +44,7 @@ function buildTopPagesColumns(intl: IntlShape) {
           <SafeExternalLink
             url={page}
             label={page}
-            className="link link-hover break-all inline-flex items-center gap-1"
+            className={cn(TABLE_LINK_CLASS, "break-all")}
           />
         ) : (
           "-"
@@ -54,8 +60,10 @@ function buildTopPagesColumns(intl: IntlShape) {
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.pagesBacklinks",
           })}
+          align="right"
         />
       ),
+      meta: NUMBER_COLUMN,
       cell: ({ getValue }) => formatNumber(intl, getValue()),
       sortDescFirst: true,
     }),
@@ -70,8 +78,10 @@ function buildTopPagesColumns(intl: IntlShape) {
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.pagesReferringDomains",
           })}
+          align="right"
         />
       ),
+      meta: NUMBER_COLUMN,
       cell: ({ getValue }) => formatNumber(intl, getValue()),
       sortDescFirst: true,
     }),
@@ -84,8 +94,10 @@ function buildTopPagesColumns(intl: IntlShape) {
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.pagesRank",
           })}
+          align="right"
         />
       ),
+      meta: NUMBER_COLUMN,
       cell: ({ getValue }) => formatNumber(intl, getValue()),
       sortDescFirst: true,
     }),
@@ -100,8 +112,10 @@ function buildTopPagesColumns(intl: IntlShape) {
           helpText={intl.formatMessage({
             id: "backlinksTables.tooltip.pagesBrokenBacklinks",
           })}
+          align="right"
         />
       ),
+      meta: NUMBER_COLUMN,
       cell: ({ getValue }) => formatNumber(intl, getValue()),
       sortDescFirst: true,
     }),
@@ -134,8 +148,9 @@ export function TopPagesTable({
   return (
     <AppDataTable
       table={table}
+      className={FLUSH_TABLE_CLASS}
       getCellClassName={(_, columnId) =>
-        columnId === "page" ? "min-w-80" : undefined
+        columnId === "page" ? "min-w-72 font-medium" : undefined
       }
     />
   );

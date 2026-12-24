@@ -24,7 +24,7 @@ const QUEUED_BASE_PAGE_COST_USD = 0.0006;
 const QUEUED_EXTRA_PAGE_COST_USD = 0.00045;
 
 /** Cloro bills credits per Google page, the same for live and queued reads. */
-const CLORO_FIRST_PAGE_CREDITS = 3;
+export const CLORO_FIRST_PAGE_CREDITS = 3;
 const CLORO_EXTRA_PAGE_CREDITS = 2;
 
 /** Cloro's smallest plan ($30 for 37,500 credits); larger plans cost less. */

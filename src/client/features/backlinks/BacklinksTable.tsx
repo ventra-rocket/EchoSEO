@@ -5,6 +5,7 @@ import {
   AppDataTable,
   useAppTable,
 } from "@/client/components/table/AppDataTable";
+import { FLUSH_TABLE_CLASS } from "@/client/features/domain/components/tableStyles";
 import { EmptyTableState } from "./BacklinksPageEmptyTableState";
 import {
   buildBacklinksColumns,
@@ -114,10 +115,11 @@ export function BacklinksTable({
   return (
     <AppDataTable
       table={table}
+      className={FLUSH_TABLE_CLASS}
       fixedLayout
       getRowClassName={(row) =>
         row.original.kind !== "link" || row.original.depth > 0
-          ? "bg-base-200/30"
+          ? "bg-muted/40"
           : undefined
       }
     />

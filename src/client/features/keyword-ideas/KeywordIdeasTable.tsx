@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
-import { Copy, Loader2, Save, Search } from "lucide-react";
+import { Copy, Loader2, Save, Search, SearchX } from "lucide-react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 import {
@@ -21,13 +21,22 @@ import { TrackRankingsMenu } from "@/client/features/search-performance/TrackRan
 import { buildListClipboardText } from "@/client/lib/clipboard";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { Badge, type BadgeTone } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 import { saveKeywords } from "@/serverFunctions/keywords";
-import type { KeywordIdea } from "@/shared/keyword-ideas";
+import type { IdeaGroup, KeywordIdea } from "@/shared/keyword-ideas";
 
 const PAGE_SIZES = [50, 100, 200] as const;
 // saveKeywords takes at most this many keywords per call.
 const MAX_SAVED_AT_ONCE = 500;
 const NO_DATA = "\u2014";
+
+const GROUP_TONE: Record<Exclude<IdeaGroup, "other">, BadgeTone> = {
+  question: "info",
+  comparison: "warning",
+  buying: "success",
+};
 
 const helper = createColumnHelper<KeywordIdea>();
 const rightAligned = {
@@ -62,14 +71,32 @@ function siteColumn(
   }) as ColumnDef<KeywordIdea>;
 }
 
+/** Quiets the searched topic, so the words that differ stand out. */
+function IdeaText({ keyword, seed }: { keyword: string; seed: string }) {
+  const at = keyword.toLowerCase().indexOf(seed.toLowerCase());
+  if (at < 0 || keyword.length === seed.length) return keyword;
+  return (
+    <>
+      {keyword.slice(0, at)}
+      <span className="font-normal text-muted-foreground">
+        {keyword.slice(at, at + seed.length)}
+      </span>
+      {keyword.slice(at + seed.length)}
+    </>
+  );
+}
+
 export function KeywordIdeasTable({
   projectId,
+  seed,
   ideas,
   market,
   showSiteData,
   onExplore,
 }: {
   projectId: string;
+  /** The searched topic. */
+  seed: string;
   ideas: KeywordIdea[];
   market: { locationCode: number; languageCode: string };
   /** Search Console answered, so its columns mean something. */
@@ -83,28 +110,20 @@ export function KeywordIdeasTable({
 
   const columns = useMemo<ColumnDef<KeywordIdea>[]>(
     () => [
-      makeSelectionColumn<KeywordIdea>(anchorRef),
+      {
+        ...makeSelectionColumn<KeywordIdea>(anchorRef),
+        meta: { headerClassName: "w-10 pl-5", cellClassName: "pl-5" },
+      },
       {
         accessorKey: "keyword",
         enableSorting: false,
         header: () => intl.formatMessage({ id: "keywordIdeas.column.keyword" }),
         cell: ({ row: { original } }) => (
-          <span className="flex items-center gap-2">
-            <span className="break-words">{original.keyword}</span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs btn-square"
-              title={intl.formatMessage({ id: "keywordIdeas.explore" })}
-              aria-label={intl.formatMessage(
-                { id: "keywordIdeas.exploreKeyword" },
-                { keyword: original.keyword },
-              )}
-              onClick={() => onExplore(original.keyword)}
-            >
-              <Search className="size-3.5" />
-            </button>
+          <span className="block min-w-32 font-medium break-words">
+            <IdeaText keyword={original.keyword} seed={seed} />
           </span>
         ),
+        meta: { headerClassName: "w-1/2" },
       },
       {
         accessorKey: "group",
@@ -112,12 +131,13 @@ export function KeywordIdeasTable({
         header: () => intl.formatMessage({ id: "keywordIdeas.column.group" }),
         cell: ({ row: { original } }) =>
           original.group === "other" ? null : (
-            <span className="badge badge-ghost badge-sm whitespace-nowrap">
+            <Badge size="sm" tone={GROUP_TONE[original.group]}>
               {intl.formatMessage({
                 id: `keywordIdeas.group.${original.group}`,
               })}
-            </span>
+            </Badge>
           ),
+        meta: { cellClassName: "whitespace-nowrap" },
       },
       ...(showSiteData
         ? [
@@ -126,8 +146,30 @@ export function KeywordIdeasTable({
             siteColumn(intl, "position"),
           ]
         : []),
+      {
+        id: "explore",
+        enableSorting: false,
+        header: () => null,
+        cell: ({ row: { original } }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Search />}
+            title={intl.formatMessage({ id: "keywordIdeas.explore" })}
+            aria-label={intl.formatMessage(
+              { id: "keywordIdeas.exploreKeyword" },
+              { keyword: original.keyword },
+            )}
+            onClick={() => onExplore(original.keyword)}
+          />
+        ),
+        meta: {
+          headerClassName: "w-12",
+          cellClassName: "py-1 pr-4 text-right",
+        },
+      },
     ],
-    [anchorRef, intl, onExplore, showSiteData],
+    [anchorRef, intl, onExplore, seed, showSiteData],
   );
   const table = useAppTable({
     data: ideas,
@@ -201,29 +243,31 @@ export function KeywordIdeasTable({
     <div>
       <AppDataTable
         table={table}
-        className="table table-sm"
         empty={
-          <p className="p-6 text-sm text-base-content/70">
-            <FormattedMessage id="keywordIdeas.noMatches" />
-          </p>
+          <Empty
+            role="status"
+            icon={<SearchX />}
+            title={intl.formatMessage({ id: "keywordIdeas.noMatches.title" })}
+            description={intl.formatMessage({
+              id: "keywordIdeas.noMatches.body",
+            })}
+          />
         }
       />
-      <TablePagination
-        page={pagination.pageIndex + 1}
-        pageSize={pagination.pageSize}
-        pageSizes={PAGE_SIZES}
-        totalCount={ideas.length}
-        hasNextPage={table.getCanNextPage()}
-        isLoading={false}
-        onPageChange={(page) => table.setPageIndex(page - 1)}
-        onPageSizeChange={(size) => table.setPageSize(size)}
-      />
+      {ideas.length > 0 ? (
+        <TablePagination
+          page={pagination.pageIndex + 1}
+          pageSize={pagination.pageSize}
+          pageSizes={PAGE_SIZES}
+          totalCount={ideas.length}
+          hasNextPage={table.getCanNextPage()}
+          isLoading={false}
+          onPageChange={(page) => table.setPageIndex(page - 1)}
+          onPageSizeChange={(size) => table.setPageSize(size)}
+        />
+      ) : null}
       <TableBulkActionBar
         selectedCount={selected.length}
-        selectedLabel={intl.formatMessage(
-          { id: "keywordIdeas.selected" },
-          { count: selected.length },
-        )}
         onClear={() => setRowSelection({})}
         actions={
           <div className="flex items-center gap-1 px-1.5">
@@ -231,7 +275,9 @@ export function KeywordIdeasTable({
               icon={<Copy className="size-3.5" />}
               onClick={() => void copy()}
             >
-              <FormattedMessage id="keywordIdeas.copy" />
+              <span className="max-sm:sr-only">
+                <FormattedMessage id="keywordIdeas.copy" />
+              </span>
             </TableBulkActionButton>
             <TableBulkActionButton
               icon={

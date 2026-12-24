@@ -1,8 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  CircleDot,
+  Copy,
+  Mail,
+  MessagesSquare,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page, Section } from "@/client/components/Page";
+import { Button, buttonClass } from "@/client/ui/button";
 
 const SUPPORT_EMAIL = "ventrarocket.work@gmail.com";
 const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
@@ -26,77 +35,114 @@ function SupportPage() {
   };
 
   return (
-    <div className="h-full overflow-auto bg-base-100 px-4 py-8 pb-24 md:px-6 md:py-12 md:pb-8">
-      <div className="mx-auto max-w-xl">
-        <p className="text-sm font-medium text-base-content/40">
-          <FormattedMessage id="account.help" />
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">
-          <FormattedMessage id="helpSupport.support.title" />
-        </h1>
-        <p className="mt-2 text-sm text-base-content/60">
-          <FormattedMessage id="helpSupport.support.intro" />
-        </p>
-
-        <div className="mt-8 space-y-3">
-          <div className="rounded-lg border border-base-300 px-5 py-4">
-            <p className="text-sm font-semibold">
-              <FormattedMessage id="helpSupport.support.email.label" />
-            </p>
-            <p className="mt-1 text-sm text-base-content/60">
-              <FormattedMessage id="helpSupport.support.email.description" />
-            </p>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="mt-3 inline-flex items-center gap-2 rounded-md border border-base-300 bg-base-200/50 px-3 py-1.5 text-sm font-medium text-base-content transition-colors hover:bg-base-200"
+    <Page
+      width="narrow"
+      title={intl.formatMessage({ id: "helpSupport.support.title" })}
+      description={intl.formatMessage({ id: "helpSupport.support.intro" })}
+    >
+      <Section flush>
+        <ul className="divide-y divide-border">
+          <Channel
+            icon={<Mail />}
+            label={intl.formatMessage({
+              id: "helpSupport.support.email.label",
+            })}
+            description={intl.formatMessage({
+              id: "helpSupport.support.email.description",
+            })}
+          >
+            <Button
+              variant="secondary"
+              iconRight={
+                copied ? (
+                  <Check className="text-success" />
+                ) : (
+                  <Copy className="text-muted-foreground" />
+                )
+              }
+              onClick={() => void handleCopy()}
             >
-              <span className="font-mono text-xs">{SUPPORT_EMAIL}</span>
-              {copied ? (
-                <Check className="size-3.5 text-success" />
-              ) : (
-                <Copy className="size-3.5 text-base-content/40" />
-              )}
-            </button>
-          </div>
-
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="block rounded-lg border border-base-300 px-5 py-4 transition-colors hover:border-base-content/20"
+              {SUPPORT_EMAIL}
+            </Button>
+          </Channel>
+          <Channel
+            icon={<MessagesSquare />}
+            label={intl.formatMessage({
+              id: "helpSupport.support.discord.label",
+            })}
+            description={intl.formatMessage({
+              id: "helpSupport.support.discord.description",
+            })}
           >
-            <p className="text-sm font-semibold">
-              <FormattedMessage id="helpSupport.support.discord.label" />
-            </p>
-            <p className="mt-1 text-sm text-base-content/60">
-              <FormattedMessage id="helpSupport.support.discord.description" />
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-base-content">
+            <ChannelLink href={DISCORD_URL}>
               <FormattedMessage id="helpSupport.support.discord.cta" />
-              <span aria-hidden="true">&rarr;</span>
-            </span>
-          </a>
-
-          <a
-            href={`${GITHUB_URL}/issues`}
-            target="_blank"
-            rel="noreferrer"
-            className="block rounded-lg border border-base-300 px-5 py-4 transition-colors hover:border-base-content/20"
+            </ChannelLink>
+          </Channel>
+          <Channel
+            icon={<CircleDot />}
+            label={intl.formatMessage({
+              id: "helpSupport.support.github.label",
+            })}
+            description={intl.formatMessage({
+              id: "helpSupport.support.github.description",
+            })}
           >
-            <p className="text-sm font-semibold">
-              <FormattedMessage id="helpSupport.support.github.label" />
-            </p>
-            <p className="mt-1 text-sm text-base-content/60">
-              <FormattedMessage id="helpSupport.support.github.description" />
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-base-content">
+            <ChannelLink href={`${GITHUB_URL}/issues`}>
               <FormattedMessage id="helpSupport.support.github.cta" />
-              <span aria-hidden="true">&rarr;</span>
-            </span>
-          </a>
-        </div>
+            </ChannelLink>
+          </Channel>
+        </ul>
+      </Section>
+    </Page>
+  );
+}
+
+function Channel({
+  icon,
+  label,
+  description,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-5">
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted [&_svg]:size-5"
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1 basis-52">
+        <h2 className="text-sm font-medium">{label}</h2>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
+          {description}
+        </p>
       </div>
-    </div>
+      <div className="max-sm:pl-14">{children}</div>
+    </li>
+  );
+}
+
+function ChannelLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={buttonClass("secondary")}
+    >
+      {children}
+      <ArrowUpRight className="text-muted-foreground" />
+    </a>
   );
 }

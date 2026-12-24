@@ -32,13 +32,13 @@ export function CostEstimateNote({ devices, serpDepth, schedule }: Props) {
     schedule === "daily" ? 30 : schedule === "weekly" ? 4 : 1;
 
   return (
-    <div className="rounded-lg bg-base-200/50 px-3 py-2.5 text-xs text-base-content/70 space-y-0.5">
+    <div className="space-y-1 rounded-xl bg-muted/60 px-4 py-3 text-[13px] text-muted-foreground">
       <div>
         <FormattedMessage
           id="rank.config.costNote.perKeyword"
           values={{
             amount: (
-              <span className="font-mono font-semibold text-base-content">
+              <span className="font-semibold text-foreground tabular-nums">
                 {intl.formatNumber(costPerKeyword, {
                   style: "currency",
                   currency: "USD",
@@ -56,7 +56,7 @@ export function CostEstimateNote({ devices, serpDepth, schedule }: Props) {
             id="rank.config.costNote.monthlyEstimate"
             values={{
               amount: (
-                <span className="font-mono font-semibold text-base-content">
+                <span className="font-semibold text-foreground tabular-nums">
                   {intl.formatNumber(costPerKeyword * 50 * checksPerMonth, {
                     style: "currency",
                     currency: "USD",
@@ -67,6 +67,9 @@ export function CostEstimateNote({ devices, serpDepth, schedule }: Props) {
           />
         </div>
       )}
+      <div className="text-xs text-pretty">
+        <FormattedMessage id="rank.config.costNote.extraRead" />
+      </div>
     </div>
   );
 }

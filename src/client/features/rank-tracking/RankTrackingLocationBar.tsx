@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { MapPin, Plus } from "lucide-react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { LOCATIONS } from "@/client/features/keywords/locations";
+import { Button, buttonClass } from "@/client/ui/button";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { marketLabel } from "./RankTrackingMarketFields";
 import { needsLanguageLabel } from "./rankTrackingMarkets";
 
 /**
- * The countries and languages one domain is tracked in, as tabs that switch
+ * The countries and languages one domain is tracked in, as links that switch
  * between their trackers, plus the way to add another.
  */
 export function RankTrackingLocationBar({
@@ -22,33 +23,35 @@ export function RankTrackingLocationBar({
   projectId: string;
   onAddLocation: () => void;
 }) {
+  const intl = useIntl();
   const locations = configs.filter((other) => other.domain === config.domain);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-1 pb-3">
-      <MapPin className="size-3.5 text-base-content/50" aria-hidden />
-      {locations.map((location) => (
-        <Link
-          key={location.id}
-          to="/p/$projectId/rank-tracking/$configId"
-          params={{ projectId, configId: location.id }}
-          className={`btn btn-xs ${
-            location.id === config.id ? "btn-active" : "btn-ghost"
-          }`}
-          aria-current={location.id === config.id ? "page" : undefined}
-        >
-          {needsLanguageLabel(location, locations)
-            ? marketLabel(location)
-            : (LOCATIONS[location.locationCode] ?? location.locationCode)}
-        </Link>
-      ))}
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs gap-1"
-        onClick={onAddLocation}
-      >
-        <Plus className="size-3" />
+    <nav
+      aria-label={intl.formatMessage({ id: "rank.config.market.label" })}
+      className="flex min-w-0 flex-wrap items-center gap-1.5"
+    >
+      {locations.map((location) => {
+        const current = location.id === config.id;
+        return (
+          <Link
+            key={location.id}
+            to="/p/$projectId/rank-tracking/$configId"
+            params={{ projectId, configId: location.id }}
+            className={buttonClass(current ? "secondary" : "ghost", "md")}
+            aria-current={current ? "page" : undefined}
+          >
+            {current && (
+              <MapPin className="size-3.5! text-primary" aria-hidden />
+            )}
+            {needsLanguageLabel(location, locations)
+              ? marketLabel(location)
+              : (LOCATIONS[location.locationCode] ?? location.locationCode)}
+          </Link>
+        );
+      })}
+      <Button variant="ghost" icon={<Plus />} onClick={onAddLocation}>
         <FormattedMessage id="rank.config.addLocation.button" />
-      </button>
-    </div>
+      </Button>
+    </nav>
   );
 }

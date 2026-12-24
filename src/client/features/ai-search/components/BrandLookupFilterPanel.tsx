@@ -1,11 +1,21 @@
 import { RotateCcw } from "lucide-react";
 import { useIntl } from "react-intl";
 import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
-import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
+import { PLATFORM_SHORT_LABEL } from "@/client/features/ai-search/platformLabels";
 import type { BrandLookupFiltersState } from "@/client/features/ai-search/useBrandLookupFilters";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyForm = { Field: React.ComponentType<any> };
+
+/** What this panel reads of a TanStack form field. */
+type TextField = {
+  state: { value: string };
+  handleChange: (value: string) => void;
+};
 
 function FilterTextInput({
   form,
@@ -18,25 +28,20 @@ function FilterTextInput({
   label: string;
   placeholder: string;
 }) {
+  const id = `brand-lookup-filter-${name}`;
   return (
-    <label className="form-control gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-        {label}
-      </span>
-      <form.Field name={name}>
-        {(field: {
-          state: { value: string };
-          handleChange: (v: string) => void;
-        }) => (
-          <input
-            className="input input-bordered input-sm w-full bg-base-100"
+    <form.Field name={name}>
+      {(field: TextField) => (
+        <Field id={id} label={label}>
+          <Input
+            id={id}
             placeholder={placeholder}
             value={field.state.value}
             onChange={(event) => field.handleChange(event.target.value)}
           />
-        )}
-      </form.Field>
-    </label>
+        </Field>
+      )}
+    </form.Field>
   );
 }
 
@@ -53,85 +58,57 @@ function FilterRangeInputs({
 }) {
   const intl = useIntl();
   return (
-    <div className="rounded-lg border border-base-300 bg-base-100 p-2.5 space-y-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-        {title}
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <CompactRangeInput
-          form={form}
-          name={minName}
-          placeholder={intl.formatMessage({
-            id: "aiCitations.filterPanel.min",
-          })}
-        />
-        <CompactRangeInput
-          form={form}
-          name={maxName}
-          placeholder={intl.formatMessage({
-            id: "aiCitations.filterPanel.max",
-          })}
-        />
+    <fieldset>
+      <legend className="mb-1.5 text-[13px] font-medium">{title}</legend>
+      <div className="grid w-52 grid-cols-2 gap-2">
+        {[
+          { name: minName, id: "aiCitations.filterPanel.min" as const },
+          { name: maxName, id: "aiCitations.filterPanel.max" as const },
+        ].map(({ name, id }) => {
+          const label = intl.formatMessage({ id });
+          return (
+            <form.Field key={name} name={name}>
+              {(field: TextField) => (
+                <Input
+                  type="number"
+                  aria-label={`${title}: ${label}`}
+                  placeholder={label}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
+              )}
+            </form.Field>
+          );
+        })}
       </div>
-    </div>
-  );
-}
-
-function CompactRangeInput({
-  form,
-  name,
-  placeholder,
-}: {
-  form: AnyForm;
-  name: string;
-  placeholder: string;
-}) {
-  return (
-    <form.Field name={name}>
-      {(field: {
-        state: { value: string };
-        handleChange: (v: string) => void;
-      }) => (
-        <input
-          className="input input-bordered input-xs bg-base-100"
-          placeholder={placeholder}
-          type="number"
-          value={field.state.value}
-          onChange={(event) => field.handleChange(event.target.value)}
-        />
-      )}
-    </form.Field>
+    </fieldset>
   );
 }
 
 function PlatformToggle({ form }: { form: AnyForm }) {
   const intl = useIntl();
+  const label = intl.formatMessage({
+    id: "aiCitations.filterPanel.platformLabel",
+  });
   return (
-    <div className="space-y-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-        {intl.formatMessage({ id: "aiCitations.filterPanel.platformLabel" })}
-      </p>
+    <div>
+      <p className="mb-1.5 text-[13px] font-medium">{label}</p>
       <form.Field name="platform">
-        {(field: {
-          state: { value: string };
-          handleChange: (v: string) => void;
-        }) => (
-          <div className="flex flex-wrap items-center gap-1">
-            {(["", "chat_gpt", "google"] as const).map((value) => (
-              <button
-                key={value || "all"}
-                type="button"
-                className={`btn btn-xs ${field.state.value === value ? "btn-soft" : "btn-ghost"}`}
-                onClick={() => field.handleChange(value)}
-              >
-                {value === ""
+        {(field: TextField) => (
+          <SegmentedControl
+            aria-label={label}
+            value={field.state.value}
+            onValueChange={field.handleChange}
+            options={(["", "chat_gpt", "google"] as const).map((value) => ({
+              value,
+              label:
+                value === ""
                   ? intl.formatMessage({
                       id: "aiCitations.filterPanel.platformAll",
                     })
-                  : formatPlatformLabel(value)}
-              </button>
-            ))}
-          </div>
+                  : PLATFORM_SHORT_LABEL[value],
+            }))}
+          />
         )}
       </form.Field>
     </div>
@@ -146,7 +123,7 @@ function TopPagesFilters({
   const intl = useIntl();
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <FilterTextInput
           form={form}
           name="include"
@@ -169,18 +146,16 @@ function TopPagesFilters({
         />
       </div>
 
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
         <PlatformToggle form={form} />
-        <div className="min-w-[220px]">
-          <FilterRangeInputs
-            form={form}
-            title={intl.formatMessage({
-              id: "aiCitations.filterPanel.pages.mentionsTitle",
-            })}
-            minName="minMentions"
-            maxName="maxMentions"
-          />
-        </div>
+        <FilterRangeInputs
+          form={form}
+          title={intl.formatMessage({
+            id: "aiCitations.filterPanel.pages.mentionsTitle",
+          })}
+          minName="minMentions"
+          maxName="maxMentions"
+        />
       </div>
     </>
   );
@@ -194,7 +169,7 @@ function QueriesFilters({
   const intl = useIntl();
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <FilterTextInput
           form={form}
           name="include"
@@ -217,18 +192,16 @@ function QueriesFilters({
         />
       </div>
 
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
         <PlatformToggle form={form} />
-        <div className="min-w-[220px]">
-          <FilterRangeInputs
-            form={form}
-            title={intl.formatMessage({
-              id: "aiCitations.filterPanel.queries.volumeTitle",
-            })}
-            minName="minVolume"
-            maxName="maxVolume"
-          />
-        </div>
+        <FilterRangeInputs
+          form={form}
+          title={intl.formatMessage({
+            id: "aiCitations.filterPanel.queries.volumeTitle",
+          })}
+          minName="minVolume"
+          maxName="maxVolume"
+        />
       </div>
     </>
   );
@@ -245,30 +218,30 @@ export function BrandLookupFilterPanel({
   const current = filters[activeTab];
 
   return (
-    <div className="shrink-0 border-b border-base-300 bg-gradient-to-b from-base-100 to-base-200/30 px-4 py-3 space-y-3">
+    <div className="space-y-4 border-b border-border bg-muted/30 px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold">
             {intl.formatMessage({ id: "aiCitations.filterPanel.heading" })}
           </p>
           {current.activeFilterCount > 0 ? (
-            <span className="badge badge-xs badge-primary border-0 text-primary-content">
+            <Badge size="sm" tone="success">
               {intl.formatMessage(
                 { id: "aiCitations.filterPanel.activeCount" },
                 { count: current.activeFilterCount },
               )}
-            </span>
+            </Badge>
           ) : null}
         </div>
-        <button
-          type="button"
-          className="btn btn-xs btn-ghost gap-1"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<RotateCcw />}
           onClick={current.reset}
           disabled={current.activeFilterCount === 0}
         >
-          <RotateCcw className="size-3" />
           {intl.formatMessage({ id: "aiCitations.filterPanel.clearAll" })}
-        </button>
+        </Button>
       </div>
 
       {activeTab === "pages" ? (

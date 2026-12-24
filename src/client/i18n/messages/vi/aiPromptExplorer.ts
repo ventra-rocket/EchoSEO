@@ -18,7 +18,7 @@ export const aiPromptExplorer: Record<keyof typeof en, string> = {
     "Không thể chạy câu lệnh này. Vui lòng thử lại.",
 
   "aiPromptExplorer.paidGate.description":
-    "Đặt một câu lệnh trên ChatGPT, Claude, Gemini và Perplexity cùng lúc rồi so sánh câu trả lời — kể cả các nguồn mà mỗi mô hình trích dẫn.",
+    "Đặt một câu lệnh trên ChatGPT, Claude, Gemini và Perplexity cùng lúc rồi so sánh câu trả lời, kể cả các nguồn mà mỗi mô hình trích dẫn.",
   "aiPromptExplorer.paidGate.bullets.models.title": "Bốn mô hình cạnh nhau",
   "aiPromptExplorer.paidGate.bullets.models.body":
     "Chạy một câu lệnh trên ChatGPT, Claude, Gemini và Perplexity rồi so sánh câu trả lời trong một màn hình duy nhất.",
@@ -60,6 +60,8 @@ export const aiPromptExplorer: Record<keyof typeof en, string> = {
   "aiPromptExplorer.results.webSearchBadge": "tìm kiếm web",
   "aiPromptExplorer.results.tokensCount": "{count, number} token",
   "aiPromptExplorer.results.brandNotMentioned": "không có {brand}",
+  "aiPromptExplorer.results.brandSummary":
+    "{count, number}/{total, number} câu trả lời có nhắc đến {brand}.",
   "aiPromptExplorer.results.citationsShowLess": "Thu gọn",
   "aiPromptExplorer.results.citationsShowMore": "+{count, number} nguồn khác",
 

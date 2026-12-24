@@ -1,5 +1,7 @@
 import type { Locale } from "@/client/i18n/config";
+import { Skeleton } from "@/client/ui/skeleton";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
+import { MetricGrid } from "./MetricGrid";
 import { metricTone } from "./score-summary";
 import { FREE_LAB_METRICS } from "./lab-metrics";
 import { formatScanDate } from "./report-format";
@@ -12,26 +14,11 @@ const SCORE_KEYS = [
   "bestPractices",
 ] as const;
 
-/** 2×2 on phones, one row of four from `sm` — the panel sits in the result's
- * wide column, unlike the Deep rail, so it never returns to two columns. */
-const GRID = "mt-3 grid grid-cols-2 sm:grid-cols-4";
-
-/** Hairlines for the fixed four-cell grid above (2×2 → 1×4 at `sm`). */
-function labCellBorders(index: number): string {
-  return [
-    index % 2 === 1 ? "border-l" : "",
-    index >= 2 ? "border-t" : "",
-    index % 4 === 0 ? "sm:border-l-0" : "sm:border-l",
-    "sm:border-t-0",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 /**
  * The FREE lab panel under a strategy's capture: the four Lighthouse category
- * scores and the lab Core Web Vitals from the visual bundle, in the Deep
- * report's cell vocabulary so the two surfaces read as one system.
+ * scores and the lab Core Web Vitals from the visual bundle, in the same cells
+ * as the Deep report's lab panel so the two surfaces read as one system. It
+ * sits inside the capture's card, so it draws rules, not a box of its own.
  *
  * Honesty rules this component exists to enforce: the caption/source line
  * always say "homepage · lab" (the render targets the origin root — this is
@@ -58,14 +45,14 @@ export function LabPanel({
   if (!lab) {
     if (!settled) {
       return (
-        <div
-          className="h-28 animate-pulse rounded-box border border-base-300 bg-base-200"
-          aria-hidden="true"
-        />
+        <div className="border-t border-border p-4 sm:p-5" aria-hidden="true">
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="mt-4 h-14 w-full rounded-xl" />
+        </div>
       );
     }
     return (
-      <p className="rounded-box border border-base-300 bg-base-100 px-4 py-3 text-sm text-base-content/60">
+      <p className="border-t border-border px-4 py-3.5 text-[13px] text-muted-foreground sm:px-5">
         {copy.strategyTabs.noStrategyData}
       </p>
     );
@@ -77,81 +64,53 @@ export function LabPanel({
   return (
     <section
       aria-label={copy.labPanel.ariaLabel}
-      className="divide-y divide-base-300 rounded-box border border-base-300 bg-base-100"
+      className="border-t border-border"
     >
       {scores.length > 0 ? (
-        <div className="p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:px-5">
             {/* Product name — never translated. */}
-            <h3 className="font-mono text-[11px] uppercase tracking-widest text-base-content/60">
-              Google Lighthouse
-            </h3>
-            <span className="font-mono text-xs text-base-content/60">
+            <h3 className="text-sm font-medium">Google Lighthouse</h3>
+            <span className="text-xs text-muted-foreground">
               {copy.labPanel.caption}
             </span>
           </div>
-          <div className={GRID}>
-            {scores.map((key, index) => (
-              <div
-                key={key}
-                className={`border-base-300 px-3 py-2.5 text-center ${labCellBorders(index)}`}
-              >
-                <div className="font-mono text-xl font-bold tabular-nums">
-                  {lab.scores[key]}
-                </div>
-                <div className="mt-0.5 text-xs text-base-content/60">
-                  {copy.deepReport.psiLabels[key]}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          <MetricGrid
+            metrics={scores.map((key) => ({
+              label: copy.deepReport.psiLabels[key],
+              value: lab.scores[key],
+            }))}
+          />
+        </>
       ) : null}
 
       {cwv ? (
-        <div className="p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:px-5">
             {/* "Core Web Vitals" is the Google product term in every locale. */}
-            <h3 className="font-mono text-[11px] uppercase tracking-widest text-base-content/60">
-              Core Web Vitals
-            </h3>
+            <h3 className="text-sm font-medium">Core Web Vitals</h3>
             {scores.length === 0 ? (
-              <span className="font-mono text-xs text-base-content/60">
+              <span className="text-xs text-muted-foreground">
                 {copy.labPanel.caption}
               </span>
             ) : null}
           </div>
-          <div className={GRID}>
-            {FREE_LAB_METRICS.map((metric, index) => {
-              const value = cwv[metric.key];
-              return (
-                <div
-                  key={metric.key}
-                  className={`border-base-300 px-3 py-2.5 text-center ${labCellBorders(index)}`}
-                >
-                  <div
-                    className={`font-mono text-xl font-bold tabular-nums ${metricTone(
-                      value,
-                      metric.good,
-                      metric.needsImprovement,
-                    )}`}
-                  >
-                    {metric.format(value)}
-                  </div>
-                  <div className="mt-0.5 text-xs text-base-content/60">
-                    {metric.label}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-xs text-base-content/60">
-            {copy.labPanel.tbtNote}
-          </p>
-        </div>
+          <MetricGrid
+            metrics={FREE_LAB_METRICS.map((metric) => ({
+              label: metric.label,
+              value: metric.format(cwv[metric.key]),
+              tone: metricTone(
+                cwv[metric.key],
+                metric.good,
+                metric.needsImprovement,
+              ),
+            }))}
+          />
+        </>
       ) : null}
 
-      <div className="space-y-1.5 px-4 py-2.5 text-xs text-base-content/60">
+      <div className="space-y-1.5 bg-muted/40 px-4 py-3.5 text-xs leading-relaxed text-muted-foreground sm:px-5">
+        {cwv ? <p>{copy.labPanel.tbtNote}</p> : null}
         <p>
           {copy.provenance.psiMobile}
           {lab.capturedAt

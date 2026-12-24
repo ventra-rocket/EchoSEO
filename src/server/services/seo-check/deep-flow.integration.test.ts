@@ -119,6 +119,9 @@ vi.mock("@/server/lib/psi/pagespeed", () => ({
   }),
   PsiRequestError: class extends Error {},
 }));
+vi.mock("@/server/lib/psi/crux", () => ({
+  fetchCruxPageVitals: () => Promise.resolve(null),
+}));
 vi.mock("./crawl", () => ({
   crawlSite: (url: string) =>
     Promise.resolve({

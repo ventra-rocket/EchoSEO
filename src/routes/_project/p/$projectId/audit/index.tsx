@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect } from "react";
-import { AlertCircle } from "lucide-react";
+import { useCallback, useEffect, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Page } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import {
   getAuditAccess,
   getAuditResults,
@@ -11,6 +13,7 @@ import {
 import { auditSearchSchema, type AuditTab } from "@/types/schemas/audit";
 import type { IssueFilters } from "@/client/features/audit/issues/issue-filters";
 import { LaunchView } from "@/client/features/audit/launch/LaunchView";
+import { HealthSkeleton } from "@/client/features/audit/results/AuditHealthSummary";
 import { ResultsView } from "@/client/features/audit/results/ResultsView";
 import { RecrawlVerifyButton } from "@/client/features/audit/verification/RecrawlVerifyButton";
 import { VerificationOutcomeBanner } from "@/client/features/audit/verification/VerificationOutcomeBanner";
@@ -25,6 +28,9 @@ import {
   StatusBadge,
 } from "@/client/features/audit/shared";
 import { CrawlProgressCard } from "@/client/features/audit/progress/CrawlProgressCard";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Skeleton } from "@/client/ui/skeleton";
 
 export const Route = createFileRoute<"/_project/p/$projectId/audit/">(
   "/_project/p/$projectId/audit/",
@@ -60,7 +66,7 @@ function SiteAuditPage() {
     return (
       <LaunchView
         projectId={projectId}
-        onAuditStarted={(id) => setSearchParams({ auditId: id })}
+        onAuditStarted={(id) => setSearchParams({ auditId: id, tab: "issues" })}
       />
     );
   }
@@ -79,7 +85,7 @@ function SiteAuditPage() {
       }
       onBack={() => setSearchParams({ auditId: undefined })}
       onTabChange={(nextTab) => setSearchParams({ tab: nextTab })}
-      onOpenAudit={(id) => setSearchParams({ auditId: id, tab: undefined })}
+      onOpenAudit={(id) => setSearchParams({ auditId: id, tab: "issues" })}
     />
   );
 }
@@ -140,203 +146,230 @@ function AuditDetail({
     queryFn: () => getAuditAccess({ data: { projectId } }),
   });
 
-  if (statusQuery.isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <span className="loading loading-spinner loading-lg" />
-      </div>
-    );
-  }
-
-  if (statusQuery.isError) {
-    return (
-      <div className="px-4 py-6 md:px-6">
-        <div className="mx-auto max-w-3xl space-y-4">
-          <div className="alert alert-error">
-            <AlertCircle className="size-5" />
-            <span>
-              <FormattedMessage id="audit.chrome.loadError" />
-            </span>
-          </div>
-          <button className="btn btn-ghost btn-sm" onClick={onBack}>
-            <FormattedMessage id="audit.chrome.backToAudits" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const status = statusQuery.data;
-  // A thin crawl and a crashed crawl are different events with different fixes,
-  // and the old single banner asserted "anti-bot or firewall" for both — at a site
-  // whose only problem was our own 1 MiB step-output limit.
-  const thinCrawl =
-    isComplete && status !== undefined && status.pagesCrawled <= 1;
+  const back = (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="-ml-3"
+      icon={<ArrowLeft />}
+      onClick={onBack}
+    >
+      <FormattedMessage id="audit.chrome.allAudits" />
+    </Button>
+  );
+
+  if (!status) {
+    return (
+      <Page
+        back={back}
+        title={intl.formatMessage({ id: "audit.chrome.heading" })}
+      >
+        {statusQuery.isError ? (
+          <QueryErrorAlert
+            message={intl.formatMessage({ id: "audit.chrome.loadError" })}
+            onRetry={() => void statusQuery.refetch()}
+            isRetrying={statusQuery.isFetching}
+          />
+        ) : (
+          <ResultsSkeleton />
+        )}
+      </Page>
+    );
+  }
+
+  const results = resultsQuery.data;
+  const hostname = extractHostname(status.startUrl);
+  const canManage = accessQuery.data?.canManage ?? false;
 
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-5xl space-y-4">
-        <div className="space-y-1">
-          <button className="btn btn-ghost btn-sm px-0" onClick={onBack}>
-            <FormattedMessage id="audit.chrome.allAudits" />
-          </button>
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-2xl font-semibold">
-              <FormattedMessage id="audit.chrome.heading" />
-            </h1>
-            <div className="flex items-center gap-2">
-              {resultsQuery.data?.audit && (
-                <RecrawlVerifyButton
-                  projectId={projectId}
-                  baselineAuditId={resultsQuery.data.audit.id}
-                  startUrl={resultsQuery.data.audit.startUrl}
-                  config={resultsQuery.data.audit.config}
-                  onStarted={onOpenAudit}
-                />
-              )}
-              {status?.status !== "running" && status && (
-                <StatusBadge status={status.status} />
-              )}
-            </div>
-          </div>
-          {status && (
-            <p className="text-sm text-base-content/70">
-              {intl.formatMessage(
-                { id: "audit.chrome.startedAt" },
-                {
-                  hostname: extractHostname(status.startUrl),
-                  startedAt: intl.formatDate(
-                    parseAuditTimestamp(status.startedAt),
-                    {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    },
-                  ),
-                },
-              )}
-            </p>
-          )}
-        </div>
+    <Page
+      back={back}
+      title={hostname}
+      badge={<StatusBadge status={status.status} />}
+      description={intl.formatMessage(
+        { id: "audit.chrome.startedAt" },
+        {
+          startedAt: intl.formatDate(parseAuditTimestamp(status.startedAt), {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }),
+        },
+      )}
+      actions={
+        results ? (
+          <RecrawlVerifyButton
+            projectId={projectId}
+            baselineAuditId={results.audit.id}
+            startUrl={results.audit.startUrl}
+            config={results.audit.config}
+            onStarted={onOpenAudit}
+          />
+        ) : isFailed ? (
+          <Button size="lg" onClick={onBack}>
+            <FormattedMessage id="audit.chrome.launch.title" />
+          </Button>
+        ) : null
+      }
+    >
+      {isRunning && (
+        <CrawlProgressCard
+          projectId={projectId}
+          auditId={auditId}
+          status={status}
+        />
+      )}
 
-        {isRunning && status && (
-          <CrawlProgressCard
+      {isFailed && <FailedNotice errorMessage={status.errorMessage} />}
+
+      {/* A thin crawl and a crashed crawl are different events with different
+          fixes, and the old single banner asserted "anti-bot or firewall" for
+          both, at a site whose only problem was our own 1 MiB step-output
+          limit. */}
+      {isComplete && status.pagesCrawled <= 1 && (
+        <ThinCrawlNotice
+          pagesCrawled={status.pagesCrawled}
+          hostname={hostname}
+        />
+      )}
+
+      {isComplete && resultsQuery.isPending && <ResultsSkeleton />}
+      {isComplete && resultsQuery.isError && (
+        <QueryErrorAlert
+          message={intl.formatMessage({ id: "audit.chrome.resultsError" })}
+          onRetry={() => void resultsQuery.refetch()}
+          isRetrying={resultsQuery.isFetching}
+        />
+      )}
+
+      {isComplete && results && (
+        <>
+          <ResultsView
+            projectId={projectId}
+            data={results}
+            tab={tab}
+            onTabChange={onTabChange}
+            issueFilters={issueFilters}
+            onIssueFiltersChange={onIssueFiltersChange}
+            verification={
+              results.audit.baselineAuditId ? (
+                <VerificationOutcomeBanner
+                  projectId={projectId}
+                  auditId={auditId}
+                />
+              ) : null
+            }
+          />
+          {canManage && (
+            <CompetitorsCard projectId={projectId} auditId={auditId} />
+          )}
+          <ComparisonTable
             projectId={projectId}
             auditId={auditId}
-            status={status}
+            canManage={canManage}
           />
-        )}
-
-        {isFailed && (
-          <div className="alert alert-error">
-            <AlertCircle className="size-5" />
-            <div className="space-y-1">
-              <p className="font-medium">
-                <FormattedMessage id="audit.chrome.failed.title" />
-              </p>
-              {status?.errorMessage ? (
-                <p>
-                  <FormattedMessage
-                    id="audit.chrome.failed.reported"
-                    values={{
-                      errorMessage: status.errorMessage,
-                      mono: (chunks) => (
-                        <code className="text-xs break-all">{chunks}</code>
-                      ),
-                    }}
-                  />
-                </p>
-              ) : (
-                <p>
-                  <FormattedMessage id="audit.chrome.failed.noReason" />
-                </p>
-              )}
-              <p>
-                <FormattedMessage
-                  id="audit.chrome.failed.retry"
-                  values={{
-                    support: (chunks) => (
-                      <Link className="link link-primary" to="/support">
-                        {chunks}
-                      </Link>
-                    ),
-                  }}
-                />
-              </p>
-            </div>
-          </div>
-        )}
-
-        {thinCrawl && (
-          <div className="alert alert-warning">
-            <AlertCircle className="size-5" />
-            <div className="space-y-1">
-              <p className="font-medium">
-                <FormattedMessage
-                  id={
-                    status.pagesCrawled === 0
-                      ? "audit.chrome.thinCrawl.noPages"
-                      : "audit.chrome.thinCrawl.onlyFirstPage"
-                  }
-                />
-              </p>
-              <p>
-                <FormattedMessage
-                  id="audit.chrome.thinCrawl.body"
-                  values={{
-                    hostname: extractHostname(status.startUrl),
-                    mono: (chunks) => <code className="text-xs">{chunks}</code>,
-                    support: (chunks) => (
-                      <Link className="link link-primary" to="/support">
-                        {chunks}
-                      </Link>
-                    ),
-                  }}
-                />
-              </p>
-            </div>
-          </div>
-        )}
-
-        {isComplete && resultsQuery.data && (
-          <>
-            {resultsQuery.data.audit.baselineAuditId && (
-              <VerificationOutcomeBanner
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="min-w-0 space-y-6">
+              <GoogleIndexStatusCard
                 projectId={projectId}
                 auditId={auditId}
+                canInspect={accessQuery.data?.canLaunch ?? false}
               />
-            )}
-            <ResultsView
-              projectId={projectId}
-              data={resultsQuery.data}
-              tab={tab}
-              onTabChange={onTabChange}
-              issueFilters={issueFilters}
-              onIssueFiltersChange={onIssueFiltersChange}
-            />
-            <GoogleIndexStatusCard
-              projectId={projectId}
-              auditId={auditId}
-              canInspect={accessQuery.data?.canLaunch ?? false}
-            />
-            {accessQuery.data?.canManage && (
-              <CompetitorsCard projectId={projectId} auditId={auditId} />
-            )}
-            <ComparisonTable
-              projectId={projectId}
-              auditId={auditId}
-              canManage={accessQuery.data?.canManage ?? false}
-            />
-            {accessQuery.data?.canManage && (
-              <IndexNowCard projectId={projectId} auditId={auditId} />
-            )}
-            {accessQuery.data?.canManage && (
+              {canManage && (
+                <IndexNowCard projectId={projectId} auditId={auditId} />
+              )}
+            </div>
+            {canManage && (
               <PeriodicReportCard projectId={projectId} auditId={auditId} />
             )}
-          </>
+          </div>
+        </>
+      )}
+    </Page>
+  );
+}
+
+function SupportLink({ children }: { children: ReactNode }) {
+  return (
+    <Link className="link link-primary" to="/support">
+      {children}
+    </Link>
+  );
+}
+
+function FailedNotice({ errorMessage }: { errorMessage: string | null }) {
+  return (
+    <Alert
+      tone="danger"
+      title={<FormattedMessage id="audit.chrome.failed.title" />}
+    >
+      <p>
+        {errorMessage ? (
+          <FormattedMessage
+            id="audit.chrome.failed.reported"
+            values={{
+              errorMessage,
+              mono: (chunks) => (
+                <code className="text-xs break-all">{chunks}</code>
+              ),
+            }}
+          />
+        ) : (
+          <FormattedMessage id="audit.chrome.failed.noReason" />
         )}
-      </div>
-    </div>
+      </p>
+      <p className="mt-1">
+        <FormattedMessage
+          id="audit.chrome.failed.retry"
+          values={{
+            support: (chunks) => <SupportLink>{chunks}</SupportLink>,
+          }}
+        />
+      </p>
+    </Alert>
+  );
+}
+
+function ThinCrawlNotice({
+  pagesCrawled,
+  hostname,
+}: {
+  pagesCrawled: number;
+  hostname: string;
+}) {
+  return (
+    <Alert
+      tone="warning"
+      title={
+        <FormattedMessage
+          id={
+            pagesCrawled === 0
+              ? "audit.chrome.thinCrawl.noPages"
+              : "audit.chrome.thinCrawl.onlyFirstPage"
+          }
+        />
+      }
+    >
+      <FormattedMessage
+        id="audit.chrome.thinCrawl.body"
+        values={{
+          hostname,
+          mono: (chunks) => <code className="text-xs">{chunks}</code>,
+          support: (chunks) => <SupportLink>{chunks}</SupportLink>,
+        }}
+      />
+    </Alert>
+  );
+}
+
+function ResultsSkeleton() {
+  return (
+    <>
+      <HealthSkeleton />
+      <Skeleton className="h-24 rounded-2xl" />
+      <Skeleton className="h-80 rounded-2xl" />
+    </>
   );
 }

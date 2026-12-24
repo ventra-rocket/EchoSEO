@@ -118,9 +118,7 @@ describe("CitationTabsCard", () => {
         catalog["aiCitations.card.caption.queries"].split("{brand}");
       expect(markup).toContain(prefix);
       expect(markup).toContain(suffix);
-      expect(markup).toContain(
-        `<strong class="text-base-content/80">${RESULT.resolvedTarget}</strong>`,
-      );
+      expect(markup).toContain(`>${RESULT.resolvedTarget}</strong>`);
 
       // Never the raw id: an id-echo bug reads as plausible prose here too.
       expect(markup).not.toContain('aiCitations.card.tab.queries"');

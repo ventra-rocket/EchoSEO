@@ -11,5 +11,6 @@ export * from "./gsc.schema";
 export * from "./local-seo.schema";
 export * from "./reddit-attribution.schema";
 export * from "./reports.schema";
+export * from "./search-task.schema";
 export * from "./seo-credential.schema";
 export * from "./team-access.schema";

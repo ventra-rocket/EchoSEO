@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { LocalRankService } from "@/server/features/local-seo/LocalRankService";
+import { resolveMapsSource } from "@/server/lib/seo-data/maps-source";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   createLocalTrackerSchema,
@@ -22,14 +23,20 @@ export const listLocalTrackers = createServerFn({ method: "POST" })
     trackers: await LocalRankService.listTrackers(context.projectId),
     // New trackers start in the project's market.
     defaultLocationCode: context.project.locationCode,
+    /** Null when no connected service can search Google Maps. */
+    source: await resolveMapsSource(context.organizationId),
   }));
 
 export const getLocalTracker = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .inputValidator((data: unknown) => localTrackerIdSchema.parse(data))
-  .handler(({ data, context }) =>
-    LocalRankService.getTrackerDetail(context.projectId, data.trackerId),
-  );
+  .handler(async ({ data, context }) => ({
+    ...(await LocalRankService.getTrackerDetail(
+      context.projectId,
+      data.trackerId,
+    )),
+    source: await resolveMapsSource(context.organizationId),
+  }));
 
 export const createLocalTracker = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -65,6 +72,7 @@ export const startLocalRun = createServerFn({ method: "POST" })
       projectId: context.projectId,
       trackerId: data.trackerId,
       expectedSearches: data.expectedSearches,
+      expectedSource: data.expectedSource,
       trigger: "manual",
       billingCustomer: {
         userId: context.userId,

@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { FormattedNumber, type IntlShape } from "react-intl";
-import { SortableHeader } from "./RankTrackingColumns";
+import { NUMERIC, SortableHeader } from "./RankTableHeader";
+import { NoValue } from "./RankTrackingTableParts";
 
 export type SuggestedKeyword = {
   keyword: string;
@@ -43,6 +44,7 @@ export function buildKeywordSuggestionColumns(
     {
       id: "position",
       accessorKey: "position",
+      meta: NUMERIC,
       header: ({ column }) => (
         <SortableHeader
           column={column}
@@ -50,16 +52,13 @@ export function buildKeywordSuggestionColumns(
             id: "rank.config.keywordSuggestions.column.position",
           })}
           id="position"
+          align="right"
           tooltipId="rank.config.keywordSuggestions.column.positionTooltip"
         />
       ),
       cell: ({ getValue }) => {
         const pos = getValue<number | null>();
-        return pos != null ? (
-          pos
-        ) : (
-          <span className="text-base-content/40">—</span>
-        );
+        return pos != null ? pos : <NoValue />;
       },
       sortingFn: (rowA, rowB) => {
         const a = rowA.original.position ?? 999;
@@ -70,6 +69,7 @@ export function buildKeywordSuggestionColumns(
     {
       id: "searchVolume",
       accessorKey: "searchVolume",
+      meta: NUMERIC,
       header: ({ column }) => (
         <SortableHeader
           column={column}
@@ -77,16 +77,13 @@ export function buildKeywordSuggestionColumns(
             id: "rank.config.keywordSuggestions.column.volume",
           })}
           id="searchVolume"
+          align="right"
           tooltipId="rank.config.keywordSuggestions.column.volumeTooltip"
         />
       ),
       cell: ({ getValue }) => {
         const vol = getValue<number | null>();
-        return vol != null ? (
-          <FormattedNumber value={vol} />
-        ) : (
-          <span className="text-base-content/40">—</span>
-        );
+        return vol != null ? <FormattedNumber value={vol} /> : <NoValue />;
       },
       sortingFn: (rowA, rowB) => {
         const a = rowA.original.searchVolume ?? 0;
@@ -97,6 +94,7 @@ export function buildKeywordSuggestionColumns(
     {
       id: "traffic",
       accessorKey: "traffic",
+      meta: NUMERIC,
       header: ({ column }) => (
         <SortableHeader
           column={column}
@@ -104,6 +102,7 @@ export function buildKeywordSuggestionColumns(
             id: "rank.config.keywordSuggestions.column.traffic",
           })}
           id="traffic"
+          align="right"
           tooltipId="rank.config.keywordSuggestions.column.trafficTooltip"
         />
       ),
@@ -112,7 +111,7 @@ export function buildKeywordSuggestionColumns(
         return traffic != null ? (
           <FormattedNumber value={Math.round(traffic)} />
         ) : (
-          <span className="text-base-content/40">—</span>
+          <NoValue />
         );
       },
       sortingFn: (rowA, rowB) => {

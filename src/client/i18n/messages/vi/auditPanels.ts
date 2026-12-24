@@ -6,7 +6,6 @@ export const auditPanels: Record<keyof typeof en, string> = {
   "audit.progress.phase.crawling": "Đang crawl",
   "audit.progress.phase.lighthouse": "Lighthouse",
   "audit.progress.phase.finalizing": "Đang hoàn tất",
-  "audit.progress.phase.running": "Đang chạy",
   "audit.progress.heading.lighthouse": "Đang chạy kiểm tra Lighthouse",
   "audit.progress.heading.crawling": "Đang crawl trang",
   "audit.progress.heading.discovery": "Đang đọc sitemap",
@@ -63,11 +62,11 @@ export const auditPanels: Record<keyof typeof en, string> = {
   "audit.history.comparisonBar.compareError":
     "Không thể so sánh với lần crawl đã chọn. Các lỗi bên dưới vẫn là kết quả riêng của lần crawl này.",
   "audit.history.comparisonBar.singleSnapshot":
-    "Chỉ gồm kết quả của lần crawl này. Đây là lần kiểm tra đầu tiên cho site này — lần kiểm tra thứ hai sẽ cho thấy điều gì mới và điều gì đã được khắc phục.",
+    "Đây là lần kiểm tra đầu tiên của site này. Lần thứ hai sẽ cho thấy lỗi nào mới và lỗi nào đã được khắc phục.",
   "audit.history.comparisonBar.notComparableBaselineNotMaterialized":
-    "Chưa thể so sánh với lần crawl ngày {date} — phân tích lỗi của lần đó chưa hoàn tất, nên việc so sánh sẽ hiểu sai mọi lỗi trước đó là đã được xử lý.",
+    "Chưa thể so sánh với lần crawl ngày {date}. Phân tích lỗi của lần đó chưa xong, nên mọi lỗi trước đó sẽ bị hiểu nhầm là đã xử lý.",
   "audit.history.comparisonBar.notComparableDefault":
-    "Chưa thể so sánh — phân tích lỗi cho lần crawl này chưa hoàn tất.",
+    "Chưa thể so sánh vì phân tích lỗi của lần crawl này chưa xong.",
   "audit.history.comparisonBar.chipNew": "mới",
   "audit.history.comparisonBar.chipResolved": "đã xử lý",
   "audit.history.comparisonBar.chipStillPresent": "vẫn còn",
@@ -87,8 +86,6 @@ export const auditPanels: Record<keyof typeof en, string> = {
   "audit.cards.footer": "Crawler EchoSEO · crawl lúc {date}",
   "audit.cards.noindexSuffix": "{count, plural, other { · # trang noindex}}",
   "audit.cards.health.notAnalysed": "Lỗi chưa được phân tích cho lần crawl này",
-  "audit.cards.health.scoreDescription":
-    "{score}% số trang không có lỗi mức nghiêm trọng hoặc cao ({clean}/{crawled})",
   "audit.cards.health.critical": "{count} nghiêm trọng",
   "audit.cards.health.high": "{count} cao",
   "audit.cards.health.low": "{count} thấp",

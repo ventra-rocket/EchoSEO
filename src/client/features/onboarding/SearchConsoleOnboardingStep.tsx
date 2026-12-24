@@ -1,12 +1,14 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { SelfHostedSetupWarning } from "@/client/features/gsc/SelfHostedSetupWarning";
 import { SitePicker } from "@/client/features/gsc/SitePicker";
 import { startGscLink } from "@/client/features/gsc/startGscLink";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Spinner } from "@/client/ui/spinner";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
@@ -32,13 +34,13 @@ export function SearchConsoleOnboardingStep() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold">
+      <h2 className="text-lg font-semibold tracking-tight">
         {intl.formatMessage({ id: "onboarding.gscStep.title" })}
       </h2>
 
       {projectId ? <GscConnect projectId={projectId} /> : <Checking />}
 
-      <p className="text-xs leading-relaxed text-base-content/55">
+      <p className="text-[13px] leading-relaxed text-pretty text-muted-foreground">
         {intl.formatMessage({ id: "onboarding.gscStep.disclaimer" })}
       </p>
     </div>
@@ -107,20 +109,17 @@ function GscConnect({ projectId }: { projectId: string }) {
 
   if (connected) {
     return (
-      <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/10 p-3.5 text-sm">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success/20 text-success">
-          <Check className="size-3.5" />
-        </span>
-        <span className="text-base-content/80">
-          <FormattedMessage
-            id="onboarding.gscStep.connected"
-            values={{
-              siteUrl: connection?.siteUrl,
-              mono: (chunks) => <span className="font-mono">{chunks}</span>,
-            }}
-          />
-        </span>
-      </div>
+      <Alert tone="success">
+        <FormattedMessage
+          id="onboarding.gscStep.connected"
+          values={{
+            siteUrl: connection?.siteUrl,
+            mono: (chunks) => (
+              <span className="font-medium break-all">{chunks}</span>
+            ),
+          }}
+        />
+      </Alert>
     );
   }
 
@@ -143,22 +142,23 @@ function GscConnect({ projectId }: { projectId: string }) {
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="lg"
+      className="h-10 max-sm:w-full"
+      icon={<GoogleGlyph />}
       onClick={handleConnect}
-      className="inline-flex items-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
-      <GoogleGlyph className="size-[18px]" />
       {intl.formatMessage({ id: "gsc.connectWithGoogle" })}
-    </button>
+    </Button>
   );
 }
 
 function Checking() {
   const intl = useIntl();
   return (
-    <div className="flex items-center gap-2 text-sm text-base-content/50">
-      <span className="loading loading-spinner loading-sm" />
+    <div className="flex h-10 items-center gap-2 text-sm text-muted-foreground">
+      <Spinner label="" />
       {intl.formatMessage({ id: "gsc.card.checking" })}
     </div>
   );

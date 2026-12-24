@@ -3,13 +3,18 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import {
+  AUTH_ACTION,
+  AUTH_LINK,
+  AuthFormError,
   AuthPageCard,
   AuthTextField,
   AuthMethodChooser,
   authRedirectSearchSchema,
+  localizedFieldError,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
-import { getFieldError, getFormError } from "@/client/lib/forms";
+import { getFormError } from "@/client/lib/forms";
+import { Button } from "@/client/ui/button";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -148,20 +153,21 @@ function SignInPage() {
   return (
     <AuthPageCard
       title={intl.formatMessage({ id: "auth.signIn.title" })}
+      helperText={
+        isHostedMode
+          ? undefined
+          : intl.formatMessage({ id: "auth.notAvailable" })
+      }
       footer={
         isHostedMode ? (
           <div
-            className={
-              showEmailForm
-                ? "flex justify-between text-sm text-base-content/50"
-                : "text-sm text-base-content/50"
-            }
+            className={showEmailForm ? "flex justify-between gap-4" : undefined}
           >
             {showEmailForm ? (
               <Link
                 to="/forgot-password"
                 search={getSignInSearch(redirectTo)}
-                className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                className={AUTH_LINK}
               >
                 {intl.formatMessage({ id: "auth.signIn.forgotPassword" })}
               </Link>
@@ -169,7 +175,7 @@ function SignInPage() {
             <Link
               to="/sign-up"
               search={getSignInSearch(redirectTo)}
-              className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+              className={AUTH_LINK}
             >
               {intl.formatMessage({ id: "auth.createAccount" })}
             </Link>
@@ -193,9 +199,7 @@ function SignInPage() {
               setSocialError(null);
             }}
           />
-          {socialError ? (
-            <p className="text-sm text-error">{socialError}</p>
-          ) : null}
+          {socialError ? <AuthFormError>{socialError}</AuthFormError> : null}
         </>
       ) : (
         <form
@@ -209,13 +213,14 @@ function SignInPage() {
             {(field) => (
               <AuthTextField
                 type="email"
-                placeholderId="auth.field.emailPlaceholder"
+                labelId="auth.field.email"
+                placeholderId="auth.field.emailExample"
                 value={field.state.value}
                 onChange={field.handleChange}
                 autoComplete="email"
                 disabled={!isHostedMode}
                 required
-                errorId={getFieldError(field.state.meta.errors)}
+                error={localizedFieldError(intl, field.state.meta.errors)}
               />
             )}
           </form.Field>
@@ -224,13 +229,13 @@ function SignInPage() {
             {(field) => (
               <AuthTextField
                 type="password"
-                placeholderId="auth.field.passwordPlaceholder"
+                labelId="auth.field.password"
                 value={field.state.value}
                 onChange={field.handleChange}
                 autoComplete="current-password"
                 disabled={!isHostedMode}
                 required
-                errorId={getFieldError(field.state.meta.errors)}
+                error={localizedFieldError(intl, field.state.meta.errors)}
               />
             )}
           </form.Field>
@@ -246,16 +251,18 @@ function SignInPage() {
               return (
                 <>
                   {errorMessage ? (
-                    <p className="text-sm text-error">{errorMessage}</p>
+                    <AuthFormError>{errorMessage}</AuthFormError>
                   ) : null}
-                  <button
-                    className="btn btn-soft w-full"
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className={AUTH_ACTION}
                     disabled={!isHostedMode || isSubmitting}
                   >
                     {isSubmitting
                       ? intl.formatMessage({ id: "auth.signIn.submitPending" })
                       : intl.formatMessage({ id: "auth.signIn.title" })}
-                  </button>
+                  </Button>
                 </>
               );
             }}

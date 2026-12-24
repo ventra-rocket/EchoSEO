@@ -7,8 +7,12 @@ export const keywordIdeas = {
   "keywordIdeas.placeholder": "Type a topic, for example running shoes",
   "keywordIdeas.seedLabel": "Topic or keyword",
   "keywordIdeas.submit": "Find ideas",
-  "keywordIdeas.empty":
-    "Start with a topic your customers search for. You get questions, comparisons and buying searches, plus how your site already does for each one when Search Console is connected.",
+  "keywordIdeas.start.title": "Start with a topic your customers search for",
+  "keywordIdeas.start.body":
+    "You get what people really type into Google about it, sorted into questions, comparisons and buying searches.",
+  "keywordIdeas.start.question": "how to clean running shoes",
+  "keywordIdeas.start.comparison": "running shoes vs trainers",
+  "keywordIdeas.start.buying": "running shoes for wide feet price",
   "keywordIdeas.loading": "Asking Google for suggestions…",
   "keywordIdeas.error": "Couldn't get keyword ideas.",
   "keywordIdeas.partial":
@@ -19,14 +23,14 @@ export const keywordIdeas = {
     "Search Console didn't answer, so your site's numbers are missing.",
   "keywordIdeas.site.notConnected":
     "<connect>Connect Search Console</connect> to see which of these keywords your site already appears for.",
-  "keywordIdeas.filter.all": "All ({count, number})",
-  "keywordIdeas.filter.question": "Questions ({count, number})",
-  "keywordIdeas.filter.comparison": "Comparisons ({count, number})",
-  "keywordIdeas.filter.buying": "Buying ({count, number})",
-  "keywordIdeas.filter.site": "My site appears ({count, number})",
+  "keywordIdeas.filter.all": "All",
+  "keywordIdeas.filter.question": "Questions",
+  "keywordIdeas.filter.comparison": "Comparisons",
+  "keywordIdeas.filter.buying": "Buying",
+  "keywordIdeas.filter.site": "My site appears",
   "keywordIdeas.loadLetters": "More ideas A-Z",
   "keywordIdeas.export": "Export CSV",
-  "keywordIdeas.phrases": "Often mentioned:",
+  "keywordIdeas.phrases": "Often mentioned",
   "keywordIdeas.column.keyword": "Keyword",
   "keywordIdeas.column.group": "Type",
   "keywordIdeas.column.impressions": "Impressions",
@@ -37,12 +41,10 @@ export const keywordIdeas = {
   "keywordIdeas.group.buying": "Buying",
   "keywordIdeas.explore": "Find ideas for this keyword",
   "keywordIdeas.exploreKeyword": "Find ideas for {keyword}",
-  "keywordIdeas.noMatches":
-    "No keywords here. Try another filter or a broader topic.",
-  "keywordIdeas.selected":
-    "{count, plural, one {keyword} other {keywords}} selected",
+  "keywordIdeas.noMatches.title": "No keywords here",
+  "keywordIdeas.noMatches.body": "Try another group or a broader topic.",
   "keywordIdeas.copy": "Copy",
-  "keywordIdeas.save": "Save keywords",
+  "keywordIdeas.save": "Save",
   "keywordIdeas.copied":
     "{count, plural, one {# keyword} other {# keywords}} copied",
   "keywordIdeas.copyError": "Couldn't copy the keywords",

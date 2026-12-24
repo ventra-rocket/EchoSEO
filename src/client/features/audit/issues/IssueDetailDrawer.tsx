@@ -1,23 +1,41 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { AlertCircle, ExternalLink, X } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { listAuditIssues } from "@/serverFunctions/audit-issues";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import {
   ISSUES_PAGE_SIZE,
   totalPageCount,
   toOffset,
   type IssueFixText,
 } from "@/client/features/audit/issues/issue-filters";
-import { IssueEvidenceTable } from "@/client/features/audit/issues/IssueEvidenceTable";
+import { IssueEvidenceList } from "@/client/features/audit/issues/IssueEvidenceList";
 import { AiExplanationPanel } from "@/client/features/audit/issues/AiExplanationPanel";
-import type { SelectedRule } from "@/client/features/audit/issues/AllIssuesTab";
+import { SeverityBadge } from "@/client/features/audit/issues/SeverityBadge";
+import { Button } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { SkeletonList } from "@/client/ui/skeleton";
+
+export interface SelectedRule {
+  ruleId: string;
+  label: string;
+  severity: string;
+  urlCount: number;
+  /**
+   * Carried from the summary rather than read off the first occurrence: the
+   * guidance must not disappear when the reader pages past the first page, and
+   * a rule with no rows on the current page still has to explain itself.
+   */
+  fix: IssueFixText | null;
+}
 
 /**
- * One rule's affected URLs plus its remediation guidance.
+ * One rule's remediation guidance plus its affected URLs, in a panel on the
+ * right.
  *
  * The fix steps, the quote and the source link all come from the rule catalog
- * via the server — this panel never writes advice of its own, so what a reader
+ * via the server. This panel never writes advice of its own, so what a reader
  * acts on stays traceable to the Google documentation the rule cites.
  *
  * Paging is server-side: a large crawl can produce far more occurrences than
@@ -36,16 +54,6 @@ export function IssueDetailDrawer({
 }) {
   const [page, setPage] = useState(1);
   const intl = useIntl();
-
-  // A panel that covers the screen has to be dismissible from the keyboard,
-  // not only by finding the backdrop.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
 
   const query = useQuery({
     queryKey: [
@@ -68,113 +76,98 @@ export function IssueDetailDrawer({
     placeholderData: keepPreviousData,
   });
 
-  const occurrences = query.data?.occurrences ?? [];
   // `total` falls back to the summary's count so the header does not flash "0
   // affected URLs" while the first page is still loading.
   const total = query.data?.total ?? rule.urlCount;
   const pageCount = totalPageCount(total);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end"
-      role="dialog"
-      aria-modal="true"
-      aria-label={rule.label}
+    <Dialog
+      open
+      onOpenChange={onClose}
+      title={rule.label}
+      actions={<SeverityBadge severity={rule.severity} />}
+      className="my-0 mr-0 h-dvh max-h-none w-full max-w-2xl rounded-none border-y-0 border-r-0 max-sm:border-l-0"
+      bodyClassName="flex-1 divide-y divide-border border-t border-border"
     >
-      <button
-        type="button"
-        aria-label={intl.formatMessage({
-          id: "audit.issues.detail.closeDetails",
-        })}
-        className="flex-1 bg-black/40"
-        onClick={onClose}
+      {rule.fix && <RemediationPanel fix={rule.fix} />}
+
+      {/* Below the cited steps on purpose: commentary, not the citation. */}
+      <AiExplanationPanel
+        auditId={auditId}
+        projectId={projectId}
+        ruleId={rule.ruleId}
       />
 
-      <aside className="w-full max-w-3xl overflow-y-auto bg-base-100 shadow-xl">
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-base-300 bg-base-100 px-4 py-3">
-          <div className="space-y-0.5">
-            <h3 className="font-medium">{rule.label}</h3>
-            <p className="text-sm text-base-content/60">
-              <FormattedMessage
-                id="audit.issues.detail.affectedCount"
-                values={{ count: total }}
-              />
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-square"
-            onClick={onClose}
-            aria-label={intl.formatMessage({ id: "audit.issues.detail.close" })}
-          >
-            <X className="size-4" />
-          </button>
-        </header>
-
-        <div className="space-y-4 p-4">
-          {rule.fix && <RemediationPanel fix={rule.fix} />}
-
-          {/* Below the cited steps on purpose — commentary, not the citation. */}
-          <AiExplanationPanel
-            auditId={auditId}
-            projectId={projectId}
-            ruleId={rule.ruleId}
+      <section className="px-5 py-4">
+        <h3 className="text-[15px] font-semibold tracking-tight">
+          <FormattedMessage
+            id="audit.issues.detail.affectedCount"
+            values={{ count: total }}
           />
-
-          {query.isError ? (
-            <div className="alert alert-error">
-              <AlertCircle className="size-5" />
-              <span>
-                <FormattedMessage id="audit.issues.detail.loadError" />
-              </span>
-            </div>
-          ) : query.isLoading ? (
-            <div className="flex justify-center py-10">
-              <span className="loading loading-spinner loading-md" />
-            </div>
-          ) : (
-            <>
-              <IssueEvidenceTable
-                auditId={auditId}
-                projectId={projectId}
-                occurrences={occurrences}
+        </h3>
+        {query.isError ? (
+          <div className="mt-3">
+            <QueryErrorAlert
+              message={intl.formatMessage({
+                id: "audit.issues.detail.loadError",
+              })}
+              onRetry={() => void query.refetch()}
+              isRetrying={query.isFetching}
+            />
+          </div>
+        ) : query.isLoading ? (
+          <SkeletonList rows={4} className="mt-3" />
+        ) : (
+          <>
+            <IssueEvidenceList
+              auditId={auditId}
+              projectId={projectId}
+              occurrences={query.data?.occurrences ?? []}
+            />
+            {pageCount > 1 && (
+              <Pagination
+                page={page}
+                pageCount={pageCount}
+                onPageChange={setPage}
               />
-              {pageCount > 1 && (
-                <Pagination
-                  page={page}
-                  pageCount={pageCount}
-                  onPageChange={setPage}
-                />
-              )}
-            </>
-          )}
-        </div>
-      </aside>
-    </div>
+            )}
+          </>
+        )}
+      </section>
+    </Dialog>
   );
 }
 
 function RemediationPanel({ fix }: { fix: IssueFixText }) {
   return (
-    <section className="space-y-3 rounded-lg border border-base-300 bg-base-200/40 p-4">
-      <p className="text-sm">{fix.problem}</p>
+    <section className="space-y-4 px-5 py-4">
+      <p className="text-sm leading-relaxed text-pretty">{fix.problem}</p>
 
       <div>
-        <h4 className="mb-1 text-sm font-medium">
+        <h3 className="text-[15px] font-semibold tracking-tight">
           <FormattedMessage id="audit.issues.detail.howToFixIt" />
-        </h4>
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
-          {fix.fixSteps.map((step) => (
-            <li key={step}>{step}</li>
+        </h3>
+        <ol className="mt-3 space-y-3">
+          {fix.fixSteps.map((step, index) => (
+            <li key={step} className="flex gap-3 text-sm leading-relaxed">
+              <span
+                aria-hidden
+                className="mt-px grid size-5.5 flex-none place-items-center rounded-full bg-muted text-xs font-medium text-muted-foreground tabular-nums"
+              >
+                {index + 1}
+              </span>
+              <span className="min-w-0 break-words">{step}</span>
+            </li>
           ))}
         </ol>
       </div>
 
-      <blockquote className="border-l-2 border-base-content/20 pl-3 text-sm italic text-base-content/70">
+      <blockquote className="border-l-2 border-border pl-3 text-[13px] leading-relaxed text-muted-foreground">
         &ldquo;{fix.guideQuote}&rdquo;
       </blockquote>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-base-content/60">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <a
           href={fix.googleSourceUrl}
           target="_blank"
@@ -212,30 +205,30 @@ function Pagination({
   onPageChange: (page: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-base-content/60">
+    <div className="mt-3 flex items-center justify-between gap-3">
+      <span className="text-[13px] text-muted-foreground tabular-nums">
         <FormattedMessage
           id="audit.issues.detail.pageOf"
           values={{ page, pageCount }}
         />
       </span>
-      <div className="join">
-        <button
-          type="button"
-          className="btn btn-sm join-item"
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
           <FormattedMessage id="audit.issues.detail.previous" />
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm join-item"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
         >
           <FormattedMessage id="audit.issues.detail.next" />
-        </button>
+        </Button>
       </div>
     </div>
   );

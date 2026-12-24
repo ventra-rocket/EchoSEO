@@ -17,41 +17,14 @@ const MODEL_LABELS: Record<PromptExplorerModel, string> = {
   google_ai_mode: "Google AI Mode",
 };
 
-/**
- * Per-model accent colors. Applied as left-border + dot on response cards so
- * the model header is unambiguously separated from the markdown content that
- * follows. Values are Tailwind color tokens that work in light + dark themes.
- */
-type ModelAccent = {
-  border: string;
-  dot: string;
-};
-
-const MODEL_ACCENTS: Record<PromptExplorerModel, ModelAccent> = {
-  chat_gpt: {
-    border: "border-l-emerald-500",
-    dot: "bg-emerald-500",
-  },
-  claude: {
-    border: "border-l-orange-500",
-    dot: "bg-orange-500",
-  },
-  gemini: {
-    border: "border-l-sky-500",
-    dot: "bg-sky-500",
-  },
-  perplexity: {
-    border: "border-l-violet-500",
-    dot: "bg-violet-500",
-  },
-  google_ai_overview: {
-    border: "border-l-amber-500",
-    dot: "bg-amber-500",
-  },
-  google_ai_mode: {
-    border: "border-l-pink-500",
-    dot: "bg-pink-500",
-  },
+/** One colour per engine: its dot everywhere and its line in the trend chart. */
+export const MODEL_COLORS: Record<PromptExplorerModel, string> = {
+  chat_gpt: "#10b981",
+  claude: "#f97316",
+  gemini: "#0ea5e9",
+  perplexity: "#8b5cf6",
+  google_ai_overview: "#f59e0b",
+  google_ai_mode: "#ec4899",
 };
 
 export function formatPlatformLabel(platform: "chat_gpt" | "google"): string {
@@ -71,10 +44,6 @@ export const PLATFORM_SHORT_LABEL: Record<"chat_gpt" | "google", string> = {
 
 export function formatModelLabel(model: PromptExplorerModel): string {
   return MODEL_LABELS[model];
-}
-
-export function getModelAccent(model: PromptExplorerModel): ModelAccent {
-  return MODEL_ACCENTS[model];
 }
 
 const COUNTRY_LABELS: Record<WebSearchCountryCode, string> = {

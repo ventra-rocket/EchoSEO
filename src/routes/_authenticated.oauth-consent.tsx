@@ -1,17 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  Check,
-  Database,
-  KeyRound,
-  type LucideIcon,
-  RefreshCw,
-  User,
-} from "lucide-react";
+import { Database, KeyRound, type LucideIcon, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
 import { useSession } from "@/lib/auth-client";
+import { AUTH_ACTION } from "@/client/features/auth/AuthPage";
+import { Alert } from "@/client/ui/alert";
+import { Button, buttonClass } from "@/client/ui/button";
+import { cn } from "@/client/ui/lib/utils";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import { MCP_OAUTH_SCOPES } from "@/lib/oauth-resource";
 import { z } from "zod";
@@ -152,126 +149,146 @@ function OAuthConsentPage() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
-      <div className="flex flex-col items-center text-center">
-        <EchoSeoLogo className="size-10" />
-        <h1 className="mt-5 text-xl font-semibold text-balance">
-          {clientName
-            ? intl.formatMessage(
-                { id: "authRecovery.oauthConsent.titleWithClient" },
-                { clientName },
-              )
-            : intl.formatMessage({ id: "authRecovery.oauthConsent.title" })}
-        </h1>
-        <p className="mt-2 text-sm text-base-content/70">
-          {intl.formatMessage({ id: "authRecovery.oauthConsent.subtitle" })}
-        </p>
-      </div>
-
-      {userEmail ? (
-        <div className="mt-6 flex items-center gap-3 rounded-lg border border-base-300 bg-base-200/50 px-3 py-2 text-sm">
-          <div className="flex size-7 items-center justify-center rounded-full bg-base-300">
-            <User className="size-4" />
-          </div>
-          <div className="flex-1">
-            <div className="text-xs text-base-content/60">
-              {intl.formatMessage({
-                id: "authRecovery.oauthConsent.signedInAs",
-              })}
-            </div>
-            <div className="font-medium">{userEmail}</div>
-          </div>
+    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="p-6 sm:p-8 sm:pb-6">
+        <div className="text-center">
+          <EchoSeoLogo className="mx-auto size-10" />
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-balance break-words">
+            {clientName
+              ? intl.formatMessage(
+                  { id: "authRecovery.oauthConsent.titleWithClient" },
+                  { clientName },
+                )
+              : intl.formatMessage({ id: "authRecovery.oauthConsent.title" })}
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
+            {intl.formatMessage({ id: "authRecovery.oauthConsent.subtitle" })}
+          </p>
         </div>
-      ) : null}
 
-      {consentRequest.data ? (
-        <div className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-base-300 px-3 py-2 text-sm">
-          <span className="shrink-0 text-xs text-base-content/60">
-            {intl.formatMessage({
-              id: "authRecovery.oauthConsent.redirectsTo",
-            })}
-          </span>
-          <span
-            className="truncate font-medium"
-            title={consentRequest.data.redirectUri}
-          >
-            {redirectTarget(consentRequest.data.redirectUri)}
-          </span>
-        </div>
-      ) : null}
+        {userEmail || consentRequest.data ? (
+          <dl className="mt-6 divide-y divide-border rounded-xl border border-border text-sm">
+            {userEmail ? (
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt className="shrink-0 text-[13px] text-muted-foreground">
+                  {intl.formatMessage({
+                    id: "authRecovery.oauthConsent.signedInAs",
+                  })}
+                </dt>
+                <dd className="truncate font-medium" title={userEmail}>
+                  {userEmail}
+                </dd>
+              </div>
+            ) : null}
+            {consentRequest.data ? (
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt className="shrink-0 text-[13px] text-muted-foreground">
+                  {intl.formatMessage({
+                    id: "authRecovery.oauthConsent.redirectsTo",
+                  })}
+                </dt>
+                <dd
+                  className="truncate font-medium"
+                  title={consentRequest.data.redirectUri}
+                >
+                  {redirectTarget(consentRequest.data.redirectUri)}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
 
-      <div className="mt-6">
-        <div className="text-xs font-medium uppercase tracking-wide text-base-content/60">
+        <h2 className="mt-6 text-sm font-medium">
           {intl.formatMessage({ id: "authRecovery.oauthConsent.scopesIntro" })}
-        </div>
-        <ul className="mt-3 space-y-3">
+        </h2>
+        <ul className="mt-3 space-y-3.5">
           {scopes.map((scope) => (
             <li key={scope.labelId} className="flex gap-3">
-              <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted"
+                aria-hidden="true"
+              >
+                <scope.icon className="size-4" />
+              </span>
               <div>
                 <div className="text-sm font-medium">
                   {intl.formatMessage({ id: scope.labelId })}
                 </div>
-                <div className="text-xs text-base-content/60">
+                <div className="text-[13px] leading-relaxed text-muted-foreground">
                   {intl.formatMessage({ id: scope.descriptionId })}
                 </div>
               </div>
             </li>
           ))}
         </ul>
+
+        {consentRequest.isError ? (
+          <Alert tone="danger" className="mt-6">
+            {intl.formatMessage({
+              id: "authRecovery.oauthConsent.error.loadRequest",
+            })}
+          </Alert>
+        ) : null}
+
+        {error ? (
+          <Alert tone="danger" className="mt-6">
+            {error}
+          </Alert>
+        ) : null}
       </div>
 
-      {consentRequest.isError ? (
-        <div className="mt-6 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
-          {intl.formatMessage({
-            id: "authRecovery.oauthConsent.error.loadRequest",
-          })}
-        </div>
-      ) : null}
+      <div className="border-t border-border bg-muted/30 px-6 py-5 sm:px-8">
+        {appRedirectUrl ? (
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">
+              {intl.formatMessage({
+                id: "authRecovery.oauthConsent.appHandoff",
+              })}
+            </p>
+            <a
+              href={appRedirectUrl}
+              className={buttonClass(
+                "primary",
+                "lg",
+                false,
+                cn("mt-3", AUTH_ACTION),
+              )}
+            >
+              {intl.formatMessage({ id: "authRecovery.oauthConsent.openApp" })}
+            </a>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button
+              variant="secondary"
+              size="lg"
+              className={AUTH_ACTION}
+              disabled={isSubmitting || !consentRequest.isSuccess}
+              onClick={() => void respond(false)}
+            >
+              {intl.formatMessage({ id: "authRecovery.oauthConsent.deny" })}
+            </Button>
+            <Button
+              size="lg"
+              className={AUTH_ACTION}
+              disabled={isSubmitting || !consentRequest.isSuccess}
+              onClick={() => void respond(true)}
+            >
+              {isSubmitting
+                ? intl.formatMessage({
+                    id: "authRecovery.oauthConsent.approving",
+                  })
+                : intl.formatMessage({
+                    id: "authRecovery.oauthConsent.approve",
+                  })}
+            </Button>
+          </div>
+        )}
 
-      {error ? (
-        <div className="mt-6 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
-          {error}
-        </div>
-      ) : null}
-
-      {appRedirectUrl ? (
-        <div className="mt-8 text-center">
-          <p className="text-sm text-base-content/70">
-            {intl.formatMessage({ id: "authRecovery.oauthConsent.appHandoff" })}
-          </p>
-          <a href={appRedirectUrl} className="btn btn-primary mt-3 w-full">
-            {intl.formatMessage({ id: "authRecovery.oauthConsent.openApp" })}
-          </a>
-        </div>
-      ) : (
-        <div className="mt-8 flex gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost flex-1"
-            disabled={isSubmitting || !consentRequest.isSuccess}
-            onClick={() => void respond(false)}
-          >
-            {intl.formatMessage({ id: "authRecovery.oauthConsent.deny" })}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary flex-1"
-            disabled={isSubmitting || !consentRequest.isSuccess}
-            onClick={() => void respond(true)}
-          >
-            {isSubmitting
-              ? intl.formatMessage({
-                  id: "authRecovery.oauthConsent.approving",
-                })
-              : intl.formatMessage({ id: "authRecovery.oauthConsent.approve" })}
-          </button>
-        </div>
-      )}
-
-      <p className="mt-6 text-center text-xs text-base-content/50">
-        {intl.formatMessage({ id: "authRecovery.oauthConsent.revokeNotice" })}
-      </p>
+        <p className="mt-4 text-center text-xs leading-relaxed text-pretty text-muted-foreground">
+          {intl.formatMessage({ id: "authRecovery.oauthConsent.revokeNotice" })}
+        </p>
+      </div>
     </div>
   );
 }

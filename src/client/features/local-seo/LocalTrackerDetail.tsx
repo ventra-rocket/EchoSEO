@@ -1,40 +1,52 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Play, Trash2 } from "lucide-react";
-import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, MapPinOff, Pencil, Play, Trash2 } from "lucide-react";
+import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
-import { Modal } from "@/client/components/Modal";
+import { Page, Section } from "@/client/components/Page";
 import {
   getErrorCode,
   getLocalizedErrorMessage,
 } from "@/client/lib/error-messages";
+import { Badge } from "@/client/ui/badge";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 import {
   deleteLocalTracker,
   getLocalTracker,
   startLocalRun,
 } from "@/serverFunctions/local-seo";
-import { isLocalRunActive } from "@/shared/local-seo";
-import { localTrackersQueryKey } from "./LocalTrackerList";
-import { LocalTrackerFormModal } from "./LocalTrackerFormModal";
+import {
+  isLocalRunActive,
+  localGridSpanKm,
+  type LocalRankSource,
+} from "@/shared/local-seo";
+import { LocalGridGround } from "./LocalRankHeatmap";
 import { LocalRunHistory } from "./LocalRunHistory";
 import { LocalRunView } from "./LocalRunView";
-import { formatArea, formatUsd, SCHEDULE_IDS } from "./localSeoLabels";
+import { LocalRunCost, LocalSourceMissing } from "./LocalSource";
+import { LocalTrackerFormModal } from "./LocalTrackerFormModal";
+import { localTrackersQueryKey } from "./LocalTrackerList";
+import { LocalTrackerSetup } from "./LocalTrackerSetup";
+import { formatArea, formatDistance, SCHEDULE_IDS } from "./localSeoLabels";
 
 export function LocalTrackerDetail({
   projectId,
   trackerId,
-  onBack,
 }: {
   projectId: string;
   trackerId: string;
-  onBack: () => void;
 }) {
   const intl = useIntl();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<"edit" | "run" | "delete" | null>(null);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const queryKey = ["localTracker", projectId, trackerId];
-  const { data, isPending, error } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey,
     queryFn: () => getLocalTracker({ data: { projectId, trackerId } }),
     refetchInterval: (query) =>
@@ -64,8 +76,10 @@ export function LocalTrackerDetail({
     );
 
   const run = useMutation({
-    mutationFn: (expectedSearches: number) =>
-      startLocalRun({ data: { projectId, trackerId, expectedSearches } }),
+    mutationFn: (expected: {
+      expectedSearches: number;
+      expectedSource: LocalRankSource;
+    }) => startLocalRun({ data: { projectId, trackerId, ...expected } }),
     onSuccess: (result) => {
       setDialog(null);
       if (result.ok) {
@@ -90,7 +104,7 @@ export function LocalTrackerDetail({
       void queryClient.invalidateQueries({
         queryKey: localTrackersQueryKey(projectId),
       });
-      onBack();
+      void navigate({ to: "/p/$projectId/local-seo", params: { projectId } });
     },
     onError: (err) => {
       setDialog(null);
@@ -98,244 +112,255 @@ export function LocalTrackerDetail({
     },
   });
 
-  if (isPending) {
+  const back = (
+    <Link
+      to="/p/$projectId/local-seo"
+      params={{ projectId }}
+      className={buttonClass("ghost", "sm", false, "-ml-3")}
+    >
+      <ArrowLeft />
+      <FormattedMessage id="localSeo.action.back" />
+    </Link>
+  );
+
+  if (!data) {
     return (
-      <div className="flex justify-center py-20">
-        <span className="loading loading-spinner loading-lg" />
-      </div>
-    );
-  }
-  if (error || !data) {
-    return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="text-sm text-base-content/70">
-          <FormattedMessage id="localSeo.detail.notFound" />
-        </p>
-        <button className="btn btn-ghost btn-sm" onClick={onBack}>
-          <FormattedMessage id="localSeo.action.back" />
-        </button>
-      </div>
+      <Page title={intl.formatMessage({ id: "nav.localSeo" })} back={back}>
+        {isPending ? (
+          <>
+            <Skeleton className="h-24 rounded-2xl" />
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <Skeleton className="h-120 rounded-2xl" />
+              <Skeleton className="h-64 rounded-2xl" />
+            </div>
+          </>
+        ) : (
+          <Empty
+            bordered
+            size="lg"
+            icon={<MapPinOff />}
+            title={intl.formatMessage({ id: "localSeo.detail.notFound" })}
+          />
+        )}
+      </Page>
     );
   }
 
-  const { tracker, keywords, runs, estimate, maxSearches } = data;
-  const active = runs.find((entry) => isLocalRunActive(entry.status));
+  const { tracker, keywords, runs, estimate, maxSearches, source } = data;
+  const active = runs.some((entry) => isLocalRunActive(entry.status));
   const shownRunId =
     selectedRunId && runs.some((entry) => entry.id === selectedRunId)
       ? selectedRunId
       : (runs.find((entry) => entry.completed > 0) ?? runs[0])?.id;
-  const overCap = estimate.searches > maxSearches;
+  const canRun =
+    !active &&
+    !!source &&
+    keywords.length > 0 &&
+    estimate.searches <= maxSearches;
+  const runButton = (
+    <Button
+      size="lg"
+      icon={<Play />}
+      disabled={!canRun}
+      onClick={() => setDialog("run")}
+    >
+      <FormattedMessage id="localSeo.action.runNow" />
+    </Button>
+  );
+  const setup = (
+    <LocalTrackerSetup
+      tracker={tracker}
+      keywords={keywords}
+      estimate={estimate}
+      source={source}
+    />
+  );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="card bg-base-100 border border-base-300">
-        <div className="card-body gap-3 p-5">
-          <button
-            className="btn btn-ghost btn-xs w-fit gap-1 px-1"
-            onClick={onBack}
+    <Page
+      back={back}
+      title={tracker.businessName}
+      badge={
+        active ? (
+          <Badge tone="info" dot>
+            <FormattedMessage id="localSeo.run.inProgress" />
+          </Badge>
+        ) : null
+      }
+      description={
+        <>
+          {formatArea(intl, tracker, tracker.distanceUnit)}
+          {" · "}
+          <FormattedMessage id={SCHEDULE_IDS[tracker.scheduleInterval]} />
+        </>
+      }
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<Trash2 />}
+            disabled={active}
+            aria-label={intl.formatMessage({ id: "localSeo.action.delete" })}
+            onClick={() => setDialog("delete")}
+          />
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={<Pencil />}
+            disabled={active}
+            onClick={() => setDialog("edit")}
           >
-            <ArrowLeft className="size-3.5" />
-            <FormattedMessage id="localSeo.action.back" />
-          </button>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="truncate text-xl font-semibold">
-                {tracker.businessName}
-              </h2>
-              <p className="text-sm text-base-content/60">
-                {formatArea(intl, tracker, tracker.distanceUnit)}
-                {" · "}
-                <FormattedMessage id={SCHEDULE_IDS[tracker.scheduleInterval]} />
-                {tracker.cid && (
-                  <>
-                    {" · "}
-                    <FormattedMessage
-                      id="localSeo.detail.cid"
-                      values={{ cid: tracker.cid }}
-                    />
-                  </>
-                )}
-              </p>
-              {tracker.nextCheckAt && tracker.scheduleInterval !== "manual" && (
-                <p className="text-xs text-base-content/50">
-                  <FormattedMessage
-                    id="localSeo.detail.nextRun"
-                    values={{
-                      date: (
-                        <FormattedDate
-                          value={tracker.nextCheckAt}
-                          dateStyle="medium"
-                        />
-                      ),
-                    }}
-                  />
-                </p>
-              )}
-              <p className="mt-1 text-xs text-base-content/60">
-                {keywords.map((keyword) => keyword.keyword).join(", ")}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                className="btn btn-primary btn-sm gap-1"
-                disabled={!!active || keywords.length === 0 || overCap}
-                onClick={() => setDialog("run")}
-              >
-                <Play className="size-3.5" />
-                <FormattedMessage
-                  id={
-                    active
-                      ? "localSeo.run.inProgress"
-                      : "localSeo.action.runNow"
-                  }
-                />
-              </button>
-              <button
-                className="btn btn-outline btn-sm gap-1"
-                disabled={!!active}
-                onClick={() => setDialog("edit")}
-              >
-                <Pencil className="size-3.5" />
-                <FormattedMessage id="localSeo.action.edit" />
-              </button>
-              <button
-                className="btn btn-ghost btn-sm gap-1 text-error"
-                disabled={!!active}
-                onClick={() => setDialog("delete")}
-              >
-                <Trash2 className="size-3.5" />
-                <FormattedMessage id="localSeo.action.delete" />
-              </button>
-            </div>
-          </div>
-          <p className="text-xs text-base-content/60">
-            <FormattedMessage
-              id="localSeo.estimate.perRun"
-              values={{
-                points: estimate.points,
-                keywords: keywords.length,
-                searches: estimate.searches,
-                cost: (
-                  <span className="font-mono">
-                    {formatUsd(intl, estimate.costUsd)}
-                  </span>
-                ),
-              }}
-            />
-          </p>
-        </div>
-      </div>
+            <FormattedMessage id="localSeo.action.edit" />
+          </Button>
+          {shownRunId ? runButton : null}
+        </>
+      }
+    >
+      {source ? null : <LocalSourceMissing />}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="card bg-base-100 border border-base-300">
-          <div className="card-body p-5">
-            {shownRunId ? (
-              <LocalRunView
-                key={shownRunId}
-                projectId={projectId}
-                trackerId={trackerId}
-                runId={shownRunId}
-                unit={tracker.distanceUnit}
+      {shownRunId ? (
+        <LocalRunView
+          key={shownRunId}
+          projectId={projectId}
+          trackerId={trackerId}
+          runId={shownRunId}
+          gridSize={tracker.gridSize}
+          unit={tracker.distanceUnit}
+          aside={
+            <>
+              <LocalRunHistory
+                runs={runs}
+                selectedRunId={shownRunId}
+                onSelect={setSelectedRunId}
               />
-            ) : (
-              <p className="text-sm text-base-content/60">
-                <FormattedMessage id="localSeo.detail.noRuns" />
-              </p>
-            )}
-          </div>
-        </div>
-        <LocalRunHistory
-          runs={runs}
-          selectedRunId={shownRunId ?? null}
-          onSelect={setSelectedRunId}
+              {setup}
+            </>
+          }
         />
-      </div>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <Section
+            title={intl.formatMessage({ id: "localSeo.heatmap.heading" })}
+          >
+            <LocalGridGround
+              gridSize={tracker.gridSize}
+              span={formatDistance(
+                intl,
+                localGridSpanKm(tracker.gridSize, tracker.spacingKm),
+                tracker.distanceUnit,
+              )}
+            >
+              <PlannedPoints gridSize={tracker.gridSize} />
+            </LocalGridGround>
+            <Empty
+              size="sm"
+              className="pb-2"
+              title={intl.formatMessage({ id: "localSeo.history.empty" })}
+              description={intl.formatMessage({ id: "localSeo.detail.noRuns" })}
+              actions={runButton}
+            />
+          </Section>
+          {setup}
+        </div>
+      )}
 
-      {dialog === "edit" && (
+      {dialog === "edit" ? (
         <LocalTrackerFormModal
           projectId={projectId}
           tracker={tracker}
           keywords={keywords.map((keyword) => keyword.keyword)}
+          source={source}
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
             refresh();
           }}
         />
-      )}
+      ) : null}
 
-      {dialog === "run" && (
-        <Modal
-          onClose={() => setDialog(null)}
-          labelledBy="local-run-confirm-title"
+      {source ? (
+        <Dialog
+          open={dialog === "run"}
+          onOpenChange={() => setDialog(null)}
+          title={intl.formatMessage({ id: "localSeo.run.confirmTitle" })}
+          description={intl.formatMessage(
+            { id: "localSeo.run.confirmBody" },
+            {
+              searches: estimate.searches,
+              points: estimate.points,
+              keywords: keywords.length,
+            },
+          )}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setDialog(null)}>
+                <FormattedMessage id="localSeo.action.cancel" />
+              </Button>
+              <Button
+                loading={run.isPending}
+                onClick={() =>
+                  run.mutate({
+                    expectedSearches: estimate.searches,
+                    expectedSource: source,
+                  })
+                }
+              >
+                <FormattedMessage id="localSeo.run.confirmAction" />
+              </Button>
+            </>
+          }
         >
-          <h2 id="local-run-confirm-title" className="text-lg font-semibold">
-            <FormattedMessage id="localSeo.run.confirmTitle" />
-          </h2>
-          <p className="text-sm">
-            <FormattedMessage
-              id="localSeo.run.confirmBody"
-              values={{
-                searches: estimate.searches,
-                points: estimate.points,
-                keywords: keywords.length,
-                cost: (
-                  <strong className="font-mono">
-                    {formatUsd(intl, estimate.costUsd)}
-                  </strong>
-                ),
-              }}
-            />
+          <p className="rounded-xl bg-muted/70 px-4 py-3">
+            <LocalRunCost source={source} dataforseoUsd={estimate.costUsd} />
           </p>
-          <p className="text-xs text-base-content/60">
+          <p className="mt-3 text-[13px] text-muted-foreground">
             <FormattedMessage id="localSeo.run.confirmNote" />
           </p>
-          <div className="flex justify-end gap-2">
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => setDialog(null)}
-            >
-              <FormattedMessage id="localSeo.action.cancel" />
-            </button>
-            <button
-              className="btn btn-primary btn-sm"
-              disabled={run.isPending}
-              onClick={() => run.mutate(estimate.searches)}
-            >
-              <FormattedMessage id="localSeo.run.confirmAction" />
-            </button>
-          </div>
-        </Modal>
-      )}
+        </Dialog>
+      ) : null}
 
-      {dialog === "delete" && (
-        <Modal onClose={() => setDialog(null)} labelledBy="local-delete-title">
-          <h2 id="local-delete-title" className="text-lg font-semibold">
-            <FormattedMessage id="localSeo.delete.title" />
-          </h2>
-          <p className="text-sm">
-            <FormattedMessage
-              id="localSeo.delete.body"
-              values={{ name: tracker.businessName }}
-            />
-          </p>
-          <div className="flex justify-end gap-2">
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => setDialog(null)}
-            >
+      <Dialog
+        size="sm"
+        open={dialog === "delete"}
+        onOpenChange={() => setDialog(null)}
+        title={intl.formatMessage({ id: "localSeo.delete.title" })}
+        description={intl.formatMessage(
+          { id: "localSeo.delete.body" },
+          { name: tracker.businessName },
+        )}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDialog(null)}>
               <FormattedMessage id="localSeo.action.cancel" />
-            </button>
-            <button
-              className="btn btn-error btn-sm"
-              disabled={remove.isPending}
+            </Button>
+            <Button
+              variant="destructive"
+              loading={remove.isPending}
               onClick={() => remove.mutate()}
             >
               <FormattedMessage id="localSeo.action.delete" />
-            </button>
-          </div>
-        </Modal>
-      )}
+            </Button>
+          </>
+        }
+      />
+    </Page>
+  );
+}
+
+/** Where the first run will search, before there is anything to show. */
+function PlannedPoints({ gridSize }: { gridSize: number }) {
+  return (
+    <div
+      aria-hidden
+      className="grid"
+      style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+    >
+      {Array.from({ length: gridSize * gridSize }, (_, index) => (
+        <span key={index} className="aspect-square p-[22%]">
+          <span className="block size-full rounded-full border border-dashed border-foreground/30 bg-card" />
+        </span>
+      ))}
     </div>
   );
 }

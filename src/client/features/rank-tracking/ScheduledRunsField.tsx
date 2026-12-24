@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
 import { FormattedMessage } from "react-intl";
+import { Switch } from "@/client/ui/switch";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
 type Props = {
@@ -33,29 +34,27 @@ export function ScheduledRunsField({
   // decision the save can't carry. Say so instead of showing a dead control.
   if (!isEdit) {
     return (
-      <div className="flex items-start gap-1.5 text-xs text-base-content/60">
-        <Info className="size-3.5 shrink-0 mt-0.5" />
+      <p className="flex items-start gap-1.5 text-xs text-pretty text-muted-foreground">
+        <Info className="mt-px size-3.5 shrink-0" aria-hidden />
         <span>
           <FormattedMessage id="rank.config.scheduledRuns.createHint" />
         </span>
-      </div>
+      </p>
     );
   }
 
   return (
-    <div className="form-control">
-      <label className="label cursor-pointer justify-start gap-2 p-0">
-        <input
-          type="checkbox"
-          className="toggle toggle-sm toggle-primary"
-          checked={enabled}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span className="label-text font-medium">
-          <FormattedMessage id="rank.config.scheduledRuns.toggleLabel" />
-        </span>
-      </label>
-      <div className="mt-1.5 text-xs text-base-content/50">
+    <div className="mt-1.5">
+      <Switch
+        checked={enabled}
+        onCheckedChange={onChange}
+        label={
+          <span className="font-medium">
+            <FormattedMessage id="rank.config.scheduledRuns.toggleLabel" />
+          </span>
+        }
+      />
+      <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
         <FormattedMessage
           id={
             enabled
@@ -63,7 +62,7 @@ export function ScheduledRunsField({
               : "rank.config.scheduledRuns.disabledHint"
           }
         />
-      </div>
+      </p>
     </div>
   );
 }

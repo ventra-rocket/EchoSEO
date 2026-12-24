@@ -1,15 +1,22 @@
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { Page, Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import {
   clearLastProjectId,
   getLastProjectId,
 } from "@/client/lib/active-project";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Dialog } from "@/client/ui/dialog";
+import { Input } from "@/client/ui/input";
+import { SettingsFooter, SettingsRow } from "@/client/ui/settings-row";
+import { Skeleton } from "@/client/ui/skeleton";
 import {
   archiveProject,
   getProjects,
@@ -18,6 +25,7 @@ import {
 import type { ProjectSummary } from "./types";
 
 export function ProjectSettings({ projectId }: { projectId: string }) {
+  const intl = useIntl();
   const projectsQuery = useQuery({
     queryKey: ["projects"],
     queryFn: () => getProjects(),
@@ -25,44 +33,53 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
   const projects = projectsQuery.data ?? [];
   const project = projects.find((entry) => entry.id === projectId) ?? null;
 
+  const back = (
+    <Link to="/projects" className={buttonClass("ghost", "sm", false, "-ml-3")}>
+      <ArrowLeft />
+      <FormattedMessage id="projectsSettings.page.title" />
+    </Link>
+  );
+  const title = intl.formatMessage({ id: "projectsSettings.route.heading" });
+
   if (!project) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <span className="loading loading-spinner loading-md" />
-      </div>
+      <Page width="narrow" title={title} back={back}>
+        {projectsQuery.isError ? (
+          <QueryErrorAlert
+            message={getLocalizedErrorMessage(
+              intl,
+              projectsQuery.error,
+              intl.formatMessage({ id: "common.error.default" }),
+            )}
+            onRetry={() => void projectsQuery.refetch()}
+            isRetrying={projectsQuery.isFetching}
+          />
+        ) : (
+          <>
+            <Skeleton className="h-52 rounded-2xl" />
+            <Skeleton className="h-40 rounded-2xl" />
+          </>
+        )}
+      </Page>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-8 p-4 py-8 sm:p-6 md:py-12">
-      <div className="space-y-4">
-        <Link
-          to="/projects"
-          className="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-base-content"
-        >
-          <ChevronLeft className="size-4" />
-          <FormattedMessage id="projectsSettings.page.title" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            <FormattedMessage id="projectsSettings.route.heading" />
-          </h1>
-          <p className="text-sm text-base-content/60">{project.name}</p>
-        </div>
-      </div>
-
+    <Page
+      width="narrow"
+      title={title}
+      description={<span data-ph-mask>{project.name}</span>}
+      back={back}
+    >
       {/* key resets the form's local state when switching between projects */}
       <GeneralSection key={project.id} project={project} />
 
-      <section id="search-console" className="space-y-3 scroll-mt-6">
-        <h2 className="text-sm font-medium text-base-content/50">
-          <FormattedMessage id="projectsSettings.section.searchConsole" />
-        </h2>
+      <div id="search-console" className="scroll-mt-6">
         <SearchConsoleConnectionCard projectId={projectId} />
-      </section>
+      </div>
 
       <DangerSection project={project} canArchive={projects.length > 1} />
-    </div>
+    </Page>
   );
 }
 
@@ -116,54 +133,57 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
   };
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-medium text-base-content/50">
-        <FormattedMessage id="projectsSettings.section.general" />
-      </h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">
-            <FormattedMessage id="projectsSettings.field.name" />
-          </span>
-          <input
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={120}
-            className="input input-bordered w-full"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">
-            <FormattedMessage id="projectsSettings.field.domain" />{" "}
-            <span className="text-base-content/50">
-              <FormattedMessage id="projectsSettings.field.domainOptional" />
-            </span>
-          </span>
-          <input
-            type="text"
-            value={domain}
-            onChange={(event) => setDomain(event.target.value)}
-            placeholder={intl.formatMessage({
-              id: "projectsSettings.field.domainPlaceholder",
-            })}
-            maxLength={255}
-            className="input input-bordered w-full"
-          />
-        </label>
-
-        <div className="flex justify-end">
-          <button
+    <Section
+      title={intl.formatMessage({ id: "projectsSettings.section.general" })}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="divide-y divide-border">
+          <SettingsRow
+            htmlFor="project-name"
+            label={intl.formatMessage({ id: "projectsSettings.field.name" })}
+          >
+            <Input
+              id="project-name"
+              className="sm:w-80"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={120}
+            />
+          </SettingsRow>
+          <SettingsRow
+            htmlFor="project-domain"
+            label={
+              <>
+                <FormattedMessage id="projectsSettings.field.domain" />{" "}
+                <span className="font-normal text-muted-foreground">
+                  <FormattedMessage id="projectsSettings.field.domainOptional" />
+                </span>
+              </>
+            }
+          >
+            <Input
+              id="project-domain"
+              className="sm:w-80"
+              value={domain}
+              onChange={(event) => setDomain(event.target.value)}
+              placeholder={intl.formatMessage({
+                id: "projectsSettings.field.domainPlaceholder",
+              })}
+              maxLength={255}
+            />
+          </SettingsRow>
+        </div>
+        <SettingsFooter>
+          <Button
             type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={updateMutation.isPending || !isDirty}
+            loading={updateMutation.isPending}
+            disabled={!isDirty}
           >
             <FormattedMessage id="projectsSettings.general.save" />
-          </button>
-        </div>
+          </Button>
+        </SettingsFooter>
       </form>
-    </section>
+    </Section>
   );
 }
 
@@ -190,77 +210,72 @@ function DangerSection({
       // Re-resolve to a remaining project via the landing redirect.
       void navigate({ to: "/" });
     },
-    onError: (error) =>
+    onError: (error) => {
+      setConfirming(false);
       toast.error(
         getLocalizedErrorMessage(
           intl,
           error,
           intl.formatMessage({ id: "projectsSettings.danger.archiveError" }),
         ),
-      ),
+      );
+    },
   });
 
   return (
-    <section className="space-y-3 border-t border-base-300 pt-8">
-      <h2 className="text-sm font-medium text-base-content/50">
-        <FormattedMessage id="projectsSettings.danger.title" />
-      </h2>
-
-      {confirming ? (
-        <div className="space-y-3">
-          <p className="text-sm text-base-content/70">
-            <FormattedMessage
-              id="projectsSettings.danger.confirmBody"
-              values={{
-                name: project.name,
-                b: (chunks) => (
-                  <span className="font-medium text-base-content">
-                    {chunks}
-                  </span>
-                ),
-              }}
-            />
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="btn btn-error btn-sm"
-              onClick={() => archiveMutation.mutate()}
-              disabled={archiveMutation.isPending}
-            >
-              <FormattedMessage id="projectsSettings.danger.confirmButton" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setConfirming(false)}
-              disabled={archiveMutation.isPending}
-            >
-              <FormattedMessage id="projectsSettings.action.cancel" />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm text-base-content/60">
-            <FormattedMessage
-              id={
-                canArchive
-                  ? "projectsSettings.danger.canArchiveHint"
-                  : "projectsSettings.danger.cannotArchiveHint"
-              }
-            />
-          </p>
-          <button
-            type="button"
-            className="btn btn-outline btn-error btn-sm shrink-0"
+    <>
+      <Section>
+        <SettingsRow
+          label={intl.formatMessage({ id: "projectsSettings.danger.title" })}
+          description={intl.formatMessage({
+            id: canArchive
+              ? "projectsSettings.danger.canArchiveHint"
+              : "projectsSettings.danger.cannotArchiveHint",
+          })}
+        >
+          <Button
+            variant="destructive"
             onClick={() => setConfirming(true)}
             disabled={!canArchive}
           >
             <FormattedMessage id="projectsSettings.danger.title" />
-          </button>
-        </div>
-      )}
-    </section>
+          </Button>
+        </SettingsRow>
+      </Section>
+      <Dialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={intl.formatMessage({ id: "projectsSettings.danger.title" })}
+        description={
+          <FormattedMessage
+            id="projectsSettings.danger.confirmBody"
+            values={{
+              name: project.name,
+              b: (chunks) => (
+                <span className="font-medium text-foreground">{chunks}</span>
+              ),
+            }}
+          />
+        }
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => setConfirming(false)}
+              disabled={archiveMutation.isPending}
+            >
+              <FormattedMessage id="projectsSettings.action.cancel" />
+            </Button>
+            <Button
+              variant="destructive"
+              loading={archiveMutation.isPending}
+              onClick={() => archiveMutation.mutate()}
+            >
+              <FormattedMessage id="projectsSettings.danger.confirmButton" />
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }

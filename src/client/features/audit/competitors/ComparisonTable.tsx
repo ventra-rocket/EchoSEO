@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useState } from "react";
-import { Loader2, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { toast } from "sonner";
+import { Section } from "@/client/components/Page";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { Button } from "@/client/ui/button";
+import { SkeletonList } from "@/client/ui/skeleton";
 import {
   getCompetitorComparison,
   runCompetitorComparison,
   setCompetitorPageUrl,
 } from "@/serverFunctions/audit";
 import {
-  CompetitorPairCard,
+  CompetitorPairRow,
+  Disclosure,
   UnpairedUrlRow,
 } from "@/client/features/audit/competitors/ComparisonTableRows";
 
@@ -110,96 +114,102 @@ export function ComparisonTable({
 
   if (comparisonQuery.isPending) {
     return (
-      <div className="card bg-base-100 border border-base-300">
-        <div className="card-body flex-row items-center gap-2 text-sm text-base-content/60">
-          <Loader2 className="size-4 animate-spin" />
-          <FormattedMessage id="audit.competitors.table.loading" />
-        </div>
-      </div>
+      <Section title={<FormattedMessage id="audit.competitors.table.title" />}>
+        <SkeletonList
+          rows={2}
+          label={intl.formatMessage({ id: "audit.competitors.table.loading" })}
+        />
+      </Section>
     );
   }
 
   if (competitors.length === 0) return null;
 
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h2 className="font-medium">
-              <FormattedMessage id="audit.competitors.table.title" />
-            </h2>
-            <p className="text-sm text-base-content/70">
-              <FormattedMessage id="audit.competitors.table.description" />
-            </p>
-          </div>
-          {canManage && (
-            <button
-              className="btn btn-primary btn-sm shrink-0"
-              disabled={busy}
-              onClick={() => run.mutate()}
-            >
-              {run.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Play className="size-4" />
+    <Section
+      flush
+      title={<FormattedMessage id="audit.competitors.table.title" />}
+      description={
+        <FormattedMessage id="audit.competitors.table.description" />
+      }
+      actions={
+        canManage ? (
+          <Button
+            variant="secondary"
+            icon={<Play />}
+            loading={run.isPending}
+            disabled={busy}
+            onClick={() => run.mutate()}
+          >
+            <FormattedMessage id="audit.competitors.table.runComparison" />
+          </Button>
+        ) : null
+      }
+    >
+      {competitors.map((competitor) => {
+        const host = new URL(competitor.origin).host;
+        return (
+          <section
+            key={competitor.competitorId}
+            className="border-b border-border last:border-b-0"
+          >
+            <h3 className="flex flex-wrap items-baseline gap-x-2 bg-muted/40 px-5 py-2.5 text-[13px] font-medium">
+              {competitor.label}
+              {competitor.label === host ? null : (
+                <span className="font-normal text-muted-foreground">
+                  {host}
+                </span>
               )}
-              <FormattedMessage id="audit.competitors.table.runComparison" />
-            </button>
-          )}
-        </div>
-
-        {competitors.map((competitor) => (
-          <div key={competitor.competitorId} className="space-y-3">
-            <div className="flex items-baseline gap-2">
-              <h3 className="font-medium">{competitor.label}</h3>
-              <span className="font-mono text-xs text-base-content/60">
-                {new URL(competitor.origin).host}
-              </span>
-            </div>
+            </h3>
 
             {competitor.pairs.length === 0 ? (
-              <p className="text-sm text-base-content/60">
+              <p className="px-5 py-4 text-sm text-muted-foreground">
                 <FormattedMessage id="audit.competitors.table.noPagePairs" />
               </p>
             ) : (
-              competitor.pairs.map((pair) => (
-                <CompetitorPairCard
-                  key={pair.pageId}
-                  competitor={competitor}
-                  pair={pair}
-                  canManage={canManage}
-                  editing={editing}
-                  draftUrl={draftUrl}
-                  busy={busy}
-                  onDraftUrlChange={setDraftUrl}
-                  onStartEditing={() => {
-                    setEditing(pair.pageId);
-                    setDraftUrl(pair.theirUrl);
-                  }}
-                  onCancelEditing={() => setEditing(null)}
-                  onSave={() =>
-                    savePair.mutate({
-                      competitorId: competitor.competitorId,
-                      pageId: pair.pageId,
-                    })
-                  }
-                />
-              ))
+              <div className="divide-y divide-border">
+                {competitor.pairs.map((pair) => (
+                  <CompetitorPairRow
+                    key={pair.pageId}
+                    competitor={competitor}
+                    pair={pair}
+                    canManage={canManage}
+                    editing={editing}
+                    draftUrl={draftUrl}
+                    busy={busy}
+                    onDraftUrlChange={setDraftUrl}
+                    onStartEditing={() => {
+                      setEditing(pair.pageId);
+                      setDraftUrl(pair.theirUrl);
+                    }}
+                    onCancelEditing={() => setEditing(null)}
+                    onSave={() =>
+                      savePair.mutate({
+                        competitorId: competitor.competitorId,
+                        pageId: pair.pageId,
+                      })
+                    }
+                  />
+                ))}
+              </div>
             )}
 
             {canManage && competitor.unpairedOurUrls.length > 0 && (
-              <details className="text-sm">
-                <summary className="cursor-pointer text-base-content/70">
-                  <FormattedMessage
-                    id="audit.competitors.table.unpairedSummary"
-                    values={{
-                      count: competitor.unpairedOurUrls.length,
-                      host: new URL(competitor.origin).host,
-                    }}
-                  />
-                </summary>
-                <div className="mt-2 space-y-2">
+              <Disclosure
+                className="border-t border-border"
+                summary={
+                  <span className="text-[13px] text-muted-foreground">
+                    <FormattedMessage
+                      id="audit.competitors.table.unpairedSummary"
+                      values={{
+                        count: competitor.unpairedOurUrls.length,
+                        host,
+                      }}
+                    />
+                  </span>
+                }
+              >
+                <div className="space-y-2 px-5 pb-4">
                   {competitor.unpairedOurUrls.map((ourUrl) => (
                     <UnpairedUrlRow
                       key={ourUrl}
@@ -213,6 +223,7 @@ export function ComparisonTable({
                         setEditing(ourUrl);
                         setDraftUrl(competitor.origin);
                       }}
+                      onCancelEditing={() => setEditing(null)}
                       onSave={() =>
                         savePair.mutate({
                           competitorId: competitor.competitorId,
@@ -222,11 +233,11 @@ export function ComparisonTable({
                     />
                   ))}
                 </div>
-              </details>
+              </Disclosure>
             )}
-          </div>
-        ))}
-      </div>
-    </div>
+          </section>
+        );
+      })}
+    </Section>
   );
 }

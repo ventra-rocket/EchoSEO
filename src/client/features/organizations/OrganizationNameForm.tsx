@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Section } from "@/client/components/Page";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { SettingsRow } from "@/client/ui/settings-row";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getActiveOrganizationId } from "@/lib/auth-session";
 
@@ -63,37 +66,39 @@ function NameForm({ id, name }: { id: string; name: string }) {
   });
 
   return (
-    <form
-      className="space-y-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (trimmed && trimmed !== name) rename.mutate(trimmed);
-      }}
-    >
-      <h2 className="text-sm font-medium text-base-content/50">
-        {intl.formatMessage({ id: "members.org.title" })}
-      </h2>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="text"
-          required
-          maxLength={MAX_NAME_LENGTH}
-          value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          className="input input-bordered flex-1"
-          aria-label={intl.formatMessage({ id: "members.org.nameLabel" })}
-        />
-        <button
-          type="submit"
-          className="btn btn-outline"
-          disabled={rename.isPending || !trimmed || trimmed === name}
+    <Section>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (trimmed && trimmed !== name) rename.mutate(trimmed);
+        }}
+      >
+        <SettingsRow
+          htmlFor="workspace-name"
+          label={intl.formatMessage({ id: "members.org.title" })}
         >
-          {rename.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : null}
-          {intl.formatMessage({ id: "members.org.save" })}
-        </button>
-      </div>
-    </form>
+          <div className="flex gap-2">
+            <Input
+              id="workspace-name"
+              size="lg"
+              className="sm:w-72"
+              required
+              maxLength={MAX_NAME_LENGTH}
+              value={draft}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+            />
+            <Button
+              type="submit"
+              size="lg"
+              variant="secondary"
+              loading={rename.isPending}
+              disabled={!trimmed || trimmed === name}
+            >
+              {intl.formatMessage({ id: "members.org.save" })}
+            </Button>
+          </div>
+        </SettingsRow>
+      </form>
+    </Section>
   );
 }

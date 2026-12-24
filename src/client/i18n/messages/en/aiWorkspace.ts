@@ -27,7 +27,7 @@ export const aiWorkspace = {
 
   // Client names are data and stay identical in every locale (never
   // translated, same treatment as `nav.aiMcp`'s "AI & MCP"). They still route
-  // through the catalog because Collapsible's `title` prop is a plain string
+  // through the catalog because the guide's `title` is a plain string
   // a real user reads, not a code snippet.
   "aiWorkspace.setupGuides.claudeCode.title": "Claude Code",
   "aiWorkspace.setupGuides.claudeDesktop.title": "Claude Desktop",
@@ -117,13 +117,10 @@ export const aiWorkspace = {
   "aiWorkspace.footer.feedback":
     "Have feedback? Reach out on <discordLink>Discord</discordLink> or email <emailLink>{email}</emailLink>.",
 
-  // features/assistant-workspace/AssistantWorkspacePage.tsx. The eyebrow
-  // above the <h1> reuses `nav.assistantWorkspace` ("AI Workspace") so it
-  // cannot drift from the sidebar label; the <h1> itself carries more
-  // specific copy and gets its own id below.
+  // features/assistant-workspace/AssistantWorkspacePage.tsx. The <h1>
+  // reuses `nav.assistantWorkspace`, so it cannot drift from the sidebar.
   "aiWorkspace.workspace.unavailable":
     "We could not open this private assistant workspace.",
-  "aiWorkspace.workspace.title": "Assisted SEO workflows",
   "aiWorkspace.workspace.privateTo": "Private to you inside {projectName}.",
   "aiWorkspace.workspace.mcpSetupLink": "MCP setup",
   "aiWorkspace.workspace.setupRequired.title": "AI setup required",

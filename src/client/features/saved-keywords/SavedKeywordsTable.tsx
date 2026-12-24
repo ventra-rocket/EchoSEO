@@ -5,7 +5,7 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
@@ -17,12 +17,20 @@ import {
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { DifficultyBadge } from "@/client/features/domain/components/DifficultyBadge";
 import { IntentBadge } from "@/client/features/keywords/components";
+import { Button } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import {
   formatSavedKeywordDate,
   formatSavedKeywordNumber,
 } from "./savedKeywordsUtils";
+
+const rightAligned = {
+  headerClassName: "text-right",
+  cellClassName: "text-right tabular-nums whitespace-nowrap",
+};
 
 const columnHelper = createColumnHelper<SavedKeywordRow>();
 
@@ -31,7 +39,7 @@ export function SavedKeywordsTable({
   rowSelection,
   sorting,
   isLoading,
-  hasActiveFilters,
+  onClearFilters,
   onRowSelectionChange,
   onSortingChange,
 }: {
@@ -39,7 +47,7 @@ export function SavedKeywordsTable({
   rowSelection: RowSelectionState;
   sorting: SortingState;
   isLoading: boolean;
-  hasActiveFilters: boolean;
+  onClearFilters: () => void;
   onRowSelectionChange: OnChangeFn<RowSelectionState>;
   onSortingChange: OnChangeFn<SortingState>;
 }) {
@@ -47,7 +55,10 @@ export function SavedKeywordsTable({
   const selectAnchorRef = useSelectionAnchor();
   const columns = useMemo<ColumnDef<SavedKeywordRow>[]>(
     () => [
-      makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
+      {
+        ...makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
+        meta: { headerClassName: "w-10 pl-5", cellClassName: "pl-5" },
+      },
       columnHelper.accessor("keyword", {
         header: ({ column }) => (
           <SortableHeader
@@ -56,7 +67,9 @@ export function SavedKeywordsTable({
           />
         ),
         cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+          <span className="block min-w-40 font-medium break-words">
+            {getValue()}
+          </span>
         ),
       }),
       columnHelper.accessor("searchVolume", {
@@ -64,26 +77,30 @@ export function SavedKeywordsTable({
           <SortableHeader
             column={column}
             label={intl.formatMessage({ id: "saved.table.column.volume" })}
+            align="right"
           />
         ),
         cell: ({ getValue }) => formatSavedKeywordNumber(intl, getValue()),
+        meta: rightAligned,
       }),
       columnHelper.accessor("cpc", {
         header: ({ column }) => (
           <SortableHeader
             column={column}
             label={intl.formatMessage({ id: "saved.table.column.cpc" })}
+            align="right"
           />
         ),
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null
-            ? "-"
+            ? "–"
             : intl.formatNumber(value, {
                 style: "currency",
                 currency: "USD",
               });
         },
+        meta: rightAligned,
       }),
       columnHelper.accessor("competition", {
         header: ({ column }) => (
@@ -95,17 +112,19 @@ export function SavedKeywordsTable({
             helpText={intl.formatMessage({
               id: "saved.table.tooltip.competition",
             })}
+            align="right"
           />
         ),
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null
-            ? "-"
+            ? "–"
             : intl.formatNumber(value, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               });
         },
+        meta: rightAligned,
       }),
       columnHelper.accessor("keywordDifficulty", {
         header: ({ column }) => (
@@ -117,9 +136,11 @@ export function SavedKeywordsTable({
             helpText={intl.formatMessage({
               id: "saved.table.tooltip.difficulty",
             })}
+            align="right"
           />
         ),
         cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
+        meta: rightAligned,
       }),
       columnHelper.accessor("intent", {
         header: () => intl.formatMessage({ id: "saved.table.column.intent" }),
@@ -145,10 +166,11 @@ export function SavedKeywordsTable({
           />
         ),
         cell: ({ getValue }) => (
-          <span className="text-xs text-base-content/55">
+          <span className="text-[13px] whitespace-nowrap text-muted-foreground">
             {formatSavedKeywordDate(intl, getValue())}
           </span>
         ),
+        meta: { headerClassName: "pr-5", cellClassName: "pr-5" },
       }),
     ],
     [intl, selectAnchorRef],
@@ -167,10 +189,20 @@ export function SavedKeywordsTable({
   return (
     <AppDataTable
       table={table}
-      className="table table-zebra table-sm"
       isLoading={isLoading}
       loading={<SavedKeywordsSkeleton />}
-      empty={<SavedKeywordsEmptyState hasActiveFilters={hasActiveFilters} />}
+      empty={
+        <Empty
+          role="status"
+          icon={<SearchX />}
+          title={intl.formatMessage({ id: "saved.table.empty.noMatch" })}
+          actions={
+            <Button variant="secondary" onClick={onClearFilters}>
+              <FormattedMessage id="keywordResearch.filters.clearFilters" />
+            </Button>
+          }
+        />
+      }
     />
   );
 }
@@ -190,7 +222,7 @@ function normalizeIntent(value: string | null): KeywordIntent {
 
 function TagList({ tags }: { tags: SavedKeywordRow["tags"] }) {
   if (tags.length === 0) {
-    return <span className="text-base-content/35">-</span>;
+    return <span className="text-muted-foreground">–</span>;
   }
   return (
     <div className="flex flex-wrap gap-1">
@@ -203,41 +235,21 @@ function TagList({ tags }: { tags: SavedKeywordRow["tags"] }) {
 
 function SavedKeywordsSkeleton() {
   return (
-    <div className="space-y-3" aria-busy>
-      <div className="skeleton h-4 w-48" />
-      {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="grid grid-cols-9 items-center gap-3">
-          <div className="skeleton h-4" />
-          <div className="skeleton col-span-2 h-4" />
-          <div className="skeleton h-4" />
-          <div className="skeleton h-4" />
-          <div className="skeleton h-4" />
-          <div className="skeleton h-4" />
-          <div className="skeleton h-4" />
-          <div className="skeleton h-4" />
+    <div className="divide-y divide-border" aria-busy>
+      {Array.from({ length: 8 }, (_, index) => (
+        <div key={index} className="flex items-center gap-5 px-5 py-3.5">
+          <Skeleton className="size-4 shrink-0" />
+          <Skeleton
+            className="h-4"
+            style={{ width: `${34 - ((index * 7) % 16)}%` }}
+          />
+          <Skeleton className="ml-auto h-4 w-14" />
+          <Skeleton className="h-4 w-12 max-sm:hidden" />
+          <Skeleton className="size-6 max-sm:hidden" />
+          <Skeleton className="h-5 w-24 max-sm:hidden" />
+          <Skeleton className="h-4 w-20 max-lg:hidden" />
         </div>
       ))}
-    </div>
-  );
-}
-
-function SavedKeywordsEmptyState({
-  hasActiveFilters,
-}: {
-  hasActiveFilters: boolean;
-}) {
-  return (
-    <div className="py-12 text-center text-sm text-base-content/55">
-      <Search className="mx-auto mb-2 size-8 opacity-40" />
-      <p>
-        <FormattedMessage
-          id={
-            hasActiveFilters
-              ? "saved.table.empty.noMatch"
-              : "saved.table.empty.noneYet"
-          }
-        />
-      </p>
     </div>
   );
 }

@@ -3,12 +3,19 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
+import { KeyRound, MailCheck } from "lucide-react";
 import {
+  AUTH_ACTION,
+  AUTH_LINK,
+  AuthFormError,
   AuthPageCard,
   AuthPageShell,
+  AuthTextField,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
 import { getFieldError, getFormError } from "@/client/lib/forms";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
@@ -121,12 +128,13 @@ function ForgotPasswordPage() {
                         id: "authRecovery.passwordResetNotAvailable",
                       })
               }
+              icon={isSuccess ? <MailCheck /> : <KeyRound />}
               footer={
-                <p className="text-sm">
+                <p>
                   <Link
                     to="/sign-in"
                     search={getSignInSearch(redirectTo)}
-                    className="text-base-content/50 hover:text-base-content transition-colors"
+                    className={AUTH_LINK}
                   >
                     {intl.formatMessage({ id: "authRecovery.backToSignIn" })}
                   </Link>
@@ -134,13 +142,11 @@ function ForgotPasswordPage() {
               }
             >
               {isSuccess ? (
-                <div className="alert alert-success">
-                  <span>
-                    {intl.formatMessage({
-                      id: "authRecovery.forgotPassword.successAlert",
-                    })}
-                  </span>
-                </div>
+                <Alert tone="success">
+                  {intl.formatMessage({
+                    id: "authRecovery.forgotPassword.successAlert",
+                  })}
+                </Alert>
               ) : (
                 <form
                   className="space-y-4"
@@ -150,38 +156,28 @@ function ForgotPasswordPage() {
                   }}
                 >
                   <form.Field name="email">
-                    {(field) => {
-                      const error = getFieldError(field.state.meta.errors);
-
-                      return (
-                        <div>
-                          <input
-                            type="email"
-                            className="input input-bordered w-full"
-                            placeholder={intl.formatMessage({
-                              id: "authRecovery.forgotPassword.emailPlaceholder",
-                            })}
-                            value={field.state.value}
-                            onChange={(event) =>
-                              field.handleChange(event.target.value)
-                            }
-                            autoComplete="email"
-                            disabled={!isHostedMode}
-                            required
-                          />
-                          {error ? (
-                            <p className="mt-1 text-sm text-error">{error}</p>
-                          ) : null}
-                        </div>
-                      );
-                    }}
+                    {(field) => (
+                      <AuthTextField
+                        type="email"
+                        labelId="auth.field.email"
+                        placeholderId="auth.field.emailExample"
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        autoComplete="email"
+                        disabled={!isHostedMode}
+                        required
+                        error={getFieldError(field.state.meta.errors)}
+                      />
+                    )}
                   </form.Field>
 
                   {errorMessage ? (
-                    <p className="text-sm text-error">{errorMessage}</p>
+                    <AuthFormError>{errorMessage}</AuthFormError>
                   ) : null}
-                  <button
-                    className="btn btn-soft w-full"
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className={AUTH_ACTION}
                     disabled={!isHostedMode || isSubmitting}
                   >
                     {isSubmitting
@@ -191,7 +187,7 @@ function ForgotPasswordPage() {
                       : intl.formatMessage({
                           id: "authRecovery.forgotPassword.submit",
                         })}
-                  </button>
+                  </Button>
                 </form>
               )}
             </AuthPageCard>

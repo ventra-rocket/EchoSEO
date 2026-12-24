@@ -17,7 +17,11 @@ export const getSeoApiKeyStatus = createServerFn({ method: "GET" })
       OrganizationSeoCredentialRepository.getEncrypted(context.organizationId),
       isHostedAccessOpen(),
     ]);
-    const configured = await hasUsableDataforseoCredentials({
+    // The browser tests answer these pages from fixtures, so they need no key.
+    const usesFixtures =
+      import.meta.env.VITE_E2E_DOMAIN_FIXTURES === "1" ||
+      import.meta.env.VITE_E2E_KEYWORD_FIXTURES === "1";
+    const usableKey = await hasUsableDataforseoCredentials({
       hasOrganizationKey: orgKey != null,
       globalApiKey: env.DATAFORSEO_API_KEY,
       runtime: {
@@ -25,6 +29,7 @@ export const getSeoApiKeyStatus = createServerFn({ method: "GET" })
         openAccess: hostedAccessOpen,
       },
     });
+    const configured = usesFixtures || usableKey;
     const serpSource = await resolveSerpSource();
     return {
       configured,

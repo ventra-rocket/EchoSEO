@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/client/i18n/config";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
 import type { FilmstripFrame } from "./filmstrip-bundle";
 
@@ -67,12 +68,12 @@ export function Filmstrip({
   const scrollable = overflow.start || overflow.end;
 
   return (
-    <div className="rounded-box border border-base-300 bg-base-100 p-2">
+    <div>
       <ul
         ref={scrollRef}
         aria-label={copy.ariaLabel}
         tabIndex={scrollable ? 0 : -1}
-        className="flex gap-2 overflow-x-auto rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className={cn("flex gap-2 overflow-x-auto rounded", focusRing)}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
       >
         {frames.map((frame, index) => {
@@ -89,9 +90,9 @@ export function Filmstrip({
                 alt={copy.frameAlt(timing)}
                 // Data URIs decode instantly; the fixed height keeps mobile
                 // (portrait) and desktop (landscape) frames on one even row.
-                className="h-16 w-auto rounded border border-base-300 bg-base-200 sm:h-20"
+                className="h-16 w-auto rounded-md border border-border bg-muted sm:h-20"
               />
-              <span className="font-mono text-[10px] tabular-nums text-base-content/60">
+              <span className="text-[11px] text-muted-foreground tabular-nums">
                 {timing}
               </span>
             </li>

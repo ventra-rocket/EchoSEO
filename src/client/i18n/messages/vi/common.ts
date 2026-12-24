@@ -24,6 +24,7 @@ export const common: Record<keyof typeof en, string> = {
   "common.action.home": "Trang chủ",
   "common.action.back": "Quay lại",
   "common.action.close": "Đóng",
+  "common.action.cancel": "Hủy",
   "common.action.openSetupGuide": "Mở hướng dẫn thiết lập",
   "common.error.default": "Đã xảy ra lỗi. Vui lòng thử lại.",
   "common.error.code.unauthenticated": "Vui lòng đăng nhập rồi thử lại.",

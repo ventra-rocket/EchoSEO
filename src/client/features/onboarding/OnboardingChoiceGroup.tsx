@@ -1,6 +1,8 @@
 import { Check } from "lucide-react";
 import { Fragment } from "react";
 import { useIntl } from "react-intl";
+import { Input } from "@/client/ui/input";
+import { cn, focusRing } from "@/client/ui/lib/utils";
 
 /**
  * A single-purpose picker used by every PostSignupOnboarding step: a grid of
@@ -49,19 +51,24 @@ export function OnboardingChoiceGroup({
   const atLimit =
     maxSelections !== undefined && selectedValues.length >= maxSelections;
 
+  const otherPrompt = intl.formatMessage({
+    id: multiple
+      ? "onboarding.otherInput.placeholderMultiple"
+      : "onboarding.otherInput.placeholderSingle",
+  });
+
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {description ? (
-          <p className="mt-1 text-sm text-base-content/60">{description}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {options.map(({ value, label }) => {
           const selected = selectedValues.includes(value);
-          const disabled = atLimit && !selected;
           const showFollowUpHere =
             showFollowUp && followUp?.showForValue === value;
 
@@ -69,27 +76,36 @@ export function OnboardingChoiceGroup({
             <Fragment key={value}>
               <button
                 type="button"
-                className={`flex min-h-11 items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45",
                   selected
-                    ? "border-base-content bg-base-200 text-base-content"
-                    : disabled
-                      ? "border-base-300 text-base-content/35 cursor-not-allowed"
-                      : "border-base-300 text-base-content/75 hover:border-base-content/40 hover:bg-base-200/60"
-                }`}
+                    ? "border-primary bg-primary/8"
+                    : "border-border not-disabled:hover:bg-muted/60",
+                  focusRing,
+                )}
                 aria-pressed={selected}
-                disabled={disabled}
+                disabled={atLimit && !selected}
                 onClick={() => onToggle(value)}
               >
-                <span>{label}</span>
-                {selected ? <Check className="size-4 shrink-0" /> : null}
+                <span
+                  className={cn(
+                    "grid size-4.5 shrink-0 place-items-center border",
+                    multiple ? "rounded-[5px]" : "rounded-full",
+                    selected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-foreground/25",
+                  )}
+                  aria-hidden="true"
+                >
+                  {selected ? <Check className="size-3" /> : null}
+                </span>
+                <span className="min-w-0">{label}</span>
               </button>
 
               {showFollowUpHere && followUp ? (
-                <div className="rounded-lg border border-base-300 bg-base-200/40 px-3 py-2.5">
-                  <p className="text-sm text-base-content/70">
-                    {followUp.label}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                <div className="rounded-xl bg-muted/60 px-3.5 py-3 sm:order-last sm:col-span-2">
+                  <p className="text-[13px] font-medium">{followUp.label}</p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
                     {followUp.options.map((followUpOption) => {
                       const followUpSelected =
                         followUp.value === followUpOption.value;
@@ -98,11 +114,13 @@ export function OnboardingChoiceGroup({
                         <button
                           key={followUpOption.value}
                           type="button"
-                          className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                          className={cn(
+                            "min-h-9 cursor-pointer rounded-lg border bg-card px-3.5 text-sm tabular-nums transition-colors",
                             followUpSelected
-                              ? "border-base-content bg-base-200 text-base-content"
-                              : "border-base-300 text-base-content/75 hover:border-base-content/40 hover:bg-base-200/60"
-                          }`}
+                              ? "border-primary font-medium text-primary"
+                              : "border-border hover:bg-muted",
+                            focusRing,
+                          )}
                           aria-pressed={followUpSelected}
                           onClick={() =>
                             followUp.onChange(
@@ -123,14 +141,12 @@ export function OnboardingChoiceGroup({
       </div>
 
       {isOtherSelected ? (
-        <input
+        <Input
           type="text"
-          className="input input-bordered w-full"
-          placeholder={intl.formatMessage({
-            id: multiple
-              ? "onboarding.otherInput.placeholderMultiple"
-              : "onboarding.otherInput.placeholderSingle",
-          })}
+          size="lg"
+          className="h-10"
+          aria-label={otherPrompt}
+          placeholder={otherPrompt}
           value={otherValue}
           onChange={(event) => onOtherChange(event.target.value)}
         />

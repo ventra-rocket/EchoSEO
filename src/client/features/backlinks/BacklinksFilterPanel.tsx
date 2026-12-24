@@ -1,5 +1,7 @@
 import { useIntl } from "react-intl";
+import { FilterGroup } from "@/client/features/domain/components/DomainFilterFields";
 import { DomainFilterPanel } from "@/client/features/domain/components/DomainFilterPanel";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 import type { BacklinksTab } from "@/types/schemas/backlinks";
 import {
   BACKLINKS_FILTER_FIELDS,
@@ -190,45 +192,46 @@ function BacklinksToggleControls({
   setValue: (key: keyof BacklinksTabFilterValues, value: string) => void;
 }) {
   const intl = useIntl();
-  const linkTypeLabels: Record<"" | "dofollow" | "nofollow", string> = {
-    "": intl.formatMessage({ id: "backlinksTables.filter.linkType.all" }),
-    dofollow: intl.formatMessage({
-      id: "backlinksTables.filter.linkType.dofollow",
-    }),
-    nofollow: intl.formatMessage({
-      id: "backlinksTables.filter.linkType.nofollow",
-    }),
-  };
+  const linkTypeLabel = intl.formatMessage({
+    id: "backlinksTables.filter.linkType.label",
+  });
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-          {intl.formatMessage({
-            id: "backlinksTables.filter.linkType.label",
-          })}
-        </p>
-        <div className="flex items-center gap-1">
-          {(["", "dofollow", "nofollow"] as const).map((value) => (
-            <button
-              key={value || "all"}
-              type="button"
-              className={`btn btn-xs ${draft.linkType === value ? "btn-soft" : "btn-ghost"}`}
-              onClick={() => setValue("linkType", value)}
-            >
-              {linkTypeLabels[value]}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+      <FilterGroup title={linkTypeLabel}>
+        <SegmentedControl
+          aria-label={linkTypeLabel}
+          value={draft.linkType}
+          options={[
+            {
+              value: "",
+              label: intl.formatMessage({
+                id: "backlinksTables.filter.linkType.all",
+              }),
+            },
+            {
+              value: "dofollow",
+              label: intl.formatMessage({
+                id: "backlinksTables.filter.linkType.dofollow",
+              }),
+            },
+            {
+              value: "nofollow",
+              label: intl.formatMessage({
+                id: "backlinksTables.filter.linkType.nofollow",
+              }),
+            },
+          ]}
+          onValueChange={(value) => setValue("linkType", value)}
+        />
+      </FilterGroup>
 
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-          {intl.formatMessage({
-            id: "backlinksTables.filter.visibility.label",
-          })}
-        </p>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 cursor-pointer">
+      <FilterGroup
+        title={intl.formatMessage({
+          id: "backlinksTables.filter.visibility.label",
+        })}
+      >
+        <div className="flex min-h-8 flex-wrap items-center gap-x-5 gap-y-2">
+          <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               className="checkbox checkbox-xs"
@@ -237,13 +240,13 @@ function BacklinksToggleControls({
                 setValue("hideLost", event.target.checked ? "true" : "")
               }
             />
-            <span className="text-xs">
+            <span className="text-[13px]">
               {intl.formatMessage({
                 id: "backlinksTables.filter.visibility.hideLost",
               })}
             </span>
           </label>
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               className="checkbox checkbox-xs"
@@ -252,14 +255,14 @@ function BacklinksToggleControls({
                 setValue("hideBroken", event.target.checked ? "true" : "")
               }
             />
-            <span className="text-xs">
+            <span className="text-[13px]">
               {intl.formatMessage({
                 id: "backlinksTables.filter.visibility.hideBroken",
               })}
             </span>
           </label>
         </div>
-      </div>
+      </FilterGroup>
     </div>
   );
 }

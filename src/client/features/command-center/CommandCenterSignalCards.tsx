@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useIntl, type IntlShape } from "react-intl";
 import {
+  ArrowUpRight,
   Bot,
   CircleAlert,
   SearchCheck,
@@ -185,7 +186,7 @@ export function SignalCards({
   return (
     <section
       aria-label={intl.formatMessage({ id: "commandCenter.signalsLabel" })}
-      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border shadow-xs sm:grid-cols-2 xl:grid-cols-4"
     >
       <SignalCard
         icon={SearchCheck}
@@ -271,16 +272,25 @@ function SignalCard({
     <Link
       to={to}
       params={{ projectId }}
-      className="signal-panel signal-interactive flex min-h-36 flex-col gap-2 p-4 hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="group flex flex-col bg-card px-5 py-4 transition-colors outline-none hover:bg-[color-mix(in_srgb,var(--color-muted)_60%,var(--color-card))] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
     >
-      <Icon className="size-5 text-base-content/60" aria-hidden="true" />
-      <p className="signal-label">{label}</p>
-      <p className="signal-value" data-ph-mask>
+      <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+        <Icon className="size-4" aria-hidden="true" />
+        <span className="flex-1 truncate">{label}</span>
+        <ArrowUpRight
+          aria-hidden="true"
+          className="size-4 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
+      </span>
+      <span
+        className="mt-2 text-xl leading-tight font-semibold tracking-tight tabular-nums"
+        data-ph-mask
+      >
         {value}
-      </p>
-      <p className="signal-meta" data-ph-mask>
+      </span>
+      <span className="mt-1 text-[13px] text-muted-foreground" data-ph-mask>
         {detail}
-      </p>
+      </span>
     </Link>
   );
 }

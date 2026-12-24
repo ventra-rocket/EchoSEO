@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { AutumnProvider, useCustomer } from "autumn-js/react";
+import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
+import { Alert, type AlertTone } from "@/client/ui/alert";
 import { useSession } from "@/lib/auth-client";
 import { getCustomerPlanStatus } from "@/client/features/billing/plan-detection";
 import {
@@ -65,7 +67,7 @@ function FreePlanBannerContent() {
 
   if (isOutOfCredits) {
     return (
-      <BannerShell variant="error">
+      <BannerShell tone="danger">
         <FormattedMessage
           id="billingPlans.freeBanner.outOfCredits"
           values={{ link: creditsActionLink }}
@@ -76,7 +78,7 @@ function FreePlanBannerContent() {
 
   if (isLowCredits) {
     return (
-      <BannerShell variant="warning">
+      <BannerShell tone="warning">
         <FormattedMessage
           id="billingPlans.freeBanner.lowCredits"
           values={{ link: creditsActionLink }}
@@ -87,7 +89,7 @@ function FreePlanBannerContent() {
 
   if (isFreePlan) {
     return (
-      <BannerShell variant="info">
+      <BannerShell tone="info">
         <FormattedMessage
           id="billingPlans.freeBanner.enjoying"
           values={{
@@ -115,26 +117,17 @@ function FreePlanBannerContent() {
 }
 
 function BannerShell({
-  variant,
+  tone,
   children,
 }: {
-  variant: "info" | "warning" | "error";
-  children: React.ReactNode;
+  tone: AlertTone;
+  children: ReactNode;
 }) {
-  const alertClass =
-    variant === "error"
-      ? "alert-error"
-      : variant === "warning"
-        ? "alert-warning"
-        : "alert-info";
-
   return (
-    <div className="shrink-0 px-4 py-2.5 md:px-6">
-      <div className="mx-auto max-w-7xl">
-        <div className={`alert text-sm ${alertClass}`}>
-          <span>{children}</span>
-        </div>
-      </div>
+    <div className="shrink-0 px-4 pt-3 md:px-8">
+      <Alert tone={tone} className="mx-auto max-w-7xl py-2.5">
+        {children}
+      </Alert>
     </div>
   );
 }

@@ -11,6 +11,8 @@ import { auditOps } from "./vi/auditOps";
 import { rankTable } from "./vi/rankTable";
 import { rankConfig } from "./vi/rankConfig";
 import { rankCharts } from "./vi/rankCharts";
+import { uiKit } from "./vi/uiKit";
+import { searchImprovement } from "./vi/searchImprovement";
 import { searchPerformance } from "./vi/searchPerformance";
 import { gsc } from "./vi/gsc";
 import { keywordResearch } from "./vi/keywordResearch";
@@ -56,6 +58,8 @@ export const vi: Messages = {
   ...rankTable,
   ...rankConfig,
   ...rankCharts,
+  ...uiKit,
+  ...searchImprovement,
   ...searchPerformance,
   ...gsc,
   ...keywordResearch,

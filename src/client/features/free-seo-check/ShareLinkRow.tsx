@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Check, Link2 } from "lucide-react";
 import { checkPagePath } from "@/shared/free-seo-check";
 import type { Locale } from "@/client/i18n/config";
+import { Button } from "@/client/ui/button";
 import { CHECK_RESULT_COPY } from "./check-result-copy";
 
 /**
@@ -43,27 +45,30 @@ export function ShareLinkRow({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-box border border-base-300 bg-base-100 px-3 py-2">
-      <span className="font-mono text-xs uppercase tracking-widest text-base-content/60">
-        {copy.linkLabel}
-      </span>
-      <code className="min-w-0 flex-1 truncate font-mono text-xs text-base-content/80">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-card py-2 pr-2 pl-3.5 text-[13px] shadow-xs">
+      <span className="font-medium">{copy.linkLabel}</span>
+      <code className="order-last min-w-0 basis-full truncate font-mono text-xs text-muted-foreground sm:order-none sm:flex-1 sm:basis-0">
         {shareUrl}
       </code>
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs font-mono"
+      <Button
+        variant="secondary"
+        size="sm"
+        className="ml-auto"
+        icon={copyState === "copied" ? <Check /> : <Link2 />}
         onClick={() => void copyLink()}
       >
         {copyState === "copied" ? copy.copied : copy.copyButton}
-      </button>
+      </Button>
       {/* The visible confirmation is a button-label swap, which assistive
           tech does not announce — this mirror does. */}
       <span role="status" className="sr-only">
         {copyState === "copied" ? copy.copied : ""}
       </span>
       {copyState === "failed" ? (
-        <p role="alert" className="w-full text-xs text-error">
+        <p
+          role="alert"
+          className="order-last w-full text-red-600 dark:text-red-400"
+        >
           {copy.copyFailed}
         </p>
       ) : null}

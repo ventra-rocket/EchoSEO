@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { SearchTab, SearchTabInput } from "./types";
-import { useSearchTabs } from "./useSearchTabs";
+import { tabInputKey, useSearchTabs } from "./useSearchTabs";
 
 type UseSearchTabNavigationArgs = {
   storageKey: string;
@@ -8,10 +8,6 @@ type UseSearchTabNavigationArgs = {
   getLabel: (input: SearchTabInput) => string;
   navigateToInput: (input: SearchTabInput | null) => void;
 };
-
-function tabInputKey(input: SearchTabInput | null) {
-  return input ? JSON.stringify(input) : "";
-}
 
 export function useSearchTabNavigation({
   storageKey,
@@ -31,7 +27,7 @@ export function useSearchTabNavigation({
   } = tabs;
 
   useEffect(() => {
-    const urlKey = tabInputKey(urlInput);
+    const urlKey = urlInput ? tabInputKey(urlInput) : "";
     if (closedInputKeysRef.current.has(urlKey)) {
       return;
     }

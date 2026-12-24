@@ -10,10 +10,11 @@ import { failRunIfActive } from "@/server/features/rank-tracking/services/rankCh
 import { describeRankRunOutcome } from "@/server/features/rank-tracking/services/rankCheckRunStatus";
 import {
   deviceList,
-  recheckMisses,
+  recheckDoubtfulResults,
   runLiveCheck,
   runQueuedCheck,
   type QueuedCheckStats,
+  type RecheckStats,
 } from "@/server/workflows/rankCheckPaths";
 import { createSeoDataProvider } from "@/server/lib/seo-data";
 import { captureServerEvent } from "@/server/lib/posthog";
@@ -143,7 +144,7 @@ async function finalizeRankCheckRun(input: {
   keywords: Array<{ id: string; keyword: string }>;
   batchError: string | null;
   queueStats: QueuedCheckStats | null;
-  recheckStats: { rechecked: number; found: number } | null;
+  recheckStats: RecheckStats | null;
 }) {
   // If stale-cleanup already marked our run failed, don't overwrite that
   // decision with a completed status — a replacement run may already be
@@ -201,7 +202,7 @@ async function finalizeRankCheckRun(input: {
     ? ` queue_tasks=${input.queueStats.queueTasks} queue_collected=${input.queueStats.queueCollected} fallback_tasks=${input.queueStats.fallbackTasks} fallback_checked=${input.queueStats.fallbackChecked}`
     : "";
   const recheckSummary = input.recheckStats
-    ? ` rechecked=${input.recheckStats.rechecked} recheck_found=${input.recheckStats.found}`
+    ? ` rechecked=${input.recheckStats.rechecked} recheck_replaced=${input.recheckStats.replaced} suspect=${snapshots.filter((s) => s.suspect).length}`
     : "";
   // Error text can echo vendor/user content — keep it one line and bounded.
   const errorSummary = errorMessage
@@ -329,7 +330,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
 
       let batchError: string | null = null;
       let queueStats: QueuedCheckStats | null = null;
-      let recheckStats: { rechecked: number; found: number } | null = null;
+      let recheckStats: RecheckStats | null = null;
       const checkContext = {
         client,
         keywords,
@@ -339,6 +340,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         locationCode,
         languageCode,
         runId,
+        configId,
       };
 
       try {
@@ -361,13 +363,14 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         console.warn(`[rank-check] ${runId} partial failure: ${batchError}`);
       }
 
-      // A second read of suspect misses. Its failure leaves the first read's
+      // A second read of doubtful results. Its failure leaves the first read's
       // results standing, so it never fails the run.
       try {
-        recheckStats = await recheckMisses(step, checkContext, {
-          configId,
+        recheckStats = await recheckDoubtfulResults(
+          step,
+          checkContext,
           trigger,
-        });
+        );
       } catch (error) {
         console.warn(`[rank-check] ${runId} recheck failed:`, error);
       }

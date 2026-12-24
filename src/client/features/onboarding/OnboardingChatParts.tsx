@@ -5,10 +5,35 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { ArrowUp, Check, Globe, Loader2, Sparkles } from "lucide-react";
+import { ArrowUp, Check, Globe, Sparkles } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { cn, focusRing } from "@/client/ui/lib/utils";
+import { Spinner } from "@/client/ui/spinner";
 import { FREE_ONBOARDING_QUESTION_LIMIT } from "@/shared/onboardingChat";
+
+export const CHAT_LINK = cn(
+  "cursor-pointer rounded-sm font-medium text-primary underline-offset-2 hover:underline",
+  focusRing,
+);
+
+const CHIP = cn(
+  "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-left text-[13px] font-medium transition-colors",
+  focusRing,
+);
+
+/** The assistant's avatar beside everything it says. */
+export function AssistantMark() {
+  return (
+    <span
+      className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary"
+      aria-hidden="true"
+    >
+      <Sparkles className="size-4" />
+    </span>
+  );
+}
 
 const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
 
@@ -46,13 +71,16 @@ export function SuggestedQuestions({
   onSelect: (question: SuggestionOption) => void;
 }) {
   return (
-    <div className="ml-10 flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 sm:ml-10">
       {questions.map((question) =>
         primaryKeys.includes(question.key) ? (
           <button
             key={question.key}
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+            className={cn(
+              CHIP,
+              "border-primary/30 bg-primary/8 text-primary hover:bg-primary/14",
+            )}
             onClick={() => onSelect(question)}
           >
             <Sparkles className="size-3.5" />
@@ -62,7 +90,7 @@ export function SuggestedQuestions({
           <button
             key={question.key}
             type="button"
-            className="rounded-full border border-base-300 bg-base-100 px-3 py-1.5 text-xs font-medium text-base-content/70 transition-colors hover:border-primary/50 hover:text-base-content"
+            className={cn(CHIP, "border-border bg-card hover:bg-muted")}
             onClick={() => onSelect(question)}
           >
             {question.label}
@@ -86,11 +114,9 @@ export function WelcomeMessage({
 }) {
   return (
     <div className="flex gap-3">
-      <div className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles className="size-4" />
-      </div>
-      <div className="min-w-0 flex-1 space-y-3 pt-0.5 text-sm">
-        <div className="space-y-3 text-base-content/80">
+      <AssistantMark />
+      <div className="min-w-0 flex-1 space-y-4 pt-0.5 text-sm leading-relaxed">
+        <div className="space-y-3">
           <p>
             <FormattedMessage id="onboardingChat.welcome.greeting" />
           </p>
@@ -106,7 +132,7 @@ export function WelcomeMessage({
                     href={DISCORD_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="link link-primary"
+                    className={CHAT_LINK}
                   >
                     {chunks}
                   </a>
@@ -114,7 +140,7 @@ export function WelcomeMessage({
                 emailLink: (chunks) => (
                   <a
                     href="mailto:ventrarocket.work@gmail.com"
-                    className="link link-primary"
+                    className={CHAT_LINK}
                   >
                     {chunks}
                   </a>
@@ -126,29 +152,24 @@ export function WelcomeMessage({
             <FormattedMessage
               id="onboardingChat.welcome.analyzePrompt"
               values={{
-                domain: (
-                  <span className="font-medium text-base-content">
-                    {domain}
-                  </span>
-                ),
+                domain: <span className="font-medium">{domain}</span>,
               }}
             />
           </p>
         </div>
 
-        <div className="rounded-box border border-base-300 bg-base-200/50 p-3 text-xs lg:hidden">
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs lg:hidden">
           <p className="font-medium">
             <FormattedMessage id="onboardingChat.welcome.mobileCalloutTitle" />
           </p>
-          <p className="mt-0.5 text-base-content/70">
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
             <FormattedMessage
               id="onboardingChat.welcome.mobileCalloutBody"
               values={{ domain }}
             />
           </p>
-          <button
-            type="button"
-            className="btn btn-primary btn-xs mt-2"
+          <Button
+            className="mt-3"
             disabled={isStartingCheckout}
             onClick={onUpgrade}
           >
@@ -159,9 +180,14 @@ export function WelcomeMessage({
                   : "onboardingChat.upgrade.cta"
               }
             />
-          </button>
+          </Button>
           {checkoutError ? (
-            <p className="mt-2 text-error">{checkoutError}</p>
+            <p
+              role="alert"
+              className="mt-2 text-[13px] text-red-600 dark:text-red-400"
+            >
+              {checkoutError}
+            </p>
           ) : null}
         </div>
       </div>
@@ -198,13 +224,13 @@ export function UpgradeSidebar({
   });
 
   return (
-    <aside className="hidden w-96 flex-shrink-0 flex-col border-r border-base-300 bg-base-200/20 lg:flex">
-      <div className="flex items-center gap-2.5 border-b border-base-300 px-6 py-4 text-xs text-base-content/55">
-        <span className="inline-flex size-8 items-center justify-center rounded-full border border-base-300 bg-base-100 text-primary">
+    <aside className="hidden w-88 shrink-0 flex-col overflow-y-auto border-r border-border bg-card lg:flex">
+      <div className="flex items-center gap-3 border-b border-border px-6 py-4 text-[13px] text-muted-foreground">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
           <Globe className="size-4" />
         </span>
         <div className="min-w-0">
-          <p className="font-medium text-base-content/80">
+          <p className="font-medium text-foreground">
             <FormattedMessage id="onboardingChat.upgrade.previewingLabel" />
           </p>
           <p className="truncate" title={domain}>
@@ -216,14 +242,14 @@ export function UpgradeSidebar({
       <div className="flex flex-1 flex-col gap-5 px-6 py-6">
         <div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-semibold tracking-tight">
+            <span className="text-3xl font-semibold tracking-tight tabular-nums">
               {priceDisplay}
             </span>
-            <span className="text-sm text-base-content/55">
+            <span className="text-sm text-muted-foreground">
               <FormattedMessage id="onboardingChat.upgrade.perMonthSuffix" />
             </span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-base-content/55">
+          <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
             <FormattedMessage
               id="onboardingChat.upgrade.priceIncludes"
               values={{ price: priceDisplay }}
@@ -231,12 +257,9 @@ export function UpgradeSidebar({
           </p>
         </div>
 
-        <ul className="space-y-3 border-t border-base-300 pt-5">
+        <ul className="space-y-3 border-t border-border pt-5">
           {UPGRADE_FEATURE_IDS.map((id) => (
-            <li
-              key={id}
-              className="flex gap-2.5 text-sm leading-snug text-base-content/75"
-            >
+            <li key={id} className="flex gap-2.5 text-sm leading-snug">
               <Check className="mt-0.5 size-4 flex-shrink-0 text-primary" />
               <span>
                 <FormattedMessage id={id} />
@@ -246,9 +269,9 @@ export function UpgradeSidebar({
         </ul>
 
         <div className="mt-auto space-y-3 pt-2">
-          <button
-            type="button"
-            className="btn btn-primary w-full"
+          <Button
+            size="lg"
+            className="h-10 w-full"
             disabled={isStartingCheckout}
             onClick={onUpgrade}
           >
@@ -259,8 +282,8 @@ export function UpgradeSidebar({
                   : "onboardingChat.upgrade.ctaFull"
               }
             />
-          </button>
-          <p className="text-center text-xs leading-relaxed text-base-content/55">
+          </Button>
+          <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
             <FormattedMessage
               id="onboardingChat.upgrade.discordPrompt"
               values={{
@@ -269,7 +292,7 @@ export function UpgradeSidebar({
                     href={DISCORD_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="link link-primary"
+                    className={CHAT_LINK}
                   >
                     {chunks}
                   </a>
@@ -280,14 +303,17 @@ export function UpgradeSidebar({
         </div>
       </div>
 
-      <div className="space-y-1.5 border-t border-base-300 px-6 py-4">
-        <div className="h-1 w-full overflow-hidden rounded-full bg-base-300">
+      <div className="space-y-2 border-t border-border px-6 py-4">
+        <div
+          className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/9"
+          aria-hidden="true"
+        >
           <div
-            className="h-full rounded-full bg-primary transition-all"
+            className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
             style={{ width: `${progress}%` }}
           />
         </div>
-        <p className="text-xs text-base-content/55">
+        <p className="text-[13px] text-muted-foreground tabular-nums">
           <FormattedMessage
             id="onboardingChat.upgrade.questionsUsed"
             values={{ used, limit: FREE_ONBOARDING_QUESTION_LIMIT }}
@@ -307,20 +333,20 @@ export function ChatGate({
   onUpgrade: () => void;
 }) {
   return (
-    <div className="flex-shrink-0 border-t border-base-300 px-5 py-4">
-      <div className="mx-auto w-full max-w-2xl rounded-box border border-primary/30 bg-primary/5 p-4 text-center">
-        <p className="text-sm font-medium">
+    <div className="shrink-0 px-4 pb-4 sm:px-6">
+      <div className="mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card p-5 text-center shadow-sm">
+        <p className="text-[15px] font-semibold tracking-tight">
           <FormattedMessage
             id="onboardingChat.gate.allQuestionsUsed"
             values={{ limit: FREE_ONBOARDING_QUESTION_LIMIT }}
           />
         </p>
-        <p className="mx-auto mt-1 max-w-md text-xs text-base-content/70">
+        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-pretty text-muted-foreground">
           <FormattedMessage id="onboardingChat.gate.description" />
         </p>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm mt-3"
+        <Button
+          size="lg"
+          className="mt-4"
           disabled={isStartingCheckout}
           onClick={onUpgrade}
         >
@@ -331,8 +357,8 @@ export function ChatGate({
                 : "onboardingChat.upgrade.ctaFull"
             }
           />
-        </button>
-        <p className="mt-2 text-xs text-base-content/45">
+        </Button>
+        <p className="mt-2.5 text-xs text-muted-foreground">
           <FormattedMessage id="onboardingChat.gate.moneyBackGuarantee" />
         </p>
       </div>
@@ -382,7 +408,7 @@ export function ChatComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex items-end gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2 focus-within:border-primary"
+      className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 pl-3.5 shadow-sm transition-colors focus-within:border-primary"
     >
       <textarea
         ref={textareaRef}
@@ -393,22 +419,17 @@ export function ChatComposer({
         placeholder={intl.formatMessage({
           id: "onboardingChat.composer.placeholder",
         })}
-        className="max-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed outline-none placeholder:text-base-content/50 focus:outline-none"
+        className="max-h-40 flex-1 resize-none border-0 bg-transparent py-1.5 text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus:outline-none"
       />
-      <button
+      <Button
         type="submit"
+        size="lg"
         aria-label={intl.formatMessage({
           id: "onboardingChat.composer.sendAriaLabel",
         })}
         disabled={busy || !value.trim()}
-        className="btn btn-primary btn-circle btn-sm"
-      >
-        {busy ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <ArrowUp className="size-4" />
-        )}
-      </button>
+        icon={busy ? <Spinner label="" /> : <ArrowUp />}
+      />
     </form>
   );
 }

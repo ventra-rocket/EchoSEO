@@ -350,6 +350,12 @@ export const rankSnapshots = sqliteTable(
     position: integer("position"), // null = not found in top 20
     url: text("url"),
     serpFeatures: text("serp_features"), // JSON array of feature type strings
+    // JSON array of the sites in the first organic results, best first. Compared
+    // with the next check to notice a results page Google made up for a bot.
+    topDomains: text("top_domains"),
+    // The page looked wrong even on a second read, so the position is kept for
+    // reference but not counted as a change.
+    suspect: integer("suspect", { mode: "boolean" }).notNull().default(false),
     checkedAt: text("checked_at")
       .notNull()
       .default(sql`(current_timestamp)`),

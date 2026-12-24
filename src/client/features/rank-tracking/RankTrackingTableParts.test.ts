@@ -35,7 +35,7 @@ describe("gscCountTooltip", () => {
 
   it("keeps the incomplete-read wording unchanged: unknown, not zero", () => {
     expect(en[gscCountTooltip(false)]).toBe(
-      "Outside the queries read from Search Console — unknown, not zero",
+      "Outside the queries read from Search Console: unknown, not zero",
     );
   });
 });
@@ -61,7 +61,7 @@ describe("gscPositionTooltip", () => {
 
   it("keeps the incomplete-read wording unchanged: no measurement available", () => {
     expect(en[gscPositionTooltip(false)]).toBe(
-      "Outside the queries read from Search Console — no measurement available",
+      "Outside the queries read from Search Console: no measurement available",
     );
   });
 });

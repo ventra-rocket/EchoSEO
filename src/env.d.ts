@@ -38,6 +38,10 @@ declare namespace Cloudflare {
     // Optional cloro.dev key: Google rankings and AI answers without DataForSEO
     // (self-host only).
     CLORO_API_KEY?: string;
+    // Optional Bright Data key and SERP zone name: the local rank grid without
+    // DataForSEO (self-host only). Both are needed.
+    BRIGHTDATA_API_KEY?: string;
+    BRIGHTDATA_SERP_ZONE?: string;
     // Optional separate PSI key for site-audit Lighthouse; falls back to the one above.
     GOOGLE_PSI_AUDIT_API_KEY?: string;
 

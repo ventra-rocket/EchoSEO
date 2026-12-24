@@ -4,6 +4,7 @@ import {
   type ColumnDef,
   type RowSelectionState,
 } from "@tanstack/react-table";
+import { SearchX } from "lucide-react";
 import { useIntl } from "react-intl";
 import {
   AppDataTable,
@@ -14,12 +15,18 @@ import {
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { DifficultyBadge } from "@/client/features/domain/components/DifficultyBadge";
 import { SortableHeader } from "@/client/features/domain/components/SortableHeader";
+import {
+  FLUSH_TABLE_CLASS,
+  NUMBER_COLUMN,
+  TABLE_LINK_CLASS,
+} from "@/client/features/domain/components/tableStyles";
 import { useDomainRenderDebug } from "@/client/features/domain/domainDebug";
 import type {
   DomainSortMode,
   KeywordRow,
   SortOrder,
 } from "@/client/features/domain/types";
+import { Empty } from "@/client/ui/empty";
 
 type Props = {
   domain: string;
@@ -63,6 +70,7 @@ function DomainKeywordsTableComponent({
         cell: ({ getValue }) => (
           <span className="font-medium">{getValue()}</span>
         ),
+        meta: { cellClassName: "min-w-44" },
       }),
       keywordColumnHelper.accessor("position", {
         header: () => (
@@ -75,6 +83,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("rank")}
           />
         ),
+        meta: NUMBER_COLUMN,
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null ? "-" : intl.formatNumber(value);
@@ -91,6 +100,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("volume")}
           />
         ),
+        meta: NUMBER_COLUMN,
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null ? "-" : intl.formatNumber(value);
@@ -107,6 +117,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("traffic")}
           />
         ),
+        meta: NUMBER_COLUMN,
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null ? "-" : intl.formatNumber(Math.round(value));
@@ -126,6 +137,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("cpc")}
           />
         ),
+        meta: NUMBER_COLUMN,
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null
@@ -147,10 +159,12 @@ function DomainKeywordsTableComponent({
             value={row.original.url || row.original.relativeUrl}
             label={row.original.relativeUrl ?? row.original.url ?? ""}
             baseDomain={domain}
+            className={TABLE_LINK_CLASS}
           />
         ),
         meta: {
-          cellClassName: "max-w-[260px] truncate",
+          headerClassName: "pl-6",
+          cellClassName: "max-w-[260px] truncate pl-6 text-muted-foreground",
         },
       }),
       keywordColumnHelper.accessor("keywordDifficulty", {
@@ -168,6 +182,7 @@ function DomainKeywordsTableComponent({
           />
         ),
         cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
+        meta: NUMBER_COLUMN,
       }),
     ],
     [currentSortOrder, domain, intl, onSortClick, selectAnchorRef, sortMode],
@@ -201,28 +216,26 @@ function DomainKeywordsTableComponent({
   });
 
   return (
-    <div className="overflow-x-auto">
-      <div className="mb-2 text-xs text-base-content/60">
-        {selectedKeywords.size > 0 ? (
-          <>
-            {intl.formatNumber(selectedKeywords.size)}{" "}
-            {intl.formatMessage({ id: "common.table.selected" })}
-          </>
-        ) : (
-          intl.formatMessage({ id: "domainTables.keywords.selectionHint" })
-        )}
-      </div>
+    <>
       <AppDataTable
         table={table}
-        className="table table-zebra table-sm"
-        wrapperClassName=""
+        className={FLUSH_TABLE_CLASS}
         empty={
-          <div className="py-6 text-center text-base-content/60">
-            {intl.formatMessage({ id: "domainTables.keywords.empty" })}
-          </div>
+          <Empty
+            role="status"
+            icon={<SearchX />}
+            title={intl.formatMessage({ id: "domainTables.keywords.empty" })}
+          />
         }
       />
-    </div>
+      {rows.length > 0 ? (
+        <p className="border-t border-border px-5 py-2.5 text-[13px] text-muted-foreground tabular-nums">
+          {selectedKeywords.size > 0
+            ? `${intl.formatNumber(selectedKeywords.size)} ${intl.formatMessage({ id: "common.table.selected" })}`
+            : intl.formatMessage({ id: "domainTables.keywords.selectionHint" })}
+        </p>
+      ) : null}
+    </>
   );
 }
 

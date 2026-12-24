@@ -1,5 +1,6 @@
 import { Link, rootRouteId, useMatch, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import { TriangleAlert } from "lucide-react";
 import * as React from "react";
 import { useIntl } from "react-intl";
 import { shouldCaptureAppErrorCode } from "@/shared/error-codes";
@@ -8,6 +9,8 @@ import {
   getLocalizedErrorMessage,
 } from "@/client/lib/error-messages";
 import { AuthConfigErrorCard } from "@/client/components/AuthConfigErrorCard";
+import { Button, buttonClass } from "@/client/ui/button";
+import { Empty } from "@/client/ui/empty";
 import { captureClientError } from "@/client/lib/posthog";
 import { UnauthenticatedErrorCard } from "@/client/components/UnauthenticatedErrorCard";
 import { I18nProvider } from "@/client/i18n/I18nProvider";
@@ -85,34 +88,39 @@ function DefaultCatchBoundaryContent({ error }: ErrorComponentProps) {
   }
 
   return (
-    <div className="min-w-0 flex-1 p-4 flex flex-col items-center justify-center gap-6">
-      <p className="text-center text-error">{message}</p>
-      <div className="flex gap-2 items-center flex-wrap">
-        <button
-          onClick={() => {
-            void router.invalidate();
-          }}
-          className="btn btn-neutral btn-sm uppercase"
-        >
-          {intl.formatMessage({ id: "common.action.retry" })}
-        </button>
-        {isRoot ? (
-          <Link to="/" className="btn btn-neutral btn-sm uppercase">
-            {intl.formatMessage({ id: "common.action.home" })}
-          </Link>
-        ) : (
-          <Link
-            to="/"
-            className="btn btn-neutral btn-sm uppercase"
-            onClick={(e) => {
-              e.preventDefault();
-              window.history.back();
-            }}
-          >
-            {intl.formatMessage({ id: "common.action.back" })}
-          </Link>
-        )}
-      </div>
+    <div className="flex min-h-[60vh] min-w-0 flex-1 items-center justify-center p-4">
+      <Empty
+        size="lg"
+        role="alert"
+        icon={<TriangleAlert />}
+        title={message}
+        actions={
+          <>
+            <Button
+              variant="primary"
+              onClick={() => {
+                void router.invalidate();
+              }}
+            >
+              {intl.formatMessage({ id: "common.action.retry" })}
+            </Button>
+            {isRoot ? (
+              <Link to="/" className={buttonClass("secondary")}>
+                {intl.formatMessage({ id: "common.action.home" })}
+              </Link>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  window.history.back();
+                }}
+              >
+                {intl.formatMessage({ id: "common.action.back" })}
+              </Button>
+            )}
+          </>
+        }
+      />
     </div>
   );
 }

@@ -21,8 +21,10 @@ import {
 import type { RankTrackingSkipReason } from "@/shared/rank-tracking";
 import {
   getLatestSnapshotsForKeywords,
+  getLatestSuspectChecks,
   getSnapshotsBeforeDate,
   getEarliestSnapshotsForKeywords,
+  getDomainBaselines,
   getKeywordHistory,
   getConfigTrend,
   getPositionMatrix,
@@ -33,21 +35,14 @@ import {
   reactivateConfigWithKeywords,
   setKeywordsPinned,
 } from "./keywordQueries";
+import {
+  insertSnapshots,
+  markSnapshotsSuspect,
+  replaceSnapshots,
+} from "./snapshotWrites";
+import { executeInBatches } from "./executeInBatches";
 
-const DB_BATCH_SIZE = 100;
-type BatchStatement = Parameters<typeof db.batch>[0][number];
-
-async function executeInBatches<T>(
-  items: T[],
-  buildStatement: (item: T) => BatchStatement,
-) {
-  for (let i = 0; i < items.length; i += DB_BATCH_SIZE) {
-    const chunk = items.slice(i, i + DB_BATCH_SIZE).map(buildStatement);
-    const [first, ...rest] = chunk;
-    if (!first) continue;
-    await db.batch([first, ...rest]);
-  }
-}
+const IDS_PER_CHUNK = 100;
 
 /**
  * Split ids into chunks that keep each `IN (...)` list under D1's ~100
@@ -56,8 +51,8 @@ async function executeInBatches<T>(
  */
 function chunkIds(ids: string[]): string[][] {
   const chunks: string[][] = [];
-  for (let i = 0; i < ids.length; i += DB_BATCH_SIZE) {
-    chunks.push(ids.slice(i, i + DB_BATCH_SIZE));
+  for (let i = 0; i < ids.length; i += IDS_PER_CHUNK) {
+    chunks.push(ids.slice(i, i + IDS_PER_CHUNK));
   }
   return chunks;
 }
@@ -325,45 +320,6 @@ async function getActiveRunForConfig(configId: string) {
 // Snapshots
 // ---------------------------------------------------------------------------
 
-async function insertSnapshots(
-  snapshots: Array<
-    Omit<InferInsertModel<typeof rankSnapshots>, "id" | "checkedAt">
-  >,
-) {
-  await executeInBatches(snapshots, (snapshot) =>
-    db.insert(rankSnapshots).values(snapshot).onConflictDoNothing(),
-  );
-}
-
-/**
- * Overwrite a run's snapshot for the same keyword/device with a recheck's
- * result. Only a recheck that found the domain calls this, so it replaces a
- * "not found" with a position, never the other way round.
- */
-async function replaceSnapshots(
-  snapshots: Array<
-    Omit<InferInsertModel<typeof rankSnapshots>, "id" | "checkedAt">
-  >,
-) {
-  await executeInBatches(snapshots, (snapshot) =>
-    db
-      .insert(rankSnapshots)
-      .values(snapshot)
-      .onConflictDoUpdate({
-        target: [
-          rankSnapshots.runId,
-          rankSnapshots.trackingKeywordId,
-          rankSnapshots.device,
-        ],
-        set: {
-          position: snapshot.position,
-          url: snapshot.url,
-          serpFeatures: snapshot.serpFeatures,
-        },
-      }),
-  );
-}
-
 async function getSnapshotsForRun(runId: string) {
   return db.select().from(rankSnapshots).where(eq(rankSnapshots.runId, runId));
 }
@@ -481,6 +437,7 @@ export const RankTrackingRepository = {
   getActiveRunForConfig,
   insertSnapshots,
   replaceSnapshots,
+  markSnapshotsSuspect,
   getSnapshotsForRun,
   getKeywordsForConfig,
   addKeywordsToConfig,
@@ -491,8 +448,10 @@ export const RankTrackingRepository = {
   getKeywordCountsForConfigs,
   getConfigSummaries,
   getLatestSnapshotsForKeywords,
+  getLatestSuspectChecks,
   getSnapshotsBeforeDate,
   getEarliestSnapshotsForKeywords,
+  getDomainBaselines,
   getKeywordHistory,
   getConfigTrend,
   getPositionMatrix,

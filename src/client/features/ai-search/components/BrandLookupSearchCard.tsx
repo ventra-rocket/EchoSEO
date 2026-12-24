@@ -2,6 +2,8 @@ import type { FormEvent } from "react";
 import { Search } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { applyBillingMarkupUsd } from "@/shared/billing";
 import { BRAND_LOOKUP_MAX_INPUT_LENGTH } from "@/types/schemas/ai-search";
@@ -62,120 +64,98 @@ export function BrandLookupSearchCard({
   validationError,
 }: Props) {
   const intl = useIntl();
-  const hasCompetitors = competitors.trim().length > 0;
-  const queryError = validationError?.field === "query";
-  const competitorsError = validationError?.field === "competitors";
+  const errorFor = (field: BrandLookupValidationError["field"]) =>
+    validationError?.field === field
+      ? intl.formatMessage(
+          { id: validationError.messageId },
+          validationError.values,
+        )
+      : undefined;
+  const formatUsd = (value: number) =>
+    intl.formatNumber(value, { style: "currency", currency: "USD" });
 
   return (
-    <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-4">
-        <form onSubmit={onSubmit} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <label
-              className={`input input-bordered flex flex-1 items-center gap-2 ${
-                queryError ? "input-error" : ""
-              }`}
-            >
-              <Search className="size-4 text-base-content/60" />
-              <input
-                type="text"
-                placeholder={intl.formatMessage({
-                  id: "aiBrandLookup.search.queryPlaceholder",
-                })}
-                value={query}
-                maxLength={BRAND_LOOKUP_MAX_INPUT_LENGTH}
-                onChange={(event) => onQueryChange(event.target.value)}
-                aria-invalid={queryError || undefined}
-                aria-describedby={
-                  queryError ? "brand-lookup-input-error" : undefined
-                }
-                autoComplete="off"
-                spellCheck={false}
-                className="grow"
-              />
-            </label>
-
-            <button
-              type="submit"
-              className="btn btn-primary px-6"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <FormattedMessage id="aiBrandLookup.search.submitLoading" />
-              ) : (
-                <FormattedMessage id="aiBrandLookup.search.submit" />
-              )}
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <input
-              type="text"
-              placeholder={intl.formatMessage({
-                id: "aiBrandLookup.search.competitorsPlaceholder",
-              })}
-              value={competitors}
-              onChange={(event) => onCompetitorsChange(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              className={`input input-bordered w-full ${
-                competitorsError ? "input-error" : ""
-              }`}
-              aria-label={intl.formatMessage({
-                id: "aiBrandLookup.search.competitorsAriaLabel",
-              })}
-              aria-invalid={competitorsError || undefined}
-              aria-describedby={
-                competitorsError ? "brand-lookup-input-error" : undefined
-              }
-            />
-            <p className="text-xs text-base-content/60">
-              <FormattedMessage id="aiBrandLookup.search.competitorsHelp" />
-            </p>
-          </div>
-        </form>
-
-        {validationError ? (
-          <p id="brand-lookup-input-error" className="text-sm text-error">
-            {intl.formatMessage(
-              { id: validationError.messageId },
-              validationError.values,
-            )}
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-3 text-xs text-base-content/60">
-          <p className="tabular-nums">
-            <FormattedMessage
-              id="aiBrandLookup.search.costEstimate"
-              values={{
-                amount: (
-                  <span className="font-medium text-base-content/80">
-                    {intl.formatNumber(BRAND_LOOKUP_DISPLAYED_COST_USD, {
-                      style: "currency",
-                      currency: "USD",
-                    })}
-                  </span>
-                ),
-              }}
-            />
-            {hasCompetitors ? (
-              <>
-                {" "}
-                <FormattedMessage
-                  id="aiBrandLookup.search.costEstimateCompetitors"
-                  values={{
-                    amount: intl.formatNumber(
-                      BRAND_LOOKUP_COMPETITOR_DISPLAYED_COST_USD,
-                      { style: "currency", currency: "USD" },
-                    ),
-                  }}
-                />
-              </>
-            ) : null}
-          </p>
-        </div>
+    <form
+      onSubmit={onSubmit}
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+    >
+      <div className="grid gap-5 p-5 lg:grid-cols-2">
+        <Field
+          id="brand-lookup-query"
+          label={<FormattedMessage id="aiBrandLookup.search.queryLabel" />}
+          error={errorFor("query")}
+        >
+          <Input
+            id="brand-lookup-query"
+            size="lg"
+            icon={<Search />}
+            placeholder={intl.formatMessage({
+              id: "aiBrandLookup.search.queryPlaceholder",
+            })}
+            value={query}
+            maxLength={BRAND_LOOKUP_MAX_INPUT_LENGTH}
+            onChange={(event) => onQueryChange(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Field>
+        <Field
+          id="brand-lookup-competitors"
+          label={
+            <FormattedMessage id="aiBrandLookup.search.competitorsLabel" />
+          }
+          optional
+          hint={<FormattedMessage id="aiBrandLookup.search.competitorsHelp" />}
+          error={errorFor("competitors")}
+        >
+          <Input
+            id="brand-lookup-competitors"
+            size="lg"
+            placeholder={intl.formatMessage({
+              id: "aiBrandLookup.search.competitorsPlaceholder",
+            })}
+            value={competitors}
+            onChange={(event) => onCompetitorsChange(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Field>
       </div>
-    </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border bg-muted/30 px-5 py-3">
+        <p className="text-[13px] text-muted-foreground tabular-nums">
+          <FormattedMessage
+            id="aiBrandLookup.search.costEstimate"
+            values={{
+              amount: (
+                <span className="font-medium text-foreground">
+                  {formatUsd(BRAND_LOOKUP_DISPLAYED_COST_USD)}
+                </span>
+              ),
+            }}
+          />
+          {competitors.trim().length > 0 ? (
+            <>
+              {" "}
+              <FormattedMessage
+                id="aiBrandLookup.search.costEstimateCompetitors"
+                values={{
+                  amount: formatUsd(BRAND_LOOKUP_COMPETITOR_DISPLAYED_COST_USD),
+                }}
+              />
+            </>
+          ) : null}
+        </p>
+        <Button type="submit" size="lg" loading={isLoading}>
+          <FormattedMessage
+            id={
+              isLoading
+                ? "aiBrandLookup.search.submitLoading"
+                : "aiBrandLookup.search.submit"
+            }
+          />
+        </Button>
+      </div>
+    </form>
   );
 }

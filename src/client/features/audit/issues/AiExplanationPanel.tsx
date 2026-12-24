@@ -5,6 +5,8 @@ import { Sparkles } from "lucide-react";
 import { explainAuditIssue } from "@/serverFunctions/audit-issues";
 import { useLocale } from "@/client/i18n/I18nProvider";
 import type { MessageId } from "@/client/i18n/messages";
+import { Badge } from "@/client/ui/badge";
+import { Button } from "@/client/ui/button";
 
 const PRIORITY_MESSAGE_IDS: Record<string, MessageId> = {
   now: "audit.issues.ai.priorityNow",
@@ -51,19 +53,17 @@ export function AiExplanationPanel({
 
   if (!result) {
     return (
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm gap-1.5"
-        disabled={mutation.isPending}
-        onClick={() => mutation.mutate()}
-      >
-        {mutation.isPending ? (
-          <span className="loading loading-spinner loading-xs" />
-        ) : (
-          <Sparkles className="size-3.5" />
-        )}
-        <FormattedMessage id="audit.issues.ai.explainCta" />
-      </button>
+      <div className="px-5 py-3">
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Sparkles />}
+          loading={mutation.isPending}
+          onClick={() => mutation.mutate()}
+        >
+          <FormattedMessage id="audit.issues.ai.explainCta" />
+        </Button>
+      </div>
     );
   }
 
@@ -74,28 +74,29 @@ export function AiExplanationPanel({
     : explanation.priority;
 
   return (
-    <section className="space-y-2 rounded-lg border border-dashed border-base-300 p-3">
+    <section className="space-y-2.5 bg-muted/40 px-5 py-4">
       <header className="flex items-center gap-2">
-        <Sparkles className="size-3.5 text-base-content/40" />
-        <h4 className="text-xs font-medium uppercase tracking-wide text-base-content/50">
+        <Sparkles aria-hidden className="size-4 text-muted-foreground" />
+        <h3 className="text-[13px] font-medium">
           <FormattedMessage id="audit.issues.ai.commentaryTitle" />
-        </h4>
-        <span className="badge badge-ghost badge-xs">{priorityLabel}</span>
-        <button
-          type="button"
-          className="btn btn-ghost btn-xs ml-auto"
+        </h3>
+        <Badge>{priorityLabel}</Badge>
+        <Button
+          variant="ghost"
+          size="xs"
+          className="ml-auto"
           onClick={() => setDismissed(true)}
         >
           <FormattedMessage id="audit.issues.ai.hide" />
-        </button>
+        </Button>
       </header>
 
-      <p className="text-sm text-base-content/80">{explanation.whatItMeans}</p>
-      <p className="text-sm text-base-content/80">{explanation.forThisSite}</p>
+      <p className="text-sm leading-relaxed">{explanation.whatItMeans}</p>
+      <p className="text-sm leading-relaxed">{explanation.forThisSite}</p>
 
       {/* The distinction that matters: the steps above are quoted from Google,
           this paragraph is not. */}
-      <p className="text-xs text-base-content/40">
+      <p className="text-xs text-muted-foreground">
         <FormattedMessage id="audit.issues.ai.disclaimer" />
       </p>
     </section>

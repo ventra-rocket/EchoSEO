@@ -1,7 +1,5 @@
-import { useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import {
-  ChevronDown,
   Copy,
   Download,
   FileDown,
@@ -10,81 +8,8 @@ import {
   RefreshCw,
   Sheet,
 } from "lucide-react";
-
-function ToolbarMenu({
-  label,
-  icon,
-  title,
-  children,
-}: {
-  label?: string;
-  icon?: ReactNode;
-  title?: string;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        className={`btn btn-ghost btn-sm ${label ? "gap-1" : "btn-square"}`}
-        onClick={() => setOpen((c) => !c)}
-        title={title}
-        aria-label={title ?? label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        {icon}
-        {label}
-        {label && <ChevronDown className="size-3.5 opacity-60" />}
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            role="menu"
-            className="absolute right-0 top-full mt-1 z-50 rounded-lg border border-base-300 bg-base-100 shadow-lg py-1 min-w-[230px]"
-            onClick={() => setOpen(false)}
-          >
-            {children}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function MenuItem({
-  icon,
-  label,
-  description,
-  onClick,
-  disabled,
-}: {
-  icon: ReactNode;
-  label: string;
-  description?: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      className="flex w-full items-start gap-2 px-3 py-2 text-sm hover:bg-base-200 disabled:opacity-50"
-      onClick={onClick}
-      disabled={disabled}
-    >
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <span className="flex flex-col items-start text-left">
-        <span>{label}</span>
-        {description && (
-          <span className="text-xs text-base-content/50">{description}</span>
-        )}
-      </span>
-    </button>
-  );
-}
+import { Button } from "@/client/ui/button";
+import { Menu, type MenuItem } from "@/client/ui/menu";
 
 export function MoreMenu({
   onCheckNow,
@@ -102,44 +27,54 @@ export function MoreMenu({
   hasData: boolean;
 }) {
   const intl = useIntl();
+  const label = intl.formatMessage({ id: "rank.table.menu.moreActions" });
+  const items: MenuItem[] = [
+    {
+      id: "updateStats",
+      icon: <RefreshCw />,
+      label: intl.formatMessage({
+        id: metricsRefreshing
+          ? "rank.table.menu.updateStatsRunning"
+          : "rank.table.menu.updateStats",
+      }),
+      description: intl.formatMessage({
+        id: "rank.table.menu.updateStatsDescription",
+      }),
+      disabled: metricsRefreshing || !hasData,
+    },
+  ];
+  if (!checkDisabled) {
+    items.unshift({
+      id: "checkRankings",
+      icon: <Play />,
+      label: intl.formatMessage({
+        id: checkBusy
+          ? "rank.table.menu.checkRankingsRunning"
+          : "rank.table.menu.checkRankings",
+      }),
+      description: intl.formatMessage({
+        id: "rank.table.menu.checkRankingsDescription",
+      }),
+      disabled: checkBusy,
+    });
+  }
   return (
-    <ToolbarMenu
-      icon={<MoreHorizontal className="size-4" />}
-      title={intl.formatMessage({ id: "rank.table.menu.moreActions" })}
-    >
-      {!checkDisabled && (
-        <MenuItem
-          icon={<Play className="size-3.5" />}
-          label={intl.formatMessage({
-            id: checkBusy
-              ? "rank.table.menu.checkRankingsRunning"
-              : "rank.table.menu.checkRankings",
-          })}
-          description={intl.formatMessage({
-            id: "rank.table.menu.checkRankingsDescription",
-          })}
-          onClick={onCheckNow}
-          disabled={checkBusy}
+    <Menu
+      align="end"
+      aria-label={label}
+      trigger={
+        <Button
+          variant="ghost"
+          icon={<MoreHorizontal />}
+          aria-label={label}
+          title={label}
         />
-      )}
-      <MenuItem
-        icon={
-          <RefreshCw
-            className={`size-3.5 ${metricsRefreshing ? "animate-spin" : ""}`}
-          />
-        }
-        label={intl.formatMessage({
-          id: metricsRefreshing
-            ? "rank.table.menu.updateStatsRunning"
-            : "rank.table.menu.updateStats",
-        })}
-        description={intl.formatMessage({
-          id: "rank.table.menu.updateStatsDescription",
-        })}
-        onClick={onRefreshMetrics}
-        disabled={metricsRefreshing || !hasData}
-      />
-    </ToolbarMenu>
+      }
+      items={items}
+      onSelect={(item) =>
+        item.id === "checkRankings" ? onCheckNow() : onRefreshMetrics()
+      }
+    />
   );
 }
 
@@ -155,29 +90,41 @@ export function ExportMenu({
   hasData: boolean;
 }) {
   const intl = useIntl();
+  const label = intl.formatMessage({ id: "rank.table.menu.export" });
   return (
-    <ToolbarMenu
-      label={intl.formatMessage({ id: "rank.table.menu.export" })}
-      icon={<Download className="size-3.5" />}
-    >
-      <MenuItem
-        icon={<Sheet className="size-3.5" />}
-        label={intl.formatMessage({ id: "rank.table.export.toSheets" })}
-        onClick={onExportToSheets}
-        disabled={!hasData}
-      />
-      <MenuItem
-        icon={<FileDown className="size-3.5" />}
-        label={intl.formatMessage({ id: "rank.table.export.csv" })}
-        onClick={onExport}
-        disabled={!hasData}
-      />
-      <MenuItem
-        icon={<Copy className="size-3.5" />}
-        label={intl.formatMessage({ id: "rank.table.menu.copyKeywords" })}
-        onClick={onCopyKeywords}
-        disabled={!hasData}
-      />
-    </ToolbarMenu>
+    <Menu
+      align="end"
+      aria-label={label}
+      trigger={
+        <Button variant="ghost" className="max-sm:px-2" icon={<Download />}>
+          <span className="max-sm:sr-only">{label}</span>
+        </Button>
+      }
+      items={[
+        {
+          id: "sheets",
+          icon: <Sheet />,
+          label: intl.formatMessage({ id: "rank.table.export.toSheets" }),
+          disabled: !hasData,
+        },
+        {
+          id: "csv",
+          icon: <FileDown />,
+          label: intl.formatMessage({ id: "rank.table.export.csv" }),
+          disabled: !hasData,
+        },
+        {
+          id: "copy",
+          icon: <Copy />,
+          label: intl.formatMessage({ id: "rank.table.menu.copyKeywords" }),
+          disabled: !hasData,
+        },
+      ]}
+      onSelect={(item) => {
+        if (item.id === "sheets") onExportToSheets();
+        else if (item.id === "csv") onExport();
+        else onCopyKeywords();
+      }}
+    />
   );
 }

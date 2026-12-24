@@ -11,7 +11,8 @@
 - **Crawl throughput is now bounded by the target site, not by our control law.** The crawler controls an offered rate in req/s and spaces requests inside a batch (#85, #86, #87): a 5,000-page production crawl records 0 × 429 and the site answers 3.4× faster (341 ms vs 1,181 ms), but wall time is unchanged at ~46 min because the measured per-IP tolerance for that site's deep pages is ~2.8 req/s, not the 3-4 req/s #76 assumed from a probe of one cached URL. #76's "~24 min" acceptance box is therefore contested with evidence rather than ticked, and the follow-up (#88) is that refusal pressure is no longer visible in the workflow trace.
 - **Prompt Tracking and the Local Rank Grid are merged but have never spent a real credit.** Neither is deployed, and no run has been made against a live provider account. On 24/12 a full local run with a simulated provider found that Prompt Tracking could never save a prompt or an answer on D1: Drizzle's D1 driver refuses raw `db.run()` statements in `db.batch()`, which the libsql test database accepted. Fixed the same day (PR #134), and the test database now refuses them too. Until a live run proves otherwise, treat the paid paths as unverified.
 
-- **Running without DataForSEO is nearly complete.** Merged 23/12 (PR #133) and 24/12 (PR #134): audit Lighthouse through PageSpeed Insights, rank tracking through cloro.dev down to position 30, free keyword ideas, free linking domains and domain comparison, and Prompt Tracking and Prompt Explorer through cloro.dev or OpenRouter. PageSpeed, cloro.dev and OpenRouter have not been called live yet. Search volume, backlink URLs, competitor keywords, the Local Rank Grid and Brand Lookup still need DataForSEO. The plan is `plans/261223-1105-echoseo-without-dataforseo/plan.md`.
+- **The last phases of running without DataForSEO are merged, not deployed and never run live** (PR #135, 25/12). The Local Rank Grid can use Bright Data; a rank read whose results page looks made up is read once more and never recorded as a drop; Core Web Vitals come from the Chrome UX Report API; Search Console drives a daily traffic-drop check by email, a Drops tab, and Improvements (page brief, change date, before and after). `corepack pnpm verify:free-sources` checks every provider once keys exist. The interface was rebuilt on the some-uiux kit in the same PR.
+- **Running without DataForSEO is nearly complete.** Merged 23/12 (PR #133) and 24/12 (PR #134): audit Lighthouse through PageSpeed Insights, rank tracking through cloro.dev down to position 30, free keyword ideas, free linking domains and domain comparison, and Prompt Tracking and Prompt Explorer through cloro.dev or OpenRouter. PageSpeed, cloro.dev and OpenRouter have not been called live yet. Search volume, backlink URLs, competitor keywords and Brand Lookup still need DataForSEO. The plan is `plans/261223-1105-echoseo-without-dataforseo/plan.md`.
 
 **Grounded in:** `plans/reports/research-summary-260703-1047-ventra-seo.md` · Companion: `docs/project-overview-pdr.md`
 
@@ -50,8 +51,8 @@ Phases are scope-ordered, not date-locked. Durations are rough estimates for a s
 - [~] Global rank tracking (scheduled cron + Workflow)
 - [~] Backlink analysis + prospecting _(free linking domains, comparison with the previous crawl and link gap from Common Crawl merged 23/12; two index editions published, rebuilt monthly by `link-index.yml`; paid URL-level data inherited and optional)_
 - [~] Competitor analysis + domain overview _(free authority, linking domains and Chrome popularity comparison merged 23/12; competitor keywords stay paid and optional)_
-- [~] GSC integration (search performance, striking-distance)
-- [~] MCP server (32 tools) + agent skills — **assisted** workflows
+- [~] GSC integration (search performance, striking distance, drops, page improvements with before and after)
+- [~] MCP server (35 tools) + agent skills — **assisted** workflows
 - [~] AI-search visibility: Prompt Tracking and Prompt Explorer (cloro.dev, OpenRouter or DataForSEO), Brand Lookup (DataForSEO only). Never run live (see the gaps above)
 
 **EchoSEO additions in MVP:**

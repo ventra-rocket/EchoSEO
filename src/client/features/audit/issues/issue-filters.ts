@@ -116,9 +116,3 @@ const SEVERITY_ORDER: Record<string, number> = {
 export function compareSeverity(a: string, b: string): number {
   return (SEVERITY_ORDER[a] ?? 99) - (SEVERITY_ORDER[b] ?? 99);
 }
-
-export function severityBadgeClass(severity: string): string {
-  if (severity === "critical") return "badge-error";
-  if (severity === "high") return "badge-warning";
-  return "badge-ghost";
-}

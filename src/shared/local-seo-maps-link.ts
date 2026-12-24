@@ -22,10 +22,12 @@ function parseCoordinate(lat: string, lng: string) {
 }
 
 /** The feature id's second half is the CID in hex: `0x…:0x<cid>`. */
-function cidFromFeatureId(text: string) {
+export function cidFromFeatureId(text: string) {
   const match = /0x[0-9a-f]+:0x([0-9a-f]{1,16})(?![0-9a-f])/i.exec(text);
   if (!match) return null;
-  return BigInt(`0x${match[1]}`).toString(10);
+  const cid = BigInt(`0x${match[1]}`);
+  // Google writes zero when it leaves the id out.
+  return cid === 0n ? null : cid.toString(10);
 }
 
 function placeName(pathname: string) {

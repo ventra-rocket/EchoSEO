@@ -1,7 +1,10 @@
 import { useAggregateEvents } from "autumn-js/react";
-import { useEffect, useRef, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { ChartColumn } from "lucide-react";
+import { useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { Chart } from "@/client/ui/chart/chart";
+import { Empty } from "@/client/ui/empty";
+import { Skeleton } from "@/client/ui/skeleton";
 import {
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
@@ -15,21 +18,6 @@ const BILLING_USAGE_FEATURE_IDS: string[] = [
 
 export function BillingUsageChart() {
   const intl = useIntl();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [chartWidth, setChartWidth] = useState(0);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const update = () => setChartWidth(el.clientWidth);
-    update();
-
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   const eventsQuery = useAggregateEvents({
     featureId: BILLING_USAGE_FEATURE_IDS,
     range: "30d",
@@ -37,7 +25,7 @@ export function BillingUsageChart() {
   });
 
   const chartData = (eventsQuery.list ?? []).map((row) => ({
-    date: row.period,
+    date: String(row.period),
     credits: autumnSeoDataCreditsToUsd(
       BILLING_USAGE_FEATURE_IDS.reduce(
         (sum, featureId) => sum + (row.values?.[featureId] ?? 0),
@@ -47,110 +35,52 @@ export function BillingUsageChart() {
   }));
 
   const totalSpend = chartData.reduce((sum, d) => sum + d.credits, 0);
-
-  // Closures over `intl` — recharts calls these as plain functions (axis tick
-  // formatters), not components, so they can't call useIntl() themselves.
-  const formatShortDate = (timestamp: number) =>
-    intl.formatDate(timestamp, { month: "short", day: "numeric" });
-  const formatUsdAxis = (value: number) =>
-    intl.formatNumber(value, {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: value % 1 === 0 ? 0 : 2,
-      maximumFractionDigits: 2,
-    });
+  const title = intl.formatMessage({ id: "billingPlans.usage.title" });
 
   return (
-    <div className="rounded-lg border border-base-300 bg-base-100 p-4 space-y-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="font-semibold">
-          <FormattedMessage id="billingPlans.usage.title" />
+    <Section
+      title={title}
+      description={intl.formatMessage({ id: "billingPlans.usage.last30Days" })}
+      actions={
+        <span className="text-xl font-semibold tracking-tight tabular-nums">
+          {intl.formatNumber(totalSpend, {
+            style: "currency",
+            currency: "USD",
+          })}
         </span>
-        <span className="text-xs text-base-content/50">
-          <FormattedMessage id="billingPlans.usage.last30Days" />
-        </span>
-      </div>
-
-      <div className="text-2xl font-semibold tabular-nums">
-        {intl.formatNumber(totalSpend, { style: "currency", currency: "USD" })}
-      </div>
-
-      <div ref={containerRef} className="w-full h-32 min-w-0">
-        {eventsQuery.isLoading ? null : chartData.length === 0 ? (
-          <div className="flex h-full items-center justify-center">
-            <span className="text-sm text-base-content/40">
-              <FormattedMessage id="billingPlans.usage.noneRecorded" />
-            </span>
-          </div>
-        ) : chartWidth > 0 ? (
-          <BarChart
-            width={chartWidth}
-            height={128}
-            data={chartData}
-            margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="currentColor"
-              opacity={0.06}
-              vertical={false}
-            />
-            <XAxis
-              dataKey="date"
-              tickFormatter={formatShortDate}
-              tick={{ fontSize: 10, fill: "#888" }}
-              tickLine={false}
-              axisLine={false}
-              minTickGap={40}
-            />
-            <YAxis
-              tickFormatter={formatUsdAxis}
-              tick={{ fontSize: 10, fill: "#888" }}
-              tickLine={false}
-              axisLine={false}
-              width={44}
-            />
-            <Tooltip
-              content={<UsageTooltip intl={intl} />}
-              cursor={{ fill: "rgba(150,150,150,0.1)" }}
-            />
-            <Bar
-              dataKey="credits"
-              fill="#7c3aed"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={12}
-            />
-          </BarChart>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function UsageTooltip({
-  active,
-  payload,
-  label,
-  intl,
-}: {
-  active?: boolean;
-  payload?: Array<{ value: number }>;
-  label?: number;
-  intl: IntlShape;
-}) {
-  if (!active || !payload?.length || label == null) return null;
-
-  return (
-    <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm">
-      <p className="text-xs text-base-content/60">
-        {intl.formatDate(label, { month: "short", day: "numeric" })}
-      </p>
-      <p className="text-sm font-medium tabular-nums">
-        {intl.formatNumber(payload[0].value, {
-          style: "currency",
-          currency: "USD",
-        })}
-      </p>
-    </div>
+      }
+    >
+      {eventsQuery.isLoading ? (
+        <Skeleton className="h-50 w-full rounded-xl" />
+      ) : chartData.length === 0 ? (
+        <Empty
+          size="sm"
+          icon={<ChartColumn />}
+          title={intl.formatMessage({ id: "billingPlans.usage.noneRecorded" })}
+        />
+      ) : (
+        <Chart
+          type="bar"
+          height={200}
+          x="date"
+          label={title}
+          data={chartData}
+          series={[
+            { key: "credits", label: title, color: "var(--color-primary)" },
+          ]}
+          formatX={(period) =>
+            intl.formatDate(Number(period), { month: "short", day: "numeric" })
+          }
+          format={(value) =>
+            intl.formatNumber(value, {
+              style: "currency",
+              currency: "USD",
+              minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+              maximumFractionDigits: 2,
+            })
+          }
+        />
+      )}
+    </Section>
   );
 }

@@ -1,69 +1,99 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Info } from "lucide-react";
+import { Info, Monitor, Smartphone } from "lucide-react";
 import { useSerpSource } from "@/client/features/access-gate/useSeoApiKeyStatus";
+import { Field } from "@/client/ui/input";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/client/ui/segmented-control";
+import { Select } from "@/client/ui/select";
 import { depthToPages, pagesToDepth } from "@/shared/rank-tracking";
 import { maxSerpDepth } from "@/shared/serp-source";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { ScheduledRunsField } from "./ScheduledRunsField";
 import { ScheduleTimeField } from "./ScheduleTimeField";
 import type { ScheduleDraft } from "./scheduleTime";
+import { DEVICE_SUMMARY_IDS, SCHEDULE_SUMMARY_IDS } from "./TrackerSummary";
 
-/**
- * Three self-contained form-control blocks from RankTrackingConfigModal's
- * form — each owns its own label, select, and inline hints, and none share
- * state beyond the value/onChange pair passed in. Extracted into their own
- * file (rather than left inline) once the modal's line count made clear this
- * is a real seam: "which devices/schedule/depth to track" is a distinct unit
- * from the modal's submit/validation flow around it.
- */
+const DEVICES = ["both", "desktop", "mobile"] as const;
+const SCHEDULES = ["daily", "weekly", "monthly", "manual"] as const;
+
+/** A labelled row of options, with room under it for what the choice means. */
+function ChoiceField({
+  label,
+  options,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  options: SegmentedOption[];
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium">{label}</span>
+      <SegmentedControl
+        className="w-full"
+        aria-label={label}
+        options={options}
+        value={value}
+        onValueChange={onChange}
+      />
+      {children}
+    </div>
+  );
+}
+
+/** What a choice costs, under its field. */
+function CostHint({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+      <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 export function DevicesField({
   devices,
   onChange,
 }: {
-  devices: "both" | "desktop" | "mobile";
-  onChange: (value: "both" | "desktop" | "mobile") => void;
+  devices: RankTrackingConfig["devices"];
+  onChange: (value: RankTrackingConfig["devices"]) => void;
 }) {
   const intl = useIntl();
   return (
-    <div className="form-control">
-      <label className="label">
-        <span className="label-text font-medium">
-          <FormattedMessage id="rank.config.form.devicesLabel" />
-        </span>
-      </label>
-      <select
-        className="select select-bordered w-full"
-        value={devices}
-        onChange={(e) => {
-          const value = e.target.value;
-          if (value === "both" || value === "desktop" || value === "mobile") {
-            onChange(value);
-          }
-        }}
-      >
-        <option value="both">
-          {intl.formatMessage({ id: "rank.config.device.both" })}
-        </option>
-        <option value="desktop">
-          {intl.formatMessage({ id: "rank.config.form.deviceOnly.desktop" })}
-        </option>
-        <option value="mobile">
-          {intl.formatMessage({ id: "rank.config.form.deviceOnly.mobile" })}
-        </option>
-      </select>
-      <div className="mt-1.5 text-xs text-base-content/50">
+    <ChoiceField
+      label={intl.formatMessage({ id: "rank.config.form.devicesLabel" })}
+      options={DEVICES.map((value) => ({
+        value,
+        icon:
+          value === "both" ? undefined : value === "desktop" ? (
+            <Monitor />
+          ) : (
+            <Smartphone />
+          ),
+        label: intl.formatMessage({ id: DEVICE_SUMMARY_IDS[value] }),
+      }))}
+      value={devices}
+      onChange={(value) => {
+        const picked = DEVICES.find((device) => device === value);
+        if (picked) onChange(picked);
+      }}
+    >
+      <p className="text-xs text-pretty text-muted-foreground">
         <FormattedMessage id="rank.config.form.devicesHint" />
-      </div>
+      </p>
       {devices === "both" && (
-        <div className="mt-1.5 flex items-start gap-1.5 text-xs text-info">
-          <Info className="size-3.5 shrink-0 mt-0.5" />
-          <span>
-            <FormattedMessage id="rank.config.form.devicesBothInfo" />
-          </span>
-        </div>
+        <CostHint>
+          <FormattedMessage id="rank.config.form.devicesBothInfo" />
+        </CostHint>
       )}
-    </div>
+    </ChoiceField>
   );
 }
 
@@ -86,47 +116,22 @@ export function ScheduleFieldGroup({
 }) {
   const intl = useIntl();
   return (
-    <div className="form-control">
-      <label className="label">
-        <span className="label-text font-medium">
-          <FormattedMessage id="rank.config.form.scheduleLabel" />
-        </span>
-      </label>
-      <select
-        className="select select-bordered w-full"
-        value={schedule}
-        onChange={(e) => {
-          const value = e.target.value;
-          if (
-            value === "daily" ||
-            value === "weekly" ||
-            value === "monthly" ||
-            value === "manual"
-          ) {
-            onScheduleChange(value);
-          }
-        }}
-      >
-        <option value="daily">
-          {intl.formatMessage({ id: "rank.config.schedule.daily" })}
-        </option>
-        <option value="weekly">
-          {intl.formatMessage({ id: "rank.config.schedule.weekly" })}
-        </option>
-        <option value="monthly">
-          {intl.formatMessage({ id: "rank.config.form.scheduleMonthly" })}
-        </option>
-        <option value="manual">
-          {intl.formatMessage({ id: "rank.config.form.scheduleManualOnly" })}
-        </option>
-      </select>
+    <ChoiceField
+      label={intl.formatMessage({ id: "rank.config.form.scheduleLabel" })}
+      options={SCHEDULES.map((value) => ({
+        value,
+        label: intl.formatMessage({ id: SCHEDULE_SUMMARY_IDS[value] }),
+      }))}
+      value={schedule}
+      onChange={(value) => {
+        const picked = SCHEDULES.find((interval) => interval === value);
+        if (picked) onScheduleChange(picked);
+      }}
+    >
       {schedule === "daily" && (
-        <div className="mt-1.5 flex items-start gap-1.5 text-xs text-warning">
-          <Info className="size-3.5 shrink-0 mt-0.5" />
-          <span>
-            <FormattedMessage id="rank.config.form.scheduleDailyInfo" />
-          </span>
-        </div>
+        <CostHint>
+          <FormattedMessage id="rank.config.form.scheduleDailyInfo" />
+        </CostHint>
       )}
       {schedule !== "manual" && (
         <ScheduleTimeField
@@ -135,15 +140,13 @@ export function ScheduleFieldGroup({
           onChange={onScheduleDraftChange}
         />
       )}
-      <div className="mt-3">
-        <ScheduledRunsField
-          isEdit={isEdit}
-          schedule={schedule}
-          enabled={scheduledEnabled}
-          onChange={onScheduledEnabledChange}
-        />
-      </div>
-    </div>
+      <ScheduledRunsField
+        isEdit={isEdit}
+        schedule={schedule}
+        enabled={scheduledEnabled}
+        onChange={onScheduledEnabledChange}
+      />
+    </ChoiceField>
   );
 }
 
@@ -169,34 +172,32 @@ export function DepthField({
 }) {
   const intl = useIntl();
   return (
-    <div className="form-control">
-      <label className="label">
-        <span className="label-text font-medium">
-          <FormattedMessage id="rank.config.form.depthLabel" />
-        </span>
-      </label>
-      <select
-        className="select select-bordered w-full"
-        value={depthToPages(serpDepth)}
+    <Field
+      id="rank-config-depth"
+      label={intl.formatMessage({ id: "rank.config.form.depthLabel" })}
+      hint={
+        // The hint prices ten pages, so it only fits a source that reads ten.
+        maxDepth === 100
+          ? intl.formatMessage({ id: "rank.config.form.depthHint" })
+          : undefined
+      }
+    >
+      <Select
+        id="rank-config-depth"
+        size="lg"
+        value={String(depthToPages(serpDepth))}
         onChange={(e) => onChange(pagesToDepth(Number(e.target.value)))}
-      >
-        {Array.from({ length: depthToPages(maxDepth) }, (_, i) => i + 1).map(
-          (pages) => (
-            <option key={pages} value={pages}>
-              {intl.formatMessage(
-                { id: "rank.config.form.depthOption" },
-                { pages, results: pages * 10 },
-              )}
-            </option>
+        options={Array.from(
+          { length: depthToPages(maxDepth) },
+          (_, i) => i + 1,
+        ).map((pages) => ({
+          value: String(pages),
+          label: intl.formatMessage(
+            { id: "rank.config.form.depthOption" },
+            { pages, results: pages * 10 },
           ),
-        )}
-      </select>
-      {/* The hint prices ten pages, so it only fits a source that reads ten. */}
-      {maxDepth === 100 && (
-        <div className="mt-1.5 text-xs text-base-content/50">
-          <FormattedMessage id="rank.config.form.depthHint" />
-        </div>
-      )}
-    </div>
+        }))}
+      />
+    </Field>
   );
 }

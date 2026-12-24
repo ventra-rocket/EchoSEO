@@ -1,17 +1,22 @@
-import { Loader2 } from "lucide-react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
+import { Section } from "@/client/components/Page";
+import { ExcludePathsField } from "@/client/features/audit/launch/ExcludePathsField";
 import { LighthouseOptions } from "@/client/features/audit/launch/LighthouseOptions";
 import {
   MAX_PAGES_LIMIT,
   MIN_PAGES,
 } from "@/client/features/audit/launch/types";
 import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
+import { clearSubmitError } from "@/client/features/audit/launch/clearSubmitError";
 import type { LaunchVerificationGate } from "@/client/features/audit/launch/verification";
 import { getFieldError, getFormError } from "@/client/lib/forms";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
+import { Field, Input } from "@/client/ui/input";
+import { SegmentedControl } from "@/client/ui/segmented-control";
 import {
   AUDIT_CRAWL_SCOPES,
   extractAuditPathPrefix,
-  MAX_EXCLUDE_PATHS,
 } from "@/shared/audit-scope";
 
 /** Referenced by the submit button, so a disabled launch states its own reason. */
@@ -43,229 +48,187 @@ export function LaunchFormCard({
   const canLaunch = access?.canLaunch ?? true;
 
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
-        <h2 className="card-title text-base">
-          <FormattedMessage id="audit.chrome.launch.title" />
-        </h2>
-
-        {canLaunch ? null : (
-          <div className="alert alert-info py-2">
-            <span className="text-sm">
+    <Section flush title={<FormattedMessage id="audit.chrome.launch.title" />}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void launchForm.handleSubmit();
+        }}
+      >
+        <div className="space-y-4 p-5">
+          {canLaunch ? null : (
+            <Alert>
               <FormattedMessage id="audit.chrome.launch.readOnlyNotice" />
-            </span>
-          </div>
-        )}
-
-        <form
-          className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-center"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void launchForm.handleSubmit();
-          }}
-        >
-          <launchForm.Field name="url">
-            {(field) => {
-              const urlError = getFieldError(field.state.meta.errors);
-
-              return (
-                <label
-                  className={`input input-bordered w-full lg:col-span-9 ${urlError ? "input-error" : ""}`}
+            </Alert>
+          )}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <UrlField launchForm={launchForm} />
+            <launchForm.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="max-sm:w-full sm:mt-[25px]"
+                  loading={isSubmitting}
+                  disabled={!canLaunch || verificationGate !== null}
+                  aria-describedby={
+                    verificationGate ? VERIFICATION_NOTE_ID : undefined
+                  }
                 >
-                  <input
+                  <FormattedMessage id="audit.chrome.launch.submit" />
+                </Button>
+              )}
+            </launchForm.Subscribe>
+          </div>
+          <VerificationNote
+            access={access}
+            gate={verificationGate}
+            onUseVerificationLimit={onUseVerificationLimit}
+          />
+          <SubmitError launchForm={launchForm} />
+        </div>
+
+        <div className="grid gap-px border-t border-border bg-border md:grid-cols-2">
+          <div className="bg-card px-5 py-4">
+            <MaxPagesField
+              launchForm={launchForm}
+              commitMaxPagesInput={commitMaxPagesInput}
+            />
+          </div>
+          <div className="bg-card px-5 py-4">
+            <LighthouseOptions launchForm={launchForm} />
+          </div>
+        </div>
+
+        <ExcludePathsField launchForm={launchForm} />
+      </form>
+    </Section>
+  );
+}
+
+type FormProp = Pick<Props, "launchForm">;
+
+/**
+ * The site to crawl, and which part of it. The subfolder choice only appears
+ * once the URL has a path, because a root URL's "subfolder" is the whole site.
+ */
+function UrlField({ launchForm }: FormProp) {
+  const intl = useIntl();
+  return (
+    <div className="min-w-0 flex-1 space-y-3">
+      <launchForm.Subscribe
+        selector={(state) => extractAuditPathPrefix(state.values.url)}
+      >
+        {(pathPrefix) => (
+          <>
+            <launchForm.Field name="url">
+              {(field) => (
+                <Field
+                  id="audit-url"
+                  label={intl.formatMessage({
+                    id: "audit.chrome.launch.urlLabel",
+                  })}
+                  error={getFieldError(field.state.meta.errors)}
+                  hint={
+                    pathPrefix
+                      ? undefined
+                      : intl.formatMessage({
+                          id: "audit.chrome.launch.scopeSubfolderHint",
+                        })
+                  }
+                >
+                  <Input
+                    id="audit-url"
+                    size="lg"
+                    inputMode="url"
                     placeholder="https://example.com"
                     value={field.state.value}
                     onChange={(event) => {
                       field.handleChange(event.target.value);
-                      if (launchForm.state.errorMap.onSubmit) {
-                        launchForm.setErrorMap({ onSubmit: undefined });
-                      }
+                      clearSubmitError(launchForm);
                     }}
                   />
-                </label>
-              );
-            }}
-          </launchForm.Field>
-
-          <launchForm.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
-              <button
-                type="submit"
-                className="btn btn-primary btn-sm w-full lg:col-span-3"
-                disabled={
-                  isSubmitting || !canLaunch || verificationGate !== null
-                }
-                aria-describedby={
-                  verificationGate ? VERIFICATION_NOTE_ID : undefined
-                }
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />{" "}
-                    <FormattedMessage id="audit.chrome.launch.submitStarting" />
-                  </>
-                ) : (
-                  <FormattedMessage id="audit.chrome.launch.submit" />
-                )}
-              </button>
-            )}
-          </launchForm.Subscribe>
-
-          <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-12 lg:items-start">
-            <LaunchOptions
-              launchForm={launchForm}
-              commitMaxPagesInput={commitMaxPagesInput}
-            />
-            <LighthouseOptions launchForm={launchForm} />
-            <ScopeOptions launchForm={launchForm} />
-          </div>
-        </form>
-
-        <VerificationNote
-          access={access}
-          gate={verificationGate}
-          onUseVerificationLimit={onUseVerificationLimit}
-        />
-        <LaunchErrors launchForm={launchForm} />
-      </div>
-    </div>
-  );
-}
-
-function LaunchOptions({ launchForm, commitMaxPagesInput }: Props) {
-  return (
-    <div className="rounded-lg border border-base-300 bg-base-200/20 p-3 space-y-2">
-      <label className="text-xs font-medium uppercase tracking-wide text-base-content/60">
-        <FormattedMessage id="audit.chrome.launch.crawlLimitLabel" />
-      </label>
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-base-content/70">
-          <FormattedMessage id="audit.chrome.launch.maxPagesLabel" />
-        </span>
-        <launchForm.Field name="maxPagesInput">
-          {(field) => (
-            <input
-              type="number"
-              min={MIN_PAGES}
-              max={MAX_PAGES_LIMIT}
-              className="input input-bordered input-sm w-28"
-              value={field.state.value}
-              onChange={(event) => {
-                const next = event.target.value;
-                if (!/^\d*$/.test(next)) return;
-                field.handleChange(next);
-                if (launchForm.state.errorMap.onSubmit) {
-                  launchForm.setErrorMap({ onSubmit: undefined });
-                }
-              }}
-              onBlur={commitMaxPagesInput}
-            />
-          )}
-        </launchForm.Field>
-      </div>
-      <p className="text-xs text-base-content/50">
-        <FormattedMessage
-          id="audit.chrome.launch.pagesRangeHint"
-          values={{ min: MIN_PAGES, max: MAX_PAGES_LIMIT }}
-        />
-      </p>
-    </div>
-  );
-}
-
-/**
- * Which part of the site to crawl. The subfolder choice only appears once the
- * URL has a path, because a root URL's "subfolder" is the whole site.
- */
-function ScopeOptions({ launchForm }: Pick<Props, "launchForm">) {
-  const intl = useIntl();
-  return (
-    <div className="rounded-lg border border-base-300 bg-base-200/20 p-3 space-y-3 md:col-span-2">
-      <div className="space-y-2">
-        <span className="text-xs font-medium uppercase tracking-wide text-base-content/60">
-          <FormattedMessage id="audit.chrome.launch.scopeLabel" />
-        </span>
-        <launchForm.Subscribe
-          selector={(state) => extractAuditPathPrefix(state.values.url)}
-        >
-          {(pathPrefix) =>
-            pathPrefix ? (
+                </Field>
+              )}
+            </launchForm.Field>
+            {pathPrefix ? (
               <launchForm.Field name="scope">
                 {(field) => (
-                  <div className="flex flex-wrap gap-4">
-                    {AUDIT_CRAWL_SCOPES.map((option) => (
-                      <label
-                        key={option}
-                        className="label cursor-pointer justify-start gap-2 p-0"
-                      >
-                        <input
-                          type="radio"
-                          className="radio radio-sm radio-primary"
-                          name="audit-crawl-scope"
-                          checked={field.state.value === option}
-                          onChange={() => field.handleChange(option)}
-                        />
-                        <span className="text-sm text-base-content/80">
-                          {option === "domain" ? (
-                            <FormattedMessage id="audit.chrome.launch.scopeDomain" />
-                          ) : (
-                            <FormattedMessage
-                              id="audit.chrome.launch.scopeSubfolder"
-                              values={{ path: pathPrefix }}
-                            />
-                          )}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    aria-label={intl.formatMessage({
+                      id: "audit.chrome.launch.scopeLabel",
+                    })}
+                    value={field.state.value}
+                    onValueChange={(next) => {
+                      const scope = AUDIT_CRAWL_SCOPES.find(
+                        (option) => option === next,
+                      );
+                      if (scope) field.handleChange(scope);
+                    }}
+                    options={AUDIT_CRAWL_SCOPES.map((option) => ({
+                      value: option,
+                      label:
+                        option === "domain"
+                          ? intl.formatMessage({
+                              id: "audit.chrome.launch.scopeDomain",
+                            })
+                          : intl.formatMessage(
+                              { id: "audit.chrome.launch.scopeSubfolder" },
+                              { path: pathPrefix },
+                            ),
+                    }))}
+                  />
                 )}
               </launchForm.Field>
-            ) : (
-              <p className="text-xs text-base-content/60">
-                <FormattedMessage id="audit.chrome.launch.scopeSubfolderHint" />
-              </p>
-            )
-          }
-        </launchForm.Subscribe>
-      </div>
-
-      <launchForm.Field name="excludePathsInput">
-        {(field) => {
-          const error = getFieldError(field.state.meta.errors);
-          return (
-            <label className="block space-y-1">
-              <span className="text-xs font-medium uppercase tracking-wide text-base-content/60">
-                <FormattedMessage id="audit.chrome.launch.excludePathsLabel" />
-              </span>
-              <textarea
-                className={`textarea textarea-bordered textarea-sm w-full font-mono ${error ? "textarea-error" : ""}`}
-                rows={3}
-                placeholder={intl.formatMessage({
-                  id: "audit.chrome.launch.excludePathsPlaceholder",
-                })}
-                value={field.state.value}
-                onChange={(event) => {
-                  field.handleChange(event.target.value);
-                  if (launchForm.state.errorMap.onSubmit) {
-                    launchForm.setErrorMap({ onSubmit: undefined });
-                  }
-                }}
-              />
-              {error ? (
-                <p className="text-xs text-error">{error}</p>
-              ) : (
-                <p className="text-xs text-base-content/50">
-                  <FormattedMessage
-                    id="audit.chrome.launch.excludePathsHint"
-                    values={{ max: MAX_EXCLUDE_PATHS }}
-                  />
-                </p>
-              )}
-            </label>
-          );
-        }}
-      </launchForm.Field>
+            ) : null}
+          </>
+        )}
+      </launchForm.Subscribe>
     </div>
+  );
+}
+
+function MaxPagesField({ launchForm, commitMaxPagesInput }: Props) {
+  return (
+    <launchForm.Field name="maxPagesInput">
+      {(field) => (
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <label
+              htmlFor="audit-max-pages"
+              className="text-[13px] font-medium"
+            >
+              <FormattedMessage id="audit.chrome.launch.maxPagesLabel" />
+            </label>
+            <p
+              id="audit-max-pages-hint"
+              className="mt-0.5 text-xs text-muted-foreground"
+            >
+              <FormattedMessage
+                id="audit.chrome.launch.pagesRangeHint"
+                values={{ min: MIN_PAGES, max: MAX_PAGES_LIMIT }}
+              />
+            </p>
+          </div>
+          <Input
+            id="audit-max-pages"
+            type="number"
+            min={MIN_PAGES}
+            max={MAX_PAGES_LIMIT}
+            aria-describedby="audit-max-pages-hint"
+            className="w-24 flex-none"
+            value={field.state.value}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!/^\d*$/.test(next)) return;
+              field.handleChange(next);
+              clearSubmitError(launchForm);
+            }}
+            onBlur={commitMaxPagesInput}
+          />
+        </div>
+      )}
+    </launchForm.Field>
   );
 }
 
@@ -289,7 +252,10 @@ function VerificationNote({
 
   if (!gate) {
     return (
-      <p id={VERIFICATION_NOTE_ID} className="text-xs text-base-content/60">
+      <p
+        id={VERIFICATION_NOTE_ID}
+        className="text-xs text-pretty text-muted-foreground"
+      >
         {access.verifiedSiteUrl ? (
           <FormattedMessage
             id="audit.chrome.launch.verificationConnected"
@@ -317,11 +283,8 @@ function VerificationNote({
   const limit = <FormattedNumber value={gate.threshold} />;
 
   return (
-    <div
-      id={VERIFICATION_NOTE_ID}
-      className="alert alert-warning items-start py-2"
-    >
-      <div className="space-y-2 text-sm">
+    <div id={VERIFICATION_NOTE_ID}>
+      <Alert tone="warning">
         <p>
           {gate.verifiedSiteUrl ? (
             <FormattedMessage
@@ -339,45 +302,31 @@ function VerificationNote({
             />
           )}
         </p>
-        <button
-          type="button"
-          className="btn btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-2.5"
           onClick={onUseVerificationLimit}
         >
           <FormattedMessage
             id="audit.chrome.launch.crawlLimitButton"
             values={{ limit }}
           />
-        </button>
-      </div>
+        </Button>
+      </Alert>
     </div>
   );
 }
 
-function LaunchErrors({ launchForm }: Pick<Props, "launchForm">) {
+function SubmitError({ launchForm }: FormProp) {
   return (
-    <div className="space-y-2">
-      <launchForm.Field name="url">
-        {(field) => {
-          const urlError = getFieldError(field.state.meta.errors);
-
-          return urlError ? (
-            <p className="text-sm text-error">{urlError}</p>
-          ) : null;
-        }}
-      </launchForm.Field>
-
-      <launchForm.Subscribe selector={(state) => state.errorMap.onSubmit}>
-        {(submitError) => {
-          const errorMessage = getFormError(submitError);
-
-          return errorMessage ? (
-            <div className="alert alert-error py-2">
-              <span className="text-sm">{errorMessage}</span>
-            </div>
-          ) : null;
-        }}
-      </launchForm.Subscribe>
-    </div>
+    <launchForm.Subscribe selector={(state) => state.errorMap.onSubmit}>
+      {(submitError) => {
+        const errorMessage = getFormError(submitError);
+        return errorMessage ? (
+          <Alert tone="danger">{errorMessage}</Alert>
+        ) : null;
+      }}
+    </launchForm.Subscribe>
   );
 }

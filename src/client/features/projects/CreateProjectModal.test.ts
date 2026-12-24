@@ -82,9 +82,9 @@ describe("CreateProjectModal", () => {
     expect(errors).toEqual([]);
     expect(markup).toContain("Dự án mới");
     // "Tên" is also a substring of "Tên miền" below it; anchor to the
-    // standalone label span so this actually proves the Name field resolved,
+    // standalone label so this actually proves the Name field resolved,
     // not just that the Domain field's label happens to contain it too.
-    expect(markup).toContain('font-medium">Tên</span>');
+    expect(markup).toContain('font-medium">Tên</label>');
     expect(markup).toContain("Tên miền");
     expect(markup).toContain("(không bắt buộc)");
     // Domain/company examples are not translated — same placeholders in both

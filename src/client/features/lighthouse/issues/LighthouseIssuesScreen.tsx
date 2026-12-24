@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { AlertCircle, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useIntl } from "react-intl";
 import {
   exportAuditLighthouseIssues,
   getAuditLighthouseIssues,
 } from "@/serverFunctions/lighthouse";
+import { Section } from "@/client/components/Page";
+import { QueryErrorAlert } from "@/client/components/QueryErrorAlert";
+import { Alert } from "@/client/ui/alert";
 import { downloadFile } from "@/client/lib/download";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
@@ -13,7 +15,7 @@ import type { CategoryTab, ExportPayload, LighthouseIssue } from "./types";
 import { categoryLabel, issuesToCsv, issuesToTable } from "./utils";
 import {
   LighthouseIssueList,
-  LighthouseIssuesHeader,
+  LighthouseIssuesPage,
   LighthouseIssuesToolbar,
 } from "./LighthouseIssuesParts";
 import { categoryTabs } from "./types";
@@ -86,38 +88,33 @@ export function LighthouseIssuesScreen(props: LighthouseIssuesScreenProps) {
     : undefined;
 
   return (
-    <div className="px-4 py-3 md:px-6 md:py-4 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-5xl space-y-4">
-        <LighthouseIssuesHeader
-          backLabel={backLabel}
-          onBack={onBack}
-          scannedAt={issuesQuery.data?.createdAt}
-          finalUrl={issuesQuery.data?.finalUrl}
-          scores={issuesQuery.data?.scores}
-          metrics={issuesQuery.data?.metrics}
-          severityCounts={severityCounts}
+    <LighthouseIssuesPage
+      backLabel={backLabel}
+      onBack={onBack}
+      scannedAt={issuesQuery.data?.createdAt}
+      finalUrl={issuesQuery.data?.finalUrl}
+      scores={issuesQuery.data?.scores}
+      metrics={issuesQuery.data?.metrics}
+      severityCounts={severityCounts}
+    >
+      {issuesQuery.isError ? (
+        <QueryErrorAlert
+          message={issuesErrorMessage}
+          onRetry={() => void issuesQuery.refetch()}
+          isRetrying={issuesQuery.isFetching}
         />
+      ) : (
+        <>
+          {showsLegacyPayloadNotice ? (
+            <Alert tone="warning">
+              {intl.formatMessage({
+                id: "lighthouseIssues.screen.legacyPayloadWarning",
+              })}
+            </Alert>
+          ) : null}
 
-        <div className="card bg-base-100 border border-base-300">
-          <div className="card-body gap-4">
-            {issuesQuery.isError ? (
-              <div className="alert alert-error">
-                <AlertCircle className="size-4" />
-                <span>{issuesErrorMessage}</span>
-              </div>
-            ) : null}
-
-            {showsLegacyPayloadNotice ? (
-              <div className="alert alert-warning">
-                <TriangleAlert className="size-4" />
-                <span>
-                  {intl.formatMessage({
-                    id: "lighthouseIssues.screen.legacyPayloadWarning",
-                  })}
-                </span>
-              </div>
-            ) : null}
-
+          {/* Not `overflow-hidden`: the export menu opens past the card. */}
+          <Section flush className="overflow-visible">
             <LighthouseIssuesToolbar
               category={category}
               categoryCounts={categoryCounts}
@@ -140,10 +137,10 @@ export function LighthouseIssuesScreen(props: LighthouseIssuesScreenProps) {
               isLoading={issuesQuery.isLoading}
               emptyMessage={emptyMessage}
             />
-          </div>
-        </div>
-      </div>
-    </div>
+          </Section>
+        </>
+      )}
+    </LighthouseIssuesPage>
   );
 }
 

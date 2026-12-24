@@ -5,8 +5,10 @@ export const auth: Record<keyof typeof en, string> = {
   "auth.continueWithGoogle": "Tiếp tục với Google",
   "auth.continueWithEmail": "Tiếp tục với email",
   "auth.createAccount": "Tạo tài khoản",
-  "auth.field.emailPlaceholder": "Địa chỉ email...",
-  "auth.field.passwordPlaceholder": "Mật khẩu...",
+  "auth.field.email": "Địa chỉ email",
+  "auth.field.emailExample": "ban@congty.com",
+  "auth.field.password": "Mật khẩu",
+  "auth.notAvailable": "Máy chủ này đã tắt đăng nhập bằng email và Google.",
   "auth.validation.email": "Vui lòng nhập địa chỉ email hợp lệ.",
 
   "auth.signIn.title": "Đăng nhập",
@@ -21,8 +23,8 @@ export const auth: Record<keyof typeof en, string> = {
   "auth.signUp.title": "Tạo tài khoản của bạn",
   "auth.signUp.backToChooser": "Quay lại đăng ký",
   "auth.signUp.submitPending": "Đang tạo tài khoản...",
-  "auth.signUp.field.namePlaceholder": "Tên (không bắt buộc)...",
-  "auth.signUp.field.confirmPasswordPlaceholder": "Xác nhận mật khẩu...",
+  "auth.signUp.field.name": "Tên",
+  "auth.signUp.field.confirmPassword": "Xác nhận mật khẩu",
   "auth.signUp.validation.passwordTooShort":
     "Mật khẩu phải có ít nhất {min, number} ký tự.",
   "auth.signUp.validation.passwordTooLong":
