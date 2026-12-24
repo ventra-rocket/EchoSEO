@@ -5,7 +5,7 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "nav.aiVisibility": "Theo dõi câu lệnh",
 
   "aiVisibility.page.subtitle":
-    "Theo dõi tần suất ChatGPT, Claude, Gemini và Perplexity nhắc đến thương hiệu của bạn khi được hỏi những câu khách hàng thường hỏi.",
+    "Theo dõi tần suất các công cụ AI như ChatGPT, Gemini và Perplexity nhắc đến thương hiệu của bạn khi được hỏi những câu khách hàng thường hỏi.",
   "aiVisibility.page.loadError": "Không thể tải dữ liệu theo dõi câu lệnh.",
   "aiVisibility.page.paidGate.description":
     "Theo dõi một danh sách câu lệnh trên bốn công cụ AI mỗi tuần để biết mỗi công cụ nhắc đến thương hiệu của bạn thường xuyên đến đâu, nhắc đến đối thủ nào thay vào đó và trích dẫn những trang nào.",
@@ -44,13 +44,13 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.run.skip.plan_required":
     "Lượt kiểm tra theo lịch gần nhất bị bỏ qua: cần gói trả phí.",
   "aiVisibility.run.skip.key_missing":
-    "Lượt kiểm tra theo lịch gần nhất bị bỏ qua: chưa kết nối khóa DataForSEO.",
+    "Lượt kiểm tra theo lịch gần nhất bị bỏ qua: chưa kết nối dịch vụ nào hỏi được các công cụ đã chọn.",
 
   "aiVisibility.confirm.title": "Chạy kiểm tra ngay?",
   "aiVisibility.confirm.body":
     "Lượt này sẽ lấy {answers, number} câu trả lời ({prompts, number} câu lệnh × {engines, number} công cụ).",
   "aiVisibility.confirm.credits":
-    "Mỗi câu trả lời là một lệnh gọi DataForSEO LLM Responses có tính phí, trừ vào tài khoản DataForSEO của bạn. Giá phụ thuộc vào mô hình và độ dài câu trả lời. Câu trả lời lỗi không được tự động thử lại.",
+    "Bạn trả tiền cho các dịch vụ dưới đây. Câu trả lời lỗi không được tự động thử lại.",
   "aiVisibility.confirm.run": "Chạy kiểm tra",
   "aiVisibility.confirm.cancel": "Hủy",
 
@@ -73,9 +73,11 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.settings.engines": "Công cụ AI",
   "aiVisibility.settings.country": "Quốc gia tìm kiếm web",
   "aiVisibility.settings.countryAny": "Mặc định của công cụ",
+  "aiVisibility.settings.countryHint":
+    "cloro.dev luôn cần một quốc gia và dùng Hoa Kỳ khi bạn chưa chọn.",
   "aiVisibility.settings.schedule": "Chạy kiểm tra mỗi tuần",
   "aiVisibility.settings.scheduleHint":
-    "Mỗi lượt kiểm tra hằng tuần hỏi mọi câu lệnh trên mọi công cụ đã chọn ({answers, number} câu trả lời có tính phí với danh sách câu lệnh hiện tại), trừ vào tài khoản DataForSEO của bạn.",
+    "Mỗi lượt kiểm tra hằng tuần hỏi mọi câu lệnh trên mọi công cụ đã chọn và đã kết nối: {answers, number} câu trả lời có tính phí với danh sách câu lệnh hiện tại.",
   "aiVisibility.settings.save": "Lưu",
   "aiVisibility.settings.saved": "Đã lưu thiết lập.",
   "aiVisibility.settings.saveError": "Không thể lưu thiết lập.",
@@ -120,6 +122,7 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.prompts.cell.notMentioned":
     "Không được nhắc trong câu trả lời gần nhất",
   "aiVisibility.prompts.cell.failed": "Câu trả lời gần nhất bị lỗi",
+  "aiVisibility.prompts.cell.notShown": "Google không hiện AI Overview",
   "aiVisibility.prompts.cell.pending": "Đang chờ câu trả lời",
   "aiVisibility.prompts.cell.none": "Chưa hỏi",
   "aiVisibility.prompts.openAnswers": "Xem câu trả lời cho {prompt}",
@@ -149,9 +152,11 @@ export const aiVisibility: Record<keyof typeof en, string> = {
   "aiVisibility.answers.close": "Đóng",
   "aiVisibility.answers.loadError": "Không thể tải câu trả lời.",
   "aiVisibility.answers.empty": "Câu lệnh này chưa có câu trả lời.",
-  "aiVisibility.answers.checkedAt": "Lượt kiểm tra ngày {date}",
+  "aiVisibility.answers.checkedAt": "Lượt kiểm tra lúc {date}",
   "aiVisibility.answers.failed":
     "Công cụ này không trả về câu trả lời trong lượt kiểm tra này.",
+  "aiVisibility.answers.notShown":
+    "Google không hiện AI Overview cho câu lệnh này. Kết quả này không tính vào tỷ lệ được nhắc đến.",
   "aiVisibility.answers.pending": "Đang chờ câu trả lời…",
   "aiVisibility.answers.emptyAnswer": "Công cụ trả về câu trả lời trống.",
   "aiVisibility.answers.brands": "Thương hiệu",

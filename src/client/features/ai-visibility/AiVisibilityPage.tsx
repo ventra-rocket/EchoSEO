@@ -2,16 +2,16 @@ import { useState } from "react";
 import { AlertCircle, Quote, Swords, TrendingUp } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { AccessGateLoadingState } from "@/client/features/access-gate/AccessGate";
-import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
-import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { AiSearchPaidPlanGate } from "@/client/features/ai-search/components/AiSearchPaidPlanGate";
 import { AiSearchSetupGate } from "@/client/features/ai-search/components/AiSearchSetupGate";
-import { useAiSearchAccess } from "@/client/features/ai-search/useAiSearchAccess";
+import { AiSourceMissingState } from "@/client/features/ai-search/components/AiSources";
+import { useAiEngineAccess } from "@/client/features/ai-search/useAiEngineAccess";
 import {
   HostedPlanGate,
   type HostedPlanGateState,
 } from "@/client/features/billing/HostedPlanGate";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import type { AiEngineSources } from "@/shared/ai-answer-source";
 import type { AiVisibilityPromptRow } from "@/types/schemas/ai-visibility";
 import { AnswerDrawer } from "./AnswerDrawer";
 import { PromptsCard } from "./PromptsCard";
@@ -61,7 +61,7 @@ function PageInner({
   projectId: string;
   planGate: HostedPlanGateState;
 }) {
-  const access = useAiSearchAccess(projectId);
+  const access = useAiEngineAccess(projectId);
 
   if (planGate.isLoading) return null;
 
@@ -91,23 +91,28 @@ function PageInner({
             bullets={[...PAID_GATE_BULLETS]}
           />
         ) : (
-          <TrackerContent projectId={projectId} />
+          <TrackerContent projectId={projectId} sources={access.engines} />
         )}
       </div>
     </div>
   );
 }
 
-function TrackerContent({ projectId }: { projectId: string }) {
+function TrackerContent({
+  projectId,
+  sources,
+}: {
+  projectId: string;
+  sources: AiEngineSources;
+}) {
   const intl = useIntl();
   const overviewQuery = useAiVisibilityOverview(projectId);
   const actions = useAiVisibilityActions(projectId);
-  const seoApiKeyStatus = useSeoApiKeyStatus();
   const [showSettings, setShowSettings] = useState(false);
   const [openPrompt, setOpenPrompt] = useState<AiVisibilityPromptRow | null>(
     null,
   );
-  const keyMissing = seoApiKeyStatus.data?.configured === false;
+  const noSource = Object.keys(sources).length === 0;
 
   if (overviewQuery.isPending) return <AccessGateLoadingState />;
   if (overviewQuery.isError) {
@@ -134,6 +139,8 @@ function TrackerContent({ projectId }: { projectId: string }) {
       key={overview.configured ? "saved" : "new"}
       projectId={projectId}
       settings={overview.settings}
+      isNew={!overview.configured}
+      sources={sources}
       promptCount={overview.promptCount}
       isSaving={actions.saveSettings.isPending}
       onSave={(input) =>
@@ -145,6 +152,8 @@ function TrackerContent({ projectId }: { projectId: string }) {
   );
 
   if (!overview.configured) {
+    // Setting up a tracker nothing can run would only fail later.
+    if (noSource) return <AiSourceMissingState />;
     return (
       <section className="space-y-4 rounded-xl border border-base-300 bg-base-100 p-4">
         <div>
@@ -162,10 +171,10 @@ function TrackerContent({ projectId }: { projectId: string }) {
 
   return (
     <>
-      {keyMissing ? <DataforseoKeyMissingState /> : null}
+      {noSource ? <AiSourceMissingState /> : null}
       <RunControls
         overview={overview}
-        canRun={!keyMissing}
+        sources={sources}
         isStarting={actions.runCheck.isPending}
         onRun={() => actions.runCheck.mutate(undefined)}
       />

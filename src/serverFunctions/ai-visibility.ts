@@ -10,9 +10,7 @@ import {
   updateAiVisibilityPrompt,
 } from "@/server/features/ai-visibility/aiVisibilityService";
 import { startAiVisibilityRun } from "@/server/features/ai-visibility/aiVisibilityRuns";
-import { resolveDataforseoCredentialAccess } from "@/server/lib/dataforseo/credential-access-policy";
-import { resolveDataforseoCredentials } from "@/server/lib/dataforseo/resolve-credentials";
-import { AppError } from "@/server/lib/errors";
+import { resolveAiEngineSources } from "@/server/lib/seo-data/ai-source";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   addAiVisibilityPromptsSchema,
@@ -27,7 +25,7 @@ import {
 // `projectId` through getAccessibleProject (organization + teammate project
 // scope) before the handler, and handlers only ever use `context.projectId`.
 // Reads stay open so saved results remain visible; anything that can spend
-// DataForSEO credits (a run, turning the schedule on) needs the paid plan in
+// provider credits (a run, turning the schedule on) needs the paid plan in
 // hosted mode.
 
 export const getAiVisibility = createServerFn({ method: "POST" })
@@ -74,16 +72,11 @@ export const runAiVisibilityCheck = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => aiVisibilityProjectInputSchema.parse(data))
   .handler(async ({ context }) => {
     await assertAiSearchPaidPlan(context.organizationId);
-    // Checked before the run exists, so a missing key is one clear error
-    // instead of a run whose every answer fails.
-    const access = await resolveDataforseoCredentialAccess(
-      await resolveDataforseoCredentials(context.organizationId),
-    );
-    if (access === "unavailable") throw new AppError("DATAFORSEO_KEY_MISSING");
     return startAiVisibilityRun({
       projectId: context.projectId,
       trigger: "manual",
       workflow: env.AI_VISIBILITY_WORKFLOW,
+      sources: await resolveAiEngineSources(context.organizationId),
       customer: {
         userId: context.userId,
         userEmail: context.userEmail,

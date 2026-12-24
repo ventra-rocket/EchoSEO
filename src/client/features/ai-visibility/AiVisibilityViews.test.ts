@@ -4,6 +4,7 @@ import { createIntl, RawIntlProvider } from "react-intl";
 import { describe, expect, it } from "vitest";
 import { en } from "@/client/i18n/messages/en";
 import { vi as viMessages } from "@/client/i18n/messages/vi";
+import type { AiEngineSources } from "@/shared/ai-answer-source";
 import type {
   AiVisibilityOverview,
   AiVisibilityResults,
@@ -110,7 +111,6 @@ const overview: AiVisibilityOverview = {
     lastSkipReason: "key_missing",
   },
   promptCount: 2,
-  answersPerRun: 4,
   latestRun: {
     id: "r1",
     status: "partial",
@@ -123,6 +123,11 @@ const overview: AiVisibilityOverview = {
   results,
 };
 
+const SOURCES: AiEngineSources = {
+  chat_gpt: "cloro",
+  claude: "openrouter",
+};
+
 const noop = () => undefined;
 
 describe.each(["en", "vi"] as const)("AI visibility views (%s)", (locale) => {
@@ -133,7 +138,7 @@ describe.each(["en", "vi"] as const)("AI visibility views (%s)", (locale) => {
         createElement(RunControls, {
           key: "run",
           overview,
-          canRun: true,
+          sources: SOURCES,
           isStarting: false,
           onRun: noop,
         }),
@@ -186,6 +191,8 @@ describe.each(["en", "vi"] as const)("AI visibility views (%s)", (locale) => {
       createElement(TrackerSettingsForm, {
         projectId: "p",
         settings: overview.settings,
+        isNew: false,
+        sources: SOURCES,
         promptCount: 2,
         isSaving: false,
         onSave: noop,

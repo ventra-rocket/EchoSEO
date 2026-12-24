@@ -29,6 +29,7 @@ import { backlinksTables } from "./en/backlinksTables";
 import { aiBrandLookup } from "./en/aiBrandLookup";
 import { aiCitations } from "./en/aiCitations";
 import { aiPromptExplorer } from "./en/aiPromptExplorer";
+import { aiSource } from "./en/aiSource";
 import { aiVisibility } from "./en/aiVisibility";
 import { aiWorkspace } from "./en/aiWorkspace";
 import { projectsSettings } from "./en/projectsSettings";
@@ -73,6 +74,7 @@ export const en = {
   ...aiBrandLookup,
   ...aiCitations,
   ...aiPromptExplorer,
+  ...aiSource,
   ...aiVisibility,
   ...aiWorkspace,
   ...projectsSettings,

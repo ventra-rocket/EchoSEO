@@ -1,0 +1,1 @@
+ALTER TABLE `ai_visibility_answers` ADD `source` text;

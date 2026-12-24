@@ -51,6 +51,10 @@ export const common = {
     "The connected DataForSEO account has a billing or balance issue.",
   "common.error.code.dataforseoAuthFailed":
     "DataForSEO refused the request. Either the API key is wrong, or the DataForSEO account behind it cannot fetch data yet — check both in Settings.",
+  "common.error.code.aiSourceMissing":
+    "No service that can ask these AI engines is connected. Set CLORO_API_KEY or OPENROUTER_API_KEY on the server, or add a DataForSEO key in Settings.",
+  "common.error.code.dataSourceRejected":
+    "The data provider refused the request. Check its API key and remaining balance.",
   "common.error.code.dataforseoKeyMissing":
     "Add your DataForSEO API key in Settings to load keyword, backlink, domain, and rank data.",
   "common.error.code.rateLimited":

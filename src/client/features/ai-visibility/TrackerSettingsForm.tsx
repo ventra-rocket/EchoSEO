@@ -5,10 +5,11 @@ import {
   formatCountryLabel,
   formatModelLabel,
 } from "@/client/features/ai-search/platformLabels";
+import { AiSourceLabel } from "@/client/features/ai-search/components/AiSources";
+import type { AiEngineSources } from "@/shared/ai-answer-source";
 import {
   AI_VISIBILITY_ENGINES,
   AI_VISIBILITY_MAX_COMPETITORS,
-  aiVisibilityAnswersPerRun,
 } from "@/shared/ai-visibility";
 import {
   WEB_SEARCH_COUNTRY_CODES,
@@ -37,12 +38,17 @@ function splitAliases(value: string) {
 export function TrackerSettingsForm({
   projectId,
   settings,
+  isNew,
+  sources,
   promptCount,
   isSaving,
   onSave,
 }: {
   projectId: string;
   settings: AiVisibilitySettings;
+  /** No tracker saved yet: start from what this deployment and reader use. */
+  isNew: boolean;
+  sources: AiEngineSources;
   promptCount: number;
   isSaving: boolean;
   onSave: (input: AiVisibilitySettingsInput) => void;
@@ -58,9 +64,14 @@ export function TrackerSettingsForm({
     })),
   );
   const [engines, setEngines] = useState<AiVisibilityEngineValue[]>(
-    settings.engines,
+    isNew
+      ? AI_VISIBILITY_ENGINES.filter((engine) => sources[engine])
+      : settings.engines,
   );
-  const [country, setCountry] = useState(settings.webSearchCountryCode ?? "");
+  const [country, setCountry] = useState(
+    settings.webSearchCountryCode ??
+      (isNew && intl.locale.startsWith("vi") ? "VN" : ""),
+  );
   const [scheduleEnabled, setScheduleEnabled] = useState(
     settings.scheduleEnabled,
   );
@@ -106,34 +117,34 @@ export function TrackerSettingsForm({
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
       <div className="grid gap-3 md:grid-cols-3">
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="label-text mb-1 text-sm">
             <FormattedMessage id="aiVisibility.settings.brandName" />
           </span>
           <input
-            className="input input-bordered input-sm"
+            className="input input-bordered input-sm w-full"
             value={brandName}
             maxLength={100}
             onChange={(event) => setBrandName(event.target.value)}
           />
         </label>
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="label-text mb-1 text-sm">
             <FormattedMessage id="aiVisibility.settings.brandDomain" />
           </span>
           <input
-            className="input input-bordered input-sm"
+            className="input input-bordered input-sm w-full"
             value={brandDomain}
             maxLength={253}
             onChange={(event) => setBrandDomain(event.target.value)}
           />
         </label>
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="label-text mb-1 text-sm">
             <FormattedMessage id="aiVisibility.settings.aliases" />
           </span>
           <input
-            className="input input-bordered input-sm"
+            className="input input-bordered input-sm w-full"
             value={aliases}
             onChange={(event) => setAliases(event.target.value)}
           />
@@ -153,7 +164,7 @@ export function TrackerSettingsForm({
             className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]"
           >
             <input
-              className="input input-bordered input-sm"
+              className="input input-bordered input-sm w-full"
               aria-label={intl.formatMessage({
                 id: "aiVisibility.settings.competitorName",
               })}
@@ -167,7 +178,7 @@ export function TrackerSettingsForm({
               }
             />
             <input
-              className="input input-bordered input-sm"
+              className="input input-bordered input-sm w-full"
               aria-label={intl.formatMessage({
                 id: "aiVisibility.settings.competitorDomain",
               })}
@@ -181,7 +192,7 @@ export function TrackerSettingsForm({
               }
             />
             <input
-              className="input input-bordered input-sm"
+              className="input input-bordered input-sm w-full"
               aria-label={intl.formatMessage({
                 id: "aiVisibility.settings.competitorAliases",
               })}
@@ -238,12 +249,13 @@ export function TrackerSettingsForm({
           <legend className="mb-1 text-sm font-medium">
             <FormattedMessage id="aiVisibility.settings.engines" />
           </legend>
-          <div className="flex flex-wrap gap-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {AI_VISIBILITY_ENGINES.map((engine) => (
-              <label key={engine} className="flex items-center gap-2 text-sm">
+              <label key={engine} className="flex items-start gap-2 text-sm">
                 <input
                   type="checkbox"
-                  className="checkbox checkbox-sm"
+                  className="checkbox checkbox-sm mt-0.5"
+                  disabled={!sources[engine] && !engines.includes(engine)}
                   checked={engines.includes(engine)}
                   onChange={(event) =>
                     setEngines((current) =>
@@ -253,17 +265,22 @@ export function TrackerSettingsForm({
                     )
                   }
                 />
-                {formatModelLabel(engine)}
+                <span>
+                  {formatModelLabel(engine)}
+                  <span className="block text-xs text-base-content/60">
+                    <AiSourceLabel source={sources[engine]} />
+                  </span>
+                </span>
               </label>
             ))}
           </div>
         </fieldset>
-        <label className="form-control">
+        <label className="flex flex-col items-start">
           <span className="label-text mb-1 text-sm">
             <FormattedMessage id="aiVisibility.settings.country" />
           </span>
           <select
-            className="select select-bordered select-sm"
+            className="select select-bordered select-sm w-full max-w-xs"
             value={country}
             onChange={(event) => setCountry(event.target.value)}
           >
@@ -276,6 +293,11 @@ export function TrackerSettingsForm({
               </option>
             ))}
           </select>
+          {Object.values(sources).includes("cloro") ? (
+            <span className="mt-1 text-xs text-base-content/60">
+              <FormattedMessage id="aiVisibility.settings.countryHint" />
+            </span>
+          ) : null}
         </label>
       </div>
 
@@ -294,7 +316,9 @@ export function TrackerSettingsForm({
             <FormattedMessage
               id="aiVisibility.settings.scheduleHint"
               values={{
-                answers: aiVisibilityAnswersPerRun(promptCount, engines.length),
+                answers:
+                  promptCount *
+                  engines.filter((engine) => sources[engine]).length,
               }}
             />
           </span>

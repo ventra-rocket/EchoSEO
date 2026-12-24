@@ -31,7 +31,7 @@ export const getAiVisibilityTool = {
   config: {
     title: "Get AI visibility",
     description:
-      "Read-only prompt tracking results for a project: how often ChatGPT, Claude, Gemini and Perplexity mention the project's brand when asked its tracked prompts, per prompt and engine, plus the trend over recent runs, each tracked brand's share of mentions (competitors included) and the most cited domains. Rates count completed answers only. Uses no credits — reads stored EchoSEO results; runs are started from the dashboard.",
+      "Read-only prompt tracking results for a project: how often each AI engine (ChatGPT, Claude, Gemini, Perplexity, Google AI Overview, Google AI Mode) mentions the project's brand when asked its tracked prompts, per prompt and engine, plus the trend over recent runs, each tracked brand's share of mentions (competitors included) and the most cited domains. Rates count completed answers only: prompts for which Google showed no AI Overview are left out. Uses no credits — reads stored EchoSEO results; runs are started from the dashboard.",
     inputSchema,
     outputSchema: z
       .object({

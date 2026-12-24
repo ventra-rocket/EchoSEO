@@ -65,8 +65,8 @@ function bump(counter: Counter, mentioned: boolean) {
  * Builds every view of the AI visibility page from the stored rows of the
  * runs in the window: the own-brand mention rate per run and engine (trend),
  * per prompt and engine (table), each tracked brand's share of mentions, and
- * the most cited domains. Only completed answers count toward a rate; failed
- * and pending answers are neither mentions nor misses.
+ * the most cited domains. Only completed answers count toward a rate; failed,
+ * pending and not-shown answers are neither mentions nor misses.
  */
 export function aggregateAiVisibility(
   input: AggregationInput,

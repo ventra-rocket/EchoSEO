@@ -24,7 +24,7 @@ function toAppError(
   const details = { provider: "cloro", httpStatus: String(status) };
   if (status === 401 || status === 403) {
     return new AppError(
-      "UPSTREAM_UNAVAILABLE",
+      "DATA_SOURCE_REJECTED",
       `Cloro HTTP ${status}: ${reason}. Check CLORO_API_KEY and the plan's remaining credits.`,
       details,
     );
@@ -50,9 +50,10 @@ export async function requestCloro(
   method: "GET" | "POST",
   path: string,
   body?: unknown,
+  timeoutMs = CLORO_TIMEOUT_MS,
 ): Promise<unknown> {
   const apiKey = await getRequiredEnvValue("CLORO_API_KEY");
-  const signal = AbortSignal.timeout(CLORO_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(timeoutMs);
   const headers = {
     Accept: "application/json",
     Authorization: `Bearer ${apiKey}`,

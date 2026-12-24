@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getProjectNavGroups } from "./items";
 
-function segments(projectId: string) {
-  return getProjectNavGroups(projectId).flatMap((entry) =>
+function segments(projectId: string, hasDataforseo = true) {
+  return getProjectNavGroups(projectId, { hasDataforseo }).flatMap((entry) =>
     entry.type === "group"
       ? entry.items.map((item) => item.to)
       : [entry.item.to],
@@ -43,5 +43,14 @@ describe("getProjectNavGroups", () => {
     expect(selfHost.filter((to) => to !== "/p/$projectId/assistant")).toEqual(
       hosted,
     );
+  });
+
+  it("lists Brand Lookup only with a DataForSEO key", () => {
+    vi.stubEnv("AUTH_MODE", "local_noauth");
+
+    expect(segments("p1")).toContain("/p/$projectId/brand-lookup");
+    const keyless = segments("p1", false);
+    expect(keyless).not.toContain("/p/$projectId/brand-lookup");
+    expect(keyless).toContain("/p/$projectId/ai-visibility");
   });
 });

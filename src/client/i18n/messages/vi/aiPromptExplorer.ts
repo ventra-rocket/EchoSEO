@@ -3,7 +3,7 @@ import type { aiPromptExplorer as en } from "../en/aiPromptExplorer";
 // Prompt Explorer: form, results, rendered markdown answers, and the AI-search setup/paid-plan gates. See en/aiPromptExplorer.ts for scope.
 export const aiPromptExplorer: Record<keyof typeof en, string> = {
   "aiPromptExplorer.page.subtitle":
-    "Đặt bất kỳ câu lệnh nào và so sánh câu trả lời từ ChatGPT, Claude, Gemini và Perplexity cùng lúc.",
+    "Đặt một câu lệnh cho các công cụ AI như ChatGPT, Gemini và Perplexity rồi so sánh câu trả lời.",
   "aiPromptExplorer.page.recentSearches": "Tìm kiếm gần đây",
 
   "aiPromptExplorer.access.statusErrorFallback":
@@ -49,6 +49,14 @@ export const aiPromptExplorer: Record<keyof typeof en, string> = {
   "aiPromptExplorer.results.relatedQueriesHeading":
     "Truy vấn liên quan mà mô hình đã xem xét",
   "aiPromptExplorer.results.errorBadge": "Lỗi",
+  "aiPromptExplorer.results.error.UPSTREAM_ERROR":
+    "Mô hình này không trả lời. Vui lòng thử lại.",
+  "aiPromptExplorer.results.error.SOURCE_REJECTED":
+    "Dịch vụ đứng sau mô hình này từ chối yêu cầu. Hãy kiểm tra khóa API và số dư.",
+  "aiPromptExplorer.results.error.SOURCE_MISSING":
+    "Chưa kết nối dịch vụ nào hỏi được mô hình này.",
+  "aiPromptExplorer.results.notShown":
+    "Google không hiện AI Overview cho câu lệnh này.",
   "aiPromptExplorer.results.webSearchBadge": "tìm kiếm web",
   "aiPromptExplorer.results.tokensCount": "{count, number} token",
   "aiPromptExplorer.results.brandNotMentioned": "không có {brand}",

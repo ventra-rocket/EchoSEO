@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Clock, Minus, X } from "lucide-react";
+import { Check, CircleAlert, CircleSlash, Clock, Minus, X } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { MessageId } from "@/client/i18n/messages";
 import type {
@@ -28,6 +28,11 @@ const LATEST: Record<
     icon: X,
     className: "text-base-content/50",
     labelId: "aiVisibility.prompts.cell.notMentioned",
+  },
+  not_shown: {
+    icon: CircleSlash,
+    className: "text-base-content/40",
+    labelId: "aiVisibility.prompts.cell.notShown",
   },
   failed: {
     icon: CircleAlert,

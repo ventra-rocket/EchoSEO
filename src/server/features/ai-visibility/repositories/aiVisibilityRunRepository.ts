@@ -8,7 +8,9 @@ import {
   aiVisibilityPrompts,
   aiVisibilityRuns,
 } from "@/db/schema";
+import type { AiAnswerSource } from "@/shared/ai-answer-source";
 import type { AiVisibilityEngine } from "@/shared/ai-visibility";
+import type { AiVisibilityAnswerStatus } from "@/types/schemas/ai-visibility";
 import type {
   AiVisibilityCitation,
   AiVisibilityMatch,
@@ -151,26 +153,35 @@ async function listPendingAnswers(runId: string) {
  */
 async function saveAnswer(input: {
   answerId: string;
+  source: AiAnswerSource;
+  status: "completed" | "not_shown";
   answerText: string;
   modelName: string | null;
   citations: AiVisibilityCitation[];
   matches: AiVisibilityMatch[];
 }): Promise<boolean> {
   const stillPending = sql`EXISTS (SELECT 1 FROM ai_visibility_answers WHERE id = ${input.answerId} AND status = 'pending')`;
+  // Values follow each table's column order. Built with `db.insert` because D1
+  // refuses raw `db.run` statements in a batch.
   const citationInserts = input.citations.map((citation) =>
-    db.run(
-      sql`INSERT INTO ai_visibility_citations (id, answer_id, url, domain, title, position) SELECT ${crypto.randomUUID()}, ${input.answerId}, ${citation.url}, ${citation.domain}, ${citation.title}, ${citation.position} WHERE ${stillPending}`,
-    ),
+    db
+      .insert(aiVisibilityCitations)
+      .select(
+        sql`SELECT ${crypto.randomUUID()}, ${input.answerId}, ${citation.url}, ${citation.domain}, ${citation.title}, ${citation.position} WHERE ${stillPending}`,
+      ),
   );
   const mentionInserts = input.matches.map((match) =>
-    db.run(
-      sql`INSERT INTO ai_visibility_mentions (id, answer_id, name, domain, own, mentioned, cited, first_mention) SELECT ${crypto.randomUUID()}, ${input.answerId}, ${match.name}, ${match.domain}, ${match.own ? 1 : 0}, ${match.mentioned ? 1 : 0}, ${match.cited ? 1 : 0}, ${match.firstMention} WHERE ${stillPending}`,
-    ),
+    db
+      .insert(aiVisibilityMentions)
+      .select(
+        sql`SELECT ${crypto.randomUUID()}, ${input.answerId}, ${match.name}, ${match.domain}, ${match.own ? 1 : 0}, ${match.mentioned ? 1 : 0}, ${match.cited ? 1 : 0}, ${match.firstMention} WHERE ${stillPending}`,
+      ),
   );
   const statusUpdate = db
     .update(aiVisibilityAnswers)
     .set({
-      status: "completed",
+      status: input.status,
+      source: input.source,
       answerText: input.answerText,
       modelName: input.modelName,
       collectedAt: new Date().toISOString(),
@@ -222,6 +233,24 @@ async function isAnswerPending(answerId: string) {
   return row !== undefined;
 }
 
+/** Fails the run's pending answers of these engines. */
+async function failPendingEngines(
+  runId: string,
+  errorCode: string,
+  engines: AiVisibilityEngine[],
+) {
+  await db
+    .update(aiVisibilityAnswers)
+    .set({ status: "failed", errorCode })
+    .where(
+      and(
+        eq(aiVisibilityAnswers.runId, runId),
+        eq(aiVisibilityAnswers.status, "pending"),
+        inArray(aiVisibilityAnswers.engine, engines),
+      ),
+    );
+}
+
 /** Fails the named pending answers, or every pending answer of the run. */
 async function failPendingAnswers(
   runId: string,
@@ -249,6 +278,7 @@ async function failPendingAnswers(
 /**
  * Closes the run: answers still pending fail as not collected, then the run is
  * completed (every answer arrived), partial (some did) or failed (none did).
+ * An engine that had nothing to show did answer.
  */
 async function finalizeRun(runId: string) {
   await failPendingAnswers(runId, "NOT_COLLECTED");
@@ -260,11 +290,12 @@ async function finalizeRun(runId: string) {
     .from(aiVisibilityAnswers)
     .where(eq(aiVisibilityAnswers.runId, runId))
     .groupBy(aiVisibilityAnswers.status);
-  const completed =
-    counts.find((row) => row.status === "completed")?.count ?? 0;
-  const failed = counts.find((row) => row.status === "failed")?.count ?? 0;
+  const countOf = (status: AiVisibilityAnswerStatus) =>
+    counts.find((row) => row.status === status)?.count ?? 0;
+  const answered = countOf("completed") + countOf("not_shown");
+  const failed = countOf("failed");
   const status =
-    completed === 0 ? "failed" : failed === 0 ? "completed" : "partial";
+    answered === 0 ? "failed" : failed === 0 ? "completed" : "partial";
   await db
     .update(aiVisibilityRuns)
     .set({ status, completedAt: new Date().toISOString() })
@@ -298,7 +329,7 @@ async function listAnswersForRuns(runIds: string[]) {
     runId: string;
     promptId: string;
     engine: AiVisibilityEngine;
-    status: "pending" | "completed" | "failed";
+    status: AiVisibilityAnswerStatus;
   }[] = [];
   for (const ids of chunk(runIds, MAX_BOUND_PARAMS)) {
     results.push(
@@ -355,6 +386,7 @@ async function listPromptAnswers(
       runId: aiVisibilityAnswers.runId,
       engine: aiVisibilityAnswers.engine,
       status: aiVisibilityAnswers.status,
+      source: aiVisibilityAnswers.source,
       answerText: aiVisibilityAnswers.answerText,
       modelName: aiVisibilityAnswers.modelName,
       errorCode: aiVisibilityAnswers.errorCode,
@@ -387,6 +419,7 @@ export const AiVisibilityRunRepository = {
   listPendingAnswerIds,
   isAnswerPending,
   failPendingAnswers,
+  failPendingEngines,
   finalizeRun,
   listRecentRuns,
   listAnswersForRuns,

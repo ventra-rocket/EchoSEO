@@ -4,7 +4,6 @@ import {
   AI_VISIBILITY_ENGINES,
   AI_VISIBILITY_MAX_PROMPTS,
   AI_VISIBILITY_TREND_RUNS,
-  aiVisibilityAnswersPerRun,
   computeNextAiVisibilityCheckAt,
 } from "@/shared/ai-visibility";
 import type {
@@ -98,10 +97,6 @@ export async function getAiVisibilityOverview(
       lastSkipReason: row.lastSkipReason,
     },
     promptCount: prompts.length,
-    answersPerRun: aiVisibilityAnswersPerRun(
-      prompts.length,
-      row.engines.length,
-    ),
     latestRun: latestRun
       ? {
           id: latestRun.id,

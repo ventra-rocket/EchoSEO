@@ -1,4 +1,13 @@
-import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  isNotNull,
+  isNull,
+  lte,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
   aiVisibilityPrompts,
@@ -72,8 +81,22 @@ type NewPrompt = {
   topic: string | null;
 };
 
-function promptInsert(id: string, row: NewPrompt, createdAt: string) {
-  return sql`INSERT INTO ai_visibility_prompts (id, tracker_id, project_id, text, topic, archived, created_at) SELECT ${id}, ${row.trackerId}, ${row.projectId}, ${row.text}, ${row.topic}, 0, ${createdAt}`;
+/**
+ * Inserts the prompt when `condition` holds. Built with `db.insert` because D1
+ * refuses raw `db.run` statements in a batch. The values follow the table's
+ * column order.
+ */
+function promptInsert(
+  id: string,
+  row: NewPrompt,
+  createdAt: string,
+  condition: SQL = sql`1`,
+) {
+  return db
+    .insert(aiVisibilityPrompts)
+    .select(
+      sql`SELECT ${id}, ${row.trackerId}, ${row.projectId}, ${row.text}, ${row.topic}, 0, ${createdAt} WHERE ${condition}`,
+    );
 }
 
 /**
@@ -92,10 +115,13 @@ async function insertPromptsWithinCap(
   const createdAt = new Date().toISOString();
   const ids = rows.map(() => crypto.randomUUID());
   const [first, ...rest] = rows.map((row, index) =>
-    db.run(
+    promptInsert(
+      ids[index],
+      row,
+      createdAt,
       index === 0
-        ? sql`${promptInsert(ids[0], row, createdAt)} WHERE (SELECT count(*) FROM ai_visibility_prompts WHERE project_id = ${projectId} AND archived = 0) + ${rows.length} <= ${cap}`
-        : sql`${promptInsert(ids[index], row, createdAt)} WHERE EXISTS (SELECT 1 FROM ai_visibility_prompts WHERE id = ${ids[0]})`,
+        ? sql`(SELECT count(*) FROM ai_visibility_prompts WHERE project_id = ${projectId} AND archived = 0) + ${rows.length} <= ${cap}`
+        : sql`EXISTS (SELECT 1 FROM ai_visibility_prompts WHERE id = ${ids[0]})`,
     ),
   );
   await db.batch([first, ...rest]);
@@ -123,7 +149,7 @@ async function replacePrompt(
           eq(aiVisibilityPrompts.projectId, projectId),
         ),
       ),
-    db.run(promptInsert(crypto.randomUUID(), row, new Date().toISOString())),
+    promptInsert(crypto.randomUUID(), row, new Date().toISOString()),
   ]);
 }
 
@@ -186,6 +212,7 @@ async function getDueTrackers(nowIso: string) {
     .select({
       id: aiVisibilityTrackers.id,
       projectId: aiVisibilityTrackers.projectId,
+      engines: aiVisibilityTrackers.engines,
       nextCheckAt: aiVisibilityTrackers.nextCheckAt,
       organizationId: projects.organizationId,
     })

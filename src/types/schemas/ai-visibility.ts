@@ -7,6 +7,7 @@ import {
   AI_VISIBILITY_MAX_PROMPTS,
   AI_VISIBILITY_MAX_TOPIC_LENGTH,
 } from "@/shared/ai-visibility";
+import type { AiAnswerSource } from "@/shared/ai-answer-source";
 import { webSearchCountryCodeSchema } from "@/types/schemas/ai-search";
 import { domainField } from "@/types/schemas/domain";
 
@@ -116,7 +117,11 @@ export type AiVisibilityRunStatus =
   | "completed"
   | "partial"
   | "failed";
-export type AiVisibilityAnswerStatus = "pending" | "completed" | "failed";
+export type AiVisibilityAnswerStatus =
+  | "pending"
+  | "completed"
+  | "not_shown"
+  | "failed";
 
 export type AiVisibilityRate = {
   completed: number;
@@ -135,7 +140,13 @@ export type AiVisibilityTrendPoint = {
 
 export type AiVisibilityPromptEngineCell = AiVisibilityRate & {
   /** The prompt's answer from this engine in the latest run that asked it. */
-  latest: "mentioned" | "not_mentioned" | "failed" | "pending" | null;
+  latest:
+    | "mentioned"
+    | "not_mentioned"
+    | "not_shown"
+    | "failed"
+    | "pending"
+    | null;
 };
 
 export type AiVisibilityPromptRow = {
@@ -216,8 +227,6 @@ export type AiVisibilityOverview = {
   configured: boolean;
   settings: AiVisibilitySettings;
   promptCount: number;
-  /** Paid answers one run asks for: prompts × engines. */
-  answersPerRun: number;
   latestRun: AiVisibilityRunSummary | null;
   results: AiVisibilityResults;
 };
@@ -228,6 +237,8 @@ export type AiVisibilityPromptAnswer = {
   runCreatedAt: string;
   engine: AiVisibilityEngineValue;
   status: AiVisibilityAnswerStatus;
+  /** Which service asked the engine; null on answers saved before it was kept. */
+  source: AiAnswerSource | null;
   answerText: string | null;
   modelName: string | null;
   errorCode: string | null;

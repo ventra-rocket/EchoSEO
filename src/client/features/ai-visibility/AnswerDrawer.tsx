@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, X } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { AiSourceLabel } from "@/client/features/ai-search/components/AiSources";
 import { MarkdownAnswer } from "@/client/features/ai-search/components/MarkdownAnswer";
 import {
   formatModelLabel,
@@ -10,6 +11,7 @@ import {
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { getAiVisibilityPromptAnswersFn } from "@/serverFunctions/ai-visibility";
+import { isErrorCode } from "@/shared/error-codes";
 import type {
   AiVisibilityPromptAnswer,
   AiVisibilityPromptRow,
@@ -135,6 +137,7 @@ export function AnswerDrawer({
 }
 
 function AnswerCard({ answer }: { answer: AiVisibilityPromptAnswer }) {
+  const intl = useIntl();
   const accent = getModelAccent(answer.engine);
   return (
     <article
@@ -148,10 +151,24 @@ function AnswerCard({ answer }: { answer: AiVisibilityPromptAnswer }) {
             {answer.modelName}
           </span>
         ) : null}
+        {answer.source ? (
+          <span className="ml-auto text-xs font-normal text-base-content/50">
+            <AiSourceLabel source={answer.source} />
+          </span>
+        ) : null}
       </p>
       {answer.status === "failed" ? (
         <p className="text-sm text-warning">
           <FormattedMessage id="aiVisibility.answers.failed" />
+          {answer.errorCode && isErrorCode(answer.errorCode) ? (
+            <span className="block text-base-content/70">
+              {getLocalizedErrorMessage(intl, new Error(answer.errorCode), "")}
+            </span>
+          ) : null}
+        </p>
+      ) : answer.status === "not_shown" ? (
+        <p className="text-sm text-base-content/60">
+          <FormattedMessage id="aiVisibility.answers.notShown" />
         </p>
       ) : answer.status === "pending" ? (
         <p className="text-sm text-base-content/60">

@@ -27,6 +27,7 @@ import { AiSearchLoadingState } from "@/client/features/ai-search/components/AiS
 import { AiSearchPaidPlanGate } from "@/client/features/ai-search/components/AiSearchPaidPlanGate";
 import { AiSearchSetupGate } from "@/client/features/ai-search/components/AiSearchSetupGate";
 import { AccessGateLoadingState } from "@/client/features/access-gate/AccessGate";
+import { DataforseoKeyMissingState } from "@/client/features/access-gate/DataforseoKeyMissingState";
 import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { useAiSearchAccess } from "@/client/features/ai-search/useAiSearchAccess";
 import { useBrandLookupSearchHistory } from "@/client/hooks/useBrandLookupSearchHistory";
@@ -243,7 +244,9 @@ function BrandLookupPageInner({
           </p>
         </div>
 
-        {access.isLoading ? (
+        {seoApiKeyStatus.data?.configured === false ? (
+          <DataforseoKeyMissingState />
+        ) : access.isLoading ? (
           <AccessGateLoadingState />
         ) : !access.enabled ? (
           <AiSearchSetupGate

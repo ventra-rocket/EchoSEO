@@ -4,6 +4,8 @@ import {
   formatCountryLabel,
   formatModelLabel,
 } from "@/client/features/ai-search/platformLabels";
+import { AiSourceLabel } from "@/client/features/ai-search/components/AiSources";
+import type { AiEngineSources } from "@/shared/ai-answer-source";
 import {
   PROMPT_EXPLORER_MAX_PROMPT_LENGTH,
   PROMPT_EXPLORER_MODELS,
@@ -22,6 +24,7 @@ type FormValues = {
 
 type Props = {
   form: FormValues;
+  sources: AiEngineSources;
   onPromptChange: (value: string) => void;
   onHighlightBrandChange: (value: string) => void;
   onModelsChange: (value: PromptExplorerModel[]) => void;
@@ -42,6 +45,7 @@ function parseCountryCode(value: string): WebSearchCountryCode {
 
 export function PromptExplorerForm({
   form,
+  sources,
   onPromptChange,
   onHighlightBrandChange,
   onModelsChange,
@@ -126,21 +130,27 @@ export function PromptExplorerForm({
             <span className="block text-sm font-medium">
               <FormattedMessage id="aiPromptExplorer.form.modelsLabel" />
             </span>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1.5">
+            <div className="grid gap-x-5 gap-y-2 pt-1.5 lg:grid-cols-2">
               {PROMPT_EXPLORER_MODELS.map((model) => {
                 const isActive = form.models.includes(model);
                 return (
                   <label
                     key={model}
-                    className="flex cursor-pointer items-center gap-2"
+                    className="flex cursor-pointer items-start gap-2"
                   >
                     <input
                       type="checkbox"
                       className="checkbox checkbox-sm"
+                      disabled={!sources[model] && !isActive}
                       checked={isActive}
                       onChange={() => toggleModel(model)}
                     />
-                    <span className="text-sm">{formatModelLabel(model)}</span>
+                    <span className="text-sm">
+                      {formatModelLabel(model)}
+                      <span className="block text-xs text-base-content/60">
+                        <AiSourceLabel source={sources[model]} />
+                      </span>
+                    </span>
                   </label>
                 );
               })}

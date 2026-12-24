@@ -2,8 +2,11 @@ import { useState } from "react";
 import { CalendarClock, Loader2, Play } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Modal } from "@/client/components/Modal";
+import { AiSourceCosts } from "@/client/features/ai-search/components/AiSources";
 import type { MessageId } from "@/client/i18n/messages";
+import type { AiEngineSources } from "@/shared/ai-answer-source";
 import type {
+  AiVisibilityEngineValue,
   AiVisibilityOverview,
   AiVisibilityRunStatus,
   AiVisibilitySkipReasonValue,
@@ -44,13 +47,13 @@ function isRunActive(overview: AiVisibilityOverview) {
  */
 export function RunControls({
   overview,
-  canRun,
+  sources,
   isStarting,
   onRun,
 }: {
   overview: AiVisibilityOverview;
-  /** False without a DataForSEO key; reading results stays available. */
-  canRun: boolean;
+  /** An engine without a source is skipped; without any, nothing can run. */
+  sources: AiEngineSources;
   isStarting: boolean;
   onRun: () => void;
 }) {
@@ -58,6 +61,7 @@ export function RunControls({
   const [confirming, setConfirming] = useState(false);
   const active = isRunActive(overview);
   const { latestRun, settings } = overview;
+  const engines = settings.engines.filter((engine) => sources[engine]);
   const skipId = settings.lastSkipReason
     ? SKIP_IDS[settings.lastSkipReason]
     : undefined;
@@ -121,7 +125,10 @@ export function RunControls({
           type="button"
           className="btn btn-primary btn-sm gap-2"
           disabled={
-            !canRun || active || isStarting || overview.promptCount === 0
+            engines.length === 0 ||
+            active ||
+            isStarting ||
+            overview.promptCount === 0
           }
           onClick={() => setConfirming(true)}
         >
@@ -142,9 +149,9 @@ export function RunControls({
       </div>
       {confirming ? (
         <RunConfirmModal
-          answers={overview.answersPerRun}
           prompts={overview.promptCount}
-          engines={settings.engines.length}
+          engines={engines}
+          sources={sources}
           onCancel={() => setConfirming(false)}
           onConfirm={() => {
             setConfirming(false);
@@ -157,15 +164,15 @@ export function RunControls({
 }
 
 function RunConfirmModal({
-  answers,
   prompts,
   engines,
+  sources,
   onCancel,
   onConfirm,
 }: {
-  answers: number;
   prompts: number;
-  engines: number;
+  engines: AiVisibilityEngineValue[];
+  sources: AiEngineSources;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -181,12 +188,19 @@ function RunConfirmModal({
       <p className="text-sm">
         <FormattedMessage
           id="aiVisibility.confirm.body"
-          values={{ answers, prompts, engines }}
+          values={{
+            answers: prompts * engines.length,
+            prompts,
+            engines: engines.length,
+          }}
         />
       </p>
-      <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
-        <FormattedMessage id="aiVisibility.confirm.credits" />
-      </p>
+      <div className="space-y-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
+        <p>
+          <FormattedMessage id="aiVisibility.confirm.credits" />
+        </p>
+        <AiSourceCosts engines={engines} sources={sources} prompts={prompts} />
+      </div>
       <div className="flex justify-end gap-2">
         <button
           type="button"

@@ -4,18 +4,14 @@ import {
   createSeoDataProvider,
   type SeoDataProvider,
 } from "@/server/lib/seo-data";
-import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
+import type { AiAnswer } from "@/server/lib/seo-data/ai-answer";
+import { resolveAiEngineSources } from "@/server/lib/seo-data/ai-source";
+import type { AiAnswerSource } from "@/shared/ai-answer-source";
 import { AppError } from "@/server/lib/errors";
+import type { ErrorCode } from "@/shared/error-codes";
 import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import {
-  extractCitations,
-  extractLlmResponseText,
-  LLM_RESPONSE_MAX_OUTPUT_TOKENS,
-  LLM_RESPONSE_MODEL_NAMES,
-} from "@/server/features/ai-search/services/llmResponses";
-import {
   promptExplorerModelResultSchema,
-  type PromptExplorerCitation,
   type PromptExplorerInput,
   type PromptExplorerModel,
   type PromptExplorerModelResult,
@@ -23,7 +19,7 @@ import {
 } from "@/types/schemas/ai-search";
 
 /**
- * Prompt Explorer asks one prompt across one-to-four LLM models and renders
+ * Prompt Explorer asks one prompt across the chosen AI engines and renders
  * the answers side by side. Each (prompt, model) tuple is cached in R2 for 7
  * days because LLM responses are expensive and reasonably stable over short
  * windows.
@@ -40,7 +36,8 @@ export async function explorePrompt(
   input: PromptExplorerInput,
   billingCustomer: BillingCustomerContext,
 ): Promise<PromptExplorerResult> {
-  const dataforseo = createSeoDataProvider(billingCustomer);
+  const provider = createSeoDataProvider(billingCustomer);
+  const sources = await resolveAiEngineSources(billingCustomer.organizationId);
   const highlightBrand = input.highlightBrand?.trim() || null;
 
   // Dedupe models so a request like ["claude","claude"] doesn't fan out to two
@@ -54,10 +51,19 @@ export async function explorePrompt(
         input,
         highlightBrand,
         billingCustomer,
-        dataforseo,
+        provider,
+        source: sources[model],
       }),
     ),
   );
+
+  // An account failure behind every answer gets its own clear message. When
+  // only some models hit one, the others' answers are still worth showing.
+  if (settled.every((result) => result.status === "rejected")) {
+    for (const { reason } of settled) {
+      if (isAccountFailure(reason)) throw reason;
+    }
+  }
 
   const results: PromptExplorerModelResult[] = settled.map(
     (settledResult, index) => {
@@ -80,16 +86,20 @@ type RunModelArgs = {
   input: PromptExplorerInput;
   highlightBrand: string | null;
   billingCustomer: BillingCustomerContext;
-  dataforseo: SeoDataProvider;
+  provider: SeoDataProvider;
+  source: AiAnswerSource | undefined;
 };
 
 async function runModel(
   args: RunModelArgs,
 ): Promise<PromptExplorerModelResult> {
+  const { source } = args;
+  if (!source) throw new AppError("AI_SOURCE_MISSING");
   const cacheKey = await buildCacheKey("ai-search:prompt-response", {
     organizationId: args.billingCustomer.organizationId,
     projectId: args.input.projectId,
     model: args.model,
+    source,
     // Collapse only whitespace differences. Casing is deliberately preserved:
     // prompts like "Compare Go vs go" or case-sensitive code snippets must
     // not collide with their lowercase twins.
@@ -97,7 +107,7 @@ async function runModel(
     webSearch: args.input.webSearch,
     webSearchCountryCode: args.input.webSearchCountryCode ?? null,
     // Bumped when prompt/payload shape changes — busts stale cache entries.
-    systemPromptV: 5,
+    systemPromptV: 6,
   });
 
   const cached = promptExplorerModelResultSchema.safeParse(
@@ -109,8 +119,13 @@ async function runModel(
     return reapplyHighlightBrand(cached.data, args.highlightBrand);
   }
 
-  const rawResponse = await fetchModelResponse(args);
-  const shaped = shapeSuccess(args.model, rawResponse);
+  const answer = await args.provider.aiSearch.answer(source, {
+    engine: args.model,
+    prompt: args.input.prompt,
+    webSearch: args.input.webSearch,
+    countryCode: args.input.webSearchCountryCode,
+  });
+  const shaped = shapeSuccess(args.model, source, answer);
 
   waitUntil(
     setCached(cacheKey, shaped, PROMPT_RESPONSE_TTL_SECONDS).catch((err) => {
@@ -121,44 +136,33 @@ async function runModel(
   return reapplyHighlightBrand(shaped, args.highlightBrand);
 }
 
-function fetchModelResponse(args: RunModelArgs): Promise<LlmResponseResult> {
-  return args.dataforseo.aiSearch.llmResponse({
-    modelSlug: args.model,
-    modelName: LLM_RESPONSE_MODEL_NAMES[args.model],
-    userPrompt: args.input.prompt,
-    webSearch: args.input.webSearch,
-    webSearchCountryCode: args.input.webSearchCountryCode,
-    maxOutputTokens: LLM_RESPONSE_MAX_OUTPUT_TOKENS,
-  });
-}
-
 /**
- * Shape a raw LLM response into the brand-agnostic success payload we cache.
+ * Shape an answer into the brand-agnostic success payload we cache.
  * Brand-specific fields (`matchedBrand`, `brandMentioned`) are computed
  * separately by `reapplyHighlightBrand` on every read so one cache entry can
  * serve requests with different `highlightBrand` values.
  */
 function shapeSuccess(
   model: PromptExplorerModel,
-  response: LlmResponseResult,
+  source: AiAnswerSource,
+  answer: AiAnswer,
 ): PromptExplorerModelResult {
-  const text = extractLlmResponseText(response);
-  const citations = extractCitations(response);
-  const fanOutQueries = (response.fan_out_queries ?? []).slice(0, 20);
-
   return {
     status: "success" as const,
     model,
-    modelName: response.model_name ?? null,
-    text,
-    citations,
-    fanOutQueries,
+    source,
+    shown: answer.shown,
+    modelName: answer.modelName,
+    text: answer.text,
+    citations: answer.citations.map((citation) => ({
+      ...citation,
+      matchedBrand: false,
+    })),
+    fanOutQueries: answer.fanOutQueries.slice(0, 20),
     brandMentioned: null,
     outputTokens:
-      response.output_tokens != null
-        ? Math.round(response.output_tokens)
-        : null,
-    webSearch: response.web_search ?? false,
+      answer.outputTokens != null ? Math.round(answer.outputTokens) : null,
+    webSearch: answer.webSearch,
   };
 }
 
@@ -174,17 +178,15 @@ function reapplyHighlightBrand(
   return {
     ...result,
     citations,
-    brandMentioned: computeBrandMentioned(
-      result.text,
-      citations,
-      highlightBrand,
-    ),
+    brandMentioned: result.shown
+      ? computeBrandMentioned(result.text, citations, highlightBrand)
+      : null,
   };
 }
 
 function computeBrandMentioned(
   text: string,
-  citations: PromptExplorerCitation[],
+  citations: { matchedBrand: boolean }[],
   highlightBrand: string | null,
 ): boolean | null {
   if (!highlightBrand) return null;
@@ -224,30 +226,32 @@ function normalizePromptForCache(prompt: string): string {
   return prompt.trim().replace(/\s+/g, " ");
 }
 
+const ACCOUNT_FAILURES: Partial<Record<ErrorCode, true>> = {
+  INSUFFICIENT_CREDITS: true,
+  AI_SEARCH_NOT_ENABLED: true,
+  AI_SEARCH_BILLING_ISSUE: true,
+  AI_SOURCE_MISSING: true,
+  DATA_SOURCE_REJECTED: true,
+};
+
+/** Failures of the account behind a source, not of one model. */
+function isAccountFailure(reason: unknown): reason is AppError {
+  return reason instanceof AppError && ACCOUNT_FAILURES[reason.code] === true;
+}
+
 function mapErrorToResult(
   model: PromptExplorerModel,
   reason: unknown,
 ): PromptExplorerModelResult {
-  if (
-    reason instanceof AppError &&
-    (reason.code === "INSUFFICIENT_CREDITS" ||
-      reason.code === "AI_SEARCH_NOT_ENABLED" ||
-      reason.code === "AI_SEARCH_BILLING_ISSUE")
-  ) {
-    // These account-level failures apply to every model, so surface one clear
-    // error instead of silently degrading to per-model failures.
-    throw reason;
-  }
-
-  // Log full upstream detail server-side; surface only a generic message to
-  // the client. Upstream error bodies sometimes echo request paths or
-  // diagnostic fields we don't want to leak to the browser.
+  // Log full upstream detail server-side; the client only gets a code. Upstream
+  // error bodies sometimes echo request paths or diagnostic fields we don't
+  // want to leak to the browser.
   console.error(`ai-search.prompt-response.${model}.error:`, reason);
 
-  return {
-    status: "error" as const,
-    model,
-    errorCode: "UPSTREAM_ERROR",
-    message: "This model is temporarily unavailable. Please try again.",
-  };
+  const errorCode = !isAccountFailure(reason)
+    ? "UPSTREAM_ERROR"
+    : reason.code === "AI_SOURCE_MISSING"
+      ? "SOURCE_MISSING"
+      : "SOURCE_REJECTED";
+  return { status: "error" as const, model, errorCode };
 }

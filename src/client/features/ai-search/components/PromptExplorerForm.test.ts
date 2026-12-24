@@ -33,6 +33,7 @@ const baseFormProps = {
     webSearch: false,
     webSearchCountryCode: "US" as const,
   },
+  sources: { chat_gpt: "cloro" as const },
   onPromptChange: vi.fn(),
   onHighlightBrandChange: vi.fn(),
   onModelsChange: vi.fn(),

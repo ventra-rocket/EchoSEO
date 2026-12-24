@@ -5,7 +5,7 @@ export const aiVisibility = {
 
   // Page (AiVisibilityPage.tsx)
   "aiVisibility.page.subtitle":
-    "Track how often ChatGPT, Claude, Gemini and Perplexity mention your brand when asked the prompts your customers ask.",
+    "Track how often AI engines like ChatGPT, Gemini and Perplexity mention your brand when asked the prompts your customers ask.",
   "aiVisibility.page.loadError": "Could not load prompt tracking.",
   "aiVisibility.page.paidGate.description":
     "Track a list of prompts across four AI engines every week and see how often each one names your brand, which competitors it names instead, and which sites it cites.",
@@ -42,14 +42,14 @@ export const aiVisibility = {
   "aiVisibility.run.skip.plan_required":
     "The last scheduled check was skipped: a paid plan is required.",
   "aiVisibility.run.skip.key_missing":
-    "The last scheduled check was skipped: no DataForSEO key is connected.",
+    "The last scheduled check was skipped: no connected service can ask the chosen engines.",
 
   // Credit warning (RunConfirmModal.tsx)
   "aiVisibility.confirm.title": "Run a check now?",
   "aiVisibility.confirm.body":
     "This asks {answers, plural, one {# answer} other {# answers}} ({prompts, plural, one {# prompt} other {# prompts}} × {engines, plural, one {# engine} other {# engines}}).",
   "aiVisibility.confirm.credits":
-    "Each answer is one paid DataForSEO LLM Responses call, billed to your DataForSEO account. The price depends on the model and the answer's length. Failed answers are not retried automatically.",
+    "You pay the services below. Failed answers are not retried automatically.",
   "aiVisibility.confirm.run": "Run check",
   "aiVisibility.confirm.cancel": "Cancel",
 
@@ -73,9 +73,11 @@ export const aiVisibility = {
   "aiVisibility.settings.engines": "Engines",
   "aiVisibility.settings.country": "Web search country",
   "aiVisibility.settings.countryAny": "Engine default",
+  "aiVisibility.settings.countryHint":
+    "cloro.dev always needs a country and uses the United States when none is chosen.",
   "aiVisibility.settings.schedule": "Run a check every week",
   "aiVisibility.settings.scheduleHint":
-    "Each weekly check asks every prompt on every selected engine ({answers, plural, one {# paid answer} other {# paid answers}} with the current prompts), billed to your DataForSEO account.",
+    "Each weekly check asks every prompt on every connected engine you selected: {answers, plural, one {# paid answer} other {# paid answers}} with the current prompts.",
   "aiVisibility.settings.save": "Save",
   "aiVisibility.settings.saved": "Settings saved.",
   "aiVisibility.settings.saveError": "Could not save the settings.",
@@ -121,6 +123,7 @@ export const aiVisibility = {
   "aiVisibility.prompts.cell.notMentioned":
     "Not mentioned in the latest answer",
   "aiVisibility.prompts.cell.failed": "The latest answer failed",
+  "aiVisibility.prompts.cell.notShown": "Google showed no AI Overview",
   "aiVisibility.prompts.cell.pending": "Waiting for the answer",
   "aiVisibility.prompts.cell.none": "Not asked yet",
   "aiVisibility.prompts.openAnswers": "Show answers for {prompt}",
@@ -156,6 +159,8 @@ export const aiVisibility = {
   "aiVisibility.answers.checkedAt": "Check of {date}",
   "aiVisibility.answers.failed":
     "This engine did not return an answer for this check.",
+  "aiVisibility.answers.notShown":
+    "Google showed no AI Overview for this prompt. It does not count toward the mention rate.",
   "aiVisibility.answers.pending": "Waiting for this answer…",
   "aiVisibility.answers.emptyAnswer": "The engine returned an empty answer.",
   "aiVisibility.answers.brands": "Brands",

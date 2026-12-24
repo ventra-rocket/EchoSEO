@@ -36,6 +36,10 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "DataForSEO refused the request. Either the API key is wrong, or the DataForSEO account behind it cannot fetch data yet — check both in Settings.",
   DATAFORSEO_KEY_MISSING:
     "Add your DataForSEO API key in Settings to load keyword, backlink, domain, and rank data.",
+  AI_SOURCE_MISSING:
+    "No service that can ask these AI engines is connected. Set CLORO_API_KEY or OPENROUTER_API_KEY on the server, or add a DataForSEO key in Settings.",
+  DATA_SOURCE_REJECTED:
+    "The data provider refused the request. Check its API key and remaining balance.",
   RATE_LIMITED: "Too many requests. Please wait and try again.",
   UPSTREAM_UNAVAILABLE:
     "The data provider is temporarily unavailable. Please retry in a moment.",
@@ -67,6 +71,8 @@ const LOCALIZED_ERROR_MESSAGE_IDS: Record<ErrorCode, MessageId> = {
   AI_SEARCH_BILLING_ISSUE: "common.error.code.aiSearchBillingIssue",
   DATAFORSEO_AUTH_FAILED: "common.error.code.dataforseoAuthFailed",
   DATAFORSEO_KEY_MISSING: "common.error.code.dataforseoKeyMissing",
+  AI_SOURCE_MISSING: "common.error.code.aiSourceMissing",
+  DATA_SOURCE_REJECTED: "common.error.code.dataSourceRejected",
   RATE_LIMITED: "common.error.code.rateLimited",
   UPSTREAM_UNAVAILABLE: "common.error.code.upstreamUnavailable",
   TARGET_BEHIND_AUTH: "common.error.code.targetBehindAuth",

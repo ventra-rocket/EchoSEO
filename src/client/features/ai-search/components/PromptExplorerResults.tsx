@@ -7,12 +7,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { FormattedMessage } from "react-intl";
+import { AiSourceLabel } from "@/client/features/ai-search/components/AiSources";
 import { MarkdownAnswer } from "@/client/features/ai-search/components/MarkdownAnswer";
 import {
   formatModelLabel,
   getModelAccent,
 } from "@/client/features/ai-search/platformLabels";
 import { formatUrlForDisplay } from "@/client/components/table/url";
+import type { AiAnswerSource } from "@/shared/ai-answer-source";
 import type {
   PromptExplorerCitation,
   PromptExplorerModelResult,
@@ -54,6 +56,7 @@ function ModelResultCard({
         <ModelHeader
           model={modelResult.model}
           modelName={null}
+          source={null}
           tokens={null}
           webSearch={false}
           brandMentioned={null}
@@ -62,7 +65,11 @@ function ModelResultCard({
         />
         <div className="flex items-start gap-2 px-5 py-4 text-sm text-error">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <span>{modelResult.message}</span>
+          <span>
+            <FormattedMessage
+              id={`aiPromptExplorer.results.error.${modelResult.errorCode}`}
+            />
+          </span>
         </div>
       </article>
     );
@@ -75,6 +82,7 @@ function ModelResultCard({
       <ModelHeader
         model={modelResult.model}
         modelName={modelResult.modelName}
+        source={modelResult.source}
         tokens={modelResult.outputTokens}
         webSearch={modelResult.webSearch}
         brandMentioned={modelResult.brandMentioned}
@@ -83,7 +91,13 @@ function ModelResultCard({
       />
 
       <div className="px-5 py-5">
-        <MarkdownAnswer text={modelResult.text} />
+        {modelResult.shown ? (
+          <MarkdownAnswer text={modelResult.text} />
+        ) : (
+          <p className="text-sm text-base-content/60">
+            <FormattedMessage id="aiPromptExplorer.results.notShown" />
+          </p>
+        )}
       </div>
 
       {modelResult.citations.length > 0 ? (
@@ -194,6 +208,7 @@ function CitationsList({
 function ModelHeader({
   model,
   modelName,
+  source,
   tokens,
   webSearch,
   brandMentioned,
@@ -202,6 +217,7 @@ function ModelHeader({
 }: {
   model: PromptExplorerModelResult["model"];
   modelName: string | null;
+  source: AiAnswerSource | null;
   tokens: number | null;
   webSearch: boolean;
   brandMentioned: boolean | null;
@@ -216,6 +232,11 @@ function ModelHeader({
         <h3 className="text-sm font-semibold">{formatModelLabel(model)}</h3>
         {modelName ? (
           <code className="text-xs text-base-content/50">{modelName}</code>
+        ) : null}
+        {source ? (
+          <span className="text-xs text-base-content/50">
+            <AiSourceLabel source={source} />
+          </span>
         ) : null}
         {status === "error" ? (
           <span className="badge badge-error badge-sm">

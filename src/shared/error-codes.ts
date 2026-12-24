@@ -17,6 +17,10 @@ const ERROR_CODES = [
   "AI_SEARCH_BILLING_ISSUE",
   "DATAFORSEO_AUTH_FAILED",
   "DATAFORSEO_KEY_MISSING",
+  // No configured service can ask the chosen AI engines.
+  "AI_SOURCE_MISSING",
+  // Cloro or OpenRouter refused the key, or its balance ran out.
+  "DATA_SOURCE_REJECTED",
   "RATE_LIMITED",
   "UPSTREAM_UNAVAILABLE",
   "TARGET_BEHIND_AUTH",
@@ -45,6 +49,9 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   // The org simply hasn't connected a DataForSEO key yet — an expected
   // "not configured" state the UI turns into a setup CTA, not a fault to log.
   "DATAFORSEO_KEY_MISSING",
+  "AI_SOURCE_MISSING",
+  // The operator's key or balance, not a fault in the app.
+  "DATA_SOURCE_REJECTED",
   // A 429 is the rate limiter doing its job, not a fault to investigate. The
   // public report page polls while a check runs, so one visitor behind a shared
   // NAT can emit a long 429 run — capturing each one is pure noise and cost.

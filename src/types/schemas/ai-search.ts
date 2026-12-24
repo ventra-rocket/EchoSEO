@@ -152,17 +152,17 @@ export const PROMPT_EXPLORER_MODELS = [
   "claude",
   "gemini",
   "perplexity",
+  "google_ai_overview",
+  "google_ai_mode",
 ] as const;
 
 export const promptExplorerModelSchema = z.enum(PROMPT_EXPLORER_MODELS);
 export type PromptExplorerModel = z.infer<typeof promptExplorerModelSchema>;
 
 /**
- * Two-letter ISO country code passed as `web_search_country_iso_code` to each
- * LLM Responses endpoint. Affects the web-search component of the answer
- * (Perplexity, GPT-5, Gemini, Claude when web search is on). DataForSEO
- * accepts any ISO-2 for ChatGPT/Gemini; Claude/Perplexity have a finite
- * supported list. We only expose codes covered by all four.
+ * Two-letter ISO country code the answer's web search is run from. Some model
+ * APIs accept only certain countries: each source leaves the country out, or
+ * says it another way, for an engine that would refuse it.
  */
 export const WEB_SEARCH_COUNTRY_CODES = [
   "US",
@@ -188,6 +188,7 @@ export const WEB_SEARCH_COUNTRY_CODES = [
   "SG",
   "HK",
   "TW",
+  "VN",
   "ZA",
 ] as const;
 
@@ -197,7 +198,10 @@ export type WebSearchCountryCode = z.infer<typeof webSearchCountryCodeSchema>;
 export const promptExplorerInputSchema = z.object({
   projectId: z.string().min(1),
   prompt: z.string().trim().min(1).max(PROMPT_EXPLORER_MAX_PROMPT_LENGTH),
-  models: z.array(promptExplorerModelSchema).min(1).max(4),
+  models: z
+    .array(promptExplorerModelSchema)
+    .min(1)
+    .max(PROMPT_EXPLORER_MODELS.length),
   highlightBrand: z
     .string()
     .trim()
@@ -225,6 +229,9 @@ export const promptExplorerModelResultSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("success"),
     model: promptExplorerModelSchema,
+    source: z.enum(["cloro", "openrouter", "dataforseo"]),
+    /** False when Google shows no AI Overview for the prompt. */
+    shown: z.boolean(),
     modelName: z.string().nullable(),
     text: z.string(),
     citations: z.array(promptExplorerCitationSchema),
@@ -236,8 +243,7 @@ export const promptExplorerModelResultSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("error"),
     model: promptExplorerModelSchema,
-    errorCode: z.literal("UPSTREAM_ERROR"),
-    message: z.string(),
+    errorCode: z.enum(["UPSTREAM_ERROR", "SOURCE_REJECTED", "SOURCE_MISSING"]),
   }),
 ]);
 

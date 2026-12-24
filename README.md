@@ -19,28 +19,28 @@ EchoSEO is a self-hostable, open-core alternative to Semrush/Ahrefs, built by **
 
 Legend: ✅ built by EchoSEO · ◐ inherited from the open-seo base (present; bring your own DataForSEO key; not yet independently hardened as EchoSEO) · ○ planned
 
-| Area                                                                             |       Status        |
-| -------------------------------------------------------------------------------- | :-----------------: |
-| Free SEO Checker — public Lite + email-gated Deep, shareable report              |         ✅          |
-| Professional Site Audit — crawl snapshots, All Issues, per-URL AI remediation    |         ✅          |
-| Audit history + GSC search-signal fusion, async ZIP export, evidence screenshots |         ✅          |
-| Verified indexation — IndexNow submit, GSC index-status, re-crawl verification   |         ✅          |
-| Bilingual VN + EN — public checker surfaces                                      |         ✅          |
-| Free keyword ideas — Google suggestions + your Search Console, no API key        |         ✅          |
-| Free linking domains, link gap + domain comparison, no API key                   |         ✅          |
-| Keyword search volume (DataForSEO, optional)                                     |          ◐          |
-| Rank tracking (global, scheduled)                                                |          ◐          |
-| Backlink URLs + anchors · Competitor keywords (DataForSEO, optional)             |          ◐          |
-| GSC integration (search performance)                                             |          ◐          |
-| MCP server (32 tools) + agent skills — assisted                                  |          ◐          |
-| AI-search visibility (Brand Lookup + Prompt Explorer)                            |          ◐          |
-| Managed cloud (hosted, PAYG credits, team seats)                                 | built, not launched |
-| Keyword clustering                                                               |          ○          |
-| Content optimization engine (briefs, entities, score, AI writing)                |        ○ V1         |
-| Autonomous read-write agent loop                                                 |        ○ V1         |
-| GA4 + Bing Webmaster integrations                                                |        ○ V1         |
-| Local + SERP-feature rank tracking · White-label reporting                       |        ○ V1         |
-| Dashboard VN localization · Programmatic SEO · Autonomous pipelines              |       ○ Later       |
+| Area                                                                                    |       Status        |
+| --------------------------------------------------------------------------------------- | :-----------------: |
+| Free SEO Checker — public Lite + email-gated Deep, shareable report                     |         ✅          |
+| Professional Site Audit — crawl snapshots, All Issues, per-URL AI remediation           |         ✅          |
+| Audit history + GSC search-signal fusion, async ZIP export, evidence screenshots        |         ✅          |
+| Verified indexation — IndexNow submit, GSC index-status, re-crawl verification          |         ✅          |
+| Bilingual VN + EN — public checker surfaces                                             |         ✅          |
+| Free keyword ideas — Google suggestions + your Search Console, no API key               |         ✅          |
+| Free linking domains, link gap + domain comparison, no API key                          |         ✅          |
+| Keyword search volume (DataForSEO, optional)                                            |          ◐          |
+| Rank tracking (global, scheduled)                                                       |          ◐          |
+| Backlink URLs + anchors · Competitor keywords (DataForSEO, optional)                    |          ◐          |
+| GSC integration (search performance)                                                    |          ◐          |
+| MCP server (32 tools) + agent skills — assisted                                         |          ◐          |
+| AI visibility — Prompt Tracking + Prompt Explorer (cloro.dev, OpenRouter or DataForSEO) |          ◐          |
+| Managed cloud (hosted, PAYG credits, team seats)                                        | built, not launched |
+| Keyword clustering                                                                      |          ○          |
+| Content optimization engine (briefs, entities, score, AI writing)                       |        ○ V1         |
+| Autonomous read-write agent loop                                                        |        ○ V1         |
+| GA4 + Bing Webmaster integrations                                                       |        ○ V1         |
+| Local + SERP-feature rank tracking · White-label reporting                              |        ○ V1         |
+| Dashboard VN localization · Programmatic SEO · Autonomous pipelines                     |       ○ Later       |
 
 See [`docs/project-roadmap.md`](docs/project-roadmap.md) for the full plan.
 
@@ -70,14 +70,16 @@ pnpm dev
 The audit crawler, keyword ideas, linking domains and domain comparison work
 without any key. Other features need your own: a free Google PageSpeed Insights
 key for audit Lighthouse, cloro.dev or DataForSEO for rank tracking, DataForSEO
-for search volume, backlink URLs and competitor keywords, OpenRouter for AI assistance, and Turnstile + Google
-PageSpeed Insights + Resend for the public checker’s full Deep/email flow. See
+for search volume, backlink URLs and competitor keywords, OpenRouter for AI
+assistance, OpenRouter or cloro.dev for Prompt Tracking and Prompt Explorer, and
+Turnstile + Google PageSpeed Insights + Resend for the public checker’s full Deep/email flow. See
 the self-hosting guides for the full environment setup and safe degradation
 when a feature is not configured.
 
 ## Documentation
 
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — how to run the checks CI runs, and what this project rejects
+- [`docs/AI_VISIBILITY.md`](docs/AI_VISIBILITY.md) — which keys ask which AI engines, and what they cost
 - [`docs/LINK_INDEX.md`](docs/LINK_INDEX.md) — where the free backlink data comes from, and hosting your own copy
 - [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md) — running the app locally
 - [`docs/self-host-auth-mode-spec.md`](docs/self-host-auth-mode-spec.md) — the three auth modes and the build-time/runtime `AUTH_MODE` contract

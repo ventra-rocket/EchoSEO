@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
+import type { AiAnswer } from "@/server/lib/seo-data/ai-answer";
 import {
   findMentionSpans,
   isBrandedPrompt,
@@ -108,39 +108,37 @@ describe("isBrandedPrompt", () => {
 });
 
 describe("parseAiVisibilityAnswer", () => {
-  const response: LlmResponseResult = {
-    model_name: "gpt-5",
-    web_search: true,
-    items: [
+  const answer: AiAnswer = {
+    shown: true,
+    text: "**Globex** leads.\u0000 Acme is second. [Initech](https://x.test/)",
+    plainText: "Globex leads.\u0000 Acme is second.",
+    modelName: "gpt-5",
+    citations: [
       {
-        type: "reasoning",
-        sections: [{ type: "summary_text", text: "Acme?" }],
+        url: "https://www.globex.com/a",
+        domain: "www.globex.com",
+        title: "Globex",
       },
       {
-        type: "message",
-        sections: [
-          {
-            type: "text",
-            text: "Globex leads.\u0000 Acme is second.",
-            annotations: [
-              { title: "Globex", url: "https://www.globex.com/a" },
-              { title: "bad", url: "javascript:alert(1)" },
-              { title: "Acme\u0000 docs", url: "https://acme.com/docs" },
-              { title: "dup", url: "https://www.globex.com/a" },
-            ],
-          },
-        ],
+        url: "https://acme.com/docs",
+        domain: "acme.com",
+        title: "Acme\u0000 docs",
       },
     ],
+    fanOutQueries: [],
+    webSearch: true,
+    outputTokens: null,
   };
 
-  it("keeps message text only, safe unique citations in order, and every brand", () => {
-    const parsed = parseAiVisibilityAnswer(response, [
+  it("stores the markdown but finds brands in the plain text", () => {
+    const parsed = parseAiVisibilityAnswer(answer, [
       acme,
       { name: "Globex", domain: "globex.com", aliases: [], own: false },
       { name: "Initech", domain: "initech.com", aliases: [], own: false },
     ]);
-    expect(parsed.answerText).toBe("Globex leads. Acme is second.");
+    expect(parsed.answerText).toBe(
+      "**Globex** leads. Acme is second. [Initech](https://x.test/)",
+    );
     expect(parsed.modelName).toBe("gpt-5");
     expect(parsed.citations).toEqual([
       {
