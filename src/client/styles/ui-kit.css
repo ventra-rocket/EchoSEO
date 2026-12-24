@@ -1,7 +1,6 @@
 /*
  * some-uiux on EchoSEO: the kit's own motion CSS, its theme tokens mapped onto
- * the EchoSEO themes, and daisyUI's classes redrawn in the same style, so a
- * screen built from either looks like one product.
+ * the EchoSEO themes, and daisyUI's table redrawn in the same style.
  * Kit source: https://github.com/QuocHuannn/some-uiux (MIT, see src/client/ui/LICENSE).
  */
 
@@ -52,108 +51,11 @@ html[data-theme="openseo-dark"] {
   --ui-muted-foreground: oklch(0.72 0 0);
 }
 
-/* daisyUI classes in the kit's style. The layer sits after daisyUI's own and
-   before plain utilities, so a class on the element still wins. */
+/* daisyUI's table in the kit's style (the kit has no table part). The layer sits
+   after daisyUI's own and before plain utilities, so a class on the element
+   still wins. */
 @layer utilities.daisyui, utilities.kit;
 @layer utilities.kit {
-  .btn {
-    font-weight: 500;
-    letter-spacing: 0.005em;
-    transition:
-      background-color var(--su-dur-fast) var(--su-ease-out),
-      color var(--su-dur-fast) var(--su-ease-out),
-      box-shadow var(--su-dur-fast) var(--su-ease-out),
-      scale var(--su-dur-fast) var(--su-ease-out);
-  }
-  .btn:not(.btn-ghost, .btn-link, .btn-primary, .btn-error, .btn-active) {
-    --btn-color: var(--color-card);
-    --btn-fg: var(--color-foreground);
-    border-color: var(--color-border);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  }
-  .btn:not(.btn-ghost, .btn-link, .btn-primary, .btn-error, .btn-active):hover {
-    background-color: color-mix(
-      in srgb,
-      var(--color-muted) 55%,
-      var(--color-card)
-    );
-  }
-  .btn-primary {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.18),
-      0 1px 2px rgb(0 0 0 / 0.14),
-      0 2px 6px -2px rgb(0 0 0 / 0.18);
-  }
-  .btn-ghost:not(.btn-active):hover {
-    --btn-color: var(--color-muted);
-    border-color: transparent;
-    box-shadow: none;
-  }
-  .btn:active:not(.btn-link, :disabled) {
-    scale: 0.97;
-    translate: 0;
-  }
-  .btn:disabled {
-    opacity: 0.55;
-  }
-
-  .input,
-  .select,
-  .textarea {
-    border-color: var(--color-input);
-    background-color: var(--color-card);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
-    transition:
-      border-color var(--su-dur-fast) var(--su-ease-out),
-      box-shadow var(--su-dur-fast) var(--su-ease-out);
-  }
-  .select:focus,
-  .select:focus-within,
-  .input:focus-within,
-  .textarea:focus {
-    outline: none;
-    border-color: color-mix(in srgb, var(--color-ring) 60%, transparent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 16%, transparent);
-  }
-
-  .card {
-    border-radius: var(--radius-2xl);
-  }
-  .card:where(.border, .card-border) {
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-  }
-  .dropdown-content {
-    border-radius: var(--radius-xl);
-    box-shadow:
-      0 12px 32px -8px rgb(0 0 0 / 0.18),
-      0 2px 6px rgb(0 0 0 / 0.06);
-  }
-  .menu :where(li > :not(ul, .menu-title, details, .btn)) {
-    border-radius: var(--radius-md);
-  }
-
-  .badge {
-    border-radius: var(--radius-sm);
-    font-weight: 500;
-  }
-  .badge:is(
-      .badge-success,
-      .badge-warning,
-      .badge-error,
-      .badge-info,
-      .badge-primary
-    ):not(.badge-outline) {
-    border-color: transparent;
-    background-color: color-mix(in oklab, var(--badge-color) 14%, transparent);
-    color: color-mix(in oklab, var(--badge-color) 72%, var(--color-foreground));
-  }
-  .badge-ghost,
-  .badge-neutral {
-    border-color: transparent;
-    background-color: var(--color-muted);
-    color: var(--color-muted-foreground);
-  }
-
   .table :where(thead) {
     color: var(--color-muted-foreground);
   }
@@ -164,9 +66,6 @@ html[data-theme="openseo-dark"] {
   .table :where(tbody tr) {
     transition: background-color var(--su-dur-fast) var(--su-ease-out);
   }
-  .table-zebra :where(tbody tr:nth-child(even)) {
-    background-color: transparent;
-  }
   .table :where(tbody tr:hover) {
     background-color: color-mix(
       in srgb,
@@ -176,15 +75,8 @@ html[data-theme="openseo-dark"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn,
-    .input,
-    .select,
-    .textarea,
     .table :where(tbody tr) {
       transition: none;
-    }
-    .btn:active:not(.btn-link, :disabled) {
-      scale: 1;
     }
   }
 }

@@ -24,8 +24,8 @@ VentraRocket's own MIT component kit for React and Tailwind.
   every signed-in screen), `Section` (the one card style), `StatStrip`,
   `DeltaBadge`, `ScoreRing`. A card never sits inside a card.
 - **Theme:** `src/client/styles/ui-kit.css` maps the kit's tokens onto the two
-  themes in `app.css` (`openseo`, `openseo-dark`) and redraws the daisyUI classes
-  that are still in use in the same style. Use token classes (`bg-card`,
+  themes in `app.css` (`openseo`, `openseo-dark`). daisyUI is left with what the
+  kit has no part for: `table`, `checkbox` and `radio`. Use token classes (`bg-card`,
   `text-muted-foreground`, `border-border`), never raw colours.
 - **Colour:** neutral surfaces. Teal `primary` marks the one main action and the
   active item; emerald, amber, red and sky tints mark a state, always with an
