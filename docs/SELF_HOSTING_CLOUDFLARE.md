@@ -115,6 +115,7 @@ in `wrangler.jsonc` or commit local environment files.
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Competitive keyword, rank, backlink, and domain data   | `DATAFORSEO_API_KEY`                                                                                            | Data-backed screens ask the user to add their own key; no provider request is made.       |
 | Google rankings without DataForSEO                     | `CLORO_API_KEY` (ignored in hosted mode)                                                                        | Rank tracking uses the DataForSEO key instead. With it, checks stop at position 30.       |
+| Local Rank Grid without DataForSEO                     | `BRIGHTDATA_API_KEY`, `BRIGHTDATA_SERP_ZONE` (ignored in hosted mode); see [setup](SELF_HOSTING_DOCKER.md)      | The grid uses the DataForSEO key, or shows how to connect a service.                      |
 | Free linking domains and domain comparison             | None; `LINK_INDEX_URL` for [your own copy](LINK_INDEX.md)                                                       | The index this project publishes is used.                                                 |
 | Prompt Tracking and Prompt Explorer without DataForSEO | `CLORO_API_KEY` or `OPENROUTER_API_KEY` (ignored in hosted mode); see [AI visibility sources](AI_VISIBILITY.md) | They use the DataForSEO key, or show how to connect a service.                            |
 | AI onboarding and assisted explanations                | `OPENROUTER_API_KEY`                                                                                            | AI surfaces show setup or skip optional explanations.                                     |
@@ -127,6 +128,16 @@ in `wrangler.jsonc` or commit local environment files.
 variables for a single deployment, but must match the sender/domain you own.
 Use Workers secrets for all credentials. See the dedicated
 [Search Console guide](SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md) for OAuth setup.
+
+The Google Cloud project behind `GOOGLE_PSI_API_KEY` needs two APIs enabled: the
+PageSpeed Insights API and the
+[Chrome UX Report API](https://developer.chrome.com/docs/crux/api). If the key
+has API restrictions, allow both. The Deep checker reads real-user Core Web
+Vitals from the second one. Without it, reports still finish: they use the
+real-user data inside PageSpeed Insights responses, which
+[Google plans to remove](https://developers.google.com/speed/docs/insights/v5/get-started)
+without giving a date, and after that they show lab measurements, labelled as
+such. Each report also logs a warning that the lookup failed.
 
 > **Hosted safeguards:** when `AUTH_MODE=hosted` and
 > `HOSTED_ACCESS_OPEN=true`, EchoSEO intentionally does not use the operator's

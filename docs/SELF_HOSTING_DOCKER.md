@@ -34,7 +34,8 @@ Docker Compose passes `.env` values into the container, and `compose.yaml` enabl
 Optional env values:
 
 - `CLORO_API_KEY`: rank tracking and Google results from cloro.dev instead of DataForSEO, down to position 30; also ChatGPT, Gemini and Google's AI results in Prompt Tracking and Prompt Explorer
-- `GOOGLE_PSI_API_KEY`: free Google key that site audits need to run Lighthouse
+- `BRIGHTDATA_API_KEY` and `BRIGHTDATA_SERP_ZONE`: the Local Rank Grid without DataForSEO; it needs both, see [Local Rank Grid without DataForSEO](#local-rank-grid-without-dataforseo)
+- `GOOGLE_PSI_API_KEY`: free Google key that site audits need to run Lighthouse. Enable both the PageSpeed Insights API and the [Chrome UX Report API](https://developer.chrome.com/docs/crux/api) in its Google Cloud project, and if the key has API restrictions, allow both. Without the second, the Deep checker still finishes: it uses the real-user Core Web Vitals inside PageSpeed Insights responses while Google still sends them, then lab measurements
 - `LINK_INDEX_URL`: your own copy of the free backlink data instead of the project's; see [Free link index](LINK_INDEX.md)
 - `PORT` (defaults to `3001`)
 - `ALLOWED_HOST` (single reverse-proxy hostname to allow in Vite preview)
@@ -50,6 +51,47 @@ ALLOWED_HOST=yourdomain.com docker compose up -d
 ```
 
 You can also persist it in `.env`.
+
+## Local Rank Grid without DataForSEO
+
+The grid searches Google Maps once per keyword at every point. With a Bright Data
+key and zone set, new runs use Bright Data's SERP API instead of DataForSEO.
+
+1. Sign in at [brightdata.com/cp](https://brightdata.com/cp/start).
+2. Under **Web Access API**, open [Create an API](https://brightdata.com/cp/web_access/new), choose **SERP API**, and name it. That name is the zone. It cannot be changed later, and there is no default one.
+3. Copy the API key from the zone's **Overview** tab.
+4. Set both values in `.env` and recreate the container:
+
+```bash
+BRIGHTDATA_API_KEY=your-api-key
+BRIGHTDATA_SERP_ZONE=your-zone-name
+```
+
+- **Cost.** In December 2026 every account had [5,000 free requests a month](https://docs.brightdata.com/general/account/billing-and-pricing/free-tier), shared by all Bright Data products, then paid [$1.50 per 1,000](https://brightdata.com/pricing/serp). A 5×5 grid with 4 keywords makes 100 requests. Bright Data does not stop by itself when the free requests run out: an account without funds goes negative and is suspended.
+- **Depth.** Bright Data does not say how many places a search returns, and there is no setting for it. DataForSEO runs ask for 20. Every run shows how many results came back, and a business below the last one reads as not found, so compare averages only between runs of the same service.
+- **Device.** DataForSEO runs search as a phone. Bright Data documents no device setting for Maps, so its default is used.
+- **Hosted mode** (`AUTH_MODE=hosted`) ignores both values, so one workspace cannot spend the operator's balance.
+
+## Check the data source keys
+
+This sends real requests through the app's own code and reports which sources
+work. Run it from a checkout with Node 24 and the dependencies installed, not
+inside the container. It reads keys from the environment, then `.dev.vars`, then
+`.env`, and never prints them.
+
+```bash
+corepack pnpm verify:free-sources
+corepack pnpm verify:free-sources --only cloro,crux --yes
+```
+
+It first lists what each source will cost and which variables are missing. It
+asks before spending on Cloro, Bright Data or OpenRouter; `--yes` skips the
+question. For Cloro it prints the websites found for 20 Vietnamese keywords, read
+twice, so you can compare them with your own Chrome.
+
+The exit code is 0 when every check that ran passed, 1 when one failed, and 2
+when nothing ran. A passing `autocomplete` check only covers your own network:
+Google can still block Cloudflare's addresses.
 
 ## Pin to a specific image tag
 

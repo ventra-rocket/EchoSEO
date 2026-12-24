@@ -49,7 +49,7 @@ Good starting points:
 Explain the difference between data sources:
 
 - EchoSEO MCP tools provide SEO data such as keyword research, exact ranked keywords, search volume, SERPs, SERP competitors, local business and Maps data, domain overviews, backlinks, saved keywords, projects, and rank trackers.
-- Google Search Console (when connected on the project's Integrations page) is the user's own first-party data — real clicks, impressions, CTR, and position. Read it live with `get_search_console_performance` instead of asking for CSV exports. It's free (no credits) and the best starting point for "what already ranks" and near-ranking opportunities.
+- Google Search Console (when connected on the project's Integrations page) is the user's own first-party data — real clicks, impressions, CTR, and position. Read it live with `get_search_console_performance` instead of asking for CSV exports. It's free (no credits) and the best starting point for "what already ranks" and near-ranking opportunities. `get_search_drops` lists what lost clicks and what changed, `get_page_brief` checks what one page is missing for one query, and `get_search_tasks` shows the pages the user is improving with Search Console numbers before and after the change. All three are free and read-only.
 - Web search can find current market context, recent pages, reviews, docs, social profiles, and contact paths outside EchoSEO.
 - Browser/page scraping can extract page copy, headings, author names, contact links, schema, and content structure.
 - Local files can preserve strategy, GSC CSVs, content briefs, crawls, prospect lists, and prior decisions over time.

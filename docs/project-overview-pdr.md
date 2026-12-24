@@ -80,7 +80,7 @@ Running our own backlink crawl (the free link index repackages Common Crawl's gr
 - **App:** TanStack Start (React 19) single unified Worker; file-based routes; server functions (RPC); feature-sliced `services/` + `repositories/`.
 - **Runtime:** Cloudflare Workers (workerd). **D1 (SQLite)** via Drizzle (26 migrations). KV ×2, R2 (Lighthouse payloads), Durable Objects (onboarding chat agent), Workflows (`SiteAuditWorkflow`, `RankCheckWorkflow`), cron (`*/15 * * * *`).
 - **Data layer:** `src/server/lib/dataforseo/` — layered core → per-section (labs/serp/backlinks/business/google-ads/lighthouse/ai) → metered client. BYO Base64 key, read lazily per-request.
-- **MCP:** `src/server/mcp/` — 32 tools, zod in/out, OAuth 2.1 (DCR) hosted + self-host transports.
+- **MCP:** `src/server/mcp/` — 35 tools, zod in/out, OAuth 2.1 (DCR) hosted + self-host transports.
 - **Auth:** `AUTH_MODE` = `local_noauth` | `cloudflare_access` | `hosted` (Better Auth + org).
 - **Skills:** `.agents/skills/` — 7 portable SKILL.md agent skills.
 

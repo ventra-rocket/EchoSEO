@@ -31,15 +31,16 @@ Legend: ✅ built by EchoSEO · ◐ inherited from the open-seo base (present; b
 | Keyword search volume (DataForSEO, optional)                                            |          ◐          |
 | Rank tracking (global, scheduled)                                                       |          ◐          |
 | Backlink URLs + anchors · Competitor keywords (DataForSEO, optional)                    |          ◐          |
-| GSC integration (search performance)                                                    |          ◐          |
-| MCP server (32 tools) + agent skills — assisted                                         |          ◐          |
+| GSC integration (search performance, traffic drops, page briefs, before/after results)  |          ◐          |
+| MCP server (35 tools) + agent skills — assisted                                         |          ◐          |
 | AI visibility — Prompt Tracking + Prompt Explorer (cloro.dev, OpenRouter or DataForSEO) |          ◐          |
 | Managed cloud (hosted, PAYG credits, team seats)                                        | built, not launched |
 | Keyword clustering                                                                      |          ○          |
 | Content optimization engine (briefs, entities, score, AI writing)                       |        ○ V1         |
 | Autonomous read-write agent loop                                                        |        ○ V1         |
 | GA4 + Bing Webmaster integrations                                                       |        ○ V1         |
-| Local + SERP-feature rank tracking · White-label reporting                              |        ○ V1         |
+| Local Rank Grid (Bright Data or DataForSEO)                                             |          ◐          |
+| SERP-feature rank tracking · White-label reporting                                      |        ○ V1         |
 | Dashboard VN localization · Programmatic SEO · Autonomous pipelines                     |       ○ Later       |
 
 See [`docs/project-roadmap.md`](docs/project-roadmap.md) for the full plan.
@@ -93,4 +94,4 @@ EchoSEO is a friendly fork of [every-app/open-seo](https://github.com/every-app/
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE). EchoSEO is © VentraRocket; the upstream open-seo copyright is retained alongside it, both preserved per the MIT terms.
+MIT. See [`LICENSE`](LICENSE). EchoSEO is © VentraRocket; the upstream open-seo copyright is retained alongside it, both preserved per the MIT terms. The interface uses components from [some-uiux](https://github.com/QuocHuannn/some-uiux) (MIT, notices in [`src/client/ui/LICENSE`](src/client/ui/LICENSE)).
