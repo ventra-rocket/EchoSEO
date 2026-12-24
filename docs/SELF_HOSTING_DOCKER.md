@@ -27,7 +27,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Set `DATAFORSEO_API_KEY` in `.env`, then open `http://localhost:<PORT>` (default `3001`). The first start builds the app and may take 1-2 minutes; follow progress with `docker compose logs -f`. Later restarts reuse that build unless the image or a build-time env value changed — see [Why the container builds at start](#why-the-container-builds-at-start).
+Then open `http://localhost:<PORT>` (default `3001`). Site audits, keyword ideas and linking domains need no key; add the optional values below when you want more. The first start builds the app and may take 1-2 minutes; follow progress with `docker compose logs -f`. Later restarts reuse that build unless the image or a build-time env value changed — see [Why the container builds at start](#why-the-container-builds-at-start).
 
 Docker Compose passes `.env` values into the container, and `compose.yaml` enables `CLOUDFLARE_INCLUDE_PROCESS_ENV=true` so the Cloudflare Vite runtime can read them as Worker bindings during local self-hosting.
 

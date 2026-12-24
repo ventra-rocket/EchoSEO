@@ -65,8 +65,12 @@ Quick local start:
 ```bash
 corepack enable
 pnpm install
+echo "AUTH_MODE=local_noauth" > .env.local   # no sign-in, for your own machine only
+pnpm db:migrate:local
 pnpm dev
 ```
+
+Then open `http://localhost:3001`.
 
 The audit crawler, keyword ideas, linking domains and domain comparison work
 without any key. Other features need your own: a free Google PageSpeed Insights
