@@ -1,28 +1,13 @@
 import * as React from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { LanguageSwitcher } from "@/client/i18n/LanguageSwitcher";
-import {
-  CircleHelp,
-  CreditCard,
-  Menu,
-  Settings,
-  User,
-  Users,
-} from "lucide-react";
-import { AppContent, NavDrawer } from "@/client/layout/AppShellParts";
+import { NavDrawer, SideNavigation } from "@/client/layout/AppShellParts";
+import { Topbar } from "@/client/layout/Topbar";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
-import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
-import { signOutAndRedirect, useSession } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { BILLING_ROUTE } from "@/shared/billing";
 import { getProjects } from "@/serverFunctions/projects";
-import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
-import { OrgSwitcherSection } from "@/client/features/organizations/OrgSwitcher";
 import { getLastProjectId } from "@/client/lib/active-project";
 
-const SUPPORT_PATH = "/support";
 const MAIN_CONTENT_ID = "app-main-content";
 
 export function AuthenticatedAppLayout({
@@ -101,10 +86,10 @@ export function AuthenticatedAppLayout({
   );
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-base-200">
+    <div className="h-[100dvh] bg-background text-foreground">
       {/* The whole shell goes inert while the drawer owns the screen, so focus
           stays trapped in the dialog and the background is hidden from AT. */}
-      <div inert={drawerOpen} className="flex h-full min-h-0 flex-col">
+      <div inert={drawerOpen} className="flex h-full min-h-0">
         {/* Kept in the tab order at full size and pushed off-screen with a
             transform (not clipped to 1px like sr-only, which some browsers drop
             from sequential focus), so it is reliably the first Tab stop and
@@ -112,23 +97,32 @@ export function AuthenticatedAppLayout({
         <a
           href={`#${MAIN_CONTENT_ID}`}
           onClick={focusMainContent}
-          className="signal-focus fixed left-4 top-3 z-[60] -translate-y-20 rounded-lg border border-base-300 bg-base-100 px-4 py-2 text-sm font-medium text-base-content shadow-lg focus:translate-y-0"
+          className="signal-focus fixed left-4 top-3 z-[60] -translate-y-20 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0"
         >
           {intl.formatMessage({ id: "shell.skipToContent" })}
         </a>
 
-        <TopNav
-          drawerOpen={drawerOpen}
-          projectId={headerProjectId}
-          pathname={location.pathname}
-          onOpenDrawer={openDrawer}
-        />
+        {headerProjectId ? (
+          <SideNavigation projectId={headerProjectId} onExpand={openDrawer} />
+        ) : null}
 
-        {banner}
-
-        <AppContent projectId={headerProjectId} onExpandNav={openDrawer}>
-          {children}
-        </AppContent>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar
+            drawerOpen={drawerOpen}
+            projectId={headerProjectId}
+            pathname={location.pathname}
+            onOpenDrawer={openDrawer}
+          />
+          {banner}
+          {/* The only scroll container, and the skip link's target. */}
+          <div
+            id={MAIN_CONTENT_ID}
+            tabIndex={-1}
+            className="min-h-0 min-w-0 flex-1 overflow-auto outline-none"
+          >
+            {children}
+          </div>
+        </div>
       </div>
 
       <NavDrawer
@@ -139,163 +133,5 @@ export function AuthenticatedAppLayout({
 
       <GscReEngagementModal projectId={headerProjectId} />
     </div>
-  );
-}
-
-function TopNav({
-  drawerOpen,
-  projectId,
-  pathname,
-  onOpenDrawer,
-}: {
-  drawerOpen: boolean;
-  projectId: string | null;
-  pathname: string;
-  onOpenDrawer: () => void;
-}) {
-  const intl = useIntl();
-  const isSupportActive = pathname === SUPPORT_PATH;
-
-  return (
-    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 px-2 sm:px-3">
-      <div className="flex flex-none items-center gap-1">
-        {projectId ? (
-          <button
-            type="button"
-            className="btn btn-square btn-ghost min-h-11 min-w-11 md:hidden"
-            aria-label={intl.formatMessage({ id: "nav.toggleSidebar" })}
-            aria-expanded={drawerOpen}
-            onClick={onOpenDrawer}
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        ) : null}
-        <Link
-          to="/"
-          className="ml-1 flex items-center text-base-content"
-          aria-label="EchoSEO"
-        >
-          <EchoSeoLogo variant="lockup" />
-        </Link>
-      </div>
-
-      <div className="flex-1" />
-
-      <div className="hidden flex-none items-center gap-2 md:flex">
-        <LanguageSwitcher />
-        <div
-          className="tooltip tooltip-bottom"
-          data-tip={intl.formatMessage({ id: "account.help" })}
-        >
-          <Link
-            to={SUPPORT_PATH}
-            className={`btn btn-ghost btn-circle btn-sm ${
-              isSupportActive
-                ? "bg-primary/10 text-primary"
-                : "text-base-content/60 hover:text-base-content"
-            }`}
-          >
-            <CircleHelp className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="flex items-center rounded-full border border-base-300 bg-base-100/70 px-1 py-1 shadow-sm">
-          <ProjectSwitcher activeProjectId={projectId} variant="topbar" />
-
-          <AccountMenu />
-        </div>
-      </div>
-
-      <AccountMenu mobileOnly />
-    </div>
-  );
-}
-
-function AccountMenu({ mobileOnly = false }: { mobileOnly?: boolean }) {
-  const intl = useIntl();
-  const { data: session } = useSession();
-  const isHostedMode = isHostedClientAuthMode();
-  const email = session?.user?.email;
-
-  const handleSignOut = () => signOutAndRedirect();
-
-  const menu = (
-    <div className={mobileOnly ? "ml-1 flex-none md:hidden" : "flex-none"}>
-      <div className="dropdown dropdown-end">
-        <button
-          type="button"
-          tabIndex={0}
-          className={`btn btn-ghost btn-circle btn-sm ${mobileOnly ? "" : "hover:bg-base-200/80"}`}
-          aria-label={intl.formatMessage({ id: "account.menuLabel" })}
-        >
-          <User className="h-5 w-5" />
-        </button>
-        <ul
-          tabIndex={0}
-          className="dropdown-content z-20 menu mt-3 min-w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-        >
-          {email ? (
-            <li className="menu-title max-w-full">
-              <span className="truncate text-base-content" data-ph-mask>
-                {email}
-              </span>
-            </li>
-          ) : null}
-          {isHostedMode ? <OrgSwitcherSection /> : null}
-          {mobileOnly ? (
-            <li>
-              <Link to={SUPPORT_PATH} className="flex items-center gap-2">
-                <CircleHelp className="h-4 w-4" />
-                {intl.formatMessage({ id: "account.help" })}
-              </Link>
-            </li>
-          ) : null}
-          {isHostedMode ? (
-            <li>
-              <Link to={BILLING_ROUTE} className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4" />
-                {intl.formatMessage({ id: "account.billing" })}
-              </Link>
-            </li>
-          ) : null}
-          {isHostedMode ? (
-            <li>
-              <Link to="/members" className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                {intl.formatMessage({ id: "account.members" })}
-              </Link>
-            </li>
-          ) : null}
-          <li>
-            <Link to="/settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              {intl.formatMessage({ id: "account.settings" })}
-            </Link>
-          </li>
-          {isHostedMode && email ? (
-            <li>
-              <button
-                type="button"
-                className="text-error"
-                onClick={handleSignOut}
-              >
-                {intl.formatMessage({ id: "account.signOut" })}
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      </div>
-    </div>
-  );
-
-  if (mobileOnly) {
-    return menu;
-  }
-
-  return (
-    <>
-      <div className="mx-1 h-6 w-px bg-base-300" />
-      {menu}
-    </>
   );
 }

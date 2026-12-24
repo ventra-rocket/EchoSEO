@@ -236,10 +236,7 @@ function HeaderCell<TData>({
   const meta = header.column.columnDef.meta;
   return (
     <th
-      className={[
-        stickyHeader ? "bg-base-200" : undefined,
-        meta?.headerClassName,
-      ]
+      className={[stickyHeader ? "bg-card" : undefined, meta?.headerClassName]
         .filter(Boolean)
         .join(" ")}
       style={fixedLayout ? { width: header.getSize() } : undefined}

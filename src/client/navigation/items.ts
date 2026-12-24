@@ -13,6 +13,7 @@ import {
   Search,
   Sparkles,
   TrendingUp,
+  Wrench,
 } from "lucide-react";
 import { linkOptions } from "@tanstack/react-router";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
@@ -65,6 +66,12 @@ const projectNavItems = [
     labelId: "nav.searchPerformance",
     icon: BarChart3,
     matchSegment: "/search-performance",
+  },
+  {
+    to: "/p/$projectId/improvements",
+    labelId: "nav.improvements",
+    icon: Wrench,
+    matchSegment: "/improvements",
   },
   {
     to: "/p/$projectId/domain",
@@ -161,6 +168,10 @@ export function getProjectNavGroups(
       item: bySegment("/search-performance"),
     },
     {
+      type: "standalone" as const,
+      item: bySegment("/improvements"),
+    },
+    {
       type: "group" as const,
       labelId: "nav.group.domain" satisfies MessageId,
       icon: Globe,
@@ -196,6 +207,23 @@ export function getProjectNavGroups(
       item: aiNavItem,
     },
   ];
+}
+
+/** The nav label of the page at `pathname`, for the breadcrumb. */
+export function findNavLabel(
+  projectId: string,
+  pathname: string,
+): MessageId | null {
+  const base = `/p/${projectId}`;
+  if (pathname === "/ai") return aiNavItem.labelId;
+  if (!pathname.startsWith(base)) return null;
+  const rest = pathname.slice(base.length).replace(/\/$/, "") || "/";
+  if (rest.startsWith("/settings")) return "shell.projectSettings";
+  const item = projectNavItems.find(
+    ({ matchSegment }) =>
+      rest === matchSegment || rest.startsWith(`${matchSegment}/`),
+  );
+  return item?.labelId ?? null;
 }
 
 export const dataforseoHelpLinkOptions = linkOptions({

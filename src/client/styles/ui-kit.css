@@ -1,0 +1,490 @@
+/*
+ * some-uiux on EchoSEO: the kit's own motion CSS, its theme tokens mapped onto
+ * the EchoSEO themes, and daisyUI's classes redrawn in the same style, so a
+ * screen built from either looks like one product.
+ * Kit source: https://github.com/QuocHuannn/some-uiux (MIT, see src/client/ui/LICENSE).
+ */
+
+@custom-variant dark (&:where([data-theme="openseo-dark"], [data-theme="openseo-dark"] *));
+
+@theme static {
+  --color-background: var(--color-base-200);
+  --color-foreground: var(--color-base-content);
+  --color-card: var(--color-base-100);
+  --color-card-foreground: var(--color-base-content);
+  --color-popover: var(--color-base-100);
+  --color-popover-foreground: var(--color-base-content);
+  --color-primary-foreground: var(--color-primary-content);
+  --color-secondary-foreground: var(--color-secondary-content);
+  --color-accent-foreground: var(--color-accent-content);
+  --color-muted: var(--color-secondary);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-border: var(--color-base-300);
+  --color-input: var(--color-base-300);
+  --color-destructive: var(--color-error);
+  --color-ring: var(--color-primary);
+  --color-chart-1: var(--color-primary);
+  --color-chart-2: var(--color-info);
+  --color-chart-3: oklch(0.62 0.19 295);
+  --color-chart-4: var(--color-warning);
+  --color-chart-5: var(--color-error);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+}
+
+/* Tailwind's own default is currentColor, which draws near-black hairlines. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+}
+
+:root {
+  --ui-muted-foreground: oklch(0.5 0 0);
+}
+html[data-theme="openseo-dark"] {
+  --ui-muted-foreground: oklch(0.72 0 0);
+}
+
+/* daisyUI classes in the kit's style. The layer sits after daisyUI's own and
+   before plain utilities, so a class on the element still wins. */
+@layer utilities.daisyui, utilities.kit;
+@layer utilities.kit {
+  .btn {
+    font-weight: 500;
+    letter-spacing: 0.005em;
+    transition:
+      background-color var(--su-dur-fast) var(--su-ease-out),
+      color var(--su-dur-fast) var(--su-ease-out),
+      box-shadow var(--su-dur-fast) var(--su-ease-out),
+      scale var(--su-dur-fast) var(--su-ease-out);
+  }
+  .btn:not(.btn-ghost, .btn-link, .btn-primary, .btn-error, .btn-active) {
+    --btn-color: var(--color-card);
+    --btn-fg: var(--color-foreground);
+    border-color: var(--color-border);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  }
+  .btn:not(.btn-ghost, .btn-link, .btn-primary, .btn-error, .btn-active):hover {
+    background-color: color-mix(
+      in srgb,
+      var(--color-muted) 55%,
+      var(--color-card)
+    );
+  }
+  .btn-primary {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 1px 2px rgb(0 0 0 / 0.14),
+      0 2px 6px -2px rgb(0 0 0 / 0.18);
+  }
+  .btn-ghost:not(.btn-active):hover {
+    --btn-color: var(--color-muted);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .btn:active:not(.btn-link, :disabled) {
+    scale: 0.97;
+    translate: 0;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+  }
+
+  .input,
+  .select,
+  .textarea {
+    border-color: var(--color-input);
+    background-color: var(--color-card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+    transition:
+      border-color var(--su-dur-fast) var(--su-ease-out),
+      box-shadow var(--su-dur-fast) var(--su-ease-out);
+  }
+  .select:focus,
+  .select:focus-within,
+  .input:focus-within,
+  .textarea:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--color-ring) 60%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 16%, transparent);
+  }
+
+  .card {
+    border-radius: var(--radius-2xl);
+  }
+  .card:where(.border, .card-border) {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+  .dropdown-content {
+    border-radius: var(--radius-xl);
+    box-shadow:
+      0 12px 32px -8px rgb(0 0 0 / 0.18),
+      0 2px 6px rgb(0 0 0 / 0.06);
+  }
+  .menu :where(li > :not(ul, .menu-title, details, .btn)) {
+    border-radius: var(--radius-md);
+  }
+
+  .badge {
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+  }
+  .badge:is(
+      .badge-success,
+      .badge-warning,
+      .badge-error,
+      .badge-info,
+      .badge-primary
+    ):not(.badge-outline) {
+    border-color: transparent;
+    background-color: color-mix(in oklab, var(--badge-color) 14%, transparent);
+    color: color-mix(in oklab, var(--badge-color) 72%, var(--color-foreground));
+  }
+  .badge-ghost,
+  .badge-neutral {
+    border-color: transparent;
+    background-color: var(--color-muted);
+    color: var(--color-muted-foreground);
+  }
+
+  .table :where(thead) {
+    color: var(--color-muted-foreground);
+  }
+  .table :where(thead th) {
+    font-weight: 500;
+    font-size: 0.75rem;
+  }
+  .table :where(tbody tr) {
+    transition: background-color var(--su-dur-fast) var(--su-ease-out);
+  }
+  .table-zebra :where(tbody tr:nth-child(even)) {
+    background-color: transparent;
+  }
+  .table :where(tbody tr:hover) {
+    background-color: color-mix(
+      in srgb,
+      var(--color-foreground) 2.5%,
+      transparent
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn,
+    .input,
+    .select,
+    .textarea,
+    .table :where(tbody tr) {
+      transition: none;
+    }
+    .btn:active:not(.btn-link, :disabled) {
+      scale: 1;
+    }
+  }
+}
+
+:root {
+  --su-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --su-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --su-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --su-dur-fast: 120ms;
+  --su-dur: 180ms;
+  --su-dur-slow: 280ms;
+  --su-dur-travel: 420ms;
+  --su-dur-celebrate: 760ms;
+  --su-ease-glide: linear(
+    0,
+    0.024,
+    0.084,
+    0.165,
+    0.257,
+    0.351,
+    0.443,
+    0.529,
+    0.607,
+    0.677,
+    0.738,
+    0.79,
+    0.834,
+    0.871,
+    0.901,
+    0.926,
+    0.945,
+    0.961,
+    0.973,
+    0.982,
+    0.989,
+    0.994,
+    0.998,
+    1,
+    1.002,
+    1.003,
+    1.003,
+    1.004,
+    1.004,
+    1.003,
+    1.003,
+    1.003,
+    1.003,
+    1.002,
+    1
+  );
+  --su-dur-glide: 410ms;
+  --su-ease-pop: linear(
+    0,
+    0.033,
+    0.122,
+    0.249,
+    0.4,
+    0.56,
+    0.718,
+    0.863,
+    0.988,
+    1.09,
+    1.167,
+    1.218,
+    1.245,
+    1.251,
+    1.24,
+    1.216,
+    1.182,
+    1.144,
+    1.104,
+    1.064,
+    1.029,
+    0.998,
+    0.974,
+    0.955,
+    0.944,
+    0.938,
+    0.937,
+    0.941,
+    0.947,
+    0.956,
+    0.966,
+    0.976,
+    0.985,
+    0.994,
+    1.002,
+    1.008,
+    1.012,
+    1.014,
+    1.016,
+    1.016,
+    1.015,
+    1.013,
+    1.011,
+    1.008,
+    1.006,
+    1.003,
+    1.001,
+    0.999,
+    0.998,
+    0.997,
+    0.996,
+    0.996,
+    0.996,
+    0.996,
+    0.997,
+    0.997,
+    1
+  );
+  --su-dur-pop: 670ms;
+}
+
+@keyframes su-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--hue, currentColor) 16%, transparent);
+  }
+}
+
+@keyframes su-rise {
+  from {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes su-shimmer {
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes su-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes su-sweep-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-250%);
+  }
+}
+
+@keyframes su-word {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@keyframes su-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes su-fall {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes su-fade-in {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@keyframes su-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.su-scroll,
+.su-scroll-auto {
+  --su-thumb: color-mix(in oklch, var(--color-foreground) 22%, transparent);
+  --su-thumb-hover: color-mix(
+    in oklch,
+    var(--color-foreground) 38%,
+    transparent
+  );
+}
+
+.su-scroll-auto {
+  --su-thumb: color-mix(in oklch, var(--color-foreground) 9%, transparent);
+  scrollbar-gutter: stable;
+}
+
+.su-scroll-auto:hover,
+.su-scroll-auto:focus-within {
+  --su-thumb: color-mix(in oklch, var(--color-foreground) 22%, transparent);
+}
+
+.su-scroll::-webkit-scrollbar,
+.su-scroll-auto::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.su-scroll::-webkit-scrollbar-track,
+.su-scroll::-webkit-scrollbar-corner,
+.su-scroll-auto::-webkit-scrollbar-track,
+.su-scroll-auto::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.su-scroll::-webkit-scrollbar-thumb,
+.su-scroll-auto::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--su-thumb) padding-box;
+}
+
+.su-scroll-auto:hover::-webkit-scrollbar-thumb,
+.su-scroll-auto:focus-within::-webkit-scrollbar-thumb {
+  background-color: color-mix(
+    in oklch,
+    var(--color-foreground) 22%,
+    transparent
+  );
+}
+
+.su-scroll::-webkit-scrollbar-thumb:hover,
+.su-scroll-auto::-webkit-scrollbar-thumb:hover {
+  background-color: var(--su-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .su-scroll,
+  .su-scroll-auto {
+    scrollbar-width: thin;
+    scrollbar-color: var(--su-thumb) transparent;
+  }
+}
+
+.su-scroll-fade-x {
+  mask-image:
+    linear-gradient(
+      to right,
+      #000 var(--su-fade-inset-l, 0px),
+      transparent var(--su-fade-inset-l, 0px),
+      #000 calc(var(--su-fade-inset-l, 0px) + var(--su-fade-l)),
+      #000 calc(100% - var(--su-fade-r)),
+      transparent
+    ),
+    linear-gradient(#000, #000);
+  mask-size:
+    100% calc(100% - 10px),
+    100% 10px;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+
+@supports (animation-timeline: scroll()) {
+  .su-scroll-fade-x {
+    animation: su-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes su-fade-x {
+  0% {
+    --su-fade-l: 0px;
+    --su-fade-r: 28px;
+  }
+  6%,
+  94% {
+    --su-fade-l: 28px;
+    --su-fade-r: 28px;
+  }
+  100% {
+    --su-fade-l: 28px;
+    --su-fade-r: 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="su-"],
+  [class*="su-"]::before,
+  [class*="su-"]::after,
+  [data-su-m],
+  [data-su-m] * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}

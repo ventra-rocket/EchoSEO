@@ -41,7 +41,8 @@
     "seed:rank-tracking": "tsx scripts/seed-rank-tracking.ts",
     "deps:check": "pnpm install --frozen-lockfile --lockfile-only",
     "ci:check": "pnpm run deps:check && prettier --check . && knip && tsc --noEmit && GOMAXPROCS=1 oxlint . --type-aware",
-    "email:preview": "tsx scripts/preview-weekly-email.ts"
+    "email:preview": "tsx scripts/preview-weekly-email.ts",
+    "verify:free-sources": "tsx --import ./scripts/verify-free-sources-runtime.ts scripts/verify-free-sources.ts"
   },
   "cloudflare": {
     "bindings": {
@@ -85,7 +86,9 @@
     "autumn-js": "^1.1.7",
     "better-auth": "~1.7.29",
     "cheerio": "^1.2.0",
+    "class-variance-authority": "^0.7.1",
     "cloudflare": "^5.2.0",
+    "clsx": "^2.1.1",
     "daisyui": "^5.5.5",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.4.1",
@@ -104,6 +107,7 @@
     "remeda": "^2.33.6",
     "robots-parser": "^3.0.1",
     "sonner": "^2.0.7",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.1.16",
     "tldts": "^7.0.25",
     "zod": "^4.6.7"

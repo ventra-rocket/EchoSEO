@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ui-kit.css";
 
 @theme {
   --container-8xl: 88rem;
@@ -115,20 +116,20 @@
   default: true;
   prefersdark: false;
   color-scheme: light;
-  /* EchoSEO "Signal" brand — light theme (blue-biased neutrals, teal primary,
-     amber accent). Semantic success/warning/error stay distinct from the teal
-     accent so score bands still read good/fair/poor. */
+  /* Neutral surfaces with the teal brand colour as the only accent. secondary
+     and accent are quiet surfaces, as in some-uiux: data colours come from
+     primary, info, success, warning and error. */
   --color-base-100: #ffffff;
-  --color-base-200: #eef1f5;
-  --color-base-300: #dbe1ea;
-  --color-base-content: #0b0f14;
+  --color-base-200: oklch(0.985 0 0);
+  --color-base-300: oklch(0.922 0 0);
+  --color-base-content: oklch(0.19 0 0);
   --color-primary: #0b7a5f;
   --color-primary-content: #ffffff;
-  --color-secondary: #0e6b52;
-  --color-secondary-content: #ffffff;
-  --color-accent: #b06a0e;
-  --color-accent-content: #ffffff;
-  --color-neutral: #1c2733;
+  --color-secondary: oklch(0.97 0 0);
+  --color-secondary-content: oklch(0.205 0 0);
+  --color-accent: oklch(0.97 0 0);
+  --color-accent-content: oklch(0.205 0 0);
+  --color-neutral: oklch(0.205 0 0);
   --color-neutral-content: #ffffff;
   --color-info: #2b7fd4;
   --color-info-content: #ffffff;
@@ -138,11 +139,11 @@
   --color-warning-content: #ffffff;
   --color-error: #d64550;
   --color-error-content: #ffffff;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.5625rem;
+  --radius-box: 1rem;
   --size-selector: 0.25rem;
-  --size-field: 0.25rem;
+  --size-field: 0.225rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
@@ -153,31 +154,20 @@
   name: "openseo-dark";
   prefersdark: true;
   color-scheme: dark;
-  /* EchoSEO "Signal" brand — dark theme (the primary surface). Ground
-     #0B0F14 lives on base-200 because the app paints the page with bg-base-200;
-     base-100 is the raised card surface. Teal primary, amber accent/warning,
-     green success so score bands stay legible.
-
-     The card must clear the ground by enough lightness that a card edge is
-     visible without relying on the border: the ground is the brand's locked
-     ink anchor and sits near the display floor, so separation comes from
-     raising the card, not darkening the ground. base-300 doubles as the
-     border token (`border-base-300` everywhere) and is a translucent
-     blue-biased near-white so edges catch light on any surface instead of
-     sinking into it; as a fill (`bg-base-300` tracks/dots) the same alpha
-     still reads a step above the card. */
-  --color-base-100: #182330;
-  --color-base-200: #0b0f14;
-  --color-base-300: oklch(93% 0.01 250 / 0.1);
-  --color-base-content: #e6eaf0;
+  /* The page is base-200 and cards are base-100, one step lighter. base-300 is
+     the border: a translucent white, so edges show on either surface. */
+  --color-base-100: oklch(0.187 0 0);
+  --color-base-200: oklch(0.145 0 0);
+  --color-base-300: oklch(1 0 0 / 0.1);
+  --color-base-content: oklch(0.97 0 0);
   --color-primary: #19e3b1;
   --color-primary-content: #04140f;
-  --color-secondary: #14b8a6;
-  --color-secondary-content: #04140f;
-  --color-accent: #f5a524;
-  --color-accent-content: #1a1205;
-  --color-neutral: #26313e;
-  --color-neutral-content: #e6eaf0;
+  --color-secondary: oklch(0.269 0 0);
+  --color-secondary-content: oklch(0.985 0 0);
+  --color-accent: oklch(0.269 0 0);
+  --color-accent-content: oklch(0.985 0 0);
+  --color-neutral: oklch(0.269 0 0);
+  --color-neutral-content: oklch(0.985 0 0);
   --color-info: #38bdf8;
   --color-info-content: #04121a;
   --color-success: #2fcf8f;
@@ -186,16 +176,16 @@
   --color-warning-content: #1a1205;
   --color-error: #f87171;
   --color-error-content: #1a0606;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.5625rem;
+  --radius-box: 1rem;
   --size-selector: 0.25rem;
-  --size-field: 0.25rem;
+  --size-field: 0.225rem;
   --border: 1px;
   /* Dark surfaces have no ambient shadow to separate them, so daisyUI's depth
      effect (a hairline top highlight + drop shadow on buttons, fields and
      boxes) does the job the light theme gets for free from its white cards. */
-  --depth: 1;
+  --depth: 0;
   --noise: 0;
 }
 
@@ -209,42 +199,12 @@ body {
 }
 
 /* Prevent Safari mobile from zooming on input focus (requires 16px minimum) */
-input,
-textarea,
-select {
-  @apply text-base;
-}
-
-/* Global input focus styling - use primary color instead of default ring */
-.input:focus,
-.input:focus-visible,
-.textarea:focus,
-.textarea:focus-visible {
-  outline: none;
-  border-color: var(--color-primary);
-  background-color: color-mix(in oklab, var(--color-primary) 10%, transparent);
-}
-
-/* Safe area utilities for mobile devices */
-@layer utilities {
-  .pb-safe {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0.5rem) + 0.5rem);
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    @apply text-base;
   }
-  .pt-safe {
-    padding-top: max(env(safe-area-inset-top, 0), 12px);
-  }
-}
-
-/* Override DaisyUI dock's fixed positioning to use flex layout instead */
-/* This allows the TabBar to work correctly with Safari's browser toolbar */
-.dock {
-  position: relative;
-  bottom: auto;
-  left: auto;
-  right: auto;
-  border-top: none;
-  height: 4rem;
-  padding-bottom: 0;
 }
 
 /* Touch device optimizations.
@@ -262,25 +222,21 @@ select {
   }
 }
 
-/* Custom alert styling with darker borders and transparent background */
+/* Tinted callouts: a wash and a hairline of the tone, with normal text. */
 .alert {
-  @apply flex gap-3 rounded-lg border p-4 text-base-content/70;
+  @apply flex gap-3 rounded-xl border border-base-300 bg-base-100 p-4 text-sm text-base-content;
 }
-
 .alert-warning {
-  @apply border-warning/70 bg-warning/40 text-base-content/90;
+  @apply border-warning/25 bg-warning/8;
 }
-
-.alert-info {
-  @apply border-info/70 bg-info/40 text-base-content/90;
-}
-
-.alert-success {
-  @apply border-success/70 bg-success/40 text-base-content/90;
-}
-
 .alert-error {
-  @apply border-error/70 bg-error/40 text-base-content/90;
+  @apply border-error/25 bg-error/8;
+}
+.alert-warning > svg:first-child {
+  color: var(--color-warning);
+}
+.alert-error > svg:first-child {
+  color: var(--color-error);
 }
 
 /* Tag chip colors — muted background + readable text in both themes.
@@ -430,22 +386,6 @@ html[data-theme="openseo-dark"] {
   --trend-tooltip-shadow: oklch(0% 0 0 / 0.35);
 }
 
-html[data-theme="openseo-dark"] .alert-warning {
-  @apply border-warning/60 bg-warning/20;
-}
-
-html[data-theme="openseo-dark"] .alert-info {
-  @apply border-info/60 bg-info/20;
-}
-
-html[data-theme="openseo-dark"] .alert-success {
-  @apply border-success/60 bg-success/20;
-}
-
-html[data-theme="openseo-dark"] .alert-error {
-  @apply border-error/60 bg-error/20;
-}
-
 /* ── Dark-theme text ramp ──────────────────────────────────────────────────
    The markup dims secondary text with `text-base-content/NN` and the same
    alpha that reads fine on white ground turns body copy to murk on the dark
@@ -488,59 +428,11 @@ html[data-theme="openseo-dark"] .text-base-content\/90 {
   color: color-mix(in oklab, var(--color-base-content) 93%, transparent);
 }
 
-/* ── EchoSEO Signal Console (authenticated shell) — scoped design vocabulary ─
-   A small, flat data-workbench layer for the authenticated dashboard. Every
-   rule is prefixed .signal-* and composes only the existing daisyUI Signal
-   tokens, so the public checker (.fsc-*) and the global themes are untouched.
-   Density 8 / variance 4 / motion 3: near-flat base-100 work surfaces on the
-   base-200 ground, hairline dividers, tabular readouts, quiet metadata. No new
-   colour, font, radius scale, or theme is introduced here — presentation only.
-
-   A trend/delta/sparkline utility is deliberately absent: the command-center
-   response exposes current state, not a persisted comparison series, so there
-   is nothing honest to draw. Do not add one until the server provides
-   comparable snapshots. */
-
-/* Flat work surface: a raised card that reads one step above the base-200
-   ground without a heavy shadow. */
-.signal-panel {
-  @apply rounded-lg border border-base-300 bg-base-100;
-}
-
-/* A quieter surface that sits directly on the ground — inset rows, rails, and
-   provenance blocks where a card shadow would be too loud. */
-.signal-panel-inset {
-  @apply rounded-lg border border-base-300 bg-base-200;
-}
-
-/* Hairline divider between rows/sections. Reads from base-content so it holds
-   in both themes without pinning a colour. */
-.signal-divider {
-  border-top: 1px solid
-    color-mix(in oklab, var(--color-base-content) 10%, transparent);
-}
-
-/* Section / evidence label: small, quiet, uppercase. This is the metadata
-   band, not a heading — pair it with a real semantic heading where the visual
-   hierarchy needs one. */
-.signal-label {
-  @apply text-xs font-semibold uppercase tracking-wide text-base-content/60;
-}
+/* ── Shared utilities of the signed-in app ── */
 
 /* Muted metadata line — source, freshness, provenance. */
 .signal-meta {
   @apply text-xs text-base-content/60;
-}
-
-/* Primary readout: tabular figures so digits align down a column of rows. */
-.signal-value {
-  @apply font-semibold text-base-content;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Compact interactive row with a comfortable 44px touch target. */
-.signal-row {
-  @apply flex min-h-11 items-center justify-between gap-3;
 }
 
 /* Shared visible focus ring for custom (non-daisyUI) interactive elements such
@@ -550,9 +442,7 @@ html[data-theme="openseo-dark"] .text-base-content\/90 {
   outline-offset: 2px;
 }
 
-/* Motion. A single spin keyframe for the refresh affordance plus a colour
-   transition for hoverable surfaces, both suppressed under reduced motion so
-   nothing this layer adds animates for motion-sensitive users. */
+/* Motion. One spin for the refresh icon, off under reduced motion. */
 @keyframes signal-spin {
   to {
     transform: rotate(360deg);
@@ -561,166 +451,8 @@ html[data-theme="openseo-dark"] .text-base-content\/90 {
 .signal-spin {
   animation: signal-spin 0.8s linear infinite;
 }
-.signal-interactive {
-  @apply transition-colors;
-}
 @media (prefers-reduced-motion: reduce) {
   .signal-spin {
     animation: none;
   }
-  .signal-interactive {
-    transition: none;
-  }
-}
-
-/* ── Free SEO Checker (public page) — scoped design system ─────────────────
-   All rules here are prefixed .fsc-* and applied only under .fsc-root, so the
-   authenticated dashboard is untouched. */
-
-/* Verdict chips for the checker's pass/warn/fail badges.
-   daisyUI's solid `badge-success|warning|error` put white on the theme's
-   mid-tone hues, which measures 3.59–4.35:1 on the light theme — under AA for
-   the small text these badges always carry. This follows the tag-chip pattern
-   above instead: a tinted wash of the same hue with a dark text shade, which
-   passes comfortably in both themes and reads calmer beside dense rows. */
-.fsc-verdict-pass {
-  background-color: color-mix(in oklab, #0f9a6a 16%, transparent);
-  color: #065f46;
-}
-.fsc-verdict-warn {
-  background-color: color-mix(in oklab, #b06a0e 18%, transparent);
-  color: #7c4a03;
-}
-.fsc-verdict-fail {
-  background-color: color-mix(in oklab, #d64550 16%, transparent);
-  color: #9f1239;
-}
-html[data-theme="openseo-dark"] .fsc-verdict-pass {
-  color: #6ee7b7;
-}
-html[data-theme="openseo-dark"] .fsc-verdict-warn {
-  color: #fcd34d;
-}
-html[data-theme="openseo-dark"] .fsc-verdict-fail {
-  color: #fda4af;
-}
-
-/* Gauge track (the unfilled part of the ring). The track is what makes a
-   partial score read as "N of 100": if it sinks into the card the filled arc
-   reads as a broken ring instead. 12% survives on white; on the dark card it
-   needs more presence to stay a complete circle. */
-.fsc-gauge-track {
-  stroke: color-mix(in oklab, var(--color-base-content) 12%, transparent);
-}
-html[data-theme="openseo-dark"] .fsc-gauge-track {
-  stroke: color-mix(in oklab, var(--color-base-content) 22%, transparent);
-}
-
-/* Terminal-style console block — intentionally dark in BOTH themes (a terminal
-   is always dark), so it reads as a code surface regardless of the page theme. */
-.fsc-console {
-  background-color: oklch(21% 0.02 260);
-  color: oklch(93% 0.01 260);
-  border: 1px solid oklch(32% 0.02 260);
-}
-.fsc-console a {
-  color: oklch(80% 0.12 235);
-}
-.fsc-console-gutter {
-  color: oklch(74% 0.17 150); /* terminal green */
-}
-
-/* Remove the default disclosure triangle on the fix accordion. */
-.fsc-summary {
-  list-style: none;
-}
-.fsc-summary::-webkit-details-marker {
-  display: none;
-}
-
-/* Soft entrance for the loading skeleton so submit → scanning reads as a reveal,
-   not a hard cut where the sample card blinks out. Motion-safe only. */
-@keyframes fsc-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.fsc-fade-in {
-  animation: fsc-fade-in 220ms ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fsc-fade-in {
-    animation: none;
-  }
-}
-
-/* Skeleton fill for the loading ghost of the report. A shimmer sweep signals
-   "your result is forming" and reads as active work, which measures as a
-   shorter perceived wait than a static block. Tinted from the theme's
-   base-content so it holds in both light and dark. Shape (size, radius) comes
-   from utilities on each element; this only paints the animated fill. */
-.fsc-skeleton {
-  background: linear-gradient(
-    100deg,
-    color-mix(in oklab, var(--color-base-content) 6%, transparent) 40%,
-    color-mix(in oklab, var(--color-base-content) 13%, transparent) 50%,
-    color-mix(in oklab, var(--color-base-content) 6%, transparent) 60%
-  );
-  background-size: 200% 100%;
-  animation: fsc-shimmer 1.4s ease-in-out infinite;
-}
-@keyframes fsc-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-/* Motion-safe: hold a flat tint instead of the sweep for reduced-motion users,
-   so the shape still reads as a placeholder without animating. */
-@media (prefers-reduced-motion: reduce) {
-  .fsc-skeleton {
-    animation: none;
-    background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
-  }
-}
-
-/* Faint teal signal glow behind the landing hero. Reads from the primary token
-   so it stays coherent in both themes; color-mix over a theme var inside a
-   radial-gradient is not expressible as a legible utility class. 9% of the
-   primary is visible over white but vanishes over the near-black ground, so
-   the dark theme runs the same glow hotter. */
-.fsc-hero-glow {
-  background: radial-gradient(
-    48rem 20rem at 50% 0%,
-    color-mix(in oklab, var(--color-primary) 9%, transparent),
-    transparent 70%
-  );
-}
-html[data-theme="openseo-dark"] .fsc-hero-glow {
-  background: radial-gradient(
-    48rem 20rem at 50% 0%,
-    color-mix(in oklab, var(--color-primary) 16%, transparent),
-    transparent 70%
-  );
-}
-
-/* Dot-grid texture on the checker's dark ground, so the space outside the
-   content column reads as an intentional instrument surface rather than a
-   void. Painted on the scroll container's own background (not `local`), so it
-   holds still while content scrolls past. Dark-only: on white ground the
-   near-white dots are invisible anyway. */
-html[data-theme="openseo-dark"] .fsc-root {
-  background-image: radial-gradient(
-    circle,
-    oklch(93% 0.01 250 / 0.05) 1px,
-    transparent 1.6px
-  );
-  background-size: 22px 22px;
 }

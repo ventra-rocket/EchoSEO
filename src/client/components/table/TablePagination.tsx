@@ -55,16 +55,16 @@ export function TablePagination({
   const canGoNext = hasNextPage;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2 text-sm text-base-content/70 tabular-nums">
+    <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-2 text-[13px] text-muted-foreground tabular-nums">
         <span>{formatRange(intl, page, pageSize, totalCount)}</span>
         {isLoading ? (
           <span className="loading loading-spinner loading-xs" />
         ) : null}
       </div>
 
-      <div className="flex items-center gap-6">
-        <label className="flex items-center gap-2 text-sm text-base-content/70">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:justify-between">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <span className="whitespace-nowrap">
             {intl.formatMessage({ id: "common.table.rowsPerPage" })}
           </span>
@@ -82,7 +82,7 @@ export function TablePagination({
         </label>
 
         <div className="flex items-center gap-2">
-          <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
+          <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
             {totalPages == null
               ? intl.formatMessage({ id: "common.table.page" }, { page })
               : intl.formatMessage(

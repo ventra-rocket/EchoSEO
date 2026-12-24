@@ -1,22 +1,27 @@
 import { Link } from "@tanstack/react-router";
-import { PanelLeftOpen, X } from "lucide-react";
+import { CircleHelp, PanelLeftOpen, Settings2, X } from "lucide-react";
 import { useIntl } from "react-intl";
 import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeyStatus";
 import { getProjectNavGroups } from "@/client/navigation/items";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
+import { cn } from "@/client/ui/lib/utils";
 
-type SidebarMode = "full" | "drawer";
+const ROW =
+  "relative flex h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-muted-foreground outline-none transition-colors duration-(--su-dur-fast) ease-(--su-ease-out) hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset motion-reduce:transition-none pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0 data-[status=active]:bg-foreground/7 data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-primary";
+type NavGroups = ReturnType<typeof getProjectNavGroups>;
+type NavItem =
+  | Extract<NavGroups[number], { type: "standalone" }>["item"]
+  | Extract<NavGroups[number], { type: "group" }>["items"][number];
 
 interface SidebarProps {
   projectId: string;
   /**
-   * `full` is the persistent desktop sidebar (≥1280px): tool navigation only —
-   * brand and project context live in the topbar. `drawer` is the modal overlay
-   * on mobile and the tablet rail's expanded state: it also carries the brand,
-   * a close control, and the project switcher.
+   * `full` is the persistent desktop sidebar (1280px and up). `drawer` is the
+   * modal overlay on phones and the tablet rail's expanded state; it also has a
+   * close control.
    */
-  mode: SidebarMode;
+  mode: "full" | "drawer";
   onNavigate?: () => void;
   onClose?: () => void;
 }
@@ -28,140 +33,118 @@ export function Sidebar({
   onClose,
 }: SidebarProps) {
   const intl = useIntl();
-  const isDrawer = mode === "drawer";
+  const navGroups = useProjectNavGroups(projectId);
 
   return (
     <div
-      className={`sidebar flex h-full flex-col border-r border-base-300 bg-base-100 ${
-        isDrawer ? "w-72" : "w-60"
-      }`}
+      className={cn(
+        "flex h-full flex-col border-r border-border bg-card",
+        mode === "drawer" ? "w-72" : "w-62",
+      )}
     >
-      {isDrawer ? (
-        <>
-          <div className="flex items-center justify-between border-b border-base-300 px-4 py-4">
-            <EchoSeoLogo variant="lockup" className="text-base-content" />
-            {onClose ? (
-              <button
-                onClick={onClose}
-                className="btn btn-ghost btn-circle min-h-11 min-w-11"
-                aria-label={intl.formatMessage({ id: "nav.closeSidebar" })}
-              >
-                <X className="h-5 w-5" />
-              </button>
-            ) : null}
-          </div>
-          <div className="border-b border-base-300 px-3 py-3">
-            <ProjectSwitcher
-              activeProjectId={projectId}
-              variant="sidebar"
-              onCloseDrawer={onNavigate}
-            />
-          </div>
-        </>
-      ) : null}
+      <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-4.5">
+        <Link
+          to="/"
+          onClick={onNavigate}
+          aria-label="EchoSEO"
+          className="signal-focus rounded-md text-[15px]"
+        >
+          <EchoSeoLogo variant="lockup" />
+        </Link>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn btn-ghost btn-circle min-h-11 min-w-11"
+            aria-label={intl.formatMessage({ id: "nav.closeSidebar" })}
+          >
+            <X className="size-5" />
+          </button>
+        ) : null}
+      </div>
+      <div className="px-2.5 pb-2">
+        <ProjectSwitcher
+          activeProjectId={projectId}
+          variant="sidebar"
+          onCloseDrawer={onNavigate}
+        />
+      </div>
 
-      <SidebarNavList projectId={projectId} onNavigate={onNavigate} />
+      <nav
+        aria-label={intl.formatMessage({ id: "shell.primaryNavigation" })}
+        className="su-scroll-auto min-h-0 flex-1 overflow-y-auto px-2.5 pb-4"
+      >
+        {navGroups.map((entry) =>
+          entry.type === "standalone" ? (
+            <NavRow
+              key={entry.item.to}
+              item={entry.item}
+              onNavigate={onNavigate}
+            />
+          ) : (
+            <div key={entry.labelId} className="my-3">
+              <div className="px-2.5 pb-1 text-xs font-medium text-muted-foreground/80">
+                {intl.formatMessage({ id: entry.labelId })}
+              </div>
+              {entry.items.map((item) => (
+                <NavRow key={item.to} item={item} onNavigate={onNavigate} />
+              ))}
+            </div>
+          ),
+        )}
+      </nav>
+
+      <div className="border-t border-border p-2.5">
+        <Link
+          to="/p/$projectId/settings"
+          params={{ projectId }}
+          onClick={onNavigate}
+          className={ROW}
+        >
+          <Settings2 />
+          {intl.formatMessage({ id: "shell.projectSettings" })}
+        </Link>
+        <Link to="/support" onClick={onNavigate} className={ROW}>
+          <CircleHelp />
+          {intl.formatMessage({ id: "account.help" })}
+        </Link>
+      </div>
     </div>
   );
 }
 
-function useProjectNavGroups(projectId: string) {
+function useProjectNavGroups(projectId: string): NavGroups {
   // Listed until the status says otherwise, so a failed check hides nothing.
   const hasDataforseo = useSeoApiKeyStatus().data?.configured !== false;
   return getProjectNavGroups(projectId, { hasDataforseo });
 }
 
-function SidebarNavList({
-  projectId,
+function NavRow({
+  item,
   onNavigate,
 }: {
-  projectId: string;
+  item: NavItem;
   onNavigate?: () => void;
 }) {
   const intl = useIntl();
-  const navGroups = useProjectNavGroups(projectId);
-
+  const { icon: Icon, labelId, matchSegment, ...linkProps } = item;
   return (
-    <nav
-      aria-label={intl.formatMessage({ id: "shell.primaryNavigation" })}
-      className="flex-1 overflow-y-auto py-2 pl-3"
+    <Link
+      {...linkProps}
+      onClick={onNavigate}
+      activeOptions={{ exact: matchSegment === "/", includeSearch: false }}
+      className={ROW}
     >
-      {navGroups.map((entry) => {
-        if (entry.type === "standalone") {
-          const {
-            icon: Icon,
-            labelId,
-            matchSegment,
-            ...linkProps
-          } = entry.item;
-          return (
-            <Link
-              key={linkProps.to}
-              {...linkProps}
-              onClick={onNavigate}
-              activeOptions={{
-                exact: matchSegment === "/",
-                includeSearch: false,
-              }}
-              className="relative flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
-              activeProps={{ className: "text-base-content font-medium" }}
-            >
-              {({ isActive }: { isActive: boolean }) => (
-                <>
-                  {isActive ? (
-                    <div className="absolute bottom-1 left-0 top-1 w-[3px] rounded-r-full bg-primary" />
-                  ) : null}
-                  <Icon className="h-5 w-5 shrink-0" />
-                  {intl.formatMessage({ id: labelId })}
-                </>
-              )}
-            </Link>
-          );
-        }
-
-        return (
-          <div key={entry.labelId} className="mb-2">
-            <div className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-base-content/40">
-              {intl.formatMessage({ id: entry.labelId })}
-            </div>
-            {entry.items.map((item) => {
-              const { icon: Icon, labelId, matchSegment, ...linkProps } = item;
-              return (
-                <Link
-                  key={linkProps.to}
-                  {...linkProps}
-                  onClick={onNavigate}
-                  activeOptions={{
-                    exact: matchSegment === "/",
-                    includeSearch: false,
-                  }}
-                  className="relative flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
-                  activeProps={{ className: "text-base-content font-medium" }}
-                >
-                  {({ isActive }: { isActive: boolean }) => (
-                    <>
-                      {isActive ? (
-                        <div className="absolute bottom-1 left-0 top-1 w-[3px] rounded-r-full bg-primary" />
-                      ) : null}
-                      <Icon className="h-5 w-5 shrink-0" />
-                      {intl.formatMessage({ id: labelId })}
-                    </>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        );
-      })}
-    </nav>
+      <Icon />
+      <span className="truncate">{intl.formatMessage({ id: labelId })}</span>
+    </Link>
   );
 }
 
 /**
- * The tablet-width (768–1279px) collapsed rail: a single labelled icon per
- * navigation destination plus an expand control that opens the full drawer
- * overlay. Every icon carries a localized accessible name and a hover tooltip,
- * and the rail is the only navigation representation exposed at this width.
+ * The tablet-width (768–1279px) collapsed rail: one labelled icon per
+ * destination and a control that opens the full drawer. It is the only
+ * navigation exposed at this width.
  */
 export function SidebarRail({
   projectId,
@@ -171,54 +154,56 @@ export function SidebarRail({
   onExpand: () => void;
 }) {
   const intl = useIntl();
-  const items = useProjectNavGroups(projectId).flatMap((entry) =>
-    entry.type === "standalone" ? [entry.item] : entry.items,
-  );
+  const groups = useProjectNavGroups(projectId);
+  const cell =
+    "tooltip tooltip-right flex size-11 items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-[status=active]:bg-foreground/7 data-[status=active]:text-foreground [&>svg]:size-4.5 data-[status=active]:[&>svg]:text-primary";
 
   return (
     <nav
       aria-label={intl.formatMessage({ id: "shell.primaryNavigation" })}
-      className="flex w-[68px] shrink-0 flex-col items-center gap-1 border-r border-base-300 bg-base-100 py-2"
+      className="flex w-16 shrink-0 flex-col items-center border-r border-border bg-card"
     >
-      <button
-        type="button"
-        onClick={onExpand}
-        aria-label={intl.formatMessage({ id: "shell.expandNavigation" })}
-        className="signal-focus tooltip tooltip-right flex size-11 items-center justify-center rounded-lg text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
-        data-tip={intl.formatMessage({ id: "shell.expandNavigation" })}
-      >
-        <PanelLeftOpen className="h-5 w-5" />
-      </button>
-      <div className="signal-divider w-8" />
-      {items.map((item) => {
-        const { icon: Icon, labelId, matchSegment, ...linkProps } = item;
-        const label = intl.formatMessage({ id: labelId });
-        return (
-          <Link
-            key={linkProps.to}
-            {...linkProps}
-            aria-label={label}
-            data-tip={label}
-            activeOptions={{
-              exact: matchSegment === "/",
-              includeSearch: false,
-            }}
-            className="signal-focus tooltip tooltip-right relative flex size-11 items-center justify-center rounded-lg text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
-            activeProps={{
-              className: "bg-primary/10 text-primary",
-            }}
-          >
-            {({ isActive }: { isActive: boolean }) => (
-              <>
-                {isActive ? (
-                  <div className="absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-primary" />
-                ) : null}
-                <Icon className="h-5 w-5" />
-              </>
-            )}
-          </Link>
-        );
-      })}
+      <div className="flex h-14 shrink-0 items-center">
+        <button
+          type="button"
+          onClick={onExpand}
+          aria-label={intl.formatMessage({ id: "shell.expandNavigation" })}
+          className={cell}
+          data-tip={intl.formatMessage({ id: "shell.expandNavigation" })}
+        >
+          <PanelLeftOpen />
+        </button>
+      </div>
+      {groups.map((entry) => (
+        <div
+          key={entry.type === "group" ? entry.labelId : entry.item.to}
+          className={
+            entry.type === "group"
+              ? "my-1 border-y border-border py-1 [&+&]:border-t-0"
+              : undefined
+          }
+        >
+          {(entry.type === "group" ? entry.items : [entry.item]).map((item) => {
+            const { icon: Icon, labelId, matchSegment, ...linkProps } = item;
+            const label = intl.formatMessage({ id: labelId });
+            return (
+              <Link
+                key={linkProps.to}
+                {...linkProps}
+                aria-label={label}
+                data-tip={label}
+                activeOptions={{
+                  exact: matchSegment === "/",
+                  includeSearch: false,
+                }}
+                className={cell}
+              >
+                <Icon />
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
