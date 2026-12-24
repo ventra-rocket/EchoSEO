@@ -11,8 +11,12 @@ services:
       - ALLOWED_HOST=${ALLOWED_HOST:-}
       - AUTH_MODE=local_noauth
       - DATAFORSEO_API_KEY=${DATAFORSEO_API_KEY:-}
-      # Optional: Google rankings without DataForSEO, and Lighthouse in audits.
+      # Optional: Google rankings without DataForSEO.
       - CLORO_API_KEY=${CLORO_API_KEY:-}
+      # Optional: the Local Rank Grid without DataForSEO. It needs both.
+      - BRIGHTDATA_API_KEY=${BRIGHTDATA_API_KEY:-}
+      - BRIGHTDATA_SERP_ZONE=${BRIGHTDATA_SERP_ZONE:-}
+      # Optional: Lighthouse in audits.
       - GOOGLE_PSI_API_KEY=${GOOGLE_PSI_API_KEY:-}
       # Optional: your own copy of the free link index. See docs/LINK_INDEX.md
       - LINK_INDEX_URL=${LINK_INDEX_URL:-}

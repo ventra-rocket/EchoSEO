@@ -86,6 +86,7 @@ function grid() {
       cid: "123",
       businessName: "Acme Cafe",
       domain: null,
+      source: "brightdata",
       error: null,
     },
     summary: {},
@@ -101,6 +102,8 @@ function grid() {
           top3: 3,
           averageRank: 4.5,
           top3Percent: 33,
+          resultsMin: 12,
+          resultsMax: 20,
         },
         cells: [
           cell(0, 0, 1),
@@ -221,6 +224,9 @@ describe("get_local_rank_grid output", () => {
     expect(body).toContain("  4  3  7");
     expect(body).toContain(" 12  9 11");
     expect(body).toContain("average rank 4.5");
+    // A dash means nothing without the depth it was read to.
+    expect(body).toContain("Listings returned per point: 12 to 20.");
+    expect(body).toContain("Searched through Bright Data.");
     expect(body).toContain("Rival Cafe (7 pts, avg 2.1)");
   });
 

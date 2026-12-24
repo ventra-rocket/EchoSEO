@@ -1,10 +1,9 @@
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { createDataforseoClient } from "@/server/lib/dataforseo";
 import { asAppError } from "@/server/lib/errors";
+import { createSeoDataProvider } from "@/server/lib/seo-data";
 import { isProviderAuthFailureMessage } from "@/shared/provider-failure";
 import {
   isLocalRunActive,
-  LOCAL_RANK_DEPTH,
   localGridZoom,
   localPointCoordinate,
   type LocalPointError,
@@ -12,8 +11,8 @@ import {
 } from "@/shared/local-seo";
 import { LocalRankRepository as repo } from "./LocalRankRepository";
 import {
+  canRuleOutTarget,
   findTargetRank,
-  parseMapsListings,
   type LocalTarget,
 } from "./localRankMatching";
 
@@ -27,6 +26,7 @@ type LocalPlannedPoint = {
 type LocalRunPlan = {
   runId: string;
   languageCode: string;
+  countryCode: string;
   zoom: number;
   target: LocalTarget;
   points: LocalPlannedPoint[];
@@ -44,11 +44,17 @@ export function classifyLocalSearchError(error: unknown): LocalPointError {
   const message = error instanceof Error ? error.message : String(error);
   if (
     appError?.code === "DATAFORSEO_KEY_MISSING" ||
-    /No DataForSEO API key configured/.test(message)
+    /No DataForSEO API key configured/.test(message) ||
+    /Missing required environment variable: BRIGHTDATA_/.test(message)
   ) {
     return "key_missing";
   }
-  if (appError?.code === "DATAFORSEO_AUTH_FAILED") return "auth_failed";
+  if (
+    appError?.code === "DATAFORSEO_AUTH_FAILED" ||
+    appError?.code === "DATA_SOURCE_REJECTED"
+  ) {
+    return "auth_failed";
+  }
   if (
     appError?.code === "INSUFFICIENT_CREDITS" ||
     appError?.code === "PAYMENT_REQUIRED"
@@ -76,6 +82,7 @@ export async function prepareLocalRun(
   return {
     runId,
     languageCode: tracker.languageCode,
+    countryCode: tracker.countryCode,
     zoom: localGridZoom(run, run.latitude),
     target: {
       cid: run.cid,
@@ -87,8 +94,10 @@ export async function prepareLocalRun(
 }
 
 /**
- * One paid Maps search per point, all at once, each saved as it returns. A
- * failed search fails its point and is never repeated. Returns the error that
+ * One paid Maps search per point, all at once, each saved as it returns, all
+ * through the source stored on the run. A failed search fails its point and is
+ * never repeated, as does one whose listings cannot tell whether the business
+ * is among them. Returns the error that
  * should stop the rest of the run when the account itself was refused, or
  * `run_stopped` when the run was closed (stale cleanup, tracker deleted).
  *
@@ -101,43 +110,49 @@ export async function searchLocalPoints(
   batch: LocalPlannedPoint[],
   customer: BillingCustomerContext,
 ): Promise<{ stop: LocalPointError | null }> {
-  const { runActive, pendingIds } = await repo.getSearchablePoints(
+  const searchable = await repo.getSearchablePoints(
     plan.runId,
     batch.map((point) => point.id),
   );
-  if (!runActive) return { stop: "run_stopped" };
+  if (!searchable) return { stop: "run_stopped" };
+  const { source, pendingIds } = searchable;
   const points = batch.filter((point) => pendingIds.has(point.id));
   if (points.length === 0) return { stop: null };
-  const client = createDataforseoClient(customer);
-  const outcomes = await Promise.allSettled(
-    points.map(async (point) => {
-      const items = await client.serp.local({
-        keyword: point.keyword,
-        locationCoordinate: localPointCoordinate(point, plan.zoom),
-        languageCode: plan.languageCode,
-        searchType: "maps",
-        device: "mobile",
-        depth: LOCAL_RANK_DEPTH,
-        searchPlaces: false,
-      });
-      const listings = parseMapsListings(items);
-      await repo.completePoint(point.id, {
-        rank: findTargetRank(listings, plan.target),
-        resultsCount: listings.filter((listing) => !listing.sponsored).length,
-        listings: JSON.stringify(listings),
-      });
+  const provider = createSeoDataProvider(customer);
+  const outcomes = await Promise.all(
+    points.map(async (point): Promise<LocalPointError | null> => {
+      try {
+        const listings = await provider.serp.mapsListings(source, {
+          keyword: point.keyword,
+          coordinate: localPointCoordinate(point, plan.zoom),
+          languageCode: plan.languageCode,
+          countryCode: plan.countryCode,
+        });
+        const rank = findTargetRank(listings, plan.target);
+        if (rank == null && !canRuleOutTarget(listings, plan.target)) {
+          console.warn(
+            `[local-seo] point ${point.id}: ${source} returned listings without a CID`,
+          );
+          return "cid_missing";
+        }
+        await repo.completePoint(point.id, {
+          rank,
+          resultsCount: listings.filter((listing) => !listing.sponsored).length,
+          listings: JSON.stringify(listings),
+        });
+        return null;
+      } catch (error) {
+        const code = classifyLocalSearchError(error);
+        console.warn(`[local-seo] point ${point.id} failed (${code}):`, error);
+        return code;
+      }
     }),
   );
 
   let stop: LocalPointError | null = null;
   const failures = new Map<LocalPointError, string[]>();
-  outcomes.forEach((outcome, index) => {
-    if (outcome.status === "fulfilled") return;
-    const code = classifyLocalSearchError(outcome.reason);
-    console.warn(
-      `[local-seo] point ${points[index].id} failed (${code}):`,
-      outcome.reason,
-    );
+  outcomes.forEach((code, index) => {
+    if (!code) return;
     if (ACCOUNT_WIDE[code]) stop = code;
     failures.set(code, [...(failures.get(code) ?? []), points[index].id]);
   });

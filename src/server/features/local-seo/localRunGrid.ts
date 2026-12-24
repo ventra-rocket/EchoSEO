@@ -1,5 +1,10 @@
 import { sort } from "remeda";
-import type { LocalPointError, LocalPointStatus } from "@/shared/local-seo";
+import type { LocalListing } from "@/server/lib/seo-data/local-listings";
+import {
+  LOCAL_POINT_ERRORS,
+  type LocalPointError,
+  type LocalPointStatus,
+} from "@/shared/local-seo";
 import type {
   LocalRankPointRow,
   LocalRankRun,
@@ -10,11 +15,7 @@ import {
   type LocalCompetitor,
   type LocalGridSummary,
 } from "./localRankAggregation";
-import {
-  readStoredListings,
-  type LocalListing,
-  type LocalTarget,
-} from "./localRankMatching";
+import { readStoredListings, type LocalTarget } from "./localRankMatching";
 
 /** Listings shown when a cell is opened. */
 const CELL_LISTINGS = 5;
@@ -46,16 +47,10 @@ export type LocalRunGrid = {
 };
 
 function asPointError(value: string | null): LocalPointError | null {
-  switch (value) {
-    case "provider_error":
-    case "key_missing":
-    case "auth_failed":
-    case "insufficient_credits":
-    case "run_stopped":
-      return value;
-    default:
-      return value == null ? null : "provider_error";
-  }
+  if (value == null) return null;
+  return (
+    LOCAL_POINT_ERRORS.find((error) => error === value) ?? "provider_error"
+  );
 }
 
 type ParsedPoint = LocalRankPointRow & { parsedListings: LocalListing[] };

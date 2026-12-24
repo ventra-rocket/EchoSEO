@@ -59,6 +59,7 @@ function describeGrid(grid: LocalRunGrid) {
   );
   const lines = [
     `Run ${run.id} (${run.status}, ${run.trigger}) started ${run.createdAt}${run.completedAt ? `, finished ${run.completedAt}` : ""}.`,
+    `Searched through ${run.source === "brightdata" ? "Bright Data" : "DataForSEO"}.`,
     `Grid ${run.gridSize}×${run.gridSize} across ${span} km centered ${run.latitude},${run.longitude}. Target: ${run.businessName}${run.cid ? ` (cid ${run.cid})` : ""}.`,
   ];
   if (run.error) lines.push(`Stopped early: ${run.error}.`);
@@ -66,7 +67,7 @@ function describeGrid(grid: LocalRunGrid) {
     const s = keyword.summary;
     lines.push(
       "",
-      `Keyword "${keyword.keyword}": found at ${s.found}/${s.completed} points, average rank ${s.averageRank ?? "n/a"}, top-3 share ${s.top3Percent ?? "n/a"}%${s.failed ? `, ${s.failed} failed` : ""}.`,
+      `Keyword "${keyword.keyword}": found at ${s.found}/${s.completed} points, average rank ${s.averageRank ?? "n/a"}, top-3 share ${s.top3Percent ?? "n/a"}%${s.failed ? `, ${s.failed} failed` : ""}.${s.resultsMax == null ? "" : ` Listings returned per point: ${s.resultsMin === s.resultsMax ? s.resultsMax : `${s.resultsMin} to ${s.resultsMax}`}.`}`,
       gridRows(keyword.cells, run.gridSize),
     );
     const top = keyword.competitors.slice(0, 5);
@@ -86,7 +87,7 @@ export const getLocalRankGridTool = {
   config: {
     title: "Get local rank grid",
     description:
-      "Read-only access to Google Maps local rank grids tracked in the dashboard. Without `trackerId`, lists the project's local rank trackers. With it, returns one run's grid per keyword: the business's unpaid Maps rank at every point (rows north to south, columns west to east; '-' not in the returned listings, 'x' search failed, '.' pending), average rank over points where it was found, share of points in the top 3, and the competitors listed at the most points. A tracker with a CID matches only that listing; without one, the exact business name (and website, when set). Uses no credits — reads saved results, no DataForSEO call. To run a new check, use the dashboard.",
+      "Read-only access to Google Maps local rank grids tracked in the dashboard. Without `trackerId`, lists the project's local rank trackers. With it, returns one run's grid per keyword: the business's unpaid Maps rank at every point (rows north to south, columns west to east; '-' not in the returned listings, 'x' search failed, '.' pending), average rank over points where it was found, share of points in the top 3, how many listings each point returned (a business ranked below the last one reads as '-'), and the competitors listed at the most points. A tracker with a CID matches only that listing; without one, the exact business name (and website, when set). Uses no credits — reads saved results, no paid search. To run a new check, use the dashboard.",
     inputSchema,
     outputSchema: z.looseObject({
       trackers: z.array(looseObjectOutputSchema).optional(),

@@ -1,11 +1,10 @@
 import { sort } from "remeda";
 import type { LocalPointStatus } from "@/shared/local-seo";
 import {
-  competitorKey,
-  isTargetListing,
+  listingIdentity,
   type LocalListing,
-  type LocalTarget,
-} from "./localRankMatching";
+} from "@/server/lib/seo-data/local-listings";
+import { isTargetListing, type LocalTarget } from "./localRankMatching";
 
 export type LocalGridSummary = {
   points: number;
@@ -19,6 +18,9 @@ export type LocalGridSummary = {
   averageRank: number | null;
   /** Share of completed points with the business in the top 3, 0-100. */
   top3Percent: number | null;
+  /** Fewest and most unpaid listings a completed point returned. */
+  resultsMin: number | null;
+  resultsMax: number | null;
 };
 
 export type LocalCompetitor = {
@@ -33,7 +35,11 @@ export type LocalCompetitor = {
   averageRank: number;
 };
 
-type SummarizablePoint = { status: LocalPointStatus; rank: number | null };
+type SummarizablePoint = {
+  status: LocalPointStatus;
+  rank: number | null;
+  resultsCount: number | null;
+};
 
 export function summarizeLocalPoints(
   points: SummarizablePoint[],
@@ -43,10 +49,16 @@ export function summarizeLocalPoints(
   let found = 0;
   let top3 = 0;
   let rankTotal = 0;
+  let resultsMin: number | null = null;
+  let resultsMax: number | null = null;
   for (const point of points) {
     if (point.status === "failed") failed++;
     if (point.status !== "completed") continue;
     completed++;
+    if (point.resultsCount != null) {
+      resultsMin = Math.min(resultsMin ?? Infinity, point.resultsCount);
+      resultsMax = Math.max(resultsMax ?? 0, point.resultsCount);
+    }
     if (point.rank == null) continue;
     found++;
     rankTotal += point.rank;
@@ -61,6 +73,8 @@ export function summarizeLocalPoints(
     top3,
     averageRank: found ? Math.round((rankTotal / found) * 10) / 10 : null,
     top3Percent: completed ? Math.round((top3 / completed) * 100) : null,
+    resultsMin,
+    resultsMax,
   };
 }
 
@@ -83,7 +97,7 @@ export function topLocalCompetitors(
     if (point.status !== "completed") continue;
     for (const listing of point.listings) {
       if (listing.rank == null || isTargetListing(listing, target)) continue;
-      const key = competitorKey(listing);
+      const key = listingIdentity(listing);
       const tally = tallies.get(key) ?? {
         title: listing.title,
         cid: listing.cid,

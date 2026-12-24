@@ -15,7 +15,11 @@ import {
   localRankRuns,
   localRankTrackers,
 } from "@/db/schema";
-import type { LocalPointError, LocalRunStatus } from "@/shared/local-seo";
+import {
+  isLocalRunActive,
+  type LocalPointError,
+  type LocalRunStatus,
+} from "@/shared/local-seo";
 
 type TrackerInsert = InferInsertModel<typeof localRankTrackers>;
 type RunInsert = InferInsertModel<typeof localRankRuns>;
@@ -303,13 +307,16 @@ async function getPendingPoints(runId: string) {
 
 /**
  * Of the given points, those still pending under a run that is still queued or
- * running. `runActive` is false once the run is closed or gone.
+ * running, with the service the run collects through. Null once the run is
+ * closed or gone.
  */
 async function getSearchablePoints(runId: string, pointIds: string[]) {
-  const status = await getRunStatus(runId);
-  if (status !== "queued" && status !== "running") {
-    return { runActive: false, pendingIds: new Set<string>() };
-  }
+  const [run] = await db
+    .select({ status: localRankRuns.status, source: localRankRuns.source })
+    .from(localRankRuns)
+    .where(eq(localRankRuns.id, runId))
+    .limit(1);
+  if (!run || !isLocalRunActive(run.status)) return null;
   const pending =
     pointIds.length === 0
       ? []
@@ -323,7 +330,11 @@ async function getSearchablePoints(runId: string, pointIds: string[]) {
               inArray(localRankPoints.id, pointIds),
             ),
           );
-  return { runActive: true, pendingIds: new Set(pending.map((row) => row.id)) };
+  return {
+    // Runs older than the column could only use DataForSEO.
+    source: run.source ?? ("dataforseo" as const),
+    pendingIds: new Set(pending.map((row) => row.id)),
+  };
 }
 
 async function getRunStatus(runId: string) {

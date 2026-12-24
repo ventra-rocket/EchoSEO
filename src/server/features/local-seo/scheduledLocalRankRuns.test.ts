@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   orgMayUsePaidFeatures: vi.fn(),
   resolveCredentials: vi.fn(),
   resolveAccess: vi.fn(),
+  env: { current: {} } as { current: Record<string, string | undefined> },
 }));
 
 vi.mock("@/db", () => ({
@@ -35,6 +36,7 @@ vi.mock("@/server/lib/dataforseo/credential-access-policy", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: () => Promise.resolve(mocks.isHosted.current),
+  getOptionalEnvValue: async (name: string) => mocks.env.current[name],
 }));
 
 const PAST = "2020-01-01T00:00:00.000Z";
@@ -83,6 +85,7 @@ beforeEach(async () => {
   harness = await createFreeCheckTestDb();
   mocks.testDb.current = harness.db;
   mocks.isHosted.current = true;
+  mocks.env.current = {};
   mocks.orgMayUsePaidFeatures.mockResolvedValue(true);
   mocks.resolveCredentials.mockResolvedValue({ source: "org" });
   mocks.resolveAccess.mockResolvedValue("byo");
@@ -139,7 +142,29 @@ describe("runScheduledLocalRankRuns", () => {
     expect((await readTracker("later")).nextCheckAt).toBe(FUTURE);
   });
 
-  it("skips a workspace without a DataForSEO key and records why", async () => {
+  it("runs on Bright Data when a self-hosted server has no DataForSEO key", async () => {
+    mocks.isHosted.current = false;
+    mocks.resolveAccess.mockResolvedValue("unavailable");
+    mocks.env.current = {
+      BRIGHTDATA_API_KEY: "key",
+      BRIGHTDATA_SERP_ZONE: "zone",
+    };
+    await seedTracker("tracker_1", {
+      nextCheckAt: PAST,
+      interval: "weekly",
+      keywords: 1,
+    });
+
+    await runScheduledLocalRankRuns({ LOCAL_RANK_WORKFLOW: workflow });
+
+    expect(workflow.create).toHaveBeenCalledTimes(1);
+    const runs = await harness.raw.execute(
+      "SELECT source FROM local_rank_runs",
+    );
+    expect(runs.rows).toMatchObject([{ source: "brightdata" }]);
+  });
+
+  it("skips a workspace that no service can search for and records why", async () => {
     mocks.resolveAccess.mockResolvedValue("unavailable");
     await seedTracker("tracker_1", {
       nextCheckAt: PAST,

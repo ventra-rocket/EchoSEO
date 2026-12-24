@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { LocalListing } from "@/server/lib/seo-data/local-listings";
 import {
   summarizeLocalPoints,
   topLocalCompetitors,
 } from "./localRankAggregation";
-import type { LocalListing } from "./localRankMatching";
 
 const TARGET = { cid: "123", businessName: "Acme Cafe", domain: null };
 
@@ -29,11 +29,11 @@ function listing(
 describe("summarizeLocalPoints", () => {
   it("averages only the points where the business was found", () => {
     const summary = summarizeLocalPoints([
-      { status: "completed", rank: 1 },
-      { status: "completed", rank: 4 },
-      { status: "completed", rank: null },
-      { status: "failed", rank: null },
-      { status: "pending", rank: null },
+      { status: "completed", rank: 1, resultsCount: 20 },
+      { status: "completed", rank: 4, resultsCount: 8 },
+      { status: "completed", rank: null, resultsCount: 14 },
+      { status: "failed", rank: null, resultsCount: null },
+      { status: "pending", rank: null, resultsCount: null },
     ]);
 
     expect(summary).toEqual({
@@ -46,16 +46,24 @@ describe("summarizeLocalPoints", () => {
       averageRank: 2.5,
       // One of three completed points, not one of two found ones.
       top3Percent: 33,
+      resultsMin: 8,
+      resultsMax: 20,
     });
   });
 
   it("reports no average and no share when nothing completed", () => {
     expect(
       summarizeLocalPoints([
-        { status: "failed", rank: null },
-        { status: "pending", rank: null },
+        { status: "failed", rank: null, resultsCount: null },
+        { status: "pending", rank: null, resultsCount: null },
       ]),
-    ).toMatchObject({ averageRank: null, top3Percent: null, found: 0 });
+    ).toMatchObject({
+      averageRank: null,
+      top3Percent: null,
+      found: 0,
+      resultsMin: null,
+      resultsMax: null,
+    });
   });
 });
 

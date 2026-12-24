@@ -29,16 +29,23 @@ construction_ moved behind this seam.
 
 ## Sources today
 
-| Domain                                                                        | Source                                                                   |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `serp.live`, `serp.rankCheck*`                                                | Cloro on a self-hosted server with `CLORO_API_KEY`, otherwise DataForSEO |
-| `aiSearch.answer`                                                             | Cloro, OpenRouter or DataForSEO, chosen per engine                       |
-| `keywords`, `labs`, `domain`, `backlinks`, `business`, the rest of `aiSearch` | DataForSEO                                                               |
-| `serp.local`                                                                  | DataForSEO                                                               |
+| Domain                                                                        | Source                                                                                                         |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `serp.live`, `serp.rankCheck*`                                                | Cloro on a self-hosted server with `CLORO_API_KEY`, otherwise DataForSEO                                       |
+| `aiSearch.answer`                                                             | Cloro, OpenRouter or DataForSEO, chosen per engine                                                             |
+| `keywords`, `labs`, `domain`, `backlinks`, `business`, the rest of `aiSearch` | DataForSEO                                                                                                     |
+| `serp.mapsListings` (Local Rank Grid)                                         | Bright Data on a self-hosted server with `BRIGHTDATA_API_KEY` and `BRIGHTDATA_SERP_ZONE`, otherwise DataForSEO |
+| `serp.local`                                                                  | DataForSEO                                                                                                     |
 
 `ai-source.ts` picks the source of each AI engine; the caller passes it to
 `aiSearch.answer` and stores it with the answer. Every source returns the
 `AiAnswer` shape in `ai-answer.ts`.
+
+`maps-source.ts` picks the source of a Local Rank Grid run when it starts. The
+run stores it and collects every point through it. Both sources return the
+`LocalListing` shape in `local-listings.ts`. Bright Data documents neither how
+many places it returns nor an ad marker for Maps, so read a depth from the
+listings that came back, never from `LOCAL_RANK_DEPTH`.
 
 `serp-source.ts` decides, once per call. Cloro reads at most 30 results
 (`src/shared/serp-source.ts`), so anything that shows a depth must pass it
