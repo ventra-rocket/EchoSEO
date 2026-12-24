@@ -1,7 +1,6 @@
 import {
   and,
   asc,
-  count,
   desc,
   eq,
   gte,
@@ -19,6 +18,14 @@ import {
   rankTrackingKeywords,
 } from "@/db/schema";
 import { toSqliteTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
+import { MIN_DOMAINS_TO_COMPARE } from "@/server/features/rank-tracking/suspectSerp";
+
+/**
+ * A suspect snapshot comes from a results page Google made up, so its position
+ * says nothing about the site. Reads either skip it or return it without a
+ * position and with `suspect` set; none hands its position on.
+ */
+const trusted = eq(rankSnapshots.suspect, false);
 
 function completedRunIdsForConfig(configId: string) {
   return db
@@ -41,18 +48,19 @@ function cutoffTimestamp(sinceDays: number): string {
 /**
  * Flat per-keyword position series across completed runs, ordered oldest first.
  * `null` position = checked but not found within serpDepth (a real event, not a
- * missing check). The client pivots these rows per device.
+ * missing check), unless `suspect`. The client pivots these rows per device.
  */
 export async function getKeywordHistory(
   configId: string,
   trackingKeywordId: string,
   sinceDays: number,
 ) {
-  return db
+  const rows = await db
     .select({
       device: rankSnapshots.device,
       checkedAt: rankSnapshots.checkedAt,
       position: rankSnapshots.position,
+      suspect: rankSnapshots.suspect,
     })
     .from(rankSnapshots)
     .where(
@@ -63,6 +71,13 @@ export async function getKeywordHistory(
       ),
     )
     .orderBy(asc(rankSnapshots.checkedAt));
+  return rows.map(withoutSuspectPosition);
+}
+
+function withoutSuspectPosition<
+  T extends { position: number | null; suspect: boolean },
+>(row: T): T {
+  return row.suspect ? { ...row, position: null } : row;
 }
 
 /**
@@ -71,7 +86,7 @@ export async function getKeywordHistory(
  * time); the run's startedAt is the x-axis timestamp. The buckets are disjoint
  * and cover every keyword the run set out to check: a position past 20, or
  * null (not found in the tracked depth), falls into "not ranking" (derived from
- * `total`), and a keyword whose check got no result has no row, so it is
+ * `total`), and a keyword whose check got no trusted result is
  * `keywordsTotal - total`.
  */
 export async function getConfigTrend(
@@ -84,10 +99,12 @@ export async function getConfigTrend(
       runId: rankSnapshots.runId,
       checkedAt: rankCheckRuns.startedAt,
       keywordsTotal: rankCheckRuns.keywordsTotal,
-      total: count(),
-      top3: sql<number>`sum(case when ${rankSnapshots.position} between 1 and 3 then 1 else 0 end)`,
-      top4to10: sql<number>`sum(case when ${rankSnapshots.position} between 4 and 10 then 1 else 0 end)`,
-      top11to20: sql<number>`sum(case when ${rankSnapshots.position} between 11 and 20 then 1 else 0 end)`,
+      // Conditional sums rather than a filter: a run whose reads are all
+      // suspect must stay on the chart.
+      total: sql<number>`sum(case when ${trusted} then 1 else 0 end)`,
+      top3: sql<number>`sum(case when ${trusted} and ${rankSnapshots.position} between 1 and 3 then 1 else 0 end)`,
+      top4to10: sql<number>`sum(case when ${trusted} and ${rankSnapshots.position} between 4 and 10 then 1 else 0 end)`,
+      top11to20: sql<number>`sum(case when ${trusted} and ${rankSnapshots.position} between 11 and 20 then 1 else 0 end)`,
     })
     .from(rankSnapshots)
     .innerJoin(rankCheckRuns, eq(rankSnapshots.runId, rankCheckRuns.id))
@@ -115,7 +132,8 @@ export async function getConfigTrend(
  * history matrix. Bounded to the last `runLimit` completed runs; the client
  * pivots these into keyword rows × run (date) columns. A keyword that was
  * tracked when a run started but got no result in it gets a `checked: false`
- * cell, so "not checked" never reads as "not found" (a null position).
+ * cell, so "not checked" never reads as "not found" (a null position). A
+ * `suspect` cell has no position either, and is not "not found".
  */
 export async function getPositionMatrix(
   configId: string,
@@ -143,6 +161,7 @@ export async function getPositionMatrix(
         checkedAt: recentRuns.startedAt,
         trackingKeywordId: rankSnapshots.trackingKeywordId,
         position: rankSnapshots.position,
+        suspect: rankSnapshots.suspect,
       })
       .from(rankSnapshots)
       .innerJoin(recentRuns, eq(rankSnapshots.runId, recentRuns.id))
@@ -174,14 +193,90 @@ export async function getPositionMatrix(
   ]);
 
   return [
-    ...checked.map((cell) => ({ ...cell, checked: true })),
-    ...notChecked.map((cell) => ({ ...cell, position: null, checked: false })),
+    ...checked.map((cell) => ({
+      ...withoutSuspectPosition(cell),
+      checked: true,
+    })),
+    ...notChecked.map((cell) => ({
+      ...cell,
+      position: null,
+      checked: false,
+      suspect: false,
+    })),
   ];
 }
 
 /**
- * Pick one snapshot per keyword+device from completed runs, using SQL GROUP BY
- * + self-join instead of loading all snapshots into JS memory.
+ * When each keyword/device last got a results page that could not be trusted,
+ * and in which completed run. Pairs that never did are absent.
+ */
+export async function getLatestSuspectChecks(configId: string) {
+  return db
+    .select({
+      trackingKeywordId: rankSnapshots.trackingKeywordId,
+      device: rankSnapshots.device,
+      // SQLite takes a bare column next to a lone max() from the max's row.
+      runId: rankSnapshots.runId,
+      checkedAt: sql<string>`max(${rankSnapshots.checkedAt})`,
+    })
+    .from(rankSnapshots)
+    .where(
+      and(
+        inArray(rankSnapshots.runId, completedRunIdsForConfig(configId)),
+        eq(rankSnapshots.suspect, true),
+      ),
+    )
+    .groupBy(rankSnapshots.trackingKeywordId, rankSnapshots.device);
+}
+
+/**
+ * The site lists a new read is compared with: per keyword/device, the latest
+ * trusted and the latest suspect snapshot that kept enough sites to compare.
+ */
+export async function getDomainBaselines(
+  configId: string,
+  keywordIds: string[],
+) {
+  // Keeps the ids plus the other bound values under D1's 100 per statement.
+  const CHUNK_SIZE = 90;
+  const rows: Array<{
+    trackingKeywordId: string;
+    device: "desktop" | "mobile";
+    topDomains: string | null;
+  }> = [];
+  for (let i = 0; i < keywordIds.length; i += CHUNK_SIZE) {
+    const chunk = await db
+      .select({
+        trackingKeywordId: rankSnapshots.trackingKeywordId,
+        device: rankSnapshots.device,
+        // SQLite takes a bare column next to a lone max() from the max's row.
+        topDomains: rankSnapshots.topDomains,
+        checkedAt: max(rankSnapshots.checkedAt),
+      })
+      .from(rankSnapshots)
+      .where(
+        and(
+          inArray(
+            rankSnapshots.trackingKeywordId,
+            keywordIds.slice(i, i + CHUNK_SIZE),
+          ),
+          inArray(rankSnapshots.runId, completedRunIdsForConfig(configId)),
+          sql`json_array_length(${rankSnapshots.topDomains}) >= ${MIN_DOMAINS_TO_COMPARE}`,
+        ),
+      )
+      .groupBy(
+        rankSnapshots.trackingKeywordId,
+        rankSnapshots.device,
+        rankSnapshots.suspect,
+      );
+    rows.push(...chunk);
+  }
+  return rows;
+}
+
+/**
+ * Pick one trusted snapshot per keyword+device from completed runs, using SQL
+ * GROUP BY + self-join instead of loading all snapshots into JS memory.
  *
  * No keywordIds needed — scoped to the config via a completed-runs subquery,
  * so subset runs are included automatically.
@@ -202,7 +297,7 @@ export async function getSnapshotsForConfig(
 
   const aggFn = opts.order === "latest" ? max : min;
 
-  const conditions = [inArray(rankSnapshots.runId, completedRunIds)];
+  const conditions = [inArray(rankSnapshots.runId, completedRunIds), trusted];
   if (opts.beforeDate) {
     conditions.push(lte(rankSnapshots.checkedAt, opts.beforeDate));
   }
@@ -239,7 +334,7 @@ export async function getSnapshotsForConfig(
         eq(rankSnapshots.checkedAt, grouped.targetCheckedAt),
       ),
     )
-    .where(inArray(rankSnapshots.runId, completedRunIds));
+    .where(and(inArray(rankSnapshots.runId, completedRunIds), trusted));
 }
 
 export async function getLatestSnapshotsForKeywords(configId: string) {
@@ -270,7 +365,8 @@ export async function getEarliestSnapshotsForKeywords(
     );
 
   // D1 caps bound parameters at 100 per statement. The query binds N keyword
-  // IDs plus 4 params from the completedRunIds subquery (referenced twice).
+  // IDs plus 4 params from the completedRunIds subquery and 2 from `trusted`
+  // (each referenced twice).
   const CHUNK_SIZE = 90;
   const allResults: Awaited<ReturnType<typeof getSnapshotsForConfig>> = [];
 
@@ -287,6 +383,7 @@ export async function getEarliestSnapshotsForKeywords(
       .where(
         and(
           inArray(rankSnapshots.runId, completedRunIds),
+          trusted,
           inArray(rankSnapshots.trackingKeywordId, chunk),
         ),
       )
@@ -314,7 +411,7 @@ export async function getEarliestSnapshotsForKeywords(
           eq(rankSnapshots.checkedAt, grouped.targetCheckedAt),
         ),
       )
-      .where(inArray(rankSnapshots.runId, completedRunIds));
+      .where(and(inArray(rankSnapshots.runId, completedRunIds), trusted));
 
     allResults.push(...rows);
   }

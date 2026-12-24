@@ -65,6 +65,21 @@ const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
   },
 ];
 
+const RANK_DEVICES = ["desktop", "mobile"] as const;
+
+/** Added only when some keyword's latest check could not be trusted. */
+const UNRELIABLE_CHECK_COLUMN: McpTableColumn<unknown> = {
+  header: "unreliable latest check",
+  value: (row) =>
+    RANK_DEVICES.filter((device) => readPath(row, device, "suspectCheckedAt"))
+      .map((device) =>
+        readPath(row, device, "checkedAt")
+          ? device
+          : `${device} (no reliable data)`,
+      )
+      .join(", ") || null,
+};
+
 type LatestRun = {
   status: "pending" | "running" | "completed" | "failed";
   errorMessage: string | null;
@@ -116,7 +131,7 @@ export const getRankTrackerTool = {
   config: {
     title: "Get rank tracker",
     description:
-      "Read-only access to rank tracker configs and their latest results. With `trackerId`, returns config + latest snapshot per keyword (with `trackingKeywordId` for get_rank_history; `pinned` keywords are the ones the team pinned to the top and are listed first) and the latest run's status. Without it, lists all trackers in the project; a domain can have one tracker per country and language. A null position means the domain was not found in the results the check returned, which can be fewer than `serpDepth`, so it is not proof the site ranks below it. A `completed` latest run with an `errorMessage` was partial: some checks got no result, and those keywords show their previous position. Times are UTC unless a schedule names its timezone. Uses no credits — reads from EchoSEO state, no DataForSEO call. For position history use get_rank_history; to trigger a new check, use the dashboard.",
+      "Read-only access to rank tracker configs and their latest results. With `trackerId`, returns config + latest snapshot per keyword (with `trackingKeywordId` for get_rank_history; `pinned` keywords are the ones the team pinned to the top and are listed first) and the latest run's status. Without it, lists all trackers in the project; a domain can have one tracker per country and language. A null position means the domain was not found in the results the check returned, which can be fewer than `serpDepth`, so it is not proof the site ranks below it. A `completed` latest run with an `errorMessage` was partial: some checks got no result, and those keywords show their previous position. When a device has `suspectCheckedAt`, Google returned an unusual results page at that time, so its position is from the last reliable check (`checkedAt`), and a null `checkedAt` means there is no reliable position yet; this is not a rank change. Times are UTC unless a schedule names its timezone. Uses no credits — reads from EchoSEO state, no DataForSEO call. For position history use get_rank_history; to trigger a new check, use the dashboard.",
     inputSchema,
     outputSchema: z
       .object({
@@ -187,15 +202,28 @@ export const getRankTrackerTool = {
         ...rawResults.rows.filter((row) => !row.pinned),
       ],
     };
+    const hasUnreliable = results.rows.some((row) =>
+      RANK_DEVICES.some((device) => row[device].suspectCheckedAt),
+    );
     const text = [
       `Tracker ${config.id} (${config.domain}, loc:${config.locationCode}, lang:${config.languageCode}):`,
       `Schedule: ${describeRankSchedule(config)}, devices: ${config.devices}, depth: ${config.serpDepth}`,
       formatLatestRun(latestRun),
       `Latest result checked at: ${results.run?.lastCheckedAt ?? "never"}`,
+      ...(hasUnreliable
+        ? [
+            "Unreliable latest check: Google returned an unusual results page for those devices, so their positions are from the last reliable check.",
+          ]
+        : []),
       `Keywords (${results.rows.length}):`,
       results.rows.length === 0
         ? "No keywords tracked yet."
-        : formatMcpTable(results.rows, RANK_RESULT_COLUMNS),
+        : formatMcpTable(
+            results.rows,
+            hasUnreliable
+              ? [...RANK_RESULT_COLUMNS, UNRELIABLE_CHECK_COLUMN]
+              : RANK_RESULT_COLUMNS,
+          ),
     ].join("\n");
     return mcpResponse({
       text,

@@ -5,6 +5,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 
 import {
+  buildRankCheckResult,
   fetchLiveSerp,
   fetchRankCheckTaskResult,
   postRankCheckTasks,
@@ -29,6 +30,10 @@ function liveSerpResponse(task: Record<string, unknown>) {
       },
     ],
   });
+}
+
+function organic(domain: string | null) {
+  return { type: "organic", domain };
 }
 
 describe("live SERP", () => {
@@ -287,8 +292,36 @@ describe("rank check task queue", () => {
         position: 3,
         url: "https://www.example.com/page",
         serpFeatures: ["organic"],
+        topDomains: ["example.com"],
       },
     });
+  });
+
+  it("lists the registrable domains of the first ten organic results once each", () => {
+    const { topDomains } = buildRankCheckResult(
+      { keywordId: "kw-1", keyword: "alpha", targetDomain: "example.com" },
+      [
+        { type: "paid", domain: "ads.example.net" },
+        organic("www.first.com.vn"),
+        organic("blog.first.com.vn"),
+        // A Google redirect whose real site is unknown.
+        organic(null),
+        ...["b", "c", "d", "e", "f", "g", "h"].map((name) =>
+          organic(`${name}.com`),
+        ),
+        organic("eleventh.com"),
+      ],
+    );
+    expect(topDomains).toEqual([
+      "first.com.vn",
+      "b.com",
+      "c.com",
+      "d.com",
+      "e.com",
+      "f.com",
+      "g.com",
+      "h.com",
+    ]);
   });
 
   // The reported position is the number the user sees when they count organic

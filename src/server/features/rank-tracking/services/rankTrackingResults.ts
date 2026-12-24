@@ -1,5 +1,6 @@
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { toSqliteTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
+import { parseStoredStrings } from "@/server/features/rank-tracking/suspectSerp";
 import { AppError } from "@/server/lib/errors";
 import { isMatchCaseKeyword } from "@/shared/rank-tracking";
 import type { ComparePeriod } from "@/types/schemas/rank-tracking";
@@ -38,9 +39,12 @@ export async function getLatestResults(
   const activeKeywords =
     await RankTrackingRepository.getKeywordsForConfig(configId);
 
-  // Get the latest snapshot per keyword per device (across all completed runs)
-  const currentSnapshots =
-    await RankTrackingRepository.getLatestSnapshotsForKeywords(configId);
+  // The latest trusted snapshot per keyword per device (across all completed
+  // runs), and the latest check that came back with an unusual page instead.
+  const [currentSnapshots, suspectChecks] = await Promise.all([
+    RankTrackingRepository.getLatestSnapshotsForKeywords(configId),
+    RankTrackingRepository.getLatestSuspectChecks(configId),
+  ]);
 
   // Get comparison snapshots from before the target date
   const days = PERIOD_DAYS[comparePeriod];
@@ -127,6 +131,20 @@ export async function getLatestResults(
     }
   }
 
+  // Flag the pairs whose newest check is the unusual one: what they show is an
+  // older position, or none at all.
+  for (const check of suspectChecks) {
+    const result = rows.get(check.trackingKeywordId)?.[check.device];
+    if (!result) continue;
+    if (!result.checkedAt || check.checkedAt > result.checkedAt) {
+      result.suspectCheckedAt = check.checkedAt;
+    }
+    if (!latestStartedAt || check.checkedAt > latestStartedAt) {
+      latestRunId = check.runId;
+      latestStartedAt = check.checkedAt;
+    }
+  }
+
   return {
     rows: [...rows.values()],
     run:
@@ -134,19 +152,6 @@ export async function getLatestResults(
         ? { id: latestRunId, lastCheckedAt: latestStartedAt }
         : null,
   };
-}
-
-function parseSerpFeatures(raw: string | null): string[] {
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === "string");
-    }
-  } catch {
-    // ignore
-  }
-  return [];
 }
 
 function createEmptyDeviceResult(
@@ -158,6 +163,7 @@ function createEmptyDeviceResult(
     rankingUrl: null,
     serpFeatures: [],
     checkedAt: null,
+    suspectCheckedAt: null,
   };
 }
 
@@ -169,7 +175,8 @@ function toDeviceResult(
     position: snapshot.position,
     previousPosition,
     rankingUrl: snapshot.url,
-    serpFeatures: parseSerpFeatures(snapshot.serpFeatures),
+    serpFeatures: parseStoredStrings(snapshot.serpFeatures),
     checkedAt: snapshot.checkedAt,
+    suspectCheckedAt: null,
   };
 }

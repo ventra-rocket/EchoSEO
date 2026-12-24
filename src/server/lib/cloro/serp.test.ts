@@ -102,6 +102,8 @@ describe("Cloro live SERP", () => {
       "local_pack",
       "organic",
     ]);
+    // Best first, by registrable domain: the redirected result is shop.target.vn.
+    expect(result.topDomains).toEqual(["other.vn", "target.vn"]);
   });
 
   it("fails instead of reporting an unreadable page as not ranking", async () => {

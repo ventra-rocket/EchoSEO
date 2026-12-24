@@ -61,6 +61,7 @@ const historyPointSchema = z.object({
   checkedAt: z.string(),
   position: z.number().int().nullable(),
   checked: z.boolean(),
+  suspect: z.boolean(),
 });
 
 type HistoryPoint = z.infer<typeof historyPointSchema>;
@@ -75,6 +76,7 @@ function historyCell(point: HistoryPoint | undefined): string {
   // No point: the keyword was added after this check started.
   if (!point) return "";
   if (!point.checked) return "not checked";
+  if (point.suspect) return "unreliable";
   return point.position === null ? "—" : String(point.position);
 }
 
@@ -83,7 +85,7 @@ export const getRankHistoryTool = {
   config: {
     title: "Get rank history",
     description:
-      "Read-only position history for a rank tracker's keywords over its latest completed checks (up to 26), newest first, for one device. Each keyword row lists its position per check. A null position (— in text) means the domain was not found in the results that check returned; `checked: false` (not checked in text) means that check got no result for the keyword, so it says nothing about the position. Checks that only covered newly added keywords are left out. Use get_rank_tracker first for the trackerId and trackingKeywordId values. Uses no credits — reads stored EchoSEO history, no DataForSEO call.",
+      "Read-only position history for a rank tracker's keywords over its latest completed checks (up to 26), newest first, for one device. Each keyword row lists its position per check. A null position (— in text) means the domain was not found in the results that check returned; `checked: false` (not checked in text) means that check got no result for the keyword, so it says nothing about the position. `suspect: true` (unreliable in text) means Google returned an unusual results page, so that check has no usable position either; never read it as a drop. Checks that only covered newly added keywords are left out. Use get_rank_tracker first for the trackerId and trackingKeywordId values. Uses no credits — reads stored EchoSEO history, no DataForSEO call.",
     inputSchema,
     outputSchema: z
       .object({
@@ -148,6 +150,7 @@ export const getRankHistoryTool = {
         checkedAt: cell.checkedAt,
         position: cell.position,
         checked: cell.checked,
+        suspect: cell.suspect,
       });
       historyByKeyword.set(cell.trackingKeywordId, history);
     }
@@ -195,7 +198,7 @@ export const getRankHistoryTool = {
     const text = [
       `Rank history for tracker ${config.id} (${config.domain}), ${device}, latest ${runs.length} completed check(s), newest first. Times are UTC.`,
       `Keyword page: offset=${offset}, limit=${limit}, ${rows.length} of ${totalCount} rows.${nextOffset !== null ? ` Next page: offset=${nextOffset}.` : ""}`,
-      "Cells: position; — = not found in the results; not checked = the check got no result; blank = not tracked yet.",
+      "Cells: position; — = not found in the results; not checked = the check got no result; unreliable = Google returned an unusual results page, so there is no usable position; blank = not tracked yet.",
       runs.length === 0
         ? "No completed checks yet."
         : rows.length === 0

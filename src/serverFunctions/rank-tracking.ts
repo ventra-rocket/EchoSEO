@@ -36,6 +36,8 @@ export interface RankKeywordHistoryPoint {
   device: "desktop" | "mobile";
   checkedAt: string;
   position: number | null;
+  /** The check got an unusual results page, so it has no usable position. */
+  suspect: boolean;
 }
 
 interface RankConfigTrendPoint {
@@ -45,8 +47,8 @@ interface RankConfigTrendPoint {
   top4to10: number;
   top11to20: number;
   notRanking: number;
-  /** Keywords the run set out to check that got no result on this device. */
-  notChecked: number;
+  /** Keywords the run set out to check that got no trusted result on this device. */
+  noReliableData: number;
 }
 
 export interface RankPositionMatrixCell {
@@ -56,6 +58,8 @@ export interface RankPositionMatrixCell {
   position: number | null;
   /** False when the keyword was tracked but this run got no result for it. */
   checked: boolean;
+  /** This run got an unusual results page, so it has no usable position. */
+  suspect: boolean;
 }
 
 async function requireConfig(configId: string, projectId: string) {
@@ -416,7 +420,7 @@ export const getRankConfigTrend = createServerFn({ method: "POST" })
         top4to10,
         top11to20,
         notRanking: Math.max(0, total - top3 - top4to10 - top11to20),
-        notChecked: Math.max(0, (Number(row.keywordsTotal) || 0) - total),
+        noReliableData: Math.max(0, (Number(row.keywordsTotal) || 0) - total),
       };
     });
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectMissesToRecheck } from "./rankCheckRecheck";
+import { selectPairsToRecheck } from "./rankCheckRecheck";
 
 const keywords = [
   { id: "kw-dropped", keyword: "dropped" },
@@ -9,9 +9,10 @@ const keywords = [
   { id: "kw-error", keyword: "errored" },
 ];
 
-describe("selectMissesToRecheck", () => {
+describe("selectPairsToRecheck", () => {
   it("rechecks a miss only when something says the domain should be there", () => {
-    const pairs = selectMissesToRecheck({
+    const pairs = selectPairsToRecheck({
+      suspicious: new Set(),
       keywords,
       devices: ["desktop", "mobile"],
       current: [
@@ -48,13 +49,30 @@ describe("selectMissesToRecheck", () => {
     ]);
   });
 
-  it("selects each pair at most once, so the extra spend is one read per miss", () => {
-    const pairs = selectMissesToRecheck({
+  it("selects a pair once when it is both a miss and suspicious", () => {
+    const pairs = selectPairsToRecheck({
       keywords: [{ id: "kw", keyword: "kw" }],
       devices: ["desktop"],
       current: [{ trackingKeywordId: "kw", device: "desktop", position: null }],
       previous: [{ trackingKeywordId: "kw", device: "desktop", position: 2 }],
+      suspicious: new Set(["kw:desktop"]),
     });
     expect(pairs).toHaveLength(1);
+  });
+
+  it("rechecks a suspicious page even when the domain ranks on it", () => {
+    const pairs = selectPairsToRecheck({
+      keywords: [{ id: "kw", keyword: "kw" }],
+      devices: ["desktop", "mobile"],
+      current: [
+        { trackingKeywordId: "kw", device: "desktop", position: 3 },
+        { trackingKeywordId: "kw", device: "mobile", position: 3 },
+      ],
+      previous: [{ trackingKeywordId: "kw", device: "desktop", position: 2 }],
+      suspicious: new Set(["kw:mobile"]),
+    });
+    expect(pairs).toEqual([
+      { keywordId: "kw", keyword: "kw", device: "mobile" },
+    ]);
   });
 });

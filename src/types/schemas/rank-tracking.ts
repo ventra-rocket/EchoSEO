@@ -30,12 +30,19 @@ export type RankCheckTriggerResult =
     };
 
 export interface RankTrackingDeviceResult {
+  /** From the last trusted check. */
   position: number | null;
   previousPosition: number | null;
   rankingUrl: string | null;
   serpFeatures: string[];
   /** When the shown position was checked; null before the first result. */
   checkedAt: string | null;
+  /**
+   * Set when a newer check got an unusual results page that was not trusted, so
+   * the position shown is an older one. With a null `checkedAt` there is no
+   * trusted position at all.
+   */
+  suspectCheckedAt: string | null;
 }
 
 /** Search Console actuals for one tracked keyword. Kept in its own object so a
