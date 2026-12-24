@@ -5,9 +5,10 @@
  * only network call; `shapePsiResult` is pure so the Workflow can wrap shaping
  * failures in a NonRetryableError without re-hitting the PSI quota on retry.
  *
- * CWV precedence: real-user CrUX field data when present, else the Lighthouse
- * lab run. INP has no lab metric, so lab falls back to Total Blocking Time as a
- * documented proxy.
+ * CWV precedence: real-user CrUX field data for the page itself when present,
+ * else the Lighthouse lab run. INP has no lab metric, so lab falls back to Total
+ * Blocking Time as a documented proxy. Google plans to drop the field data from
+ * this API, so the Deep check asks the Chrome UX Report API first (`crux.ts`).
  */
 import { z } from "zod";
 import type { CoreWebVitalsSignals } from "@/server/lib/seo-rules/rules/core-web-vitals";
@@ -84,6 +85,7 @@ const psiResponseSchema = z.object({
     .optional(),
   loadingExperience: z
     .object({
+      origin_fallback: z.boolean().nullish(),
       metrics: z
         .object({
           LARGEST_CONTENTFUL_PAINT_MS: fieldMetric,
@@ -156,6 +158,10 @@ function toScore(value: number | null | undefined): number | null {
 }
 
 function fieldCwv(response: PsiResponse): CoreWebVitalsSignals | null {
+  // With too little traffic on the page, PSI fills this object with the whole
+  // site's numbers and sets this flag. The report presents field data as the
+  // page's own, so those numbers do not count.
+  if (response.loadingExperience?.origin_fallback) return null;
   const m = response.loadingExperience?.metrics;
   const lcp = m?.LARGEST_CONTENTFUL_PAINT_MS?.percentile;
   const cls = m?.CUMULATIVE_LAYOUT_SHIFT_SCORE?.percentile;

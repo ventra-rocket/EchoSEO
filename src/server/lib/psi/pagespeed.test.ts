@@ -35,6 +35,32 @@ describe("shapePsiResult", () => {
     expect(result.scores.performance).toBe(92);
   });
 
+  it("does not present site-wide field data as the page's own", () => {
+    const result = shapePsiResult({
+      loadingExperience: {
+        id: "https://x.test",
+        origin_fallback: true,
+        metrics: {
+          LARGEST_CONTENTFUL_PAINT_MS: { percentile: 2100 },
+          CUMULATIVE_LAYOUT_SHIFT_SCORE: { percentile: 12 },
+          INTERACTION_TO_NEXT_PAINT: { percentile: 180 },
+          EXPERIMENTAL_TIME_TO_FIRST_BYTE: { percentile: 600 },
+        },
+      },
+      lighthouseResult: {
+        audits: {
+          "largest-contentful-paint": { numericValue: 3200 },
+          "cumulative-layout-shift": { numericValue: 0.05 },
+          "total-blocking-time": { numericValue: 340 },
+          "server-response-time": { numericValue: 700 },
+        },
+      },
+    });
+
+    expect(result.cwvSource).toBe("lab");
+    expect(result.coreWebVitals?.lcpMs).toBe(3200);
+  });
+
   it("falls back to lab metrics and uses TBT as the INP proxy", () => {
     const result = shapePsiResult({
       lighthouseResult: {
