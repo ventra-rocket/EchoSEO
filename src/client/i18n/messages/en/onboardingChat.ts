@@ -25,7 +25,7 @@ export const onboardingChat = {
   "onboardingChat.welcome.upgradeExplainer":
     "To get full access to EchoSEO, you need to upgrade to the paid plan. But, I’m here if you have any questions.",
   "onboardingChat.welcome.helpLinks":
-    "You can also <discordLink>join the Discord</discordLink> or email <emailLink>ventrarocket.work@gmail.com</emailLink> if you have any questions I can’t help you with.",
+    "You can also <communityLink>ask in GitHub Discussions</communityLink> or email <emailLink>ventrarocket.work@gmail.com</emailLink> if you have any questions I can’t help you with.",
   "onboardingChat.welcome.analyzePrompt":
     "Want me to analyze {domain} and draft a strategy, or do you have questions first? Pick one below to get started.",
   "onboardingChat.welcome.mobileCalloutTitle": "Want Sam to keep going?",
@@ -52,8 +52,8 @@ export const onboardingChat = {
   "onboardingChat.upgrade.perMonthSuffix": "/month",
   "onboardingChat.upgrade.priceIncludes":
     "Includes {price} of usage credits every month, plus a 30-day money-back guarantee.",
-  "onboardingChat.upgrade.discordPrompt":
-    "Want advice from other EchoSEO users? <discordLink>Join the Discord</discordLink>.",
+  "onboardingChat.upgrade.communityPrompt":
+    "Want advice from other EchoSEO users? <communityLink>Ask in GitHub Discussions</communityLink>.",
   "onboardingChat.upgrade.questionsUsed":
     "{used, number} of {limit, plural, one {# free question} other {# free questions}} used",
 

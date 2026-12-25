@@ -47,10 +47,10 @@ export const helpSupport: Record<keyof typeof en, string> = {
     "Gửi trực tiếp ý tưởng, vấn đề, câu hỏi hoặc góp ý.",
   "helpSupport.support.email.copiedToast": "Đã sao chép email vào clipboard",
 
-  "helpSupport.support.discord.label": "Discord",
-  "helpSupport.support.discord.description":
+  "helpSupport.support.community.label": "GitHub Discussions",
+  "helpSupport.support.community.description":
     "Đặt câu hỏi, chia sẻ ý tưởng và học hỏi từ cộng đồng.",
-  "helpSupport.support.discord.cta": "Tham gia Discord",
+  "helpSupport.support.community.cta": "Mở Discussions",
 
   "helpSupport.support.github.label": "GitHub Issues",
   "helpSupport.support.github.description":

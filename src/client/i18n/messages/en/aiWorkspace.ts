@@ -115,7 +115,7 @@ export const aiWorkspace = {
 
   // Footer
   "aiWorkspace.footer.feedback":
-    "Have feedback? Reach out on <discordLink>Discord</discordLink> or email <emailLink>{email}</emailLink>.",
+    "Have feedback? Post in <communityLink>GitHub Discussions</communityLink> or email <emailLink>{email}</emailLink>.",
 
   // features/assistant-workspace/AssistantWorkspacePage.tsx. The <h1>
   // reuses `nav.assistantWorkspace`, so it cannot drift from the sidebar.

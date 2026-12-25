@@ -146,4 +146,4 @@ After subscribing, a hosted user can:
 
 If Sam is unsure about a product detail, current pricing, account-specific billing status, provider limits, or a feature not listed here, it should say it does not know from the product fact sheet and suggest contacting `ventrarocket.work@gmail.com`.
 
-Users who want advice from other EchoSEO users, the community, or the team can join the EchoSEO Discord at `https://discord.gg/c9uGs3cFXr`.
+Users who want advice from other EchoSEO users, the community, or the team can ask in GitHub Discussions at `https://github.com/ventra-rocket/EchoSEO/discussions`.

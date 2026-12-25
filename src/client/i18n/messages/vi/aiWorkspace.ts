@@ -5,7 +5,7 @@ import type { aiWorkspace as en } from "../en/aiWorkspace";
 // scope.
 //
 // Client and product names stay untranslated (Claude, Claude Code, Claude
-// Desktop, Codex, Codex Desktop, EchoSEO, MCP, Discord, GitHub), matching the
+// Desktop, Codex, Codex Desktop, EchoSEO, MCP, GitHub), matching the
 // shipped convention. Literal UI labels the reader has to find inside those
 // external apps' own (English) interfaces — "Settings", "Connectors", "Add
 // custom connector", "Configure", "Always Approved", "Add your own",
@@ -110,7 +110,7 @@ export const aiWorkspace: Record<keyof typeof en, string> = {
     "Tạo bản nháp dựa trên từ khóa đã lưu và bối cảnh doanh nghiệp",
 
   "aiWorkspace.footer.feedback":
-    "Có góp ý? Liên hệ qua <discordLink>Discord</discordLink> hoặc email tới <emailLink>{email}</emailLink>.",
+    "Có góp ý? Đăng ở <communityLink>GitHub Discussions</communityLink> hoặc email tới <emailLink>{email}</emailLink>.",
 
   "aiWorkspace.workspace.unavailable":
     "Chúng tôi không thể mở không gian làm việc trợ lý riêng tư này.",

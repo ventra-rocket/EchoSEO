@@ -23,7 +23,7 @@ export const onboardingChat: Record<keyof typeof en, string> = {
   "onboardingChat.welcome.upgradeExplainer":
     "Để có toàn quyền truy cập EchoSEO, bạn cần nâng cấp lên gói trả phí. Nhưng tôi luôn ở đây nếu bạn có bất kỳ câu hỏi nào.",
   "onboardingChat.welcome.helpLinks":
-    "Bạn cũng có thể <discordLink>tham gia Discord</discordLink> hoặc gửi email tới <emailLink>ventrarocket.work@gmail.com</emailLink> nếu có câu hỏi nào tôi không thể giúp được.",
+    "Bạn cũng có thể <communityLink>hỏi trên GitHub Discussions</communityLink> hoặc gửi email tới <emailLink>ventrarocket.work@gmail.com</emailLink> nếu có câu hỏi nào tôi không thể giúp được.",
   "onboardingChat.welcome.analyzePrompt":
     "Bạn muốn tôi phân tích {domain} và soạn một chiến lược, hay bạn có câu hỏi trước? Chọn một gợi ý bên dưới để bắt đầu.",
   "onboardingChat.welcome.mobileCalloutTitle": "Muốn Sam tiếp tục hỗ trợ?",
@@ -46,8 +46,8 @@ export const onboardingChat: Record<keyof typeof en, string> = {
   "onboardingChat.upgrade.perMonthSuffix": "/tháng",
   "onboardingChat.upgrade.priceIncludes":
     "Bao gồm {price} credit sử dụng mỗi tháng, cùng với bảo đảm hoàn tiền trong 30 ngày.",
-  "onboardingChat.upgrade.discordPrompt":
-    "Muốn nghe lời khuyên từ người dùng EchoSEO khác? <discordLink>Tham gia Discord</discordLink>.",
+  "onboardingChat.upgrade.communityPrompt":
+    "Muốn nghe lời khuyên từ người dùng EchoSEO khác? <communityLink>Hỏi trên GitHub Discussions</communityLink>.",
   "onboardingChat.upgrade.questionsUsed":
     "Đã dùng {used, number} trong {limit, plural, other {# câu hỏi miễn phí}}",
 

@@ -35,7 +35,7 @@ export function AssistantMark() {
   );
 }
 
-const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
+const DISCUSSIONS_URL = "https://github.com/ventra-rocket/EchoSEO/discussions";
 
 // The paid plan's monthly price. Was written as a literal "$10" twice — the
 // headline figure and the "Includes $10 of usage credits" sentence — which is
@@ -127,9 +127,9 @@ export function WelcomeMessage({
             <FormattedMessage
               id="onboardingChat.welcome.helpLinks"
               values={{
-                discordLink: (chunks) => (
+                communityLink: (chunks) => (
                   <a
-                    href={DISCORD_URL}
+                    href={DISCUSSIONS_URL}
                     target="_blank"
                     rel="noreferrer"
                     className={CHAT_LINK}
@@ -285,11 +285,11 @@ export function UpgradeSidebar({
           </Button>
           <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
             <FormattedMessage
-              id="onboardingChat.upgrade.discordPrompt"
+              id="onboardingChat.upgrade.communityPrompt"
               values={{
-                discordLink: (chunks) => (
+                communityLink: (chunks) => (
                   <a
-                    href={DISCORD_URL}
+                    href={DISCUSSIONS_URL}
                     target="_blank"
                     rel="noreferrer"
                     className={CHAT_LINK}
