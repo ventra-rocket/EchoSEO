@@ -9,9 +9,6 @@
 /free-seo-check  /#install  302
 /vi/kiem-tra-seo  /vi#install  302
 /mcp  /docs/mcp  302
-# The app holds the only copy of the legal text, so these still go there.
-/privacy  https://app.echoseo.ventrarocket.vn/privacy  302
-/terms-and-conditions  https://app.echoseo.ventrarocket.vn/terms-and-conditions  302
 # Shared reports. The FAQ says the hosted app is paused.
 /r/*  /#faq  302
 /c/*  /#faq  302

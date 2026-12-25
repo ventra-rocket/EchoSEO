@@ -134,6 +134,8 @@ export type LandingCopy = {
     project: string;
     built: string;
     company: string;
+    privacy: string;
+    terms: string;
   };
 };
 
@@ -460,6 +462,8 @@ const en: LandingCopy = {
     project: "Project",
     built: "Built on open-seo",
     company: "Made by VentraRocket",
+    privacy: "Privacy",
+    terms: "Terms",
   },
 };
 
@@ -773,6 +777,8 @@ const vi: LandingCopy = {
     project: "Dự án",
     built: "Xây trên open-seo",
     company: "Do VentraRocket làm",
+    privacy: "Quyền riêng tư",
+    terms: "Điều khoản",
   },
 };
 

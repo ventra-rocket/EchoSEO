@@ -14,7 +14,9 @@
  * — workspace, audit, property, hostname — stay in English here too, so the
  * legal pages describe the same interface the reader is using.
  */
-import { LEGAL_CONTACT_EMAIL } from "@/shared/legal";
+// Relative, not `@/`: the marketing site in web/ renders this same text, and its
+// `@/` points at web/src.
+import { LEGAL_CONTACT_EMAIL } from "../../../shared/legal";
 import type { LegalDocument } from "./legal-content";
 
 /** Mirrors `SERVICE_DESCRIPTION` in the English module. */

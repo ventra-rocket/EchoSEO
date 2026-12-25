@@ -1,4 +1,8 @@
 import { useRef } from "react";
+import {
+  LEGAL_PRIVACY_PATH_BY_LOCALE,
+  LEGAL_TERMS_PATH_BY_LOCALE,
+} from "../../../src/shared/legal";
 import type { LandingCopy } from "./copy";
 import { EchoField, echoOnPress, type EchoFieldHandle } from "./echo-field";
 import { homePath, installPath, LINKS, type Locale } from "./links";
@@ -45,6 +49,8 @@ export function SiteFooter({
         { label: "MIT License", href: LINKS.license },
         { label: t.built, href: LINKS.upstream },
         { label: t.company, href: LINKS.company },
+        { label: t.privacy, href: LEGAL_PRIVACY_PATH_BY_LOCALE[locale] },
+        { label: t.terms, href: LEGAL_TERMS_PATH_BY_LOCALE[locale] },
       ],
     },
   ];
