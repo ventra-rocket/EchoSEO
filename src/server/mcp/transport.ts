@@ -17,6 +17,7 @@ import {
   servePublishedToolList,
 } from "@/server/mcp/sdk-hooks";
 import { registerOpenSeoMcpTools } from "@/server/mcp/server";
+import { version } from "../../../package.json";
 
 // Mirrors the CORS surface createMcpHandler applies to its own responses, so
 // the responses this module answers itself stay readable to browser clients.
@@ -31,7 +32,7 @@ export function createOpenSeoMcpServer() {
     {
       name: "EchoSEO MCP",
       title: "EchoSEO",
-      version: "0.0.11",
+      version,
       description:
         "SEO research tools for AI agents: keyword research and metrics, SERP and local SERP results, domain and backlink analysis, rank tracking, and Google Search Console performance.",
       websiteUrl: "https://echoseo.ventrarocket.vn",

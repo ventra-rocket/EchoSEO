@@ -2,7 +2,7 @@
   "name": "echoseo",
   "private": true,
   "sideEffects": false,
-  "version": "0.0.23",
+  "version": "0.2.0",
   "description": "Open-source SEO tool you run yourself: site audits, keyword ideas, linking domains, Search Console and an MCP server.",
   "license": "MIT",
   "homepage": "https://echoseo.ventrarocket.vn",
