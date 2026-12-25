@@ -68,10 +68,10 @@ export const helpSupport = {
     "Send ideas, problems, questions, or feedback directly.",
   "helpSupport.support.email.copiedToast": "Email copied to clipboard",
 
-  "helpSupport.support.discord.label": "Discord",
-  "helpSupport.support.discord.description":
+  "helpSupport.support.community.label": "GitHub Discussions",
+  "helpSupport.support.community.description":
     "Ask for help, share ideas and learn from the community.",
-  "helpSupport.support.discord.cta": "Join the Discord",
+  "helpSupport.support.community.cta": "Open Discussions",
 
   "helpSupport.support.github.label": "GitHub Issues",
   "helpSupport.support.github.description":

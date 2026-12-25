@@ -11,7 +11,7 @@ import type { MessageId } from "@/client/i18n/messages";
 import { buttonClass } from "@/client/ui/button";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
-const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
+const DISCUSSIONS_URL = "https://github.com/ventra-rocket/EchoSEO/discussions";
 const SUPPORT_EMAIL = "ventrarocket.work@gmail.com";
 const SAM_GITHUB_URL = "https://github.com/every-app/sam";
 
@@ -117,10 +117,10 @@ function AiPage() {
         <FormattedMessage
           id="aiWorkspace.footer.feedback"
           values={{
-            discordLink: (chunks) => (
+            communityLink: (chunks) => (
               <a
                 className="text-primary underline underline-offset-2"
-                href={DISCORD_URL}
+                href={DISCUSSIONS_URL}
                 target="_blank"
                 rel="noreferrer"
               >

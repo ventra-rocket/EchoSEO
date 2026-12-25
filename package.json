@@ -3,6 +3,17 @@
   "private": true,
   "sideEffects": false,
   "version": "0.0.23",
+  "description": "Open-source SEO tool you run yourself: site audits, keyword ideas, linking domains, Search Console and an MCP server.",
+  "license": "MIT",
+  "homepage": "https://echoseo.ventrarocket.vn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ventra-rocket/EchoSEO.git"
+  },
+  "bugs": "https://github.com/ventra-rocket/EchoSEO/issues",
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "packageManager": "pnpm@10.30.1",
   "scripts": {

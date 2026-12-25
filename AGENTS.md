@@ -34,4 +34,5 @@ English public surfaces.
 
 - `docs/project-overview-pdr.md` — product definition and boundaries.
 - `docs/project-roadmap.md` — shipped versus planned work.
-- `docs/SELF_HOSTING_CLOUDFLARE.md` — production deployment and recovery.
+- `docs/deployment.md` — production deployment and recovery;
+  `docs/SELF_HOSTING_CLOUDFLARE.md` is the guide for other operators.

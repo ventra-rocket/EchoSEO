@@ -14,7 +14,6 @@ import { Page, Section } from "@/client/components/Page";
 import { Button, buttonClass } from "@/client/ui/button";
 
 const SUPPORT_EMAIL = "ventrarocket.work@gmail.com";
-const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
 const GITHUB_URL = "https://github.com/ventra-rocket/EchoSEO";
 
 export const Route = createFileRoute("/_app/support")({
@@ -68,14 +67,14 @@ function SupportPage() {
           <Channel
             icon={<MessagesSquare />}
             label={intl.formatMessage({
-              id: "helpSupport.support.discord.label",
+              id: "helpSupport.support.community.label",
             })}
             description={intl.formatMessage({
-              id: "helpSupport.support.discord.description",
+              id: "helpSupport.support.community.description",
             })}
           >
-            <ChannelLink href={DISCORD_URL}>
-              <FormattedMessage id="helpSupport.support.discord.cta" />
+            <ChannelLink href={`${GITHUB_URL}/discussions`}>
+              <FormattedMessage id="helpSupport.support.community.cta" />
             </ChannelLink>
           </Channel>
           <Channel
