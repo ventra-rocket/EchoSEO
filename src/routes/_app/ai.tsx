@@ -119,7 +119,7 @@ function AiPage() {
           values={{
             discordLink: (chunks) => (
               <a
-                className="link link-primary"
+                className="text-primary underline underline-offset-2"
                 href={DISCORD_URL}
                 target="_blank"
                 rel="noreferrer"
@@ -129,7 +129,10 @@ function AiPage() {
             ),
             email: SUPPORT_EMAIL,
             emailLink: (chunks) => (
-              <a className="link link-primary" href={`mailto:${SUPPORT_EMAIL}`}>
+              <a
+                className="text-primary underline underline-offset-2"
+                href={`mailto:${SUPPORT_EMAIL}`}
+              >
                 {chunks}
               </a>
             ),

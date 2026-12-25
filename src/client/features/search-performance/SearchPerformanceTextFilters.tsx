@@ -3,6 +3,9 @@ import { RotateCcw } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { TextFilter } from "@/client/features/search-performance/searchPerformanceQueries";
 import type { MessageId } from "@/client/i18n/messages";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
 import { SEARCH_PERFORMANCE_TEXT_MATCHES } from "@/types/schemas/search-performance";
 
 export type TextFilters = {
@@ -42,28 +45,24 @@ function TextFilterField({
   const intl = useIntl();
   return (
     <div className="space-y-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-        {label}
-      </span>
+      <span className="text-[13px] font-medium">{label}</span>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <select
+        <Select
           aria-label={matchLabel}
-          className="select select-bordered select-sm w-full bg-base-100 sm:w-40 sm:shrink-0"
+          className="sm:w-40 sm:shrink-0"
           value={operator}
+          options={SEARCH_PERFORMANCE_TEXT_MATCHES.map((match) => ({
+            value: match,
+            label: intl.formatMessage({ id: MATCH_MESSAGE_IDS[match] }),
+          }))}
           onChange={(event) =>
             onOperatorChange(
               event.target.value === "equals" ? "equals" : "contains",
             )
           }
-        >
-          {SEARCH_PERFORMANCE_TEXT_MATCHES.map((match) => (
-            <option key={match} value={match}>
-              {intl.formatMessage({ id: MATCH_MESSAGE_IDS[match] })}
-            </option>
-          ))}
-        </select>
-        <input
-          className="input input-bordered input-sm w-full min-w-0 bg-base-100 sm:flex-1"
+        />
+        <Input
+          className="sm:flex-1"
           aria-label={label}
           value={text}
           maxLength={4096}
@@ -115,7 +114,7 @@ export function SearchPerformanceTextFilters({
   return (
     <form
       id="search-performance-filters"
-      className="space-y-3 border-b border-base-300 bg-base-200/30 px-4 py-3"
+      className="space-y-3 border-b border-border bg-muted/30 px-4 py-3"
       onSubmit={(event) => {
         event.preventDefault();
         onApply(draft);
@@ -151,13 +150,13 @@ export function SearchPerformanceTextFilters({
           />
         ) : null}
       </div>
-      <p className="text-xs text-base-content/70">
+      <p className="text-xs text-muted-foreground">
         <FormattedMessage id="searchPerf.textFilter.help" />
       </p>
       <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm gap-1"
+        <Button
+          variant="ghost"
+          icon={<RotateCcw />}
           disabled={!hasApplied && !isDirty}
           onClick={() => {
             setPageText("");
@@ -167,16 +166,11 @@ export function SearchPerformanceTextFilters({
             if (hasApplied) onApply({});
           }}
         >
-          <RotateCcw className="size-3.5" />
           <FormattedMessage id="searchPerf.textFilter.clear" />
-        </button>
-        <button
-          type="submit"
-          className="btn btn-primary btn-sm"
-          disabled={!isDirty}
-        >
+        </Button>
+        <Button type="submit" disabled={!isDirty}>
           <FormattedMessage id="searchPerf.textFilter.apply" />
-        </button>
+        </Button>
       </div>
     </form>
   );

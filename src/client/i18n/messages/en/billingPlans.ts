@@ -109,11 +109,4 @@ export const billingPlans = {
   "billingPlans.finalizing.hint": "This usually takes a few seconds.",
   "billingPlans.finalizing.supportPrompt":
     "Taking longer? <link>Email {email}</link>.",
-
-  // SubscribePageAccountMenu — the compact account menu on the standalone
-  // subscribe/paywall page (outside the main app shell, so it doesn't reuse
-  // shell.ts's own account.* ids).
-  "billingPlans.accountMenu.openAria": "Open account menu",
-  "billingPlans.accountMenu.settingsLink": "Settings",
-  "billingPlans.accountMenu.signOut": "Sign out",
 } as const;

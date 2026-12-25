@@ -1,3 +1,5 @@
+import { Spinner } from "@/client/ui/spinner";
+
 /**
  * The wait state for an app shell route.
  *
@@ -9,7 +11,7 @@
 export function ShellPending() {
   return (
     <div className="flex h-full items-center justify-center py-20">
-      <span className="loading loading-spinner loading-md" />
+      <Spinner className="size-6 text-muted-foreground" />
     </div>
   );
 }

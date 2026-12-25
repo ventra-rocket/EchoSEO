@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useIntl } from "react-intl";
-import { fieldClass } from "@/client/ui/input";
+import { fieldClass, Input } from "@/client/ui/input";
 import { cn } from "@/client/ui/lib/utils";
 import {
   FLOAT_FADE,
@@ -172,34 +172,31 @@ export function LocationSelect({
               data-state={closing ? "closed" : "open"}
               className={cn("z-[60] w-64 p-2", FLOAT_SURFACE, FLOAT_FADE)}
             >
-              <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 focus-within:border-primary">
-                <Search className="size-4 shrink-0 text-muted-foreground" />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  aria-label={intl.formatMessage({
-                    id: "common.location.searchPlaceholder",
-                  })}
-                  className="grow min-w-0 bg-transparent text-sm outline-none placeholder:text-base-content/40"
-                  placeholder={intl.formatMessage({
-                    id: "common.location.searchPlaceholder",
-                  })}
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setActiveIndex(0);
-                  }}
-                  onKeyDown={handleKeyDown}
-                />
-              </label>
+              <Input
+                ref={inputRef}
+                type="text"
+                icon={<Search />}
+                aria-label={intl.formatMessage({
+                  id: "common.location.searchPlaceholder",
+                })}
+                placeholder={intl.formatMessage({
+                  id: "common.location.searchPlaceholder",
+                })}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActiveIndex(0);
+                }}
+                onKeyDown={handleKeyDown}
+              />
 
               <ul
                 ref={listRef}
                 role="listbox"
-                className="menu mt-2 max-h-64 w-full flex-nowrap overflow-y-auto p-0"
+                className="mt-2 max-h-64 overflow-y-auto"
               >
                 {filtered.length === 0 ? (
-                  <li className="w-full break-all px-3 py-2 text-sm text-muted-foreground">
+                  <li className="px-2.5 py-1.5 break-words text-muted-foreground">
                     {intl.formatMessage(
                       { id: "common.location.noMatches" },
                       { query: query.trim() },
@@ -216,7 +213,10 @@ export function LocationSelect({
                       >
                         <button
                           type="button"
-                          className={`w-full ${index === activeIndex ? "menu-focus" : ""}`}
+                          className={cn(
+                            "flex min-h-8 w-full cursor-pointer pointer-coarse:min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left",
+                            index === activeIndex && "bg-foreground/7",
+                          )}
                           onClick={() => select(option)}
                           onMouseEnter={() => setActiveIndex(index)}
                         >

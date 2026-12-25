@@ -5,7 +5,9 @@ import { useSeoApiKeyStatus } from "@/client/features/access-gate/useSeoApiKeySt
 import { getProjectNavGroups } from "@/client/navigation/items";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
+import { Button } from "@/client/ui/button";
 import { cn } from "@/client/ui/lib/utils";
+import { Tooltip, TooltipGroup } from "@/client/ui/tooltip";
 
 const ROW =
   "relative flex h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-muted-foreground outline-none transition-colors duration-(--su-dur-fast) ease-(--su-ease-out) hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset motion-reduce:transition-none pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0 data-[status=active]:bg-foreground/7 data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-primary";
@@ -52,14 +54,14 @@ export function Sidebar({
           <EchoSeoLogo variant="lockup" />
         </Link>
         {onClose ? (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="lg"
+            className="size-11 rounded-full [&_svg]:size-5"
+            icon={<X />}
             onClick={onClose}
-            className="btn btn-ghost btn-circle min-h-11 min-w-11"
             aria-label={intl.formatMessage({ id: "nav.closeSidebar" })}
-          >
-            <X className="size-5" />
-          </button>
+          />
         ) : null}
       </div>
       <div className="px-2.5 pb-2">
@@ -155,55 +157,71 @@ export function SidebarRail({
 }) {
   const intl = useIntl();
   const groups = useProjectNavGroups(projectId);
+  const expandLabel = intl.formatMessage({ id: "shell.expandNavigation" });
   const cell =
-    "tooltip tooltip-right flex size-11 items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-[status=active]:bg-foreground/7 data-[status=active]:text-foreground [&>svg]:size-4.5 data-[status=active]:[&>svg]:text-primary";
+    "flex size-11 items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-[status=active]:bg-foreground/7 data-[status=active]:text-foreground [&>svg]:size-4.5 data-[status=active]:[&>svg]:text-primary";
 
   return (
-    <nav
-      aria-label={intl.formatMessage({ id: "shell.primaryNavigation" })}
-      className="flex w-16 shrink-0 flex-col items-center border-r border-border bg-card"
-    >
-      <div className="flex h-14 shrink-0 items-center">
-        <button
-          type="button"
-          onClick={onExpand}
-          aria-label={intl.formatMessage({ id: "shell.expandNavigation" })}
-          className={cell}
-          data-tip={intl.formatMessage({ id: "shell.expandNavigation" })}
-        >
-          <PanelLeftOpen />
-        </button>
-      </div>
-      {groups.map((entry) => (
-        <div
-          key={entry.type === "group" ? entry.labelId : entry.item.to}
-          className={
-            entry.type === "group"
-              ? "my-1 border-y border-border py-1 [&+&]:border-t-0"
-              : undefined
-          }
-        >
-          {(entry.type === "group" ? entry.items : [entry.item]).map((item) => {
-            const { icon: Icon, labelId, matchSegment, ...linkProps } = item;
-            const label = intl.formatMessage({ id: labelId });
-            return (
-              <Link
-                key={linkProps.to}
-                {...linkProps}
-                aria-label={label}
-                data-tip={label}
-                activeOptions={{
-                  exact: matchSegment === "/",
-                  includeSearch: false,
-                }}
-                className={cell}
-              >
-                <Icon />
-              </Link>
-            );
-          })}
+    <TooltipGroup>
+      <nav
+        aria-label={intl.formatMessage({ id: "shell.primaryNavigation" })}
+        className="flex w-16 shrink-0 flex-col items-center border-r border-border bg-card"
+      >
+        <div className="flex h-14 shrink-0 items-center">
+          <Tooltip content={expandLabel} side="right">
+            <button
+              type="button"
+              onClick={onExpand}
+              aria-label={expandLabel}
+              className={cell}
+            >
+              <PanelLeftOpen />
+            </button>
+          </Tooltip>
         </div>
-      ))}
-    </nav>
+        {groups.map((entry) => (
+          <div
+            key={entry.type === "group" ? entry.labelId : entry.item.to}
+            className={
+              entry.type === "group"
+                ? "my-1 border-y border-border py-1 [&+&]:border-t-0"
+                : undefined
+            }
+          >
+            {(entry.type === "group" ? entry.items : [entry.item]).map(
+              (item) => {
+                const {
+                  icon: Icon,
+                  labelId,
+                  matchSegment,
+                  ...linkProps
+                } = item;
+                const label = intl.formatMessage({ id: labelId });
+                return (
+                  <Tooltip
+                    key={linkProps.to}
+                    content={label}
+                    side="right"
+                    className="flex"
+                  >
+                    <Link
+                      {...linkProps}
+                      aria-label={label}
+                      activeOptions={{
+                        exact: matchSegment === "/",
+                        includeSearch: false,
+                      }}
+                      className={cell}
+                    >
+                      <Icon />
+                    </Link>
+                  </Tooltip>
+                );
+              },
+            )}
+          </div>
+        ))}
+      </nav>
+    </TooltipGroup>
   );
 }

@@ -55,12 +55,15 @@ function FreePlanBannerContent() {
     <Link
       to={SUBSCRIBE_ROUTE}
       search={{ upgrade: true }}
-      className="link link-primary font-medium"
+      className="text-primary underline underline-offset-2 font-medium"
     >
       <FormattedMessage id="billingPlans.subscribe.upgradeTitle" />
     </Link>
   ) : (
-    <Link to={BILLING_ROUTE} className="link link-primary font-medium">
+    <Link
+      to={BILLING_ROUTE}
+      className="text-primary underline underline-offset-2 font-medium"
+    >
       <FormattedMessage id="billingPlans.freeBanner.buyMoreCreditsLink" />
     </Link>
   );
@@ -97,13 +100,16 @@ function FreePlanBannerContent() {
               <Link
                 to={SUBSCRIBE_ROUTE}
                 search={{ upgrade: true }}
-                className="link link-primary font-medium"
+                className="text-primary underline underline-offset-2 font-medium"
               >
                 {chunks}
               </Link>
             ),
             supportLink: (chunks) => (
-              <Link to="/support" className="link link-primary font-medium">
+              <Link
+                to="/support"
+                className="text-primary underline underline-offset-2 font-medium"
+              >
                 {chunks}
               </Link>
             ),

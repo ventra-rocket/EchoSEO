@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ChevronDown, LineChart, Loader2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { LineChart } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { TableBulkMenuButton } from "@/client/components/table/TableBulkActionBar";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import { resetRankTrackingSearchActuals } from "@/client/features/rank-tracking/useRankTrackingSearchActuals";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
+import { opensInApp } from "@/client/lib/menu-link";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { Menu, type MenuItem, type MenuSection } from "@/client/ui/menu";
 import {
   addTrackingKeywords,
   getRankTrackingConfigs,
@@ -30,6 +33,7 @@ export function TrackRankingsMenu({
   onAdded: () => void;
 }) {
   const intl = useIntl();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
@@ -86,62 +90,56 @@ export function TrackRankingsMenu({
     },
   });
 
+  const items: MenuItem[] | MenuSection[] = configsQuery.isPending
+    ? [
+        {
+          id: "loading",
+          label: intl.formatMessage({ id: "searchPerf.trackRankings.loading" }),
+          disabled: true,
+        },
+      ]
+    : configs.length === 0
+      ? [
+          {
+            id: "setUp",
+            label: intl.formatMessage({ id: "searchPerf.trackRankings.setUp" }),
+            href: `/p/${projectId}/rank-tracking`,
+          },
+        ]
+      : [
+          {
+            id: "trackers",
+            label: intl.formatMessage({
+              id: "searchPerf.trackRankings.menuTitle",
+            }),
+            items: configs.map((config) => ({
+              id: config.id,
+              label: `${config.domain} · ${LOCATIONS[config.locationCode] ?? config.locationCode}`,
+              disabled: add.isPending || trackable.length === 0,
+            })),
+          },
+        ];
+
   return (
-    <div className="dropdown dropdown-top dropdown-end">
-      <button
-        type="button"
-        tabIndex={0}
-        disabled={add.isPending}
-        aria-haspopup="menu"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm whitespace-nowrap text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
-      >
-        {add.isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
-          <LineChart className="size-3.5" />
-        )}
-        <FormattedMessage id="searchPerf.trackRankings.button" />
-        <ChevronDown className="size-3 opacity-60" />
-      </button>
-      <ul
-        tabIndex={0}
-        role="menu"
-        className="dropdown-content menu z-10 mb-2 w-72 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-      >
-        {configsQuery.isPending ? (
-          <li className="menu-disabled">
-            <span>
-              <FormattedMessage id="searchPerf.trackRankings.loading" />
-            </span>
-          </li>
-        ) : configs.length === 0 ? (
-          <li>
-            <Link to="/p/$projectId/rank-tracking" params={{ projectId }}>
-              <FormattedMessage id="searchPerf.trackRankings.setUp" />
-            </Link>
-          </li>
-        ) : (
-          <>
-            <li className="menu-title">
-              <FormattedMessage id="searchPerf.trackRankings.menuTitle" />
-            </li>
-            {configs.map((config) => (
-              <li key={config.id}>
-                <button
-                  type="button"
-                  disabled={add.isPending || trackable.length === 0}
-                  onClick={() => add.mutate(config.id)}
-                >
-                  <span className="truncate">
-                    {config.domain} &middot;{" "}
-                    {LOCATIONS[config.locationCode] ?? config.locationCode}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </>
-        )}
-      </ul>
-    </div>
+    <Menu
+      side="top"
+      align="end"
+      aria-label={intl.formatMessage({ id: "searchPerf.trackRankings.button" })}
+      trigger={
+        <TableBulkMenuButton icon={<LineChart />} loading={add.isPending}>
+          <FormattedMessage id="searchPerf.trackRankings.button" />
+        </TableBulkMenuButton>
+      }
+      items={items}
+      onSelect={(item, event) => {
+        if (!item.href) add.mutate(item.id);
+        else if (opensInApp(event)) {
+          void navigate({
+            to: "/p/$projectId/rank-tracking",
+            params: { projectId },
+          });
+        }
+      }}
+    />
   );
 }

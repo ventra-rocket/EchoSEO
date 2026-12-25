@@ -202,7 +202,7 @@ function renderInlineMarkdown(markdown: string): ReactNode {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="link link-primary"
+        className="text-primary underline underline-offset-2"
       >
         {label}
         <ExternalLink className="ml-1 inline size-3" />

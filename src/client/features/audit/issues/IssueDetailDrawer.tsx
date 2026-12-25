@@ -172,7 +172,7 @@ function RemediationPanel({ fix }: { fix: IssueFixText }) {
           href={fix.googleSourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="link link-primary inline-flex items-center gap-1"
+          className="text-primary underline underline-offset-2 inline-flex items-center gap-1"
         >
           <FormattedMessage id="audit.issues.detail.googleDocumentation" />
           <ExternalLink className="size-3" />

@@ -1,5 +1,7 @@
-import { AlertCircle, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { FormattedMessage } from "react-intl";
+import { Alert } from "@/client/ui/alert";
+import { Button } from "@/client/ui/button";
 
 /**
  * A failed read that the reader can retry in place, instead of a screen that
@@ -15,22 +17,19 @@ export function QueryErrorAlert({
   isRetrying?: boolean;
 }) {
   return (
-    <div className="alert alert-error" role="alert">
-      <AlertCircle className="size-5 shrink-0" />
-      <span>{message}</span>
-      <button
-        type="button"
-        className="btn btn-sm"
-        onClick={onRetry}
-        disabled={isRetrying}
-      >
-        {isRetrying ? (
-          <span className="loading loading-spinner loading-xs" />
-        ) : (
-          <RotateCw className="size-4" />
-        )}
-        <FormattedMessage id="common.action.retry" />
-      </button>
-    </div>
+    <Alert tone="danger">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <span className="min-w-0 break-words">{message}</span>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<RotateCw />}
+          loading={isRetrying}
+          onClick={onRetry}
+        >
+          <FormattedMessage id="common.action.retry" />
+        </Button>
+      </div>
+    </Alert>
   );
 }

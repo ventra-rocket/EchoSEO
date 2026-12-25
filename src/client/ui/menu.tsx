@@ -68,6 +68,10 @@ export interface MenuSection {
 /** Second argument of onSelect. For link rows, preventDefault() cancels the navigation. */
 export interface MenuSelectEvent {
   preventDefault(): void;
+  /** Modifier keys of the click, for a caller that routes link rows itself. */
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  shiftKey?: boolean;
 }
 
 export interface MenuProps {
@@ -495,7 +499,8 @@ const GRACE_MS = 450;
 function startIndex(flat: MenuItem[], initial: Initial) {
   if (initial === "none") return -1;
   if (initial === "last") return nextIndex(flat, -1, -1);
-  if (initial === "checked") {
+  // A picker starts on the current choice. A menu that only contains one (a theme among account links) starts at the top.
+  if (initial === "checked" && flat.every((it) => it.checked !== undefined)) {
     const checked = flat.findIndex((it) => it.checked && !it.disabled);
     if (checked >= 0) return checked;
   }

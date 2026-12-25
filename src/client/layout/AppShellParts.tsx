@@ -121,6 +121,8 @@ function useFocusTrap({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // The project switcher's panel took it: that closes first.
+        if (event.defaultPrevented) return;
         event.preventDefault();
         onEscape();
         return;

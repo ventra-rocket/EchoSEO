@@ -1,13 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
 import type { ReactNode } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CircleAlert,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Sparkles } from "lucide-react";
 import { Section } from "@/client/components/Page";
+import { Alert } from "@/client/ui/alert";
 import { Badge } from "@/client/ui/badge";
 import { Button, buttonClass } from "@/client/ui/button";
 import { cn } from "@/client/ui/lib/utils";
@@ -278,12 +274,9 @@ function PriorityBody({ issues }: { issues: IssuesView }) {
 
   if (issues.state === "unavailable") {
     return (
-      <div className="alert alert-error text-sm" role="alert">
-        <CircleAlert className="size-5" aria-hidden="true" />
-        <span>
-          {intl.formatMessage({ id: "commandCenter.priority.unavailable" })}
-        </span>
-      </div>
+      <Alert tone="danger">
+        {intl.formatMessage({ id: "commandCenter.priority.unavailable" })}
+      </Alert>
     );
   }
 

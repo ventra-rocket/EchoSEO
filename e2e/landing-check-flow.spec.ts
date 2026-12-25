@@ -173,7 +173,7 @@ test.describe("challenge failure recovery", () => {
     await gotoHydrated(page);
 
     // The failure surfaces as an actionable error, not a silent dead form.
-    await expect(page.locator(".alert-error")).toContainText(
+    await expect(page.locator("#fsc-check-error")).toContainText(
       "Couldn't load verification",
     );
 
@@ -218,7 +218,7 @@ test.describe("challenge failure recovery", () => {
     // error — never stuck at "Starting your check…" until a reload.
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await submit.click();
-      await expect(page.locator(".alert-error")).toContainText(
+      await expect(page.locator("#fsc-check-error")).toContainText(
         "Couldn't load verification",
       );
       await expect(submit).toHaveText("Check my site");
@@ -248,7 +248,7 @@ test.describe("challenge failure recovery", () => {
 
     // The client-side fetch timeout turns the hang into a terminal state that
     // releases the queue with a visible, actionable message.
-    await expect(page.locator(".alert-error")).toContainText(
+    await expect(page.locator("#fsc-check-error")).toContainText(
       "Couldn't load verification",
       { timeout: 15_000 },
     );
@@ -292,7 +292,7 @@ test.describe("challenge failure recovery", () => {
     );
 
     // The queue's own deadline, not Turnstile's timing.
-    await expect(page.locator(".alert-error")).toContainText(
+    await expect(page.locator("#fsc-check-error")).toContainText(
       "Couldn't load verification",
       { timeout: 15_000 },
     );
@@ -332,7 +332,7 @@ test.describe("challenge failure recovery", () => {
     // The deadline was disarmed by the token, so nothing fires an error over
     // the check that already ran.
     await page.waitForTimeout(12_000);
-    await expect(page.locator(".alert-error")).toHaveCount(0);
+    await expect(page.locator("#fsc-check-error")).toHaveCount(0);
   });
 });
 

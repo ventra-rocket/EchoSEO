@@ -169,7 +169,7 @@ function ResultBody({
           to="/p/$projectId/search-performance"
           params={{ projectId }}
           search={{}}
-          className="link"
+          className="underline underline-offset-2"
         >
           <FormattedMessage id="nav.searchPerformance" />
         </Link>

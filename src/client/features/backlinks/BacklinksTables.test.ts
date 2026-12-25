@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BacklinksTable } from "./BacklinksTable";
 import { ReferringDomainsTable } from "./ReferringDomainsTable";
 import { TopPagesTable } from "./TopPagesTable";
@@ -26,6 +26,24 @@ import type { BacklinksFiltersState } from "./useBacklinksFilters";
 import type { BacklinksDomainExpansion } from "./useBacklinksDomainExpansion";
 import { MESSAGES } from "@/client/i18n/messages";
 import type { Locale } from "@/client/i18n/config";
+
+// A closed menu renders only its trigger, so this stands in for an open one: the
+// rows the component hands to the kit's Menu.
+vi.mock("@/client/ui/menu", () => ({
+  Menu: ({
+    trigger,
+    items,
+  }: {
+    trigger: ReactNode;
+    items: { label: ReactNode; description?: ReactNode }[];
+  }) =>
+    createElement(
+      "div",
+      null,
+      trigger,
+      ...items.flatMap((item) => [item.label, item.description]),
+    ),
+}));
 
 // Renders through the real IntlProvider + real catalogs, matching
 // BacklinksPageStates.test.ts / DomainHistorySection.test.ts: these three
@@ -329,7 +347,7 @@ describe("BacklinksActionsMenu", () => {
     expect(html).toContain('aria-label="Thao tác bảng backlink"');
     expect(html).toContain('title="Thao tác bảng backlink"');
     expect(html).toContain(
-      'title="Tra cứu Ahrefs Domain Rating cho từng tên miền trong bảng"',
+      "Tra cứu Ahrefs Domain Rating cho từng tên miền trong bảng",
     );
     expect(html).toContain("Ahrefs DR");
     assertNoRawIds(html);

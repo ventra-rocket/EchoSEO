@@ -2,6 +2,7 @@ import { useIntl } from "react-intl";
 import type { Report } from "@/client/features/search-performance/SearchPerformanceColumns";
 import type { FilterInput } from "@/client/features/search-performance/searchPerformanceQueries";
 import type { MessageId } from "@/client/i18n/messages";
+import { Select } from "@/client/ui/select";
 import {
   GSC_BRANDED_CLASSIFICATIONS,
   type GscBrandedClassification,
@@ -51,7 +52,7 @@ const BRAND_MESSAGE_IDS: Record<GscBrandedClassification, MessageId> = {
 // Sentinel for "no filter" in the selects; never sent to the server.
 const ALL = "ALL";
 
-const SELECT_CLASS = "select select-bordered select-sm w-36";
+const SELECT_CLASS = "sm:w-36";
 
 /**
  * Search type, scope, device, country, brand, and date range selects of the
@@ -80,10 +81,14 @@ export function SearchPerformanceSelects({
   const showBrand =
     supportsQueries && (Boolean(filters.brand) || !brandUnavailable);
   const country = filters.country;
+  const countries = report.countries.map((row) => row.key);
+  // Keep the chosen country listed when the filtered breakdown no longer
+  // returns it.
+  if (country && !countries.includes(country)) countries.unshift(country);
 
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-      <select
+    <div className="ml-auto grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+      <Select
         className={SELECT_CLASS}
         value={filters.searchType}
         onChange={(event) => {
@@ -105,15 +110,13 @@ export function SearchPerformanceSelects({
           });
         }}
         aria-label={intl.formatMessage({ id: "searchPerf.filter.searchType" })}
-      >
-        {SEARCH_PERFORMANCE_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {intl.formatMessage({ id: TYPE_MESSAGE_IDS[type] })}
-          </option>
-        ))}
-      </select>
+        options={SEARCH_PERFORMANCE_TYPES.map((type) => ({
+          value: type,
+          label: intl.formatMessage({ id: TYPE_MESSAGE_IDS[type] }),
+        }))}
+      />
       {searchTypeSupportsGenerativeAi(filters.searchType) ? (
-        <select
+        <Select
           className={SELECT_CLASS}
           value={filters.scope}
           onChange={(event) => {
@@ -130,16 +133,14 @@ export function SearchPerformanceSelects({
             }
           }}
           aria-label={intl.formatMessage({ id: "searchPerf.filter.scope" })}
-        >
-          {SEARCH_PERFORMANCE_SCOPES.map((scope) => (
-            <option key={scope} value={scope}>
-              {intl.formatMessage({ id: SCOPE_MESSAGE_IDS[scope] })}
-            </option>
-          ))}
-        </select>
+          options={SEARCH_PERFORMANCE_SCOPES.map((scope) => ({
+            value: scope,
+            label: intl.formatMessage({ id: SCOPE_MESSAGE_IDS[scope] }),
+          }))}
+        />
       ) : null}
       {filters.searchType === "discover" ? null : (
-        <select
+        <Select
           className={SELECT_CLASS}
           value={filters.device ?? ALL}
           onChange={(event) =>
@@ -150,18 +151,19 @@ export function SearchPerformanceSelects({
             })
           }
           aria-label={intl.formatMessage({ id: "searchPerf.filter.device" })}
-        >
-          <option value={ALL}>
-            {intl.formatMessage({ id: "searchPerf.filter.allDevices" })}
-          </option>
-          {GSC_DEVICES.map((device) => (
-            <option key={device} value={device}>
-              {intl.formatMessage({ id: DEVICE_MESSAGE_IDS[device] })}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: ALL,
+              label: intl.formatMessage({ id: "searchPerf.filter.allDevices" }),
+            },
+            ...GSC_DEVICES.map((device) => ({
+              value: device,
+              label: intl.formatMessage({ id: DEVICE_MESSAGE_IDS[device] }),
+            })),
+          ]}
+        />
       )}
-      <select
+      <Select
         className={SELECT_CLASS}
         value={country ?? ALL}
         onChange={(event) =>
@@ -171,23 +173,16 @@ export function SearchPerformanceSelects({
           })
         }
         aria-label={intl.formatMessage({ id: "searchPerf.filter.country" })}
-      >
-        <option value={ALL}>
-          {intl.formatMessage({ id: "searchPerf.filter.allCountries" })}
-        </option>
-        {/* Keep the chosen country listed when the filtered breakdown no
-            longer returns it. */}
-        {country && !report.countries.some((row) => row.key === country) ? (
-          <option value={country}>{country.toUpperCase()}</option>
-        ) : null}
-        {report.countries.map((row) => (
-          <option key={row.key} value={row.key}>
-            {row.key.toUpperCase()}
-          </option>
-        ))}
-      </select>
+        options={[
+          {
+            value: ALL,
+            label: intl.formatMessage({ id: "searchPerf.filter.allCountries" }),
+          },
+          ...countries.map((key) => ({ value: key, label: key.toUpperCase() })),
+        ]}
+      />
       {showBrand ? (
-        <select
+        <Select
           className={SELECT_CLASS}
           value={filters.brand ?? ALL}
           disabled={hasQueryFilter}
@@ -206,18 +201,19 @@ export function SearchPerformanceSelects({
             })
           }
           aria-label={intl.formatMessage({ id: "searchPerf.filter.brand" })}
-        >
-          <option value={ALL}>
-            {intl.formatMessage({ id: "searchPerf.filter.allQueries" })}
-          </option>
-          {GSC_BRANDED_CLASSIFICATIONS.map((brand) => (
-            <option key={brand} value={brand}>
-              {intl.formatMessage({ id: BRAND_MESSAGE_IDS[brand] })}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: ALL,
+              label: intl.formatMessage({ id: "searchPerf.filter.allQueries" }),
+            },
+            ...GSC_BRANDED_CLASSIFICATIONS.map((brand) => ({
+              value: brand,
+              label: intl.formatMessage({ id: BRAND_MESSAGE_IDS[brand] }),
+            })),
+          ]}
+        />
       ) : null}
-      <select
+      <Select
         className={SELECT_CLASS}
         value={filters.dateRange}
         onChange={(event) => {
@@ -227,13 +223,11 @@ export function SearchPerformanceSelects({
           if (next) onChange({ dateRange: next });
         }}
         aria-label={intl.formatMessage({ id: "searchPerf.filter.dateRange" })}
-      >
-        {SEARCH_PERFORMANCE_RANGES.map((range) => (
-          <option key={range} value={range}>
-            {intl.formatMessage({ id: RANGE_MESSAGE_IDS[range] })}
-          </option>
-        ))}
-      </select>
+        options={SEARCH_PERFORMANCE_RANGES.map((range) => ({
+          value: range,
+          label: intl.formatMessage({ id: RANGE_MESSAGE_IDS[range] }),
+        }))}
+      />
     </div>
   );
 }

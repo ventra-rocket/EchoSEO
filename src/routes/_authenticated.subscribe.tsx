@@ -1,9 +1,9 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AutumnProvider, useCustomer } from "autumn-js/react";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Settings, TriangleAlert, User } from "lucide-react";
+import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { ThemePreferenceMenuItems } from "@/client/components/ThemePreferenceMenuItems";
+import { OnboardingAccountMenu } from "@/client/features/onboarding/OnboardingAccountMenu";
 import { EchoSeoLogo } from "@/client/components/EchoSeoLogo";
 import {
   AUTH_ACTION,
@@ -11,11 +11,12 @@ import {
   AuthFormError,
   AuthPageCard,
 } from "@/client/features/auth/AuthPage";
-import { Button, buttonClass } from "@/client/ui/button";
+import { Button } from "@/client/ui/button";
 import { Spinner } from "@/client/ui/spinner";
+import { Tooltip } from "@/client/ui/tooltip";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getStoredRedditAttribution } from "@/client/lib/reddit-attribution";
-import { signOutAndRedirect, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
 import { getSubscribeRouteState } from "@/client/features/billing/route-state";
@@ -244,7 +245,7 @@ function SubscribePageContent() {
 
   return (
     <div className="w-full max-w-md space-y-6 py-12 sm:py-6">
-      <SubscribePageAccountMenu email={session?.user?.email} />
+      <OnboardingAccountMenu email={session?.user?.email} />
 
       <div className="text-center">
         <EchoSeoLogo className="mx-auto size-10" />
@@ -314,17 +315,19 @@ function SubscribePageContent() {
             id="billingPlans.subscribe.guaranteeSentence"
             values={{
               tooltip: (chunks) => (
-                <span
-                  className="tooltip before:max-w-60 before:whitespace-normal"
-                  data-tip={intl.formatMessage(
+                <Tooltip
+                  content={intl.formatMessage(
                     { id: "billingPlans.subscribe.guaranteeTooltip" },
                     { email: SUPPORT_EMAIL },
                   )}
                 >
-                  <span className="cursor-help underline decoration-dotted">
+                  <span
+                    tabIndex={0}
+                    className="cursor-help underline decoration-dotted"
+                  >
                     {chunks}
                   </span>
-                </span>
+                </Tooltip>
               ),
             }}
           />
@@ -354,56 +357,6 @@ function SubscribePageContent() {
             <FormattedMessage id="billingPlans.subscribe.backToApp" />
           </Button>
         ) : null}
-      </div>
-    </div>
-  );
-}
-
-function SubscribePageAccountMenu({ email }: { email: string | undefined }) {
-  const intl = useIntl();
-  if (!email) return null;
-
-  const handleSignOut = () => signOutAndRedirect();
-
-  return (
-    <div className="fixed top-4 right-4 z-20">
-      <div className="dropdown dropdown-end">
-        <button
-          type="button"
-          tabIndex={0}
-          className={buttonClass("secondary", "lg", true, "rounded-full")}
-          aria-label={intl.formatMessage({
-            id: "billingPlans.accountMenu.openAria",
-          })}
-        >
-          <User aria-hidden="true" />
-        </button>
-        <ul
-          tabIndex={0}
-          className="dropdown-content menu z-20 mt-2 w-60 border border-border bg-popover p-2"
-        >
-          <li className="menu-title max-w-full">
-            <span className="truncate text-foreground" data-ph-mask>
-              {email}
-            </span>
-          </li>
-          <li>
-            <Link to="/settings" className="flex items-center gap-2">
-              <Settings className="size-4" />
-              <FormattedMessage id="billingPlans.accountMenu.settingsLink" />
-            </Link>
-          </li>
-          <ThemePreferenceMenuItems />
-          <li>
-            <button
-              type="button"
-              className="text-red-600 dark:text-red-400"
-              onClick={handleSignOut}
-            >
-              <FormattedMessage id="billingPlans.accountMenu.signOut" />
-            </button>
-          </li>
-        </ul>
       </div>
     </div>
   );

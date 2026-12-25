@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Button } from "@/client/ui/button";
+import { Input } from "@/client/ui/input";
+import { Select } from "@/client/ui/select";
 import {
   DEFAULT_POSITION_RANGE,
   type PositionRange,
@@ -46,33 +49,35 @@ export function PositionRangeSelect({
 
   return (
     <>
-      <select
-        className="select select-bordered select-sm w-auto"
+      <Select
+        className="w-auto"
         aria-label={intl.formatMessage({ id: "searchPerf.position.label" })}
-        value={custom ? CUSTOM : presetIndex}
+        value={custom ? CUSTOM : String(presetIndex)}
+        options={[
+          ...PRESETS.map(({ minPosition, maxPosition }, index) => ({
+            value: String(index),
+            label:
+              maxPosition === null
+                ? intl.formatMessage(
+                    { id: "searchPerf.position.from" },
+                    { min: minPosition },
+                  )
+                : intl.formatMessage(
+                    { id: "searchPerf.position.range" },
+                    { min: minPosition, max: maxPosition },
+                  ),
+          })),
+          {
+            value: CUSTOM,
+            label: intl.formatMessage({ id: "searchPerf.position.custom" }),
+          },
+        ]}
         onChange={(event) => {
           const preset = PRESETS[Number(event.target.value)];
           setEditing(!preset);
           if (preset) onChange(preset);
         }}
-      >
-        {PRESETS.map(({ minPosition, maxPosition }, index) => (
-          <option key={minPosition} value={index}>
-            {maxPosition === null
-              ? intl.formatMessage(
-                  { id: "searchPerf.position.from" },
-                  { min: minPosition },
-                )
-              : intl.formatMessage(
-                  { id: "searchPerf.position.range" },
-                  { min: minPosition, max: maxPosition },
-                )}
-          </option>
-        ))}
-        <option value={CUSTOM}>
-          {intl.formatMessage({ id: "searchPerf.position.custom" })}
-        </option>
-      </select>
+      />
       {custom ? <CustomRangeForm range={range} onApply={onChange} /> : null}
     </>
   );
@@ -94,7 +99,7 @@ function CustomRangeForm({
 
   return (
     <form
-      className="flex flex-wrap items-center gap-2 text-sm"
+      className="flex flex-wrap items-center gap-2 text-[13px]"
       onSubmit={(event) => {
         event.preventDefault();
         if (parsed) onApply(parsed);
@@ -102,34 +107,32 @@ function CustomRangeForm({
     >
       <label className="flex items-center gap-1.5">
         <FormattedMessage id="searchPerf.position.min" />
-        <input
+        <Input
           type="number"
           min={1}
           step="any"
-          className="input input-bordered input-sm w-20"
+          className="w-20"
+          invalid={!parsed}
           value={min}
           onChange={(event) => setMin(event.target.value)}
         />
       </label>
       <label className="flex items-center gap-1.5">
         <FormattedMessage id="searchPerf.position.max" />
-        <input
+        <Input
           type="number"
           min={1}
           step="any"
-          className="input input-bordered input-sm w-32"
+          className="w-32"
+          invalid={!parsed}
           placeholder={intl.formatMessage({ id: "searchPerf.position.noMax" })}
           value={max}
           onChange={(event) => setMax(event.target.value)}
         />
       </label>
-      <button
-        type="submit"
-        className="btn btn-primary btn-sm"
-        disabled={!parsed}
-      >
+      <Button type="submit" disabled={!parsed}>
         <FormattedMessage id="searchPerf.position.apply" />
-      </button>
+      </Button>
       {parsed ? null : (
         <span role="alert" className="text-error">
           <FormattedMessage id="searchPerf.position.invalid" />

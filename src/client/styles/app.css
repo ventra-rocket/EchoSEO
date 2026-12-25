@@ -222,23 +222,6 @@ body {
   }
 }
 
-/* Tinted callouts: a wash and a hairline of the tone, with normal text. */
-.alert {
-  @apply flex gap-3 rounded-xl border border-base-300 bg-base-100 p-4 text-sm text-base-content;
-}
-.alert-warning {
-  @apply border-warning/25 bg-warning/8;
-}
-.alert-error {
-  @apply border-error/25 bg-error/8;
-}
-.alert-warning > svg:first-child {
-  color: var(--color-warning);
-}
-.alert-error > svg:first-child {
-  color: var(--color-error);
-}
-
 /* Tag chip colors — muted background + readable text in both themes.
    Text uses darker shades on light theme for contrast, lighter on dark. */
 .tag-chip-slate {
@@ -386,48 +369,6 @@ html[data-theme="openseo-dark"] {
   --trend-tooltip-shadow: oklch(0% 0 0 / 0.35);
 }
 
-/* ── Dark-theme text ramp ──────────────────────────────────────────────────
-   The markup dims secondary text with `text-base-content/NN` and the same
-   alpha that reads fine on white ground turns body copy to murk on the dark
-   one. Retuned here at the emitted utility (one place) instead of hundreds of
-   call sites: the body band (/60–/70) is lifted to a 75% floor, the metadata
-   band (/55 and below) stays visibly dimmer but compensates for the raised
-   card, and every step keeps its relative order so no usage renders brighter
-   than a step above it. Decorative /30–/45 are left alone. These rules are
-   unlayered, so they win over Tailwind's layered utilities by cascade, not
-   specificity. Variant-prefixed forms (hover:, sm:) compile to other class
-   names and are not remapped. */
-html[data-theme="openseo-dark"] .text-base-content\/50 {
-  color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/55 {
-  color: color-mix(in oklab, var(--color-base-content) 58%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/60 {
-  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/65 {
-  color: color-mix(in oklab, var(--color-base-content) 77%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/68 {
-  color: color-mix(in oklab, var(--color-base-content) 78%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/70 {
-  color: color-mix(in oklab, var(--color-base-content) 81%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/75 {
-  color: color-mix(in oklab, var(--color-base-content) 84%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/80 {
-  color: color-mix(in oklab, var(--color-base-content) 87%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/85 {
-  color: color-mix(in oklab, var(--color-base-content) 90%, transparent);
-}
-html[data-theme="openseo-dark"] .text-base-content\/90 {
-  color: color-mix(in oklab, var(--color-base-content) 93%, transparent);
-}
-
 /* ── Shared utilities of the signed-in app ── */
 
 /* Muted metadata line — source, freshness, provenance. */
@@ -435,24 +376,9 @@ html[data-theme="openseo-dark"] .text-base-content\/90 {
   @apply text-xs text-base-content/60;
 }
 
-/* Shared visible focus ring for custom (non-daisyUI) interactive elements such
+/* Shared visible focus ring for custom interactive elements such
    as the skip link, rail controls, and the drawer close button. */
 .signal-focus:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-
-/* Motion. One spin for the refresh icon, off under reduced motion. */
-@keyframes signal-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.signal-spin {
-  animation: signal-spin 0.8s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .signal-spin {
-    animation: none;
-  }
 }

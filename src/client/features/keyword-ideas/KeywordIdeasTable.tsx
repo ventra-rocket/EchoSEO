@@ -270,7 +270,7 @@ export function KeywordIdeasTable({
         selectedCount={selected.length}
         onClear={() => setRowSelection({})}
         actions={
-          <div className="flex items-center gap-1 px-1.5">
+          <div className="flex flex-wrap items-center gap-1 px-1.5 max-sm:py-1.5">
             <TableBulkActionButton
               icon={<Copy className="size-3.5" />}
               onClick={() => void copy()}

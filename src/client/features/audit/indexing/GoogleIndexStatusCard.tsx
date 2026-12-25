@@ -147,7 +147,7 @@ function ReadyBody({
 
       <div className="flex flex-wrap items-center gap-3 text-[13px]">
         <a
-          className="link link-primary inline-flex items-center gap-1"
+          className="text-primary underline underline-offset-2 inline-flex items-center gap-1"
           href={sitemapsDeepLink}
           target="_blank"
           rel="noreferrer"
@@ -227,7 +227,7 @@ function InspectionResult({
       </dl>
       {inspection.inspectionResultLink && (
         <a
-          className="link link-primary mt-2 inline-flex items-center gap-1 text-xs"
+          className="text-primary underline underline-offset-2 mt-2 inline-flex items-center gap-1 text-xs"
           href={inspection.inspectionResultLink}
           target="_blank"
           rel="noreferrer"

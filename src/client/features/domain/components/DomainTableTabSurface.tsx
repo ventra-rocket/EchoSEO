@@ -6,7 +6,6 @@ import { FilterToggleButton } from "@/client/features/domain/components/FilterTo
 import { TableLoadingRows } from "@/client/features/domain/components/TableLoadingRows";
 import type { DomainTableExportAction } from "@/client/features/domain/components/useDomainExportActions";
 import { getLocalizedErrorMessage } from "@/client/lib/error-messages";
-import { buttonClass } from "@/client/ui/button";
 import { cn } from "@/client/ui/lib/utils";
 
 type Props = {
@@ -62,10 +61,7 @@ export function DomainTableTabSurface({
           </span>
         )}
         <div className="flex-1" />
-        <TableExportMenu
-          actions={exportActions}
-          buttonClassName={buttonClass("ghost")}
-        />
+        <TableExportMenu actions={exportActions} />
       </div>
 
       {filterPanel}

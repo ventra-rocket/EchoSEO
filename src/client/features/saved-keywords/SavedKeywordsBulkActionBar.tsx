@@ -35,7 +35,7 @@ export function SavedKeywordsBulkActionBar({
       onClear={onClear}
       actions={
         <>
-          <div className="flex items-center gap-0.5 px-1.5">
+          <div className="flex flex-wrap items-center gap-0.5 px-1.5 max-sm:py-1.5">
             <TableBulkActionButton
               icon={<Tags className="size-3.5" />}
               onClick={onOpenTags}

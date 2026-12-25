@@ -7,7 +7,8 @@ import {
   Sheet,
 } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { buttonClass } from "@/client/ui/button";
+import { Button } from "@/client/ui/button";
+import { Menu } from "@/client/ui/menu";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
 import type { BacklinksSearchState } from "./backlinksPageTypes";
@@ -42,63 +43,48 @@ export function BacklinksExportMenu({
     }
   };
 
+  const label = intl.formatMessage({ id: "backlinksTables.export.ariaLabel" });
   return (
-    <div className="dropdown dropdown-end">
-      <div
-        tabIndex={0}
-        role="button"
-        className={buttonClass(
-          "ghost",
-          "md",
-          false,
-          rows.length === 0 ? "pointer-events-none opacity-50" : undefined,
-        )}
-        aria-label={intl.formatMessage({
-          id: "backlinksTables.export.ariaLabel",
-        })}
-      >
-        <Download className="size-4" />
-        <FormattedMessage id="common.table.export" />
-        <ChevronDown className="size-3 opacity-60" />
-      </div>
-      <ul
-        tabIndex={0}
-        role="menu"
-        className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-56"
-      >
-        <li>
-          <button
-            type="button"
-            onClick={() => void handleExportToSheets()}
-            disabled={!canExport}
-          >
-            {isExportingSheets ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Sheet className="size-4" />
-            )}
-            <FormattedMessage id="common.sheets.export" />
-          </button>
-        </li>
-        <li>
-          <button
-            type="button"
-            onClick={() =>
-              exportBacklinksTabCsv({
-                tab: activeTab,
-                target: exportTarget,
-                headers,
-                rows,
-              })
-            }
-            disabled={rows.length === 0}
-          >
-            <Download className="size-4" />
-            <FormattedMessage id="linkIndex.export" />
-          </button>
-        </li>
-      </ul>
-    </div>
+    <Menu
+      align="end"
+      aria-label={label}
+      trigger={
+        <Button
+          variant="ghost"
+          icon={<Download />}
+          iconRight={<ChevronDown className="opacity-60" />}
+          disabled={rows.length === 0}
+          loading={isExportingSheets}
+          aria-label={label}
+        >
+          <FormattedMessage id="common.table.export" />
+        </Button>
+      }
+      items={[
+        {
+          id: "sheets",
+          icon: <Sheet />,
+          label: intl.formatMessage({ id: "common.sheets.export" }),
+          disabled: !canExport,
+        },
+        {
+          id: "csv",
+          icon: <Download />,
+          label: intl.formatMessage({ id: "linkIndex.export" }),
+        },
+      ]}
+      onSelect={(item) => {
+        if (item.id === "sheets") void handleExportToSheets();
+        else {
+          exportBacklinksTabCsv({
+            tab: activeTab,
+            target: exportTarget,
+            headers,
+            rows,
+          });
+        }
+      }}
+    />
   );
 }
 
@@ -116,39 +102,30 @@ export function BacklinksActionsMenu({
     id: "backlinksTables.actions.ariaLabel",
   });
   return (
-    <div className="dropdown dropdown-end">
-      <div
-        tabIndex={0}
-        role="button"
-        className={buttonClass("ghost", "md", true)}
-        aria-label={actionsLabel}
-        title={actionsLabel}
-      >
-        <MoreHorizontal className="size-4" />
-      </div>
-      <ul
-        tabIndex={0}
-        role="menu"
-        className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-52"
-      >
-        <li>
-          <button
-            type="button"
-            onClick={() => void loadRatings(ratableDomains)}
-            disabled={isLoadingRatings}
-            title={intl.formatMessage({
-              id: "backlinksTables.actions.ahrefsDrTitle",
-            })}
-          >
-            {isLoadingRatings ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Gauge className="size-4" />
-            )}
-            <FormattedMessage id="backlinksTables.metric.ahrefsDr" />
-          </button>
-        </li>
-      </ul>
-    </div>
+    <Menu
+      align="end"
+      aria-label={actionsLabel}
+      trigger={
+        <Button
+          variant="ghost"
+          icon={<MoreHorizontal />}
+          loading={isLoadingRatings}
+          aria-label={actionsLabel}
+          title={actionsLabel}
+        />
+      }
+      items={[
+        {
+          id: "ratings",
+          icon: <Gauge />,
+          label: intl.formatMessage({ id: "backlinksTables.metric.ahrefsDr" }),
+          description: intl.formatMessage({
+            id: "backlinksTables.actions.ahrefsDrTitle",
+          }),
+          disabled: isLoadingRatings,
+        },
+      ]}
+      onSelect={() => void loadRatings(ratableDomains)}
+    />
   );
 }
