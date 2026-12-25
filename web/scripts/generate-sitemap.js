@@ -21,7 +21,7 @@ const DEFAULT_SITE_URL = "https://echoseo.ventrarocket.vn";
 const SITE_URL = (process.env.SITE_URL ?? DEFAULT_SITE_URL).replace(/\/+$/, "");
 
 // /privacy and /terms-and-conditions are deliberately absent: the app holds the
-// only copy of the legal text and the apex 301s to it (see public/_redirects),
+// only copy of the legal text and the apex redirects to it (see public/_redirects),
 // so listing them here would submit a redirect as if it were a page.
 //
 // `/vi` is listed even though it is a translation of `/`: it self-canonicalizes

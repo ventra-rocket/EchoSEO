@@ -11,6 +11,11 @@ apex out of this Worker's `routes`: a deploy that lists it takes the hostname
 away from the landing Worker, and the marketing site disappears until someone
 notices. Old apex links to app paths are redirected in `web/public/_redirects`.
 
+The marketing site is deployed by hand from `main`, with `pnpm run deploy` in
+`web/`. While the app is paused, a third Worker, `echoseo-redirect` in the
+Ventra-Rocket-Landing repository, holds `app.echoseo.ventrarocket.vn` and sends
+visitors to the explainer post. It must not list the apex either.
+
 ## Production deploy
 
 ```bash
