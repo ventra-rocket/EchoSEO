@@ -1,12 +1,22 @@
 # Contributing to EchoSEO
 
-EchoSEO is a fork of [`every-app/open-seo`](https://github.com/every-app/open-seo)
-(MIT). It has diverged substantially — bilingual UI, a DataForSEO provider seam,
-its own audit engine — and it stays **D1-only**. Read
-[`AGENTS.md`](../AGENTS.md) before your first change; it is the short list of
-things this project will not accept.
+Thank you for helping. Bug reports, translations, docs and code all count.
 
-See [`LOCAL_DEVELOPMENT.md`](./LOCAL_DEVELOPMENT.md) for how to run the app.
+- **Question or early idea?** Start a [discussion](https://github.com/ventra-rocket/EchoSEO/discussions).
+- **Bug or concrete request?** Open an [issue](https://github.com/ventra-rocket/EchoSEO/issues/new/choose). English and Vietnamese are both fine.
+- **Security problem?** Report it privately, see [`SECURITY.md`](../SECURITY.md).
+- **Looking for something to do?** Try the [good first issues](https://github.com/ventra-rocket/EchoSEO/labels/good%20first%20issue).
+
+By taking part you agree to follow the [code of conduct](../CODE_OF_CONDUCT.md).
+Your contribution is released under the project's [MIT license](../LICENSE).
+
+## Your first change
+
+1. Fork the repository, clone your fork and create a branch, for example `fix/audit-export`.
+2. Run the app with [`LOCAL_DEVELOPMENT.md`](./LOCAL_DEVELOPMENT.md). You need no API key.
+3. Read [what the project will reject](#things-this-project-will-reject), so you do not spend time on it.
+4. Make the change, add a test when behaviour changes, and run the checks below.
+5. Open a pull request against `main`. Commits and titles follow [Conventional Commits](https://www.conventionalcommits.org), such as `fix(audit): keep the export open`.
 
 ## Reproducible checks
 
@@ -82,6 +92,7 @@ anyway serves the wrong product.
 
 ## Upstream
 
+EchoSEO is a fork of [`every-app/open-seo`](https://github.com/every-app/open-seo).
 Upstream fixes are ported by hand, never merged or cherry-picked: the trees have
 diverged far enough that a patch will not apply, and forcing one has broken this
 repo before. Read the upstream diff, find the equivalent code here, and write

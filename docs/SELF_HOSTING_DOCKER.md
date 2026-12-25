@@ -10,10 +10,10 @@ The default `compose.yaml` uses this repo's published GHCR image:
 
 > **Important:** that image is published by
 > [`.github/workflows/docker-image.yml`](../.github/workflows/docker-image.yml)
-> on every push to `main` and every `v*` tag of `ventra-rocket/EchoSEO`. If no
-> such build has run yet, `docker compose pull` will 404 — use the [Build your
-> own image locally](#build-your-own-image-locally) path until it has. The
-> recommended production path is Cloudflare — see
+> on every push to `main` and every `v*` tag of `ventra-rocket/EchoSEO`. If
+> `docker compose up` answers `denied` or `not found` for that image, [build your
+> own image](#build-your-own-image-locally) instead; it takes two commands. To
+> put EchoSEO online for a team, use
 > [`SELF_HOSTING_CLOUDFLARE.md`](SELF_HOSTING_CLOUDFLARE.md).
 
 ## Prerequisites

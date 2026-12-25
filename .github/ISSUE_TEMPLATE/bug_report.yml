@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. You can write in English or Vietnamese.
+        Remove API keys, tokens and customer data before you post.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Site Audit
+        2. Enter example.com and start the audit
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you run EchoSEO?
+      options:
+        - Locally with pnpm dev
+        - Docker
+        - Cloudflare
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Run `git rev-parse --short HEAD`, or give the Docker image tag.
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Data service, if one is involved
+      placeholder: Search Console, cloro.dev, DataForSEO
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Server output, the browser console, or a screenshot.

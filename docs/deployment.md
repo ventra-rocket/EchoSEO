@@ -1,5 +1,48 @@
 # Deployment
 
+How VentraRocket runs its own instance. To deploy yours, follow
+[`SELF_HOSTING_CLOUDFLARE.md`](SELF_HOSTING_CLOUDFLARE.md).
+
+## Paused since 2026-10-25
+
+The `open-seo` Worker is kept
+dormant so its secrets and Durable Object storage survive: the
+`app.echoseo.ventrarocket.vn` custom domain and all cron triggers were
+removed, and the single weekly report subscription
+(`b0ff5e4c-3f28-446f-880e-d0c0d427b4e2`) was set to `enabled = 0` so its
+Durable Object alarm disarms itself on the next wake. The marketing
+site is live again since 2026-12-25 as the `echoseo-landing` Worker; only the
+app is paused. D1, R2, and both KV namespaces are untouched.
+
+To resume, re-upgrade the account to Workers Paid FIRST. A
+[D1 database is capped at 500 MB on Workers Free](https://developers.cloudflare.com/d1/platform/limits/)
+and this one is 655 MB, so every write is rejected with `Exceeded maximum DB
+size [code: 7500]`: the resume attempt on 2026-12-11 died on the first
+migration, before any schema change was applied. That rejection is also how
+the plan was determined — a deploy token cannot read billing (the
+subscriptions API answers `9106 Authentication failed`), but only a Free
+account enforces 500 MB.
+
+Deleting rows is not a way back under the cap: D1 exposes no `VACUUM` or any
+other compaction command, so there is no supported way to make the file
+smaller.
+
+The other bindings are not what blocks a Free deploy, contrary to what this
+note claimed before. Durable Objects do run on Free, and all four classes
+here are SQLite-backed (`new_sqlite_classes`, the only backend Free allows).
+Workflows run on Free too — but with
+[10 ms of compute per step](https://developers.cloudflare.com/workflows/reference/limits/)
+against 30 s on Paid, which the audit, rank-check, AI-visibility and
+local-rank workflows would blow through on real work. Free also shortens D1
+Time Travel from 30 days to 7.
+
+Then: run `pnpm run deploy` (migrates D1, restores the custom domain and
+crons from `wrangler.jsonc`, and creates the `ai-visibility-workflow` and
+`local-rank-workflow` Workflows), point the old app links in
+`web/public/_redirects` back at the app and deploy `web/`, then turn the
+weekly report back on from the report
+settings UI so its alarm is re-armed.
+
 ## Platform
 
 Cloudflare Workers, deployed as the `open-seo` Worker on the
