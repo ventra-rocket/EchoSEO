@@ -18,10 +18,14 @@ import { Route as GuidesSplatRouteImport } from './routes/guides/$'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as BlogsSplatRouteImport } from './routes/blogs/$'
 import { Route as MarketingViRouteImport } from './routes/_marketing/vi'
+import { Route as MarketingTermsAndConditionsRouteImport } from './routes/_marketing/terms-and-conditions'
+import { Route as MarketingPrivacyRouteImport } from './routes/_marketing/privacy'
 import { Route as MarketingPricingRouteImport } from './routes/_marketing/pricing'
 import { Route as MarketingOpenSourceSeoRouteImport } from './routes/_marketing/open-source-seo'
 import { Route as MarketingGoogleSearchConsoleMcpRouteImport } from './routes/_marketing/google-search-console-mcp'
 import { Route as MarketingFeaturesIndexRouteImport } from './routes/_marketing/features/index'
+import { Route as MarketingViQuyenRiengTuRouteImport } from './routes/_marketing/vi_.quyen-rieng-tu'
+import { Route as MarketingViDieuKhoanRouteImport } from './routes/_marketing/vi_.dieu-khoan'
 import { Route as MarketingFeaturesSiteAuditRouteImport } from './routes/_marketing/features/site-audit'
 import { Route as MarketingFeaturesSavedKeywordsRouteImport } from './routes/_marketing/features/saved-keywords'
 import { Route as MarketingFeaturesRankTrackingRouteImport } from './routes/_marketing/features/rank-tracking'
@@ -76,6 +80,17 @@ const MarketingViRoute = MarketingViRouteImport.update({
   path: '/vi',
   getParentRoute: () => MarketingRoute,
 } as any)
+const MarketingTermsAndConditionsRoute =
+  MarketingTermsAndConditionsRouteImport.update({
+    id: '/terms-and-conditions',
+    path: '/terms-and-conditions',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingPrivacyRoute = MarketingPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const MarketingPricingRoute = MarketingPricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -95,6 +110,16 @@ const MarketingGoogleSearchConsoleMcpRoute =
 const MarketingFeaturesIndexRoute = MarketingFeaturesIndexRouteImport.update({
   id: '/features/',
   path: '/features/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingViQuyenRiengTuRoute = MarketingViQuyenRiengTuRouteImport.update({
+  id: '/vi_/quyen-rieng-tu',
+  path: '/vi/quyen-rieng-tu',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingViDieuKhoanRoute = MarketingViDieuKhoanRouteImport.update({
+  id: '/vi_/dieu-khoan',
+  path: '/vi/dieu-khoan',
   getParentRoute: () => MarketingRoute,
 } as any)
 const MarketingFeaturesSiteAuditRoute =
@@ -156,6 +181,8 @@ export interface FileRoutesByFullPath {
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/pricing': typeof MarketingPricingRoute
+  '/privacy': typeof MarketingPrivacyRoute
+  '/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/vi': typeof MarketingViRoute
   '/blogs/$': typeof BlogsSplatRoute
   '/docs/$': typeof DocsSplatRoute
@@ -172,12 +199,16 @@ export interface FileRoutesByFullPath {
   '/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/vi/dieu-khoan': typeof MarketingViDieuKhoanRoute
+  '/vi/quyen-rieng-tu': typeof MarketingViQuyenRiengTuRoute
   '/features/': typeof MarketingFeaturesIndexRoute
 }
 export interface FileRoutesByTo {
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/pricing': typeof MarketingPricingRoute
+  '/privacy': typeof MarketingPrivacyRoute
+  '/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/vi': typeof MarketingViRoute
   '/blogs/$': typeof BlogsSplatRoute
   '/docs/$': typeof DocsSplatRoute
@@ -195,6 +226,8 @@ export interface FileRoutesByTo {
   '/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/vi/dieu-khoan': typeof MarketingViDieuKhoanRoute
+  '/vi/quyen-rieng-tu': typeof MarketingViQuyenRiengTuRoute
   '/features': typeof MarketingFeaturesIndexRoute
 }
 export interface FileRoutesById {
@@ -203,6 +236,8 @@ export interface FileRoutesById {
   '/_marketing/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/_marketing/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/_marketing/pricing': typeof MarketingPricingRoute
+  '/_marketing/privacy': typeof MarketingPrivacyRoute
+  '/_marketing/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/_marketing/vi': typeof MarketingViRoute
   '/blogs/$': typeof BlogsSplatRoute
   '/docs/$': typeof DocsSplatRoute
@@ -220,6 +255,8 @@ export interface FileRoutesById {
   '/_marketing/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/_marketing/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/_marketing/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/_marketing/vi_/dieu-khoan': typeof MarketingViDieuKhoanRoute
+  '/_marketing/vi_/quyen-rieng-tu': typeof MarketingViQuyenRiengTuRoute
   '/_marketing/features/': typeof MarketingFeaturesIndexRoute
 }
 export interface FileRouteTypes {
@@ -229,6 +266,8 @@ export interface FileRouteTypes {
     | '/google-search-console-mcp'
     | '/open-source-seo'
     | '/pricing'
+    | '/privacy'
+    | '/terms-and-conditions'
     | '/vi'
     | '/blogs/$'
     | '/docs/$'
@@ -245,12 +284,16 @@ export interface FileRouteTypes {
     | '/features/rank-tracking'
     | '/features/saved-keywords'
     | '/features/site-audit'
+    | '/vi/dieu-khoan'
+    | '/vi/quyen-rieng-tu'
     | '/features/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/google-search-console-mcp'
     | '/open-source-seo'
     | '/pricing'
+    | '/privacy'
+    | '/terms-and-conditions'
     | '/vi'
     | '/blogs/$'
     | '/docs/$'
@@ -268,6 +311,8 @@ export interface FileRouteTypes {
     | '/features/rank-tracking'
     | '/features/saved-keywords'
     | '/features/site-audit'
+    | '/vi/dieu-khoan'
+    | '/vi/quyen-rieng-tu'
     | '/features'
   id:
     | '__root__'
@@ -275,6 +320,8 @@ export interface FileRouteTypes {
     | '/_marketing/google-search-console-mcp'
     | '/_marketing/open-source-seo'
     | '/_marketing/pricing'
+    | '/_marketing/privacy'
+    | '/_marketing/terms-and-conditions'
     | '/_marketing/vi'
     | '/blogs/$'
     | '/docs/$'
@@ -292,6 +339,8 @@ export interface FileRouteTypes {
     | '/_marketing/features/rank-tracking'
     | '/_marketing/features/saved-keywords'
     | '/_marketing/features/site-audit'
+    | '/_marketing/vi_/dieu-khoan'
+    | '/_marketing/vi_/quyen-rieng-tu'
     | '/_marketing/features/'
   fileRoutesById: FileRoutesById
 }
@@ -370,6 +419,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingViRouteImport
       parentRoute: typeof MarketingRoute
     }
+    '/_marketing/terms-and-conditions': {
+      id: '/_marketing/terms-and-conditions'
+      path: '/terms-and-conditions'
+      fullPath: '/terms-and-conditions'
+      preLoaderRoute: typeof MarketingTermsAndConditionsRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/privacy': {
+      id: '/_marketing/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof MarketingPrivacyRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/_marketing/pricing': {
       id: '/_marketing/pricing'
       path: '/pricing'
@@ -396,6 +459,20 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features/'
       preLoaderRoute: typeof MarketingFeaturesIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/vi_/quyen-rieng-tu': {
+      id: '/_marketing/vi_/quyen-rieng-tu'
+      path: '/vi/quyen-rieng-tu'
+      fullPath: '/vi/quyen-rieng-tu'
+      preLoaderRoute: typeof MarketingViQuyenRiengTuRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/vi_/dieu-khoan': {
+      id: '/_marketing/vi_/dieu-khoan'
+      path: '/vi/dieu-khoan'
+      fullPath: '/vi/dieu-khoan'
+      preLoaderRoute: typeof MarketingViDieuKhoanRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/features/site-audit': {
@@ -468,6 +545,8 @@ interface MarketingRouteChildren {
   MarketingGoogleSearchConsoleMcpRoute: typeof MarketingGoogleSearchConsoleMcpRoute
   MarketingOpenSourceSeoRoute: typeof MarketingOpenSourceSeoRoute
   MarketingPricingRoute: typeof MarketingPricingRoute
+  MarketingPrivacyRoute: typeof MarketingPrivacyRoute
+  MarketingTermsAndConditionsRoute: typeof MarketingTermsAndConditionsRoute
   MarketingViRoute: typeof MarketingViRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
   MarketingFeaturesAiBrandVisibilityRoute: typeof MarketingFeaturesAiBrandVisibilityRoute
@@ -479,6 +558,8 @@ interface MarketingRouteChildren {
   MarketingFeaturesRankTrackingRoute: typeof MarketingFeaturesRankTrackingRoute
   MarketingFeaturesSavedKeywordsRoute: typeof MarketingFeaturesSavedKeywordsRoute
   MarketingFeaturesSiteAuditRoute: typeof MarketingFeaturesSiteAuditRoute
+  MarketingViDieuKhoanRoute: typeof MarketingViDieuKhoanRoute
+  MarketingViQuyenRiengTuRoute: typeof MarketingViQuyenRiengTuRoute
   MarketingFeaturesIndexRoute: typeof MarketingFeaturesIndexRoute
 }
 
@@ -486,6 +567,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingGoogleSearchConsoleMcpRoute: MarketingGoogleSearchConsoleMcpRoute,
   MarketingOpenSourceSeoRoute: MarketingOpenSourceSeoRoute,
   MarketingPricingRoute: MarketingPricingRoute,
+  MarketingPrivacyRoute: MarketingPrivacyRoute,
+  MarketingTermsAndConditionsRoute: MarketingTermsAndConditionsRoute,
   MarketingViRoute: MarketingViRoute,
   MarketingIndexRoute: MarketingIndexRoute,
   MarketingFeaturesAiBrandVisibilityRoute:
@@ -498,6 +581,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingFeaturesRankTrackingRoute: MarketingFeaturesRankTrackingRoute,
   MarketingFeaturesSavedKeywordsRoute: MarketingFeaturesSavedKeywordsRoute,
   MarketingFeaturesSiteAuditRoute: MarketingFeaturesSiteAuditRoute,
+  MarketingViDieuKhoanRoute: MarketingViDieuKhoanRoute,
+  MarketingViQuyenRiengTuRoute: MarketingViQuyenRiengTuRoute,
   MarketingFeaturesIndexRoute: MarketingFeaturesIndexRoute,
 }
 

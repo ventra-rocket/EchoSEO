@@ -13,7 +13,9 @@
  * drift apart are a real liability, so the second language lands as its own
  * change with its own review, not as a rushed mirror of this one.
  */
-import { LEGAL_CONTACT_EMAIL } from "@/shared/legal";
+// Relative, not `@/`: the marketing site in web/ renders this same text, and its
+// `@/` points at web/src.
+import { LEGAL_CONTACT_EMAIL } from "../../../shared/legal";
 
 export type LegalBlock =
   | { kind: "paragraph"; text: string }
