@@ -12,7 +12,6 @@ export const Route = createFileRoute("/_marketing/features/domain-overview")({
       description: page.description,
       path: "/features/domain-overview",
       titleSuffix: "EchoSEO",
-      imageAlt: page.imageAlt,
     }),
   component: () => <FeaturePageTemplate page={page} />,
 });

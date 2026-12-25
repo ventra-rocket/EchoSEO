@@ -1,77 +1,70 @@
 ---
-title: Open-Source SEO Software You Control
-description: Self-host EchoSEO, bring your own keys, and keep control of your SEO stack and data. See what ships today, what still costs money, and how to get started.
+title: Open-source SEO software you control
+description: Run EchoSEO yourself, choose your own data sources and keep your data. See what works today, what still costs money and what you take on.
 ---
 
-SEO software should not decide where your data lives, which provider you must use, or how much access you keep when a subscription changes.
+SEO software should not decide where your data lives, which data provider you use, or what you lose when a subscription ends.
 
-Open source gives you another option: run the software yourself, inspect how it works, and adapt it to your workflow. EchoSEO brings that model to SEO with a self-hostable, Cloudflare-native platform and bring-your-own-key access to paid competitive data.
+With open source you run the software yourself, read how it works and change what does not fit. EchoSEO brings that to SEO. It does not make every SEO task free, but it shows you what each part costs and lets you decide.
 
-That does not make every SEO workflow free. It makes the costs and trade-offs easier to see—and puts more of the decisions in your hands.
+## What changes when you run it yourself
 
-## What open source changes for SEO teams
+### You decide where it runs
 
-### You control the deployment
+EchoSEO runs on your own computer, in Docker, or on your own Cloudflare account. Projects, audits and keywords stay in a database you control.
 
-EchoSEO can be self-hosted on your own Cloudflare account. You choose the environment, configure the integrations you need, and keep control of the deployment instead of depending entirely on a closed SaaS product.
+That comes with work. You install it, update it and look after the place it runs.
 
-Self-hosting still comes with operational work. You are responsible for configuration, updates, and the infrastructure you use. For developers, technical marketers, and small teams that value control, that trade-off can be worthwhile.
+### You choose the data
 
-### You bring the data credentials
+Much of EchoSEO runs on open or free data. The site audit is its own crawler. Keyword ideas come from Google's suggestions. Linking domains and domain comparison come from [Common Crawl](https://commoncrawl.org/) and the Chrome UX Report. Search Console adds your own clicks and positions.
 
-Competitive SEO data is expensive to collect and maintain. Open-source application code does not remove that underlying cost.
+Some data has no free source. Search volume, backlink URLs, competitor keywords and Brand Lookup need [DataForSEO](https://dataforseo.com/). Live Google rankings and AI answers need one of a few paid services. You add a key only for what you use, and the service bills you directly.
 
-EchoSEO's inherited keyword, rank-tracking, backlink, and competitor surfaces use your own [DataForSEO](https://dataforseo.com/) credentials. You pay the provider for the queries you run rather than buying access to the same data through a large fixed software bundle. First-party Google Search Console data can also be connected for your own properties.
+### You can read and change the code
 
-This separation matters: the application, the deployment, and the data provider are not treated as one inseparable subscription.
+You can check how a score is worked out, or change a rule that does not suit your site. Open code is not a promise of quality or security. It gives you the chance to look, and you should still review what you run.
 
-### You can inspect and extend the workflow
+## What works today
 
-Readable source code makes behavior easier to examine and gives teams a path to modify the product for their own needs. It also makes upstream contributions possible when a change would help other users.
+EchoSEO is an alpha. These parts work with no key:
 
-Transparency is not an automatic security or quality guarantee. It creates the opportunity to review, test, and improve the software. Teams should still evaluate the code, configuration, dependencies, and deployment practices for their own requirements.
+- A site audit that explains each issue and scans again to see which fixes landed
+- Keyword ideas, grouped by what the person wants
+- Linking domains, link gap and domain comparison
+- An [MCP server with 35 tools](/docs/mcp), and skills that teach an AI agent how to use them
 
-## What EchoSEO includes today
+With Search Console connected, which is also free, you get search performance, traffic drops, page briefs and a before and after view of each change.
 
-EchoSEO is in alpha, so it is important to separate available features from the roadmap.
+Rank tracking, the Google Maps rank grid and AI answers are built and need a key. Several of the services behind them have had little use with real accounts so far. The [roadmap](https://github.com/ventra-rocket/EchoSEO/blob/main/docs/project-roadmap.md) says which.
 
-Shipped EchoSEO surfaces include:
+Two things do not exist yet:
 
-- A free public SEO checker with an instant Lite check and an email-gated, bounded Deep check.
-- A professional site audit with private crawl snapshots, issue evidence, guided remediation, exports, and re-crawl verification.
-- Audit history and search-signal context from Google Search Console or explicitly enabled DataForSEO snapshots, with data provenance kept visible.
+- There is no hosted version to sign up for. You install EchoSEO to use it.
+- Agents do not write or publish pages by themselves. They read, suggest and leave the decision to you.
 
-EchoSEO also inherits several working surfaces from its upstream base. With your own DataForSEO key, these include keyword research, global rank tracking, backlink analysis, and competitor or domain overview. These inherited features are present but are still being dogfooded and hardened as EchoSEO.
+## Built on open-seo
 
-A [23-tool MCP server](/docs/mcp) and portable agent skills support **assisted** SEO workflows. An agent can help research and work with SEO data through MCP, while you remain responsible for reviewing decisions and actions.
+EchoSEO is a friendly fork of [open-seo](https://github.com/every-app/open-seo), an MIT project. That team built the base: the DataForSEO connection, the main screens, the MCP server and the first agent skills.
 
-Two boundaries are explicit:
+EchoSEO adds the audit that checks its own fixes, the free data sources, the Search Console tools and a full Vietnamese translation. Both copyright notices stay in the license.
 
-- Managed billing is not launched. A managed cloud billing model is planned and remains subject to provider terms and product validation.
-- Autonomous read-write workflows are not available. The planned loop for drafting, publishing, monitoring, and refreshing content still requires a defined publishing surface, guardrails, and evaluation.
-
-## Build on an existing SEO foundation
-
-Teams building internal SEO software often need the same foundations: provider integrations, keyword and SERP data, rank tracking, backlink analysis, site audits, authentication, and agent access.
-
-Starting from EchoSEO can reduce the amount of commodity infrastructure you need to recreate. You can keep the parts that match your workflow, change the parts that do not, and focus engineering effort on the logic that is specific to your business.
-
-EchoSEO is a friendly fork of the MIT-licensed [every-app/open-seo](https://github.com/every-app/open-seo) project. The upstream team built the base platform, including its DataForSEO integration, core dashboard surfaces, MCP server, and agent skills. EchoSEO preserves that credit and extends the foundation with its public checker, professional audit and verification loop, bilingual surfaces, and other product work.
+If you build SEO software for your own team, you can start the same way: keep the parts that fit and change the rest.
 
 ## Does open source mean free?
 
-The short answer is: the code can be open while running the product still costs money.
+The code is free. Running it can still cost something:
 
-Depending on the features you enable, a self-hosted deployment may use Cloudflare resources and third-party services such as DataForSEO, OpenRouter, Google PageSpeed Insights, Resend, and Turnstile. Their usage and terms are separate from EchoSEO's MIT-licensed core.
+- On your own computer, nothing.
+- On Cloudflare, whatever Cloudflare charges your account.
+- For optional data services, whatever they charge you.
 
-The public SEO checker is available as a free entry point. Self-hosting gives you control over the rest of the stack and lets you decide which paid data or AI services are worth enabling.
+The [pricing page](/pricing) lists each service and its price.
 
-## Who benefits most from open SEO software?
+## Who it suits
 
-EchoSEO is designed first for indie SEOs, founders, technical marketers, and developers who want useful SEO workflows without surrendering control of their deployment or provider accounts. It can also serve as a foundation for teams that need to tailor SEO tooling to internal processes.
+EchoSEO is made for founders, freelancers, small teams and developers who are fine with a terminal and want to own their tools.
 
-If an existing closed platform already fits your workflow and budget, switching may not be necessary. Open source is most valuable when ownership, extensibility, transparent data provenance, or bring-your-own-key economics materially improve how you work.
+If a closed platform already fits your work and your budget, you may not need to switch. Ahrefs and Semrush have far larger databases of their own. Open source is worth it when you care about ownership, about seeing where a number comes from, or about paying only for the data you use.
 
-That is the practical promise of open-source SEO: not that every cost disappears, and not that software becomes trustworthy by default, but that you have a real choice in how the system is run, verified, and extended.
-
-[Try the free SEO checker](https://echoseo.ventrarocket.vn/free-seo-check), or follow the [Cloudflare self-hosting guide](https://github.com/ventra-rocket/EchoSEO/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md) to run EchoSEO in your own account.
+To start, [install EchoSEO on your machine](/#install), or follow the [Cloudflare guide](https://github.com/ventra-rocket/EchoSEO/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md) to set it up for a team.

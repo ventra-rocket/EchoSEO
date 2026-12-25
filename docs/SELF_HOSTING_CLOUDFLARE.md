@@ -5,8 +5,9 @@
 > `app.echoseo.ventrarocket.vn` custom domain and all cron triggers were
 > removed, and the single weekly report subscription
 > (`b0ff5e4c-3f28-446f-880e-d0c0d427b4e2`) was set to `enabled = 0` so its
-> Durable Object alarm disarms itself on the next wake. The `echoseo-landing`
-> Worker was deleted. D1, R2, and both KV namespaces are untouched.
+> Durable Object alarm disarms itself on the next wake. The marketing
+> site is live again since 2026-12-25 as the `echoseo-landing` Worker; only the
+> app is paused. D1, R2, and both KV namespaces are untouched.
 >
 > To resume, re-upgrade the account to Workers Paid FIRST. A
 > [D1 database is capped at 500 MB on Workers Free](https://developers.cloudflare.com/d1/platform/limits/)
@@ -32,8 +33,9 @@ size [code: 7500]`: the resume attempt on 2026-12-11 died on the first
 >
 > Then: run `pnpm run deploy` (migrates D1, restores the custom domain and
 > crons from `wrangler.jsonc`, and creates the `ai-visibility-workflow` and
-> `local-rank-workflow` Workflows), run `pnpm run deploy` in `web/` to bring
-> back the apex and `www`, then turn the weekly report back on from the report
+> `local-rank-workflow` Workflows), point the old app links in
+> `web/public/_redirects` back at the app and deploy `web/`, then turn the
+> weekly report back on from the report
 > settings UI so its alarm is re-armed.
 
 ## Which path

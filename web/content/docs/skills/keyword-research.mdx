@@ -1,20 +1,21 @@
 ---
 title: "Keyword Research Agent Skill"
-description: "Find keyword opportunities from live SEO data with Claude Code, Codex, or another AI agent."
+description: "Find keyword opportunities from Google suggestions and your Search Console data with Claude Code, Codex, or another AI agent."
 ---
 
 <RunSkillCallout command="/keyword-research" />
 
 The Keyword Research Agent Skill finds keywords your site can target.
 
-Your agent pulls keyword ideas, checks difficulty, inspects SERPs, and filters terms against your company, website, and goals.
+Your agent collects keyword ideas, checks which ones your site already appears for, and filters them against your company, website, and goals. With a DataForSEO key it also checks volume and difficulty.
 
 You get a prioritized set of opportunities, with notes on why each keyword fits, how hard it may be to rank, and what to do next.
 
 ## What this skill helps your agent do
 
 - Research keywords from seed topics, products, pages, competitors, or audience problems.
-- Evaluate volume, difficulty, CPC, intent, and SERP competitiveness.
+- Judge intent and fit, and use your own impressions from Search Console.
+- Evaluate volume, difficulty, CPC, and SERP competitiveness when a paid source is connected.
 - Filter out irrelevant, duplicate, branded-only, or off-strategy terms.
 - Decide which keywords are worth targeting now, saving for later, or sending into clustering.
 - Ask before saving keywords back to EchoSEO.
@@ -39,7 +40,7 @@ Your agent should return a prioritized keyword shortlist, a longer opportunity t
 
 ## Use it with EchoSEO MCP
 
-Set up [EchoSEO MCP](/docs/mcp) so your agent can research live keyword metrics, inspect Google SERPs, check saved keywords, and save selected terms with your approval.
+Set up [EchoSEO MCP](/docs/mcp) so your agent can collect free keyword ideas, check saved keywords, and save selected terms with your approval. Volume and difficulty need a DataForSEO key. Live Google results need cloro.dev or DataForSEO.
 
 ## Read the actual skill
 

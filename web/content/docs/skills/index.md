@@ -1,11 +1,11 @@
 ---
 title: "EchoSEO Agent Skills"
-description: "Add EchoSEO Agent Skills to Claude Code, Codex, or another AI agent so it can run repeatable SEO workflows with live EchoSEO data."
+description: "Add EchoSEO Agent Skills to Claude Code, Codex, or another AI agent so it can run repeatable SEO workflows on your EchoSEO data."
 ---
 
 EchoSEO Agent Skills let you hand repeatable SEO workflows to your AI agent.
 
-Run a slash command when you need keyword research, clustering, competitor analysis, link prospecting, or project setup. The skill gives your agent the workflow instructions.
+Run a slash command when you need a site audit, keyword research, clustering, competitor analysis, link prospecting, or project setup. The skill gives your agent the workflow instructions.
 
 You stay in charge of strategy. Your agent uses EchoSEO data and the skill instructions to return a recommendation, plan, or shortlist.
 
@@ -14,7 +14,9 @@ You stay in charge of strategy. Your agent uses EchoSEO data and the skill instr
 1. [Set up EchoSEO MCP](/docs/mcp).
 2. [Set up EchoSEO Agent Skills](/docs/skills/setup).
 
-MCP connects your agent to EchoSEO data. Skills tell your agent which SEO workflow to run.
+MCP connects your agent to your own copy of EchoSEO. Skills tell your agent which SEO workflow to run.
+
+The skills start with free data: Google's suggestions, linking domains, site audits and, once you connect it, Search Console. When a step needs search volume, backlink URLs or competitor keywords, the agent uses your DataForSEO key if you have one.
 
 ## Start here
 
@@ -27,6 +29,10 @@ MCP connects your agent to EchoSEO data. Skills tell your agent which SEO workfl
 - [Keyword Clustering](/docs/skills/keyword-clustering): turn keyword lists into page groups, content priorities, and cannibalization checks.
 - [Competitive Landscape](/docs/skills/competitive-landscape): map who is winning across a market and where your openings are.
 - [Competitor Analysis](/docs/skills/competitor-analysis): analyze one competitor and turn the research into strategic takeaways.
+
+## Technical workflows
+
+- [SEO Audit](https://github.com/ventra-rocket/EchoSEO/tree/main/.agents/skills/seo-audit): crawl a site and turn the findings into a short, ordered list of fixes.
 
 ## Promotion workflows
 

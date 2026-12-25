@@ -1,42 +1,41 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "../landing/landing.css";
+@import "./content.css";
 
+/* EchoSEO marketing tokens. The greens and the amber come from the brand mark. */
 @theme {
-  --color-brand: #111111;
-  --color-brand-muted: #66625e;
-  --color-brand-accent: #0b7a5f;
-  --color-surface: #f5f1ec;
-  --color-surface-raised: #ffffff;
-  --color-border-subtle: #d8d1c8;
+  --font-display:
+    "Bricolage Grotesque", "IBM Plex Sans", ui-sans-serif, sans-serif;
+
+  --color-deep: #06231c;
+  --color-deep-2: #0c3229;
+  --color-mint: #19e3b1;
+  --color-mint-dim: #6fa797;
+  --color-amber: #f5a524;
+  --color-amber-deep: #c97b08;
+  --color-amber-ink: #7a4a04;
+  --color-brand: #0b7a5f;
+  --color-bad: #c2352b;
+
+  --color-paper: #f4f8f6;
+  --color-sunken: #edf3f0;
+  --color-ink: #0d211c;
+  --color-ink-2: #4a605a;
+  --color-ink-3: #83968f;
+  --color-line: #dae4e0;
+  --color-line-strong: #b9c9c3;
+
+  --shadow-card:
+    0 0 0 1px rgb(13 33 28 / 0.07), 0 1px 2px rgb(13 33 28 / 0.05),
+    0 18px 40px -18px rgb(13 33 28 / 0.18);
+  --ease-land: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* EchoSEO "Signal" marketing tokens — shared by the homepage, nav, and footer.
-   Kept outside @theme so they don't spawn Tailwind utilities; referenced via
-   var() from scoped landing CSS and marketing-chrome classes. */
-:root {
-  --echo-ground: #0b0f14;
-  --echo-surface: #182330;
-  --echo-hairline: #26313e;
-  --echo-ink: #e6eaf0;
-  --echo-ink-muted: rgba(230, 234, 240, 0.72);
-  --echo-ink-faint: rgba(230, 234, 240, 0.55);
-  --echo-primary: #19e3b1;
-  --echo-primary-ink: #0b7a5f;
-  --echo-accent: #f5a524;
-  --echo-accent-ink: #b06a0e;
-  --echo-light: #eef1f5;
-  --echo-light-hairline: #dbe1ea;
-}
-
-/* Logo wordmark accent ("SEO" in EchoSeoLogo lockup), usable in any chrome. */
+/* "SEO" in the logo. */
 .echo-seo-accent {
-  color: var(--echo-primary, #19e3b1);
-}
-/* On the teal home header the neon accent would sink into the band — read it as
-   the warm gold used across the hero instead. */
-.esl-home-logo .echo-seo-accent {
-  color: #ffd9a3;
+  color: var(--echo-primary, var(--color-mint));
 }
 
 /* CLS-limiting fallback metrics for IBM Plex Sans (swap becomes a near-no-op

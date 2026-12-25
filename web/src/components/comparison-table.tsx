@@ -1,203 +1,100 @@
-type Tone = "positive" | "negative" | "neutral";
+import { Check } from "@/landing/icons";
 
-type Cell = {
-  text: string;
-  tone?: Tone;
-  code?: boolean;
-};
+type Cell = { text: string; good?: boolean };
 
-type Column = {
-  name: string;
-  highlight?: boolean;
-};
+const COLUMNS = ["EchoSEO", "Search Console MCP repos", "Data connectors"];
 
-const COLUMNS: Column[] = [
-  { name: "EchoSEO", highlight: true },
-  { name: "DIY open-source repos" },
-  { name: "Data-pipeline tools" },
-];
-
-const ROWS: { label: string; cells: Cell[] }[] = [
+const ROWS: { label: string; cells: [Cell, Cell, Cell] }[] = [
   {
-    label: "Setup",
+    label: "Google Cloud setup",
     cells: [
-      { text: "Simple, guided onboarding", tone: "positive" },
-      { text: "~30 min in the Google Cloud console" },
-      { text: "Account + connector setup" },
+      { text: "Once, about 10 minutes" },
+      { text: "Once, on your own" },
+      { text: "Usually not needed", good: true },
     ],
   },
   {
-    label: "Google Cloud project",
+    label: "Cost",
     cells: [
-      { text: "Not needed", tone: "positive" },
-      { text: "Required", tone: "negative" },
-      { text: "Usually not needed", tone: "positive" },
+      { text: "Free", good: true },
+      { text: "Free", good: true },
+      { text: "Paid, or a limited free tier" },
     ],
   },
   {
-    label: "Cost to run",
+    label: "Access to your account",
     cells: [
-      {
-        text: "Free — Search Console data costs nothing, hosted or self-hosted",
-        tone: "positive",
-      },
-      { text: "Free (your time + your own quota)" },
-      { text: "Paid or limited free tier", tone: "negative" },
-    ],
-  },
-  {
-    label: "Read-only and safe",
-    cells: [
-      { text: "webmasters.readonly", tone: "positive", code: true },
+      { text: "Read-only", good: true },
       { text: "Depends on the scopes you grant" },
       { text: "Varies" },
     ],
   },
   {
-    label: "Built for SEO",
+    label: "An app to check the agent's work",
     cells: [
-      {
-        text: "Also does keyword, rank, and backlink research",
-        tone: "positive",
-      },
-      { text: "Search Console only", tone: "negative" },
-      { text: "Reporting and analytics focus" },
+      { text: "Yes, on the same data", good: true },
+      { text: "Usually none" },
+      { text: "Reports and dashboards" },
     ],
   },
   {
-    label: "Self-host option",
+    label: "Other SEO tools for the agent",
     cells: [
-      { text: "Yes", tone: "positive" },
-      { text: "Yes", tone: "positive" },
-      { text: "No", tone: "negative" },
+      { text: "Site audit, keyword ideas, linking domains", good: true },
+      { text: "Search Console only" },
+      { text: "Other marketing data" },
+    ],
+  },
+  {
+    label: "Where it runs",
+    cells: [
+      { text: "Your machine or your Cloudflare account", good: true },
+      { text: "Your machine", good: true },
+      { text: "Their servers" },
     ],
   },
 ];
 
 export function ComparisonTable() {
   return (
-    <div className="not-prose my-8">
-      <div className="overflow-x-auto rounded-xl border border-[var(--color-border-subtle)] bg-white">
-        <table className="w-full min-w-[680px] border-collapse text-left">
-          <thead>
-            <tr>
-              <td className="w-[22%] p-4" />
-              {COLUMNS.map((col) => (
-                <th
-                  key={col.name}
-                  scope="col"
-                  className={`p-4 align-bottom text-sm font-semibold ${
-                    col.highlight
-                      ? "border-x border-[var(--color-border-subtle)] bg-[#fbfaf8] text-neutral-950"
-                      : "text-neutral-900"
-                  }`}
+    <div
+      className="not-prose my-8 overflow-x-auto"
+      role="region"
+      aria-label="EchoSEO compared with other ways to connect Search Console"
+      tabIndex={0}
+    >
+      <table>
+        <thead>
+          <tr>
+            <td className="w-[24%]" />
+            {COLUMNS.map((name) => (
+              <th key={name} scope="col">
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {row.cells.map((cell, index) => (
+                <td
+                  key={COLUMNS[index]}
+                  className={index === 0 ? "font-medium" : "text-ink-2"}
                 >
-                  <span className="block">{col.name}</span>
-                </th>
+                  <span className="flex items-start gap-2">
+                    {cell.good ? (
+                      <Check className="mt-1 shrink-0 text-brand" />
+                    ) : null}
+                    {cell.text}
+                  </span>
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {ROWS.map((row) => (
-              <tr key={row.label}>
-                <th
-                  scope="row"
-                  className="border-t border-[var(--color-border-subtle)] p-4 align-top text-sm font-medium text-[var(--color-brand-muted)]"
-                >
-                  {row.label}
-                </th>
-                {row.cells.map((cell, i) => {
-                  const highlight = COLUMNS[i]?.highlight;
-                  return (
-                    <td
-                      key={COLUMNS[i]?.name ?? i}
-                      className={`border-t border-[var(--color-border-subtle)] p-4 align-top text-sm ${
-                        highlight
-                          ? "border-x border-[var(--color-border-subtle)] bg-[#fbfaf8]"
-                          : ""
-                      }`}
-                    >
-                      <CellContent cell={cell} highlight={highlight} />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
-}
-
-function CellContent({ cell, highlight }: { cell: Cell; highlight?: boolean }) {
-  const tone = cell.tone ?? "neutral";
-  const textClass =
-    tone === "negative"
-      ? "text-neutral-400"
-      : highlight && tone === "positive"
-        ? "font-medium text-neutral-900"
-        : "text-neutral-700";
-
-  return (
-    <div className="flex items-start gap-2.5">
-      <span
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
-          tone === "negative"
-            ? "text-neutral-300"
-            : "text-[var(--color-brand-accent)]"
-        }`}
-      >
-        <ToneIcon tone={tone} />
-      </span>
-      <span className={`leading-snug ${textClass}`}>
-        {cell.code ? (
-          <code className="rounded bg-[#ebe4da] px-1.5 py-0.5 font-mono text-[0.85em] text-neutral-800">
-            {cell.text}
-          </code>
-        ) : (
-          cell.text
-        )}
-      </span>
-    </div>
-  );
-}
-
-function ToneIcon({ tone }: { tone: Tone }) {
-  if (tone === "positive") {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        className="h-4 w-4"
-        aria-hidden="true"
-      >
-        <path
-          d="M13.5 4.5 6.5 11.5 3 8"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-  if (tone === "negative") {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        className="h-4 w-4"
-        aria-hidden="true"
-      >
-        <path
-          d="M4 8h8"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-  return null;
 }

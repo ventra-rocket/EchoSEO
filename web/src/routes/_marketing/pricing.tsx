@@ -1,230 +1,237 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  ClosingCta,
+  PageHero,
+  Questions,
+  type Question,
+} from "@/components/page-parts";
+import { Check } from "@/landing/icons";
+import { LINKS } from "@/landing/links";
 import { buildPageSeo } from "@/lib/seo";
 
 /**
- * What this page may claim is bounded by what the deployment actually does.
- * EchoSEO runs with no paywall today, and the paid data features are reached
- * with the customer's OWN DataForSEO key — so there is no subscription, no
- * usage credit, and no refund window to describe. A price here before billing
- * exists would be a promise the product cannot keep, and this page inherited
- * exactly that from the upstream project it was forked from.
+ * EchoSEO is self-hosted and sells nothing, so this page lists what other
+ * services charge. Every price comes from the repository's docs
+ * (AI_VISIBILITY.md, SELF_HOSTING_DOCKER.md, SELF_HOSTING_CLOUDFLARE.md) and
+ * carries the month it was read. Change the docs and this page together.
  */
 export const Route = createFileRoute("/_marketing/pricing")({
   head: () =>
     buildPageSeo({
       title: "Pricing",
       description:
-        "EchoSEO is free to use and free to self-host. Paid SEO data runs on your own DataForSEO key, billed by them at cost.",
+        "EchoSEO costs nothing. It is open source and you run it yourself. See which optional data services it can use and what each one charges you directly.",
       path: "/pricing",
       titleSuffix: "EchoSEO",
     }),
   component: Pricing,
 });
 
-/**
- * These lists are what a BRAND-NEW hosted account can actually run — not what
- * the product contains. They were narrower until `orgMayUseManagedFeatures` and
- * `orgMayUsePaidFeatures` began honouring `HOSTED_ACCESS_OPEN`; before that,
- * `startAudit`, `triggerRankCheck`, and AI Visibility refused any org that was
- * neither allowlisted nor on a paid plan, and there was no plan to buy.
- *
- * So this page is only true while that flag is on. If access is ever closed
- * again, narrow it back the same day — a pricing page is the last place a
- * paywall should be a surprise.
- */
-const FREE_FEATURES = [
-  "Free SEO checker — on-page, technical, and Core Web Vitals, no account",
-  "Professional site audit, AI-search readiness, and IndexNow submission",
-  "Google Search Console integration and MCP server",
-  "Agent skills for Claude, Cursor, and Codex",
-  "Self-host on Cloudflare Workers, or use the hosted app",
+const NO_KEY = [
+  "Site audit and re-scan",
+  "Keyword ideas",
+  "Linking domains and link gap",
+  "Domain comparison",
+  "Saved keywords and tags",
+  "MCP server for AI agents",
 ];
 
-/** Reached with the org's own provider key — nothing here bills through us. */
-const BYO_FEATURES = [
-  "Keyword research and search volume",
-  "Rank tracking and scheduled checks",
-  "Backlinks and referring domains",
-  "AI brand visibility and the search-prompt explorer",
+const SERVICES = [
+  {
+    name: "Google Search Console",
+    href: LINKS.searchConsole,
+    adds: "Search performance, traffic drops, page briefs, before and after a change",
+    price: "Free",
+    note: "You create a Google OAuth client once. It takes about 10 minutes.",
+  },
+  {
+    name: "Google PageSpeed Insights",
+    href: LINKS.docker,
+    adds: "Lighthouse scores in site audits",
+    price: "Free",
+    note: "Google gives out the key at no charge.",
+  },
+  {
+    name: "cloro.dev",
+    href: "https://cloro.dev/pricing",
+    adds: "Rank tracking down to position 30, and answers from ChatGPT, Gemini, Google AI Overview and AI Mode",
+    price: "Free plan, then paid",
+    note: "The free plan had 500 credits a month in December 2026. One AI question costs 4 or 5 credits per engine.",
+  },
+  {
+    name: "Bright Data",
+    href: "https://brightdata.com/pricing/serp",
+    adds: "The Google Maps rank grid",
+    price: "5,000 requests a month free",
+    note: "Then $1.50 per 1,000 in December 2026. A 5 by 5 grid with 4 keywords makes 100 requests. It does not stop by itself when the free ones run out.",
+  },
+  {
+    name: "OpenRouter",
+    href: "https://openrouter.ai/settings/keys",
+    adds: "Answers from ChatGPT, Claude, Gemini and Perplexity, and AI explanations in the app",
+    price: "About $0.01 to $0.03 an answer",
+    note: "Estimated from December 2026 prices. There is no subscription.",
+  },
+  {
+    name: "DataForSEO",
+    href: "https://dataforseo.com",
+    adds: "Search volume, backlink URLs, competitor keywords and Brand Lookup. It can also run rank tracking, the Maps grid and AI answers",
+    price: "Pay as you go",
+    note: "DataForSEO sets the price of each request. Skip it if you do not need these features.",
+  },
 ];
 
-function Bullet({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex gap-2.5 text-sm text-neutral-700">
-      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-brand-accent)]">
-        <span className="sr-only">Included:</span>
-      </span>
-      {children}
-    </li>
-  );
-}
+const FAQS: Question[] = [
+  {
+    question: "Is there a paid plan or a hosted version?",
+    answer:
+      "Not right now. There is nothing to buy and no account to create. You install EchoSEO on your own machine or your own Cloudflare account.",
+  },
+  {
+    question: "Can EchoSEO spend my money without asking?",
+    answer:
+      "Keys are off until you add them. Rank checks and AI checks show what they will cost before you run one, and their schedules start switched off. Once you turn a schedule on, it uses your key without asking again.",
+  },
+  {
+    question: "What does hosting cost?",
+    answer: (
+      <>
+        On your own computer, nothing. For a team you can put it on your own
+        Cloudflare account, which Cloudflare bills. Audits need more compute
+        than the free Workers plan allows, so plan for the paid one. The{" "}
+        <a
+          href={LINKS.cloudflare}
+          className="land-focus rounded font-medium text-brand underline underline-offset-4"
+        >
+          Cloudflare guide
+        </a>{" "}
+        has the details.
+      </>
+    ),
+  },
+  {
+    question: "Which key should I add first?",
+    answer:
+      "Search Console. It is free, and it unlocks the parts that tell you which pages lost traffic and whether a fix worked. Add a paid service later, when you miss something.",
+  },
+  {
+    question: "Is it really open source?",
+    answer: (
+      <>
+        Yes, under the{" "}
+        <a
+          href={LINKS.license}
+          className="land-focus rounded font-medium text-brand underline underline-offset-4"
+        >
+          MIT license
+        </a>
+        . EchoSEO is built on{" "}
+        <a
+          href={LINKS.upstream}
+          className="land-focus rounded font-medium text-brand underline underline-offset-4"
+        >
+          open-seo
+        </a>
+        , another MIT project.
+      </>
+    ),
+  },
+];
 
 function Pricing() {
   return (
-    <article className="mx-auto max-w-5xl">
-      <p className="text-sm font-medium text-[var(--color-brand-accent)]">
-        Pricing
-      </p>
-      <h1 className="mt-3 max-w-3xl text-4xl font-semibold leading-tight tracking-tight text-neutral-950 md:text-6xl">
-        Free to use. Free to own.
-      </h1>
-      <p className="mt-5 max-w-2xl text-lg leading-8 text-[var(--color-brand-muted)]">
-        EchoSEO costs nothing to use and nothing to self-host. The features that
-        need paid search data run on your own provider key, so you pay the
-        provider directly — at their price, with no markup from us.
-      </p>
+    <article>
+      <PageHero
+        title="EchoSEO costs nothing"
+        lead="It is open source and you run it yourself. Some features use outside services. You pick them, you hold the keys, and they bill you directly. EchoSEO takes no cut."
+      />
 
-      {/* Free */}
-      <section className="mt-12">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          Free
-        </h2>
-        <div className="mt-6 overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-white">
-          <div className="p-6">
-            <div className="flex items-baseline justify-between gap-4">
-              <p className="font-semibold text-neutral-950">Everything below</p>
-              <p className="text-xl font-semibold tabular-nums text-neutral-950">
-                $0
-              </p>
-            </div>
-            <ul className="mt-3 space-y-2">
-              {FREE_FEATURES.map((item) => (
-                <Bullet key={item}>{item}</Bullet>
-              ))}
-            </ul>
+      <section className="land-section">
+        <div className="land-wrap grid gap-x-16 gap-y-8 lg:grid-cols-[5fr_7fr]">
+          <div>
+            <h2 className="land-title">Works with no key at all</h2>
+            <p className="land-lead text-ink-2">
+              Install EchoSEO and use these right away.
+            </p>
           </div>
-        </div>
-        <a
-          href="https://app.echoseo.ventrarocket.vn/sign-up"
-          className="mt-4 inline-flex items-center justify-center rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
-        >
-          Get started{" "}
-          <span aria-hidden="true" className="ml-1.5">
-            &rarr;
-          </span>
-        </a>
-        <p className="mt-3 text-xs text-neutral-500">
-          No card, and no trial clock — there is nothing to bill yet.
-        </p>
-      </section>
-
-      {/* Bring your own key */}
-      <section className="mt-12">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          Bring your own SEO data key
-        </h2>
-        <div className="mt-6 rounded-xl border border-[var(--color-border-subtle)] bg-white p-6">
-          <p className="max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
-            Competitive data has to come from somewhere, and nobody but Google
-            and the big aggregators holds that index. Add your own DataForSEO
-            key and the features below run on it. DataForSEO bills you at their
-            rates — we do not resell it, and there is no credit system in
-            between.
-          </p>
-          <ul className="mt-4 space-y-2">
-            {BYO_FEATURES.map((item) => (
-              <Bullet key={item}>{item}</Bullet>
+          <ul className="grid gap-x-10 self-end sm:grid-cols-2">
+            {NO_KEY.map((item) => (
+              <li
+                key={item}
+                className="flex min-h-14 items-center gap-3 border-t border-line-strong text-lg font-medium"
+              >
+                <Check className="shrink-0 text-brand" />
+                {item}
+              </li>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* Self-hosted */}
-      <section className="mt-12 rounded-xl border border-[var(--color-border-subtle)] bg-white p-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          Self-hosted
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
-          Deploy EchoSEO yourself on Cloudflare Workers or Docker. Bring your
-          own API keys, keep your data on your own infrastructure, and pay every
-          provider directly. The source is MIT-licensed.
-        </p>
-        <a
-          href="https://github.com/ventra-rocket/EchoSEO"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-neutral-950 transition-colors hover:text-[var(--color-brand-accent)]"
-        >
-          View on GitHub
-          <span aria-hidden="true">&rarr;</span>
-        </a>
+      <section className="land-section bg-sunken">
+        <div className="land-wrap">
+          <h2 className="land-title max-w-[20ch]">
+            What the optional services charge
+          </h2>
+          <p className="land-lead text-ink-2">
+            Prices change. Check the service's own page before you rely on one.
+          </p>
+          <table className="mt-10 block w-full text-left md:table">
+            <thead className="sr-only md:not-sr-only md:table-header-group">
+              <tr className="text-[15px] text-ink-2 md:table-row">
+                <th scope="col" className="w-[23%] pb-3 font-medium">
+                  Service
+                </th>
+                <th scope="col" className="w-[37%] pb-3 font-medium">
+                  What it adds
+                </th>
+                <th scope="col" className="pb-3 font-medium">
+                  What it charges you
+                </th>
+              </tr>
+            </thead>
+            <tbody className="block md:table-row-group">
+              {SERVICES.map((service) => (
+                <tr
+                  key={service.name}
+                  className="grid gap-2 border-t border-line-strong py-6 last:border-b md:table-row md:py-0"
+                >
+                  <th
+                    scope="row"
+                    className="align-top text-lg font-semibold md:pt-3.5 md:pr-8"
+                  >
+                    <a
+                      href={service.href}
+                      className="land-focus inline-flex min-h-11 items-center rounded underline decoration-line-strong underline-offset-4 transition-colors hover:text-brand hover:decoration-current"
+                    >
+                      {service.name}
+                    </a>
+                  </th>
+                  <td className="align-top leading-relaxed text-ink-2 md:py-6 md:pr-10">
+                    {service.adds}
+                  </td>
+                  <td className="align-top leading-relaxed md:py-6">
+                    <span className="block text-lg font-semibold">
+                      {service.price}
+                    </span>
+                    <span className="mt-1 block text-ink-2">
+                      {service.note}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      {/* FAQ */}
-      <section className="mt-12">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          FAQ
-        </h2>
-        <dl className="mt-5 divide-y divide-[var(--color-border-subtle)] rounded-xl border border-[var(--color-border-subtle)] bg-white">
-          <div className="p-5">
-            <dt className="text-sm font-medium text-neutral-950">
-              What does EchoSEO cost?
-            </dt>
-            <dd className="mt-1.5 text-sm leading-6 text-[var(--color-brand-muted)]">
-              Nothing — there is no subscription to buy. The only money involved
-              is what you choose to spend with a data provider such as
-              DataForSEO, and they bill you for it, not us.
-            </dd>
-          </div>
-          <div className="p-5">
-            <dt className="text-sm font-medium text-neutral-950">
-              Which features need my own key?
-            </dt>
-            <dd className="mt-1.5 text-sm leading-6 text-[var(--color-brand-muted)]">
-              The ones that query a search index: keyword research, backlinks,
-              referring domains, and rank tracking. The free SEO checker, the
-              site audit, AI-search readiness, IndexNow, and the Search Console
-              integration and MCP server need no provider key at all.
-            </dd>
-          </div>
-          <div className="p-5">
-            <dt className="text-sm font-medium text-neutral-950">
-              Can EchoSEO charge me unexpectedly?
-            </dt>
-            <dd className="mt-1.5 text-sm leading-6 text-[var(--color-brand-muted)]">
-              No, because EchoSEO never charges you at all. Provider spend sits
-              in your own DataForSEO account, where you set the limits and can
-              see every call.
-            </dd>
-          </div>
-          <div className="p-5">
-            <dt className="text-sm font-medium text-neutral-950">
-              Will there be a paid plan?
-            </dt>
-            <dd className="mt-1.5 text-sm leading-6 text-[var(--color-brand-muted)]">
-              A managed tier is planned, for teams that would rather not hold
-              their own provider keys. It does not exist yet, and this page will
-              say so plainly on the day it does. Self-hosting stays free.
-            </dd>
-          </div>
-          <div className="p-5">
-            <dt className="text-sm font-medium text-neutral-950">
-              Is it really open source?
-            </dt>
-            <dd className="mt-1.5 text-sm leading-6 text-[var(--color-brand-muted)]">
-              Yes — MIT, on{" "}
-              <a
-                href="https://github.com/ventra-rocket/EchoSEO"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-neutral-950 underline underline-offset-2"
-              >
-                GitHub
-              </a>
-              . EchoSEO is built on the MIT-licensed{" "}
-              <a
-                href="https://github.com/every-app/open-seo"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-neutral-950 underline underline-offset-2"
-              >
-                open-seo
-              </a>{" "}
-              project, and that credit stays.
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <Questions items={FAQS} />
+      <ClosingCta
+        links={[
+          { label: "All features", href: "/features" },
+          { label: "Which key asks which AI engine", href: LINKS.aiVisibility },
+        ]}
+      />
     </article>
   );
 }

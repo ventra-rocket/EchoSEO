@@ -1,111 +1,131 @@
 ---
 title: "Set up EchoSEO MCP"
-description: "Connect EchoSEO MCP to Claude, Codex, and other AI clients."
+description: "Connect your own EchoSEO to Claude, Codex, Cursor and other AI clients."
 ---
 
-EchoSEO MCP lets compatible AI clients call EchoSEO tools for keyword research, SERP inspection, local business research, competitive search intelligence, domain research, backlink overview, saved keywords, rank tracking, and Google Search Console performance and URL inspection.
+EchoSEO has an MCP server built in. It runs wherever your copy of EchoSEO runs, so there is nothing else to install and no shared address to connect to.
 
-The hosted MCP server URL is:
+If you do not have EchoSEO yet, [install it first](/#install).
+
+## Find your address
+
+The MCP address is the address you open in the browser, with `/mcp` at the end.
+
+For a local install or Docker with the default port:
 
 ```txt
-https://app.echoseo.ventrarocket.vn/mcp
+http://localhost:3001/mcp
 ```
 
-The first connection sends you through EchoSEO login. After authorization, your MCP client can call EchoSEO tools with the project context and account scopes you approved.
+For your own Cloudflare deployment:
 
-For the most current setup UI and a copyable endpoint, open [AI & MCP in EchoSEO](https://app.echoseo.ventrarocket.vn/ai).
+```txt
+https://YOUR_WORKER_HOSTNAME/mcp
+```
+
+The examples below use the local address. Replace it if yours is different, and keep EchoSEO running while you use it.
+
+## Sign-in
+
+- **Local install and Docker** run with `AUTH_MODE=local_noauth`. There is no login and no token. The client connects as the local admin. Do not put this address on the internet without your own login in front of it, because anyone who reaches it has full access.
+- **Cloudflare** runs with `AUTH_MODE=cloudflare_access`. Turn on Managed OAuth for your Access application first, as described in the [Cloudflare guide](https://github.com/ventra-rocket/EchoSEO/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md#connect-the-mcp-server-through-cloudflare-access). Your client then opens a sign-in page the first time.
 
 ## Claude Code
 
-Use user scope to make EchoSEO available across projects. Use local scope for the current repository.
+User scope makes EchoSEO available in all your projects. Use `--scope local` for the current one only.
 
 ```bash
-claude mcp add --transport http --scope user echoseo https://app.echoseo.ventrarocket.vn/mcp
+claude mcp add --transport http --scope user echoseo http://localhost:3001/mcp
 ```
 
-After adding the server, approve the EchoSEO login when prompted.
+Check it with `claude mcp list`.
 
-## Claude Desktop
+## Codex
 
-1. Open Settings -> Connectors.
-2. Click Add custom connector.
-3. Paste `https://app.echoseo.ventrarocket.vn/mcp`.
-4. Approve the EchoSEO login when prompted.
+```bash
+codex mcp add echoseo --url http://localhost:3001/mcp
+```
 
-Claude Desktop custom connectors require a Claude plan that supports custom connectors.
+In the Codex app, open Settings, then Integrations & MCP, add your own server and paste the same address.
 
 ## Cursor
 
-1. Open Cursor Settings -> Tools & Integrations -> MCP Tools.
-2. Click New MCP Server. Cursor opens `mcp.json`.
-3. Add:
+Open Cursor's MCP settings, add a new server, and put this in `mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "echoseo": {
-      "url": "https://app.echoseo.ventrarocket.vn/mcp"
+      "url": "http://localhost:3001/mcp"
     }
   }
 }
 ```
 
-4. Approve the EchoSEO login when prompted.
+## Claude Desktop and Claude on the web
 
-## Codex CLI
+Custom connectors [connect from Anthropic's servers](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities), not from your computer, so they cannot reach `localhost`. They work with a Cloudflare deployment:
 
-Run this in your terminal:
+1. Open Settings, then Connectors.
+2. Click Add custom connector.
+3. Paste `https://YOUR_WORKER_HOSTNAME/mcp` and sign in when asked.
 
-```bash
-codex mcp add echoseo --url https://app.echoseo.ventrarocket.vn/mcp
-```
+For a copy on your own machine, use Claude Code instead.
 
-Approve the login when prompted.
+## Other clients
 
-## Codex Desktop
-
-1. Open Settings -> Integrations & MCP.
-2. Click Add your own.
-3. Paste `https://app.echoseo.ventrarocket.vn/mcp`.
-4. Approve the EchoSEO login when prompted.
+Any client that supports remote MCP servers over streamable HTTP can connect with the same address. The server answers POST requests and does not offer an SSE stream.
 
 ## Available tools
 
-EchoSEO MCP exposes tools for SEO research workflows:
+There are 35 tools. What you can use depends on what you have connected.
 
-- Research keywords with volume, difficulty, and CPC.
-- Fetch live Google organic SERP results for keywords.
-- Find exact keyword, page, rank, volume, CPC, intent, and traffic rows for a domain or page.
-- Compare SERP competitors across a supplied keyword set.
-- Search local businesses near a coordinate, fetch one Maps or Local Finder SERP, and read Google Business Q&A when needed.
-- Hydrate keywords with search volume, difficulty, intent, CPC, and trends.
-- List saved keywords from an EchoSEO project.
-- Save useful keywords back to EchoSEO.
-- Read rank tracker configs and latest keyword positions.
-- Summarize a domain's organic footprint.
-- Find keywords a domain already ranks for.
-- Check backlink and referring-domain overview data.
-- Read first-party Google Search Console performance (clicks, impressions, CTR, position).
-- Inspect index status, crawl, and canonical for specific URLs (up to 10 per call).
+**No key needed**
 
-## What to do after setup
+- Run a site audit, follow its progress, and read its issues and pages.
+- Get keyword ideas from Google's suggestions.
+- See which domains link to a site, with its authority and popularity.
+- List, save, tag and remove saved keywords.
+- List and archive projects, and list or delete audits.
 
-Once EchoSEO MCP is connected, [set up EchoSEO Agent Skills](/docs/skills/setup). MCP gives your agent access to EchoSEO data. Skills are separate `SKILL.md` files that tell your agent how to use that data for specific SEO jobs.
+**With Search Console connected**
 
-Start with one focused workflow instead of asking your agent to "do SEO" broadly.
+- Read clicks, impressions, CTR and position.
+- Inspect the index status of up to 10 URLs at a time.
+- Find pages and queries that lost traffic.
+- Get a brief of what a page is missing for a search.
+- Compare a page before and after a change.
 
-- Use [SEO project setup](/docs/skills/seo-project-setup) to capture your SEO goals and website context in a local workspace.
-- Use [SEO coach](/docs/skills/seo-coach) if you are new to SEO or are not sure which workflow to run first.
-- Use [keyword research](/docs/skills/keyword-research) to discover keyword opportunities.
-- Use [competitive landscape](/docs/skills/competitive-landscape) to map a market before choosing competitors or pages.
-- Use [competitor analysis](/docs/skills/competitor-analysis) to study one competitor.
-- Use [keyword clustering](/docs/skills/keyword-clustering) to turn keywords into page groups.
-- Use [link prospecting](/docs/skills/link-prospecting) to find outreach prospects for a linkable asset.
+**From checks you ran in the app**
+
+- Read rank tracking positions and their history.
+- Read mentions in AI answers and Google Maps rank grids.
+
+**With DataForSEO**
+
+- Get search volume, difficulty and related keywords.
+- Get a domain's traffic estimate, ranking keywords and competitors.
+- Get backlink URLs, anchors and spam signals.
+- Look up local businesses, local results and their questions.
+
+Live Google results work with a cloro.dev or a DataForSEO key. The [MCP feature page](/features/mcp) lists every tool by name.
+
+Some tools change data in EchoSEO: they start a crawl, save or remove keywords, delete an audit or archive a project. None of them can change your website.
+
+## After you connect
+
+Ask your agent to list your EchoSEO projects. If you see them, it works.
+
+Then [add the EchoSEO skills](/docs/skills/setup). MCP gives your agent the data. Skills are separate `SKILL.md` files that tell it how to do one SEO job well. If you are not sure where to start, use [SEO coach](/docs/skills/seo-coach).
 
 ## Troubleshooting
 
-If your client cannot connect, check that the server URL is exactly `https://app.echoseo.ventrarocket.vn/mcp`.
+**The client cannot connect.** Open the address without `/mcp` in your browser. If the page does not load, EchoSEO is not running or uses another port. The address must end in `/mcp`.
 
-If authorization fails, disconnect the EchoSEO server in your client, add it again, and repeat the login flow.
+**The browser says 405 when you open `/mcp`.** That is normal. The address answers MCP clients, not browsers.
 
-If your agent cannot find a project, ask it to list EchoSEO projects first and use the returned project ID in later tool calls.
+**Cloudflare signs you in but shows no tools.** Managed OAuth is off, or your client's redirect address is not allowed. See the [Cloudflare guide](https://github.com/ventra-rocket/EchoSEO/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md#connect-the-mcp-server-through-cloudflare-access).
+
+**The agent cannot find a project.** Ask it to list EchoSEO projects first and use the ID it gets back. Projects are created in the app, not over MCP.
+
+**A tool asks for a key.** That tool needs a paid source. The [pricing page](/pricing) shows which service adds what.

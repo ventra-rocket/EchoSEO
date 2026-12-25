@@ -24,7 +24,8 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: pnpm
+          # No pnpm cache: without the token nothing is installed, and saving a
+          # store that does not exist fails the job.
       # Uploading needs a PostHog token that only this project's own repository
       # has. A fork, a contributor's pull request, or this repository before the
       # token is configured has nothing to upload with, and failing there would

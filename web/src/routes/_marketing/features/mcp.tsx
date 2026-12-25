@@ -1,93 +1,112 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  ClosingCta,
+  PageHero,
+  Questions,
+  type Question,
+} from "@/components/page-parts";
+import { AgentDemo } from "@/landing/agent-demo";
+import { landingCopy } from "@/landing/copy";
+import { LINKS } from "@/landing/links";
 import { buildPageSeo } from "@/lib/seo";
 
 const mcpDescription =
-  "Give Claude, Cursor, or any MCP client real SEO tools: keyword research, live SERPs, backlinks, rank tracking, and Search Console data via one MCP server.";
+  "An SEO MCP server you run yourself. Its 35 tools let Claude, Codex, Cursor and other clients audit your site, find keywords and read your Search Console data.";
 
-const toolCategories = [
+/** Every tool in src/server/mcp/server.ts of the app, by what it needs. */
+const TOOL_GROUPS = [
   {
-    label: "Keywords",
+    needs: "No key",
+    text: "Site audits, free keyword ideas, linking domains, and your projects and saved keywords.",
     tools: [
-      {
-        title: "Research keywords",
-        description: "Get keyword ideas with volume, difficulty, and CPC.",
-      },
-      {
-        title: "Get SERP results",
-        description: "See live Google organic results for a keyword.",
-      },
-      {
-        title: "Save keywords",
-        description: "Keep useful ideas organized in your EchoSEO project.",
-      },
-      {
-        title: "Get rank tracker data",
-        description:
-          "Read tracked-keyword positions and latest results from your project's rank trackers.",
-      },
+      "whoami",
+      "list_projects",
+      "archive_project",
+      "suggest_keywords",
+      "list_saved_keywords",
+      "save_keywords",
+      "remove_saved_keywords",
+      "get_linking_domains",
+      "run_site_audit",
+      "get_audit_status",
+      "get_audit_issues",
+      "get_audit_pages",
+      "list_site_audits",
+      "delete_site_audit",
     ],
   },
   {
-    label: "Competitive research",
+    needs: "Search Console, free",
+    text: "Your own clicks and positions, the pages that dropped, what a page is missing, and whether a change helped.",
     tools: [
-      {
-        title: "Get domain overview",
-        description: "Summarize a domain's organic footprint.",
-      },
-      {
-        title: "Get domain keywords",
-        description: "Find keywords a domain already ranks for.",
-      },
-      {
-        title: "Get backlinks overview",
-        description: "Check backlink and referring-domain stats.",
-      },
+      "get_search_console_performance",
+      "inspect_urls",
+      "get_search_drops",
+      "get_page_brief",
+      "get_search_tasks",
     ],
   },
   {
-    label: "Search Console",
+    needs: "Results you already have",
+    text: "These read the checks you ran in the app and cost nothing to read.",
     tools: [
-      {
-        title: "Get GSC performance",
-        description:
-          "Read clicks, impressions, CTR, and position from the connected property.",
-      },
-      {
-        title: "Inspect URLs",
-        description:
-          "Check index coverage, crawl, canonical, mobile, and rich-result signals.",
-      },
+      "get_rank_tracker",
+      "get_rank_history",
+      "get_ai_visibility",
+      "get_local_rank_grid",
     ],
   },
-] as const;
+  {
+    needs: "cloro.dev or DataForSEO",
+    text: "Live Google results for up to 10 keywords at a time.",
+    tools: ["get_serp_results"],
+  },
+  {
+    needs: "DataForSEO",
+    text: "Search volume, competitor keywords, link details and local business data. Each call is billed by DataForSEO.",
+    tools: [
+      "research_keywords",
+      "get_keyword_metrics",
+      "get_domain_overview",
+      "get_domain_keyword_suggestions",
+      "get_ranked_keywords",
+      "find_serp_competitors",
+      "get_backlinks_overview",
+      "get_backlinks_profile",
+      "search_local_businesses",
+      "get_local_serp_results",
+      "get_google_business_questions",
+    ],
+  },
+];
 
-const workflows = [
+const FAQS: Question[] = [
   {
-    title: "First-pass keyword research",
-    description:
-      "Ask the agent to expand seed topics into keyword ideas with volume, difficulty, and CPC, then save the promising ones back to your EchoSEO project for human review.",
+    question: "What is an SEO MCP server?",
+    answer:
+      "MCP, the Model Context Protocol, is how AI clients call outside tools. An SEO MCP server gives your agent real data, such as audit results and search clicks, so it does not have to guess.",
   },
   {
-    title: "Competitor teardown",
-    description:
-      "Point the agent at a competitor domain and have it pull the domain overview, ranking keywords, and backlink stats, then summarize where you can realistically compete.",
+    question: "Which clients work?",
+    answer:
+      "Any client that supports remote MCP servers over HTTP. Claude Code, Codex and Cursor can reach a copy on your own machine. Claude on the web connects from Anthropic's servers, so it needs a public address with sign-in.",
   },
   {
-    title: "Striking-distance sweep from Search Console",
-    description:
-      "Have the agent read your GSC queries, find page-two keywords worth pushing to page one, and check the live SERP for each before recommending changes.",
+    question: "Can the agent change my website?",
+    answer:
+      "No. It can start an audit and edit your EchoSEO project: save or remove keywords, delete an audit, archive a project. It has no way to publish or edit pages on your site.",
   },
   {
-    title: "Keyword clustering and tagging",
-    description:
-      "Let the agent group saved keywords by intent, tag them by page or topic cluster, and hand back a content plan you can act on in the EchoSEO UI.",
+    question: "Do I need to log in?",
+    answer:
+      "Not on your own machine: a local install has no login and listens only there. If you put EchoSEO on Cloudflare for a team, clients sign in through Cloudflare Access.",
   },
 ];
 
 export const Route = createFileRoute("/_marketing/features/mcp")({
   head: () =>
     buildPageSeo({
-      title: "SEO MCP Server: Keyword, SERP & Backlink Tools",
+      title: "SEO MCP Server for Claude, Codex and Cursor",
       description: mcpDescription,
       path: "/features/mcp",
       titleSuffix: "EchoSEO",
@@ -97,140 +116,72 @@ export const Route = createFileRoute("/_marketing/features/mcp")({
 
 function McpPage() {
   return (
-    <>
-      <p className="text-sm font-medium text-neutral-500">EchoSEO MCP</p>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight leading-tight">
-        An SEO MCP server for AI agents
-      </h1>
-      <p className="mt-4 text-neutral-700 leading-relaxed">
-        EchoSEO is an SEO MCP server that connects Claude, Cursor, Codex, or any
-        MCP client to real data, so your agent can research keywords, inspect
-        live SERPs, compare competitor domains, summarize backlink context, save
-        keyword opportunities, review rank-tracking data, and read first-party
-        Search Console signals.
-      </p>
+    <article>
+      <PageHero
+        title="An SEO MCP server for your own data"
+        lead="Install EchoSEO, add one address to your AI client, and it can use 35 tools: audit your site, find keywords and read your Search Console data."
+        parent={{ label: "All features", href: "/features" }}
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <a href="/docs/mcp" className="land-btn land-btn-mint">
+              Set up MCP
+            </a>
+            <a href="/docs/skills" className="land-btn land-btn-ghost">
+              See the agent skills
+            </a>
+          </div>
+        }
+      />
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <a
-          href="/docs/mcp"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-neutral-900 px-5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
-        >
-          Set up EchoSEO MCP
-        </a>
-        <a
-          href="/docs/skills"
-          className="inline-flex h-10 items-center justify-center rounded-md border border-neutral-300 px-5 text-sm font-medium text-neutral-900 transition-colors hover:border-neutral-900"
-        >
-          View EchoSEO skills
-        </a>
-      </div>
-
-      <section className="mt-12">
-        <h2 className="text-xl font-semibold">What is an SEO MCP server?</h2>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-          MCP (Model Context Protocol) is the standard AI clients use to call
-          external tools. An SEO MCP server exposes SEO data (keyword metrics,
-          SERP results, domain and backlink stats) as tools an agent can call
-          mid-conversation. Instead of guessing at search volumes or rankings,
-          your agent queries real data from your EchoSEO project, and can save
-          its findings back so you can review them in the UI. Pair it with{" "}
-          <a
-            href="/features/keyword-research"
-            className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-700"
-          >
-            keyword research
-          </a>{" "}
-          for an agent-driven first pass over any topic.
-        </p>
-      </section>
-
-      <section className="mt-12">
-        <h2 className="text-xl font-semibold">Agent workflows that work</h2>
-        <ol className="mt-6 space-y-6">
-          {workflows.map((workflow, index) => (
-            <li
-              key={workflow.title}
-              className="grid grid-cols-[2.25rem_1fr] gap-x-4"
-            >
-              <span className="pt-[2px] font-mono text-sm tabular-nums text-neutral-400">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold text-neutral-900">
-                  {workflow.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
-                  {workflow.description}
-                </p>
+      <section className="land-section">
+        <div className="land-wrap">
+          <h2 className="land-title">35 tools, by what they need</h2>
+          <p className="land-lead text-ink-2">
+            Fourteen work right after you install. The others wait until you
+            connect their source.
+          </p>
+          <dl className="mt-10">
+            {TOOL_GROUPS.map((group) => (
+              <div
+                key={group.needs}
+                className="grid gap-x-16 gap-y-4 border-t border-line-strong py-8 last:border-b lg:grid-cols-[5fr_7fr]"
+              >
+                <dt>
+                  <span className="block font-display text-2xl font-semibold tracking-[-0.015em]">
+                    {group.needs}
+                  </span>
+                  <span className="mt-2 block max-w-[44ch] leading-relaxed text-ink-2">
+                    {group.text}
+                  </span>
+                </dt>
+                <dd>
+                  <ul className="grid gap-x-8 gap-y-2 font-mono text-sm sm:grid-cols-2">
+                    {group.tools.map((tool) => (
+                      <li key={tool} className="break-words">
+                        {tool}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
               </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="mt-12">
-        <h2 className="text-xl font-semibold">Available tool groups</h2>
-        <div className="mt-5 grid gap-x-8 gap-y-8 md:grid-cols-3">
-          {toolCategories.map((category) => (
-            <div key={category.label}>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                {category.label}
-              </h3>
-              <ul className="mt-3 space-y-3">
-                {category.tools.map((tool) => (
-                  <li key={tool.title} className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium text-neutral-900">
-                      {tool.title}
-                    </span>
-                    <p className="text-xs leading-relaxed text-neutral-600">
-                      {tool.description}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+            ))}
+          </dl>
         </div>
       </section>
 
-      <section className="mt-12 rounded-lg border border-neutral-200 bg-white p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">
-          Google Search Console MCP — no Google Cloud setup
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-          EchoSEO MCP can read Search Console performance and URL inspection
-          data from a connected hosted project. No Google Cloud project or OAuth
-          credentials needed. These tools are read-only and do not use EchoSEO
-          credits.
-        </p>
-        <div className="mt-4">
-          <a
-            href="/google-search-console-mcp"
-            className="inline-flex h-9 items-center justify-center rounded-md border border-neutral-300 px-4 text-sm font-medium text-neutral-900 transition-colors hover:border-neutral-900"
-          >
-            Explore GSC MCP
-          </a>
-        </div>
-      </section>
+      <AgentDemo copy={landingCopy.en} />
 
-      <section className="mt-12 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">
-          Setup lives in Docs
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-          The MCP server URL, Claude setup, Codex setup, and troubleshooting
-          steps are maintained in the docs so this feature page can stay focused
-          on what EchoSEO MCP makes possible.
-        </p>
-        <div className="mt-4">
-          <a
-            href="/docs/mcp"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
-          >
-            Open MCP docs
-          </a>
-        </div>
-      </section>
-    </>
+      <Questions items={FAQS} />
+      <ClosingCta
+        links={[
+          {
+            label: "Search Console over MCP",
+            href: "/google-search-console-mcp",
+          },
+          { label: "Install the agent skills", href: "/docs/skills/setup" },
+          { label: "Which key asks which AI engine", href: LINKS.aiVisibility },
+        ]}
+      />
+    </article>
   );
 }

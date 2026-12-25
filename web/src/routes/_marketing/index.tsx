@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LandingPage } from "@/components/landing-page";
-import { landingContent } from "@/components/landing-content";
+import { landingCopy } from "@/landing/copy";
+import { LandingPage } from "@/landing/landing-page";
 import { buildPageSeo } from "@/lib/seo";
 
 const LOCALE_ALTERNATES = [
@@ -11,13 +11,13 @@ const LOCALE_ALTERNATES = [
 
 export const Route = createFileRoute("/_marketing/")({
   head: () => {
-    const c = landingContent.en;
+    const c = landingCopy.en;
     return buildPageSeo({
       title: c.meta.title,
       description: c.meta.description,
       path: "/",
-      imageAlt: "EchoSEO agent-native SEO workspace",
-      ogLocale: c.ogLocale,
+      imageAlt: "EchoSEO, the open-source SEO tool",
+      ogLocale: "en_US",
       alternates: LOCALE_ALTERNATES,
     });
   },

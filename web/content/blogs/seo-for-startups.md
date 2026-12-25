@@ -9,7 +9,7 @@ If you've started a company, you've probably considered investing some time into
 
 SEO compounds as your brand builds its reputation. It can also help with market research before you have a website.
 
-If you want an agent to help, connect [EchoSEO MCP](/docs/mcp) first so it can use live keyword, SERP, domain, backlink, and saved keyword data. If you are not sure where to start, use the [SEO coach](/docs/skills/seo-coach). If you are setting up SEO for a new company or site, begin with [SEO project setup](/docs/skills/seo-project-setup).
+If you want an agent to help, connect [EchoSEO MCP](/docs/mcp) first so it can audit your site, collect keyword ideas, and read your Search Console data. If you are not sure where to start, use the [SEO coach](/docs/skills/seo-coach). If you are setting up SEO for a new company or site, begin with [SEO project setup](/docs/skills/seo-project-setup).
 
 ## Table of Contents
 
@@ -50,13 +50,13 @@ SEO tools can help answer questions like:
 
 ## Market Research Techniques
 
-The screenshots below show what this data looks like in EchoSEO.
+The screenshots below come from an earlier version of the app. Search volume, competitor keywords and backlink URLs need a DataForSEO key, which bills you directly. Keyword ideas, linking domains and domain comparison are free.
 
 ### Competitor Research
 
 Competitor research gives founders a fast read on market demand.
 
-With a tool like [EchoSEO](https://echoseo.ventrarocket.vn/), you can enter a competitor's domain and see which keywords it ranks for, which pages are ranking, and where the estimated traffic seems to come from.
+With a tool like [EchoSEO](/), you can enter a competitor's domain and compare its authority, linking domains and popularity with yours. Add a DataForSEO key and you also see which keywords it ranks for, which pages are ranking, and where the estimated traffic seems to come from.
 
 That can shape your strategy. If a competitor gets traffic from a specific page type, buyers may care about that topic more than you realized. It can also reveal use cases, niches, or workflows that fit your product but do not show up in a few customer calls.
 
@@ -116,7 +116,7 @@ The main things to care about are:
 - Can Google crawlers find all the pages you want indexed?
 - Is the structure of the site clear enough that both users and search engines can navigate it easily?
 
-For most teams, a quick pass with [Google Search Console](https://search.google.com/search-console/about) or any site audit tool (e.g., Ahrefs, Screaming Frog) is enough to find the highest-priority issues.
+For most teams, a quick pass with [Google Search Console](https://search.google.com/search-console/about) or any site audit tool ([EchoSEO's](/features/site-audit) is free, and so is Screaming Frog for small sites) is enough to find the highest-priority issues.
 
 If you're non-technical, use the SEO tooling built into your CMS or hosting provider and fix the major problems. If you are technical, run an audit and resolve the highest-priority crawl, indexation, broken link, or performance issues. Your coding agent can help with the implementation.
 
@@ -140,7 +140,7 @@ The backlinks that tend to matter most are the ones that make sense for your bus
 
 The best way to get those links is to give people a real reason to talk about you. Publish a strong customer story, create original data, build a useful free tool, or get listed in the places your market trusts.
 
-For a focused outreach workflow, use the [link prospecting skill](/docs/skills/link-prospecting). If you want an AI agent to help with this work, [set up EchoSEO MCP](/docs/mcp) so it can use live EchoSEO data. If you are new to the process, start with [SEO coach](/docs/skills/seo-coach). For a fresh project, use [SEO project setup](/docs/skills/seo-project-setup) before jumping into research.
+For a focused outreach workflow, use the [link prospecting skill](/docs/skills/link-prospecting). If you want an AI agent to help with this work, [set up EchoSEO MCP](/docs/mcp) so it can use your EchoSEO data. If you are new to the process, start with [SEO coach](/docs/skills/seo-coach). For a fresh project, use [SEO project setup](/docs/skills/seo-project-setup) before jumping into research.
 
 ## A simple founder SEO priority list
 
@@ -163,4 +163,4 @@ SEO is worth understanding as a founder because it shows what the market is aski
 
 Used well, it becomes both a research tool and a compounding distribution channel. Understand the customer, make useful pages, keep your site healthy, and give people a reason to talk about your company.
 
-If you want to explore this data yourself, [EchoSEO](https://echoseo.ventrarocket.vn/) is an affordable SEO tool built by a founder for founders, without the usual bloat of tools made for SEO power users.
+If you want to explore this data yourself, [EchoSEO](/) is free and open source. You [install it on your own machine](/#install) and start without a key.

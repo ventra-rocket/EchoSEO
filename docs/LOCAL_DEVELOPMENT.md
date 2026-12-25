@@ -4,7 +4,6 @@
 
 - Node.js 22+
 - [Corepack](https://nodejs.org/api/corepack.html) (bundled through Node.js 24; install it separately on Node.js 25+)
-- A DataForSEO account/API credentials
 
 ## Local Development Workflow
 
@@ -20,7 +19,8 @@ pnpm run db:migrate:local
 Configure `.env.local`:
 
 1. `cp .env.example .env.local`
-2. Add `DATAFORSEO_API_KEY` as a base64-encoded `login:password` value:
+2. Add `AUTH_MODE=local_noauth`, so the app opens without sign-in on your machine. See [Auth Modes](#auth-modes).
+3. Optional: for the features that use DataForSEO, add `DATAFORSEO_API_KEY` as a base64-encoded `login:password` value:
 
    `printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64`
 

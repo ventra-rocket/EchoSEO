@@ -14,12 +14,9 @@ import { Route as GuidesIndexRouteImport } from './routes/guides/index'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as BlogsIndexRouteImport } from './routes/blogs/index'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
-import { Route as JsScriptDotjsRouteImport } from './routes/js/script[.]js'
 import { Route as GuidesSplatRouteImport } from './routes/guides/$'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as BlogsSplatRouteImport } from './routes/blogs/$'
-import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
-import { Route as ApiEventRouteImport } from './routes/api/event'
 import { Route as MarketingViRouteImport } from './routes/_marketing/vi'
 import { Route as MarketingPricingRouteImport } from './routes/_marketing/pricing'
 import { Route as MarketingOpenSourceSeoRouteImport } from './routes/_marketing/open-source-seo'
@@ -59,11 +56,6 @@ const MarketingIndexRoute = MarketingIndexRouteImport.update({
   path: '/',
   getParentRoute: () => MarketingRoute,
 } as any)
-const JsScriptDotjsRoute = JsScriptDotjsRouteImport.update({
-  id: '/js/script.js',
-  path: '/js/script.js',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const GuidesSplatRoute = GuidesSplatRouteImport.update({
   id: '/guides/$',
   path: '/guides/$',
@@ -77,16 +69,6 @@ const DocsSplatRoute = DocsSplatRouteImport.update({
 const BlogsSplatRoute = BlogsSplatRouteImport.update({
   id: '/blogs/$',
   path: '/blogs/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
-  id: '/api/subscribe',
-  path: '/api/subscribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiEventRoute = ApiEventRouteImport.update({
-  id: '/api/event',
-  path: '/api/event',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketingViRoute = MarketingViRouteImport.update({
@@ -175,12 +157,9 @@ export interface FileRoutesByFullPath {
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/pricing': typeof MarketingPricingRoute
   '/vi': typeof MarketingViRoute
-  '/api/event': typeof ApiEventRoute
-  '/api/subscribe': typeof ApiSubscribeRoute
   '/blogs/$': typeof BlogsSplatRoute
   '/docs/$': typeof DocsSplatRoute
   '/guides/$': typeof GuidesSplatRoute
-  '/js/script.js': typeof JsScriptDotjsRoute
   '/blogs/': typeof BlogsIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -200,12 +179,9 @@ export interface FileRoutesByTo {
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/pricing': typeof MarketingPricingRoute
   '/vi': typeof MarketingViRoute
-  '/api/event': typeof ApiEventRoute
-  '/api/subscribe': typeof ApiSubscribeRoute
   '/blogs/$': typeof BlogsSplatRoute
   '/docs/$': typeof DocsSplatRoute
   '/guides/$': typeof GuidesSplatRoute
-  '/js/script.js': typeof JsScriptDotjsRoute
   '/': typeof MarketingIndexRoute
   '/blogs': typeof BlogsIndexRoute
   '/docs': typeof DocsIndexRoute
@@ -228,12 +204,9 @@ export interface FileRoutesById {
   '/_marketing/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/_marketing/pricing': typeof MarketingPricingRoute
   '/_marketing/vi': typeof MarketingViRoute
-  '/api/event': typeof ApiEventRoute
-  '/api/subscribe': typeof ApiSubscribeRoute
   '/blogs/$': typeof BlogsSplatRoute
   '/docs/$': typeof DocsSplatRoute
   '/guides/$': typeof GuidesSplatRoute
-  '/js/script.js': typeof JsScriptDotjsRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/blogs/': typeof BlogsIndexRoute
   '/docs/': typeof DocsIndexRoute
@@ -257,12 +230,9 @@ export interface FileRouteTypes {
     | '/open-source-seo'
     | '/pricing'
     | '/vi'
-    | '/api/event'
-    | '/api/subscribe'
     | '/blogs/$'
     | '/docs/$'
     | '/guides/$'
-    | '/js/script.js'
     | '/blogs/'
     | '/docs/'
     | '/guides/'
@@ -282,12 +252,9 @@ export interface FileRouteTypes {
     | '/open-source-seo'
     | '/pricing'
     | '/vi'
-    | '/api/event'
-    | '/api/subscribe'
     | '/blogs/$'
     | '/docs/$'
     | '/guides/$'
-    | '/js/script.js'
     | '/'
     | '/blogs'
     | '/docs'
@@ -309,12 +276,9 @@ export interface FileRouteTypes {
     | '/_marketing/open-source-seo'
     | '/_marketing/pricing'
     | '/_marketing/vi'
-    | '/api/event'
-    | '/api/subscribe'
     | '/blogs/$'
     | '/docs/$'
     | '/guides/$'
-    | '/js/script.js'
     | '/_marketing/'
     | '/blogs/'
     | '/docs/'
@@ -333,12 +297,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   MarketingRoute: typeof MarketingRouteWithChildren
-  ApiEventRoute: typeof ApiEventRoute
-  ApiSubscribeRoute: typeof ApiSubscribeRoute
   BlogsSplatRoute: typeof BlogsSplatRoute
   DocsSplatRoute: typeof DocsSplatRoute
   GuidesSplatRoute: typeof GuidesSplatRoute
-  JsScriptDotjsRoute: typeof JsScriptDotjsRoute
   BlogsIndexRoute: typeof BlogsIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
@@ -381,13 +342,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingIndexRouteImport
       parentRoute: typeof MarketingRoute
     }
-    '/js/script.js': {
-      id: '/js/script.js'
-      path: '/js/script.js'
-      fullPath: '/js/script.js'
-      preLoaderRoute: typeof JsScriptDotjsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/guides/$': {
       id: '/guides/$'
       path: '/guides/$'
@@ -407,20 +361,6 @@ declare module '@tanstack/react-router' {
       path: '/blogs/$'
       fullPath: '/blogs/$'
       preLoaderRoute: typeof BlogsSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/subscribe': {
-      id: '/api/subscribe'
-      path: '/api/subscribe'
-      fullPath: '/api/subscribe'
-      preLoaderRoute: typeof ApiSubscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/event': {
-      id: '/api/event'
-      path: '/api/event'
-      fullPath: '/api/event'
-      preLoaderRoute: typeof ApiEventRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_marketing/vi': {
@@ -567,12 +507,9 @@ const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   MarketingRoute: MarketingRouteWithChildren,
-  ApiEventRoute: ApiEventRoute,
-  ApiSubscribeRoute: ApiSubscribeRoute,
   BlogsSplatRoute: BlogsSplatRoute,
   DocsSplatRoute: DocsSplatRoute,
   GuidesSplatRoute: GuidesSplatRoute,
-  JsScriptDotjsRoute: JsScriptDotjsRoute,
   BlogsIndexRoute: BlogsIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   GuidesIndexRoute: GuidesIndexRoute,

@@ -12,7 +12,6 @@ export const Route = createFileRoute("/_marketing/features/backlink-checker")({
       description: page.description,
       path: "/features/backlink-checker",
       titleSuffix: "EchoSEO",
-      imageAlt: page.imageAlt,
     }),
   component: () => <FeaturePageTemplate page={page} />,
 });
